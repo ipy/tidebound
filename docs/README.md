@@ -24,6 +24,6 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 
 ## Engineering
 
-Consult the [architecture decisions](architecture.md) for system boundaries, [experiment contracts](contracts.md) for precise behavior and [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
+The playable game follows the [regional release contract](regional-release.md). Consult the [architecture decisions](architecture.md) for system boundaries, [experiment contracts](contracts.md) for precise behavior and [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
 
 Archived [initial proposal](archive/design-proposal.md) and [second discussion](archive/design-directions.md) record how the ideas evolved. Do not implement from the archive.

@@ -46,7 +46,7 @@ export function kit(w,ui,t,dates) {
   // A button that issues one command. A refusal shows its reason.
   const act=(label,cmd,{cls='',ask='',key=id(cmd)}={})=>{
     const error=step(w,cmd).error
-    return `<button id="do-${key}" class="${cls}" data-cmd='${esc(JSON.stringify(cmd))}'${ask?` data-ask="${esc(ask)}"`:''}${error?` disabled title="${esc(refusal(t,error))}"`:''}>${label}</button>${error&&cls.includes('main')?`<small class="why">${refusal(t,error)}</small>`:''}`
+    return `<button id="do-${key}" class="${cls}" data-cmd='${esc(JSON.stringify(cmd))}'${ask?` data-ask="${esc(ask)}"`:''}${error?` disabled title="${esc(refusal(t,error))}"`:''}>${label}</button>${error&&/main|tell/.test(cls)?`<small class="why">${refusal(t,error)}</small>`:''}`
   }
   const set=(label,key,value,{cls='',on=ui[key]===value}={})=>`<button id="set-${key}-${value}" class="${cls}" data-set="${key}" data-value="${esc(value)}"${press(on)}>${label}</button>`
   const pick=(key,options,name,value=ui[key])=>`<select id="sel-${key}" data-set="${key}" aria-label="${esc(name)}">${options.map(([v,l,dead])=>`<option value="${esc(v)}"${v===value?' selected':''}${off(dead)}>${l}</option>`).join('')}</select>`
@@ -169,7 +169,7 @@ const views={
     if(b) detail=`<h3>${t('work.'+b.type)}</h3><p>${t('workNote.'+b.type)}</p><p>${state(b)}${b.made?` · ${t('produced',{n:b.made})}`:''}</p>${k.act(t('raze'),{type:'raze',port:id,lot},{ask:t('razeSure')})}`
     else if(lot!==undefined) {
       const kinds=typeof lot==='string'?['berth']:[...PORTS[id].yards,...COMMON_WORKS].filter(type=>type==='homes'||!p.works.some(o=>o.type===type))
-      detail=`<h3>${name(lot)}</h3>${kinds.map(type=>`<article><p><b>${t('work.'+type)}</b> <small>${t('days',{n:BUILDINGS[type].days})}${BUILDINGS[type].wage?` · ${t('wage')} ${BUILDINGS[type].wage}`:''}</small></p><p class="hint">${t('workNote.'+type)} ${t('needs')} ${Object.entries(BUILDINGS[type].mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')}</p>${k.act(t('build',{n:BUILDINGS[type].price}),{type:'build',port:id,work:type,lot})}</article>`).join('')}`
+      detail=`<h3>${name(lot)}</h3>${kinds.map(type=>`<article><p><b>${t('work.'+type)}</b> <small>${t('days',{n:BUILDINGS[type].days})}${BUILDINGS[type].wage?` · ${t('wage')} ${BUILDINGS[type].wage}`:''}</small></p><p class="hint">${t('workNote.'+type)} ${t('needs')} ${Object.entries(BUILDINGS[type].mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')}</p>${k.act(t('build',{n:BUILDINGS[type].price}),{type:'build',port:id,work:type,lot},{cls:'tell'})}</article>`).join('')}`
     }
     const permit=id===FOUNDING?w.charter?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:p.standing<3?`<p class="hint">${t('buildStanding')}</p>`:''
     return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+PORTS[id].flag)}</p>
@@ -183,7 +183,7 @@ const views={
     const rival=RIVALS.find(id=>COMPANIES[id].home===here)
     const finds=Object.entries(w.found)
     return `${scenes}${taken.length?`<h3>${t('accepted')}</h3>${taken.map(c=>`<article><p>${text(c)} <b>+${c.pay}</b></p><p class="hint">${t('dueOn',{date:dates.brief(c.due)})}</p>${c.kind==='supply'&&mine(w).some(s=>s.port===c.to)?k.act(t('deliver'),{type:'deliver',contract:c.id,ship:mine(w).filter(s=>s.port===c.to).sort((a,b)=>b.cargo[c.good]-a.cargo[c.good])[0].id}):''}</article>`).join('')}`:''}
-      ${here?`<h3>${t('offers')}</h3>${offers.length?offers.map(c=>`<article><p>${text(c)} <b>+${c.pay}</b></p><p class="hint">${t('within',{n:c.days})}</p>${k.act(t('accept'),{type:'accept',contract:c.id})}</article>`).join(''):`<p class="hint">${t('offersNone')}</p>`}`:''}
+      ${here?`<h3>${t('offers')}</h3>${offers.length?offers.map(c=>`<article><p>${text(c)} <b>+${c.pay}</b></p><p class="hint">${t('within',{n:c.days})}</p>${k.act(t('accept'),{type:'accept',contract:c.id},{cls:'tell'})}</article>`).join(''):`<p class="hint">${t('offersNone')}</p>`}`:''}
       ${rival?`<button id="open-parley" data-ui="parley" data-value="${rival}">${t('parley',{name:t('head.'+rival)})}</button>`:''}
       ${here==='zara'&&!w.pilot?k.act(t('pilot'),{type:'pilotage'}):w.pilot?`<p class="hint">${t('pilotHave')}</p>`:''}
       ${finds.length?`<h3>${t('finds')}</h3><p class="hint">${t('sellFindWhere')}</p>${finds.map(([id,f])=>`<article><p>${t('site.'+id)}</p>${f.sold?'✓':k.act(t('sellFind'),{type:'sellFinding',site:id})}</article>`).join('')}`:''}`

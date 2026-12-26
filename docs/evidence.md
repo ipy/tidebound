@@ -34,3 +34,17 @@ Compare [V0.4](art/salt-bay-runtime.jpg) and [V0.5](art/salt-bay-painted-runtime
 - The primary agent replaced repetitive block housing with independently placed painted architecture and props. In Salt Bay 257 placements share atlas batches. Solid geometry includes the animated flagship, quay, industry, crane and purchased pier. The water shader samples the reflected scene. Contact shadows are approximate. Paint does not respond to changing sunlight. The camera remains fixed-angle.
 - 43 tests, static build, finite geometry checks and UV checks passed. Selected the warehouse and hull directly, took six salt to Haven and sold for a final balance of 422. Tested log, restart, pan, wheel zoom, recenter and east berth. At 360×760 five languages and four panels had no horizontal overflow. No console errors observed.
 - Limitations include repeated roof and shore motifs, static people, harder geometric vessel surfaces and shared regional architecture across E1 ports. The new atlas files add download and decoded texture memory. This is a visual comparison, not final art or a performance gate.
+
+## R1 regional release
+
+Built against the [regional contract](regional-release.md). Measurements come from a four-core Linux container with Node 22 and Chromium using software rendering.
+
+- `npm run check` passes: 72 tests, build, and geometry and distribution validation for nine ports with every work finished and unfinished. Each port has a distinct layout.
+- Four seeds (21 to 24) ran ten unattended years each. Towns stayed supplied, rivals kept trading and state stayed bounded. A month costs about 0.19 seconds. A year-old world serializes to about 53 KB.
+- `scripts/playtest.mjs` passed in Chromium: a fish voyage from 720 to 816 ducats, helm and clicked waypoint, a battle taken over by hand and settled once, a berth and four booked delegated voyages, the rescue-and-light story, reload, a second read-only tab, a damaged snapshot falling back, twelve minutes away, and audible unclipped music in all three scenes.
+- No clipped or offscreen interface text across seven panels, five languages, and widths of 1366 and 360 CSS pixels.
+- The playtest found a real fault. Two turns ordered while paused counted once because the helm read the current heading. It now adds to the ordered heading. A flagship left at a waypoint also drifted until its stores ran out, so time now pauses there.
+- Battles were rebalanced after watching one. Boarding had ended fights within seconds. Over 120 seeded duels against one raider fusta, a marciliana with extra guns won or broke contact in 72 and struck in 48. Without the guns it struck in 113. A brigantine nearly always loses a stand-up fight and should run or pay.
+- A greedy one-ship bot that paid raiders ended 200 days with 1,668 to 3,238 ducats across four seeds. The same bot leaving every raid to the mate ended with 0 to 1,841.
+- Captures: [harbor](art/region-harbor.jpg), [sea](art/region-sea.jpg), [chart](art/region-chart.jpg), [battle](art/region-battle.jpg) and [phone](art/region-phone.jpg). Harbor and battle use prepared states to show construction and a carrack.
+- Not verified: real graphics hardware, other browsers, physical touch, a live model endpoint, native-language quality, historical review and any human playtest. Model replies were tested against simulated responses only.

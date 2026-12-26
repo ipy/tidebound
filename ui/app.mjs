@@ -218,7 +218,13 @@ function news() {
   const fresh=world.notes.filter(n=>n.id>ui.heard)
   if(!fresh.length) return
   ui.heard=fresh.at(-1).id
+  // A flagship waiting for orders should not spend its stores unnoticed.
+  const lead=flagship(world)
   for(const n of fresh) {
+    if(lead&&n.ship===lead.name) {
+      if(['waypoint','aground','hungry'].includes(n.kind)) { ui.speed=0; beat=0 }
+      else if(n.kind==='arrived'&&ui.speed>1) ui.speed=ui.resume=1
+    }
     if(n.kind==='raid') { audio.sound('alarm'); continue }
     if(['arrived','built','paid','bounty','rescued'].includes(n.kind)) audio.sound('bell')
     if(n.kind==='story'||n.kind==='battle') continue
@@ -358,7 +364,7 @@ function loop(now) {
       const hours=Math.floor(beat)
       if(hours) {
         beat-=hours
-        for(let i=0;i<hours&&!blocked();i++) {
+        for(let i=0;i<hours&&ui.speed&&!blocked();i++) {
           previous=new Map(world.ships.map(s=>[s.id,[s.x,s.y,s.heading]]))
           if(!advance(world,1)) break
           news(); arrived()

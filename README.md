@@ -1,25 +1,47 @@
-# Sailing | Tidebound working prototype
+# Tidebound
 
-A static Age of Sail trading experiment. Build a cargo, compare two passages and trade against a competing merchant. Tidebound is a working name. The E1 economy now runs in a [fixed-camera 2.5D harbor](docs/harbor-runtime.md) using local Three.js modules and original painted cutouts and procedural geometry. The three fictional ports share a building kit. This is an internal gameplay experiment, not the regional release.
+A single-player Age of Sail sandbox in the browser. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade between nine Adriatic ports, sail a real coastline, hire captains, build on the waterfront, deal with three rival houses, survive raiders and find out what happened to a missing salt convoy. There is no ending you must reach and no game over. Tidebound is a working name.
 
-See the [project handbook](docs/README.md) for design decisions, visual studies, technical contracts and delivery status. Contributors start with [AGENTS.md](AGENTS.md).
+![Zara with a warehouse, salt pans and a private pier](docs/art/region-harbor.jpg)
+
+More captures: [open sea](docs/art/region-sea.jpg), [chart](docs/art/region-chart.jpg), [battle](docs/art/region-battle.jpg), [phone](docs/art/region-phone.jpg).
 
 ## Run locally
 
-Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `npm ci` to install the pinned Three.js release. The main scene requires WebGL 2. The [control-only console](http://127.0.0.1:4173/console.html) remains available.
+Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `npm ci` once to install the pinned Three.js release.
 
-- Run `npm run check` to check module syntax, run tests and build.
-- Run `npm start` and visit [the preview](http://127.0.0.1:4173/). Stop with Ctrl+C.
-- For static hosting, publish only `dist/` after `npm run build`. Serve .mjs as JavaScript. Keep the local references directory private.
+- `npm run check` checks syntax, runs the tests, builds and validates `dist/`.
+- `npm start` serves [the game](http://127.0.0.1:4173/). Stop with Ctrl+C.
+- `node scripts/playtest.mjs` plays the served build in Chromium. It needs Playwright on the machine.
+- For static hosting, publish only `dist/` after `npm run build` and serve `.mjs` as JavaScript.
 
-## Harbor controls
-
-Drag to pan. Zoom with the wheel, a pinch gesture or the side controls. Use the target button to recenter and the eye to hide instruments. Escape closes the panel. Click a warehouse or market stall to trade, the ship to plan a voyage or the bell tower for the log. The bottom commands work independently of scene selection. Open Works, preview a west or east berth and confirm to spend 100 coins. A berth persists across voyages within the current session.
-
-[Browser capture of Salt Bay with the east berth](docs/art/salt-bay-painted-runtime.jpg)
+The main scene needs WebGL 2. The earlier [trading console](http://127.0.0.1:4173/console.html) works without it.
 
 ## First voyage
 
-Choose a language in the top right. Buy six salt at Salt Bay. Each click purchases one unit at the displayed price. Pick Haven and compare weather exposure. Take the sheltered coastal passage. Four days later a rival has delivered salt. Sell all six units manually. Try fish on the return voyage, wait for conditions to change or invest in a berth before leaving. The berth returns two coins each time you arrive there. You pay the full fare at departure.
+1. Buy 20 salt fish at Zara. The last column of the market shows what Ancona last paid.
+2. Wait until the cargo is stowed, open the chart, pick Ancona and compare the three routes.
+3. Set sail. The crossing takes about a day. Sell at Ancona and look for a cargo home.
 
-Only waiting and sailing advance days. An outer passage can cost the entire cargo. Take a funded coastal job after rescue. Reloading resets the session. Automatic sale is the only delegation in this experiment. No accounts, background progress, audio, model requests or multiplayer connections.
+Every load you buy or sell moves the price. Ports you are not in show their last report and its date.
+
+## Controls
+
+| Input | Effect |
+| --- | --- |
+| Drag, wheel or pinch | Pan and zoom. The camera angle is fixed. |
+| Click a building, lot or ship | Open its panel |
+| Click the sea under way | Mark a waypoint, then confirm it |
+| Click the water in battle | Set a course and take command from the mate |
+| Space, 1 to 3 | Pause, set the pace |
+| M, Esc | Chart, close |
+
+## Saving and time away
+
+The game saves in this browser and keeps the previous snapshot. Export a file to move or back it up. Only one tab writes. One real minute away is one hour at sea, up to 30 days. By default the world stops at the first thing that needs you. Settings can also freeze it or let the mate decide.
+
+The game makes no network requests. If you enter an OpenAI-compatible address for a rival, only negotiations with that rival are sent there. The key stays in the tab's session storage.
+
+## Not included
+
+Other seas, blockade, landings, sieges, land battle and multiplayer are planned but do not exist. See the [plan](docs/plan.md), [handbook](docs/README.md) and [evidence](docs/evidence.md). Contributors start with [AGENTS.md](AGENTS.md).

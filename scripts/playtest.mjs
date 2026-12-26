@@ -51,8 +51,8 @@ const parts={
     await page.click('#do-mark')
     assert.ok(await world(page,'w.ships.find(s=>s.id===w.you.ship).voyage.points.length>1'))
     await page.click('#speed-2')
-    const x=await world(page,'w.ships.find(s=>s.id===w.you.ship).x')
-    await until(page,`Math.abs(w.ships.find(s=>s.id===w.you.ship).x-${x})>1`)
+    await until(page,"w.notes.some(n=>n.kind==='waypoint')")
+    assert.equal(await page.evaluate(()=>tidebound.ui.speed),0,'time pauses at a waypoint')
     return 'steered, reefed, followed a clicked waypoint'
   },
   async battle(page) {
@@ -121,6 +121,27 @@ const parts={
     assert.match(await page.textContent('#panel'),/lantern burns/)
     return 'rescued the crew and raised the light'
   },
+  async sound(page) {
+    // Listen beside the speakers. Each scene must be audible, unclipped and silenced by its volume.
+    await page.addInitScript(()=>{
+      const connect=AudioNode.prototype.connect
+      AudioNode.prototype.connect=function(to,...rest) {
+        if(to instanceof AudioDestinationNode) { window.meter=this.context.createAnalyser(); meter.fftSize=32768; connect.call(this,meter) }
+        return connect.call(this,to,...rest)
+      }
+      window.listen=()=>{ const d=new Float32Array(32768); meter.getFloatTimeDomainData(d); return [Math.sqrt(d.reduce((n,v)=>n+v*v,0)/d.length),d.reduce((m,v)=>Math.max(m,Math.abs(v)),0)] }
+    })
+    await begin(page); await calm(page)
+    const levels={}
+    const hear=async name=>{ await page.waitForTimeout(5000); const [rms,peak]=await page.evaluate(()=>listen()); levels[name]=rms.toFixed(3)+'/'+peak.toFixed(2); assert.ok(rms>.002&&peak<1,`${name} rms ${rms} peak ${peak}`) }
+    await hear('harbor')
+    await page.click('#tab-chart'); await page.click('#do-sail'); await hear('passage')
+    await edit(page,"w=>{ const r=w.ships.find(s=>s.owner==='raider'); w.pending={kind:'raid',foes:[r.id]} }"); await hear('danger')
+    await page.evaluate(()=>{ tidebound.ui.panel='menu'; tidebound.render(); const v=document.querySelector('#vol-volume'); v.value=0; v.dispatchEvent(new Event('input',{bubbles:true})) })
+    await page.waitForTimeout(2500)
+    assert.ok((await page.evaluate(()=>listen()))[0]<.001,'master volume silences everything')
+    return 'rms/peak '+JSON.stringify(levels)
+  },
   async layout(page) {
     await begin(page); await page.click('#speed-0')
     await edit(page,'w=>{ w.companies.you.cash=123456; for(const p of w.ports) p.standing=20 }')
@@ -148,7 +169,7 @@ const parts={
   }
 }
 const chosen=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts)
-const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']})
+const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']})
 let failed=0
 async function play(name) {
   const context=await browser.newContext({viewport:{width:760,height:600},locale:'en-US'})

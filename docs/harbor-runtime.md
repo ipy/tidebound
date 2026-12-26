@@ -1,5 +1,7 @@
 # V0.4 | Fixed-camera harbor experiment
 
+Historical contract. The renderer, camera and paint kit continue in the [regional release](regional-release.md). The three fictional ports and the E1 rules now run only in console.html.
+
 Confirmed direction: 2.5D with a fixed elevated orthographic view. Pan and zoom only. No camera rotation. Supersedes the optional rotation trials in the presentation brief. This is a measured working prototype. No concept painting is a runtime asset.
 
 ## Tasks and boundaries before implementation

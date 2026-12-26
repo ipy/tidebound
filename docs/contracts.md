@@ -1,5 +1,7 @@
 # Simulation and client contracts | E1 baseline and E2 proposals
 
+These contracts govern the E1 console. The [regional release contract](regional-release.md) governs the game at index.html.
+
 [V0.4](harbor-runtime.md) supersedes the dependency-free build, interface, deployment allowlist and berth command sections for the current harbor client. E1 remains the baseline for the economy.
 
 ## Decision record

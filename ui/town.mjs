@@ -91,12 +91,15 @@ function landmark(k,port) {
   const merlons=(x,y,z,r,n)=>{ for(let i=0;i<n;i++) { const a=i/n*2*Math.PI; box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.55,.7,.55,0xd9bf97) } }
   if(port==='venice') {
     const x=-9.6,z=-8.4
-    box(x,6.2,z,2.5,11,2.5,0xb7654a)
-    for(const d of [-1,0,1]) box(x+d*.72,6.2,z+1.27,.28,10.6,.06,0x9b5140)
-    box(x,12.1,z,2.9,.35,2.9,pale)
-    for(const dx of [-1,1]) for(const dz of [-1,1]) post(x+dx,12.2,z+dz,1.9,.2,pale)
-    box(x,14.2,z,2.9,.35,2.9,pale)
-    post(x,14.3,z,3.6,2,0x5f9384,.05,4)
+    box(x,1.05,z,3.1,.7,3.1,pale)
+    box(x,4.1,z,2.5,6.2,2.5,0xb7654a)
+    for(const d of [-1,0,1]) { box(x+d*.72,4.1,z+1.27,.28,5.8,.06,0x9b5140); box(x+1.27,4.1,z+d*.72,.06,5.8,.28,0x9b5140) }
+    for(let i=0;i<3;i++) box(x,2.4+i*1.7,z+1.31,.24,.62,.05,shade)
+    box(x,7.35,z,2.9,.35,2.9,pale)
+    for(const dx of [-1,1]) for(const dz of [-1,1]) post(x+dx,7.5,z+dz,1.5,.2,pale)
+    post(x,7.8,z,.7,.4,0xb48a3a,.18,10)
+    box(x,9.1,z,2.9,.35,2.9,pale)
+    post(x,9.2,z,2.7,2,0x5f9384,.05,4)
     for(let i=0;i<9;i++) { const u=-31+i*7.4; post(u,-.4,2.4,3,.09,i%2?0xc6452f:0x2f6a86,.07); post(u+.6,-.4,2.9,2.7,.09,0xe9d9b0,.07) }
   } else if(port==='ragusa') {
     post(22,-.2,2.2,5.4,4,0xd8bd92,3.5,18); post(22,5.2,2.2,.5,3.8,0xe6cfa6,3.8,18); merlons(22,6,2.2,3.5,16)
@@ -114,11 +117,20 @@ function landmark(k,port) {
     const x=22,z=2
     post(x,-.2,z,2,3.4,0xcdb48e,3,8); post(x,1.8,z,6.4,1.35,0xf0dfbd,1.05,8)
     post(x,8.2,z,.3,1.7,0xd8c39c,1.7,8); post(x,8.5,z,1.3,.75,0xffd27a,.75,8); post(x,9.8,z,1.1,1.2,0x9b4b34,.05,8)
-    for(const d of [-1.5,1.5]) box(-9.6+d,3,-7.6,1.3,4.6,1.7,0xe8dcc4)
-    box(-9.6,5.9,-7.6,4.7,1.5,1.9,0xefe4cd)
+    // A single-bay marble arch on steps, with an attic and engaged columns.
+    const u=-9.6,v=-7.6
+    box(u,.95,v,5.6,.4,2.9,0xd9ccb2); box(u,1.25,v,5,.3,2.4,0xe4d8bf)
+    for(const d of [-1.55,1.55]) {
+      box(u+d,3,v,1.35,3.4,1.6,0xe8dcc4); box(u+d,4.72,v,1.55,.2,1.8,0xd6c7a8)
+      for(const e of [-.5,.5]) { post(u+d+e,1.5,v+.9,3,.15,0xf6eedb,.13,10); box(u+d+e,1.5,v+.9,.4,.2,.4,0xd6c7a8); box(u+d+e,4.55,v+.9,.4,.2,.4,0xd6c7a8) }
+    }
+    for(let i=0;i<9;i++) { const a=(i+.5)/9*Math.PI; box(u+Math.cos(a)*1.02,4.3+Math.sin(a)*.98,v,.34,.42,1.62,i===4?0xf7efdc:0xdccfb4) }
+    box(u,5.62,v,4.6,.5,1.7,0xe8dcc4); box(u,5.95,v,5,.2,2.1,0xf4ead3)
+    box(u,6.6,v,4.2,1.1,1.6,0xefe4cd); box(u,6.6,v+.82,2.9,.65,.05,0xcdbd9b); box(u,7.22,v,4.6,.18,1.9,0xf4ead3)
   } else if(port==='fiume') {
-    box(-9.5,4.4,-8,2.8,7.4,2.8,0xd8cfbb); post(-9.5,8.1,-8,3.2,2.1,0x5c6a60,.05,4)
-    box(-9.5,6.6,-6.55,1.1,1.1,.08,0xf6f0dc)
+    box(-9.5,3.4,-8,2.8,5.4,2.8,0xd8cfbb); box(-9.5,1.1,-8,3.2,.6,3.2,0xb9ad95); box(-9.5,6.1,-8,3.2,.25,3.2,0xbfb298); post(-9.5,6.2,-8,2.7,2.1,0x5c6a60,.05,4)
+    post(-9.5,8.8,-8,.8,.05,0xe6b44c); box(-9.5,5,-6.57,1.1,1.1,.08,0xf6f0dc); box(-9.5,5.12,-6.51,.07,.45,.04,shade); box(-9.35,5,-6.51,.35,.07,.04,shade)
+    box(-9.5,1.9,-6.57,1.1,1.8,.08,shade); for(const d of [-1.3,1.3]) for(let i=0;i<5;i++) box(-9.5+d,1.6+i,-6.55,.35,.45,.1,0xbfb298)
   }
 }
 

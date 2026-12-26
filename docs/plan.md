@@ -5,11 +5,21 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | Track | Status | Exit |
 | --- | --- | --- |
 | E1 | Integrated, mechanics only | Three-port benchmark, see below |
-| V0 | Active | Regional and camera studies, modern comparison and technical measurements |
-| E2 | Proposed contracts | Profitable delegation and a measured choice of investment |
-| E3 | Planned | Recoverable, interruptible simulation and offline parity |
-| R1 | Planned | Regional release after E3 and V2 |
+| V0 | Integrated, device matrix open | Regional and camera studies, modern comparison and technical measurements |
+| E2 | Folded into R1 | Profitable delegation and a measured choice of investment |
+| E3 | Folded into R1 except E3.1 worker transport | Recoverable, interruptible simulation and offline parity |
+| R1 | Integrated, external review open | [Regional release contract](regional-release.md). See the open checks below |
 | R2 | Planned | Additional regions, coastal campaigns and separate multiplayer validation |
+
+## R1 open checks
+
+These need people or hardware that the build environment does not have.
+
+- Play by someone who has not seen the game, watching whether they can explain a lost margin.
+- Frame time on a real graphics processor and on a low-end phone. Only software rendering was available.
+- Native review of the five catalogs and a historian's review of the regional assumptions.
+- Firefox and Safari. Only Chromium was exercised.
+- A listening review of the score. Automated checks prove it is audible and unclipped, not that it is good.
 
 ## Delivery targets
 
@@ -62,6 +72,8 @@ V0, V1 and V2 are primary-agent work only. See [reference study and shot list](v
 | E3.5 | Resume report and integration | E3.1–4 | Resume mid-voyage, disclose elapsed and unprocessed time, show decisions, costs and reason for stops. |
 
 ## R1 | First regional release
+
+Delivered as one increment under the [regional contract](regional-release.md). The rows remain as the acceptance vocabulary.
 
 Freeze the regional atlas, commodity IDs, event vocabulary, localization keys, scale and historical source register in R1.0 after E3.5. Subsequent rows depend on R1.0 and can start with fixtures. Counts are targets in the scope review.
 

@@ -1,6 +1,6 @@
 # R1 | Adriatic regional release contract
 
-Written before implementation. This contract opens R1 as one integrated single-player release. It folds the unfinished E2 and E3 gates into a new simulation under `sim/region/`. E1 stays runnable at `console.html` with its own rules and tests. Results live in the [evidence log](evidence.md).
+Written before implementation and corrected where building it changed a number. This contract opens R1 as one integrated single-player release. It folds the unfinished E2 and E3 gates into a new simulation under `sim/region/`. E1 stays runnable at `console.html` with its own rules and tests. Results live in the [evidence log](evidence.md).
 
 ## Decisions taken for this increment
 
@@ -50,7 +50,7 @@ Hourly order: weather, ships in ID order, raiders, contacts. At midnight: produc
 
 **Failure.** Losing the flagship moves the captain to the nearest own ship in port, otherwise to the nearest friendly port. Anyone without a ship can take a client passage. The client vessel is not owned, cannot be sold or loaded, and is not a raider target. Pay arrives on delivery. Wages in arrears take at most half of client pay. No death, no age, no game over.
 
-**Companies.** Three rivals trade with the same quotes, handling, wages, winds and raiders. They know their own port visits and dated reports only. Skill changes planning width and patience, never endowment. A company with no ship and no money restructures under recorded external financing after 60 days.
+**Companies.** Three rivals trade with the same quotes, handling, wages, winds and raiders. They know their own port visits and dated reports only. Skill changes planning width and patience, never endowment. A company with no ship and no money restructures under recorded external financing after 42 idle days.
 
 **Delegation.** A hired captain takes 2 to 5 stops, a purchase reserve, minimum margin and route style. At each stop: land, repair, plan the next leg from known prices, load, sail. A captain keeps cargo that misses the margin, and suspends with a reason when the order cannot continue.
 
@@ -70,7 +70,7 @@ Hourly order: weather, ships in ID order, raiders, contacts. At midnight: produc
 
 ## Interface
 
-Primary owner only. The view follows the captain: harbor when moored, sea when under way, engagement when fighting. The chart opens over either. Each keeps the fixed oblique camera. Panels use the V0.4 wood and paper language. Text ships in five languages. Time control, treasury and dispatches stay at the edges.
+Primary owner only. The view follows the captain: harbor when moored, sea when under way, engagement when fighting. The chart opens over either. Each keeps the fixed oblique camera. Panels use the V0.4 wood and paper language. Text ships in five languages. Time control, treasury and dispatches stay at the edges. Time pauses when the flagship reaches a waypoint, grounds or runs out of stores, and drops to normal pace on reaching port.
 
 Music is original, synthesized at runtime from project-authored phrases. Harbor, passage and danger share a mode and tempo grid so layers can cross on a bar line. Separate master, music and effects volumes. Sound starts after the first input.
 

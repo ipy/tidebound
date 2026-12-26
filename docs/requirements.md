@@ -39,7 +39,26 @@ The middle column names a concrete test in the linked chapter. Delivery column g
 | P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
 | P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
 
+### Coverage after R1
+
+| ID | Playable now | Still open |
+| --- | --- | --- |
+| W1 | Real Adriatic coast, dated reports, eight findings | Other seas |
+| W2 | Harbor, open sea, chart, helm, five hulls | |
+| W3 | One captain, hired captains, rescue, client passage, errands | Companions as characters |
+| W4 | Salt convoy with four endings, one unexplained light | Further stories |
+| M1, M2, M3 | Fourteen goods, eleven works, charter at Comisa, standing orders | Warehousing fees, debt, resident investors |
+| M4 | Ten-year unattended runs | Player economy over years, by observation |
+| C1 | Wind, broadsides, boarding, capture, mate or manual | Command of more than the flagship |
+| C2 | | Blockade, landing, siege, port control |
+| N1, N2 | Three rivals with bounded knowledge, optional model per rival | Models steering company strategy |
+| T1 | Catch-up policies, snapshots, one writer | |
+| T2 | Static single player | Worker and network transport |
+| P1, P2 | Painted ports, day and night, original score, five languages | Native and accessibility review |
+
 ## Questions to settle with prototypes
+
+R1 took a reversible position on most rows. See the [decisions table](regional-release.md#decisions-taken-for-this-increment).
 
 | Decision pending | Working hypothesis | Decide before | Evidence needed |
 | --- | --- | --- | --- |
