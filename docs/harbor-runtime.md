@@ -24,3 +24,11 @@ Distinguish the E1 economy at the shared quay with port-specific geometry. Salt 
 ### V04-U recovery consistency
 
 Hide the player ship, its picking target, foam and reflection while rescued. Restore it after the funded crossing. Keep route access through the command strip while shipless. Verify via a replayed series of risky crossings. Preserve a browser capture under docs/art as evidence, outside dist.
+
+## V0.5 | Painted harbor kit
+
+The V0.4 game capture reads as repeated hard-edged blocks. Improve the live renderer under the fixed-camera constraint. Primary visual owner only. Use original transparent game asset sheets under ui/art, with per-object regions, independent world anchors and depth, alpha-aware picking and contact shadows. Preserve actual geometry for water, hull and new berths. Never project the full harbor painting as a backdrop. Prefer different silhouettes, occlusion at ground level, muted harbor water and organic shore breaks. Review at 1440×900 against V0.4 with east berth built. Check panning, zoom, market and vessel selection, port changes, reset, mobile, shader errors, asset inclusion and nonempty UV regions. Files in scope are ui rendering modules, art files, scripts/verify-dist.mjs, docs and capture. No changes to simulation or camera controls.
+
+V04 material refinement in ui/kit.mjs and ui/ship.mjs: apply fine-scale layered variation in model coordinates to the remaining solid surfaces so it follows geometry during camera motion. Keep spars, contact shadows, cargo and a clear embarkation point visible.
+
+V0.5 integrates [painted objects](evidence.md#v05-painted-harbor-kit) and solid geometry in the same fixed camera.

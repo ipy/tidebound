@@ -1,3 +1,4 @@
+import {district,sheets} from '../dist/ui/paint.mjs'
 import assert from 'node:assert/strict'
 import {existsSync, readdirSync} from 'node:fs'
 import {town} from '../dist/ui/town.mjs'
@@ -16,7 +17,20 @@ const triangles = mesh => {
   return position.count/3
 }
 for (const port of ['saltbay','haven','reed']) {
-  const models=[...town(port),ship(),pier()]
-  assert.deepEqual(models.map(mesh=>mesh.name),['town','market','log','route','berth'])
-  console.log(port,models.map(triangles).reduce((a,b)=>a+b),'triangles across five selectable batches')
+  const {terrain,anchors}=town(port)
+  const models=[...terrain,ship(),pier()]
+  const {batches}=district(anchors)
+  const names=new Set([...models.map(mesh=>mesh.name),...batches.map(b=>b.action)])
+  assert.deepEqual(names,new Set(['town','market','log','route','berth']))
+  for(const {uv,xyz,rgb,sheet} of batches) {
+    assert.ok(existsSync('dist/ui/art/'+sheets[sheet]+'.png'))
+    assert.ok(uv.length && uv.length%12===0 && uv.every(n=>n>0&&n<1))
+    assert.equal(xyz.length,uv.length*1.5)
+    assert.equal(rgb.length,xyz.length)
+    assert.ok(xyz.every(Number.isFinite))
+    for(let i=0;i<uv.length;i+=12) {
+      assert.ok(uv[i+2]>uv[i] && uv[i+5]>uv[i+1])
+    }
+  }
+  console.log(port,models.map(triangles).reduce((a,b)=>a+b),'solid triangles and',anchors.length,'painted instances')
 }

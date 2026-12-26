@@ -25,3 +25,12 @@ The [handbook](README.md) separates delivery status from product intent. Folded 
 - At 360×760 checked placement with the site controls. The four panels fit horizontally across five locales at 360 and 1440 CSS pixels. No logged browser errors in the tested session. Physical touch gestures and a device matrix remain untested.
 - A fresh sequence of four alternating outer crossings reached rescue on day 10. The hull pick no longer opened a route. Funded passage restored it. Built the east berth and captured the scene with 240 coins.
 - These are stylized procedural prototype materials. Three ports share most geometry. The people are static. The economy still advances by whole commands. Free sailing, terrain generation, live loading, persistent saves, final art, audio and formal performance qualification remain open. No production acceptance inferred.
+
+## V0.5 painted harbor kit
+
+Compare [V0.4](art/salt-bay-runtime.jpg) and [V0.5](art/salt-bay-painted-runtime.jpg) at the same 1440×900 camera, Salt Bay with east berth. Different elapsed days reflect different test sequences. Both are unretouched browser captures.
+
+- Three original 1536×1024 transparent texture atlases under ui/art. OpenAI image generation used the project's Salt Bay planning study for houses, houses for quay and quay for cargo. Only independent regions of these sheets enter the renderer. No reference game textures are distributed.
+- The primary agent replaced repetitive block housing with independently placed painted architecture and props. In Salt Bay 257 placements share atlas batches. Solid geometry includes the animated flagship, quay, industry, crane and purchased pier. The water shader samples the reflected scene. Contact shadows are approximate. Paint does not respond to changing sunlight. The camera remains fixed-angle.
+- 43 tests, static build, finite geometry checks and UV checks passed. Selected the warehouse and hull directly, took six salt to Haven and sold for a final balance of 422. Tested log, restart, pan, wheel zoom, recenter and east berth. At 360×760 five languages and four panels had no horizontal overflow. No console errors observed.
+- Limitations include repeated roof and shore motifs, static people, harder geometric vessel surfaces and shared regional architecture across E1 ports. The new atlas files add download and decoded texture memory. This is a visual comparison, not final art or a performance gate.

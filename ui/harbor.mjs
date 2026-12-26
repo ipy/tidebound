@@ -1,3 +1,4 @@
+import {loadPaint,paintedMeshes} from './paint.mjs'
 import * as T from '../vendor/three.module.js'
 import {town} from './town.mjs'
 import {ship,pier} from './ship.mjs'
@@ -36,24 +37,24 @@ function water(reflection) {
         vec2 uv=p.xz;
         float t=time*.32;
         float swell=noise(uv*.69+vec2(.4*t,-t));
-        vec2 waves=vec2(p.x-.34*p.z,p.z+.09*p.x)*vec2(1.5,6.);
+        vec2 waves=vec2(p.x-.34*p.z,p.z+.09*p.x)*vec2(1.35,8.);
         float r=noise(waves+vec2(t,swell*2.-t));
         float sparkle=noise(waves*2.44-t);
         float light=noise(uv*.19+swell*.41);
         float shallows=1.-smoothstep(0.,13.,p.z+4.*light-2.);
-        vec3 c=mix(vec3(.025,.30,.425),vec3(.21,.62,.59),shallows*.8+light*.32);
-        c+=vec3(.09,.13,.12)*(r+swell+sparkle-1.48);
+        vec3 c=mix(vec3(.14,.36,.53),vec3(.37,.65,.66),shallows*.64+light*.4);
+        c+=vec3(.06,.083,.081)*(r+swell+sparkle-1.48);
         float hull=moored ? length((uv-vec2(-1.6,2.)) / vec2(4.95,1.52)) : 100.;
         c*=.64+.36*smoothstep(.85,1.32,hull+r*.14);
         c*=.65+.35*smoothstep(.12,1.65,p.z+.42*r);
         vec2 uvScreen=gl_FragCoord.xy/resolution;
         uvScreen.y=1.-uvScreen.y;
-        vec2 distortion=vec2(.013*(swell-.5)+.019*(r-.5),.055*(r-.5)+.011*(sparkle-.5));
+        vec2 distortion=vec2(.01*(swell-.5)+.009*(r-.5),.026*(r-.5)+.006*(sparkle-.5));
         vec4 refl=texture2D(reflection,uvScreen+distortion);
-        c=mix(c,refl.rgb*vec3(.75,.9,1.)+.04,refl.a*(.56-.22*light));
+        c=mix(c,refl.rgb*vec3(.75,.9,1.)+.04,refl.a*(.43-.21*light));
         float surf=min(p.z,abs(hull-1.)*2.);
-        c+=vec3(.38,.43,.38)*(1.-smoothstep(.05,.39,surf))*(.24+.76*r);
-        c+=vec3(1.,.96,.73)*smoothstep(1.22,1.46,r+.54*sparkle)*(.2+light);
+        c+=vec3(.25,.27,.23)*(1.-smoothstep(.05,.39,surf))*(.24+.76*r);
+        c+=vec3(1.,.96,.73)*smoothstep(1.24,1.52,r+.54*sparkle)*(.2+light);
         gl_FragColor=vec4(c,1.);
       }`
   })
@@ -61,7 +62,8 @@ function water(reflection) {
 }
 
 const sites={west:-10,east:9}
-export function createHarbor(canvas,onPick) {
+export async function createHarbor(canvas,onPick) {
+  const atlases=await loadPaint()
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
   renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio))
   renderer.shadowMap.enabled=true
@@ -98,8 +100,10 @@ export function createHarbor(canvas,onPick) {
   let city=[], current, focused, key
   function highlight(mesh) {
     if(focused?.material.emissive) focused.material.emissive.set(0)
+    else if(focused) focused.material.color.setRGB(1,1,1)
     focused=mesh
     if(focused?.material.emissive) focused.material.emissive.set(0x422b08)
+    else if(focused) focused.material.color.setRGB(1.18,1.1,.82)
   }
   function update(port,site,preview,selection,rescued) {
     const next=[port,site,preview,selection,rescued].join('|')
@@ -111,7 +115,8 @@ export function createHarbor(canvas,onPick) {
         item.geometry.dispose()
         item.material.dispose()
       }
-      city=town(port)
+      const {terrain,anchors}=town(port)
+      city=[...terrain,...paintedMeshes(anchors,atlases)]
       scene.add(...city)
       current=port
       home()
@@ -183,8 +188,8 @@ export function createHarbor(canvas,onPick) {
   }
   function pick(x,y) {
     point(x,y)
-    const objects=[flagship,dock,...city,...markers].filter(m=>m.visible)
-    const hit=ray.intersectObjects(objects,false)[0]?.object
+    const objects=[flagship,dock,...city,...markers].filter(m=>m.visible&&m.name!=='shadows')
+    const hit=ray.intersectObjects(objects,false).find(({object,uv})=>!object.userData.opaque||object.userData.opaque(uv))?.object
     return hit?.name==='town'?null:hit?.name
   }
   canvas.onwheel=e=>{

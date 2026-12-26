@@ -12,6 +12,10 @@ export function ship() {
     const at=([x,w,s],j,side)=>[x,layers[j][0]+s*j/5,w*layers[j][1]*side]
     for(const side of [-1,1]) {
       for(let j=0;j<5;j++) quad(at(a,j,side),at(b,j,side),at(b,j+1,side),at(a,j+1,side),bands[j])
+      for(const f of [.25,.5,.75]) {
+        const plank=station=>at(station,2,side).map((v,k)=>v+(at(station,3,side)[k]-v)*f)
+        pole(plank(a),plank(b),.012,wood,.012,4)
+      }
       const p=at(a,5,side),q=at(b,5,side)
       pole(p,q,.055,gold)
       const raised=([x,y,z])=>[x,y+.25,z]
@@ -32,6 +36,13 @@ export function ship() {
   for(const y of [1.87,2.35,2.55]) box(-3.65,y,0,1.77,.085,1.87,gold)
   for(let i=-4;i<=4;i++) box(i*.58,.81+Math.max(-i,0)*.046,1.22-Math.abs(i)*.019,.24,.18,.10,0x241c1c)
   pole([3.2,1.6,0],[5.95,2.87,0],.092,wood,.04)
+  for(let i=0;i<9;i++) {
+    box(-3.15-i*.15,2.12,.912,.033,.48,.045,gold)
+  }
+  for(let i=0;i<12;i++) {
+    const x=-2.75+i*.46
+    box(x,1.47,1.19,.039,.26,.04,gold)
+  }
   // Cargo hatch, grating, aft lanterns and deck stores.
   box(.86,1.47,0,1.14,.2,1.08,wood)
   for(let i=0;i<7;i++) box(.39+i*.15,1.59,0,.074,.05,1.05,0xbba174)
@@ -65,6 +76,11 @@ export function ship() {
     post(x,h-1.74,0,.22,.19,wood,.31,10)
     post(x,h-1.52,0,.05,.32,gold,.32,10)
     for(const side of [-1,1]) {
+      for(let i=1;i<=10;i++) {
+        const f=i/12
+        const y=1.45+(h-2.95)*f,z=side*(x===-3?.82:1.14)*(1-f)
+        pole([x-.65*(1-f),y,z],[x+.37*(1-f),y,z],.01,rope,.01,4)
+      }
       for(let i=0;i<4;i++) pole([x-.65+i*.34,1.45,side*(x===-3?.82:1.14)],[x,h-1.5,0],.014,rope)
     }
     if(x===-3) {

@@ -146,7 +146,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape') close()
 })
 try {
-  harbor=createHarbor(canvas,pick)
+  harbor=await createHarbor(canvas,pick)
   render()
 } catch(error) {
   console.error(error)

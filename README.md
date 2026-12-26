@@ -1,6 +1,6 @@
 # Sailing | Tidebound working prototype
 
-A static Age of Sail trading experiment. Build a cargo, compare two passages and trade against a competing merchant. Tidebound is a working name. The E1 economy now runs in a [fixed-camera 2.5D harbor](docs/harbor-runtime.md) using local Three.js modules and original procedural geometry. The three fictional ports share a building kit. This is an internal gameplay experiment, not the regional release.
+A static Age of Sail trading experiment. Build a cargo, compare two passages and trade against a competing merchant. Tidebound is a working name. The E1 economy now runs in a [fixed-camera 2.5D harbor](docs/harbor-runtime.md) using local Three.js modules and original painted cutouts and procedural geometry. The three fictional ports share a building kit. This is an internal gameplay experiment, not the regional release.
 
 See the [project handbook](docs/README.md) for design decisions, visual studies, technical contracts and delivery status. Contributors start with [AGENTS.md](AGENTS.md).
 
@@ -16,7 +16,7 @@ Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `n
 
 Drag to pan. Zoom with the wheel, a pinch gesture or the side controls. Use the target button to recenter and the eye to hide instruments. Escape closes the panel. Click a warehouse or market stall to trade, the ship to plan a voyage or the bell tower for the log. The bottom commands work independently of scene selection. Open Works, preview a west or east berth and confirm to spend 100 coins. A berth persists across voyages within the current session.
 
-[Browser capture of Salt Bay with the east berth](docs/art/salt-bay-runtime.jpg)
+[Browser capture of Salt Bay with the east berth](docs/art/salt-bay-painted-runtime.jpg)
 
 ## First voyage
 

@@ -63,6 +63,31 @@ export function kit(seed = 1) {
     const mesh = new T.Mesh(geo,new T.MeshStandardMaterial({
       vertexColors:true,side:T.DoubleSide,roughness:.91
     }))
+    // Pigment variation in object coordinates stays registered during pan and zoom.
+    mesh.material.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nsurface=position;')
+      shader.fragmentShader=`
+        varying vec3 surface;
+        float fleck(vec2 xy) {
+          vec3 p=fract(xy.xyx*vec3(.137,.171,.109));
+          p+=dot(p,p.zxy+19.73);
+          return fract(p.x*(p.y+p.z));
+        }
+        float wash(vec2 xy) {
+          vec2 n=floor(xy),f=fract(xy);
+          f=f*f*(3.-2.*f);
+          return mix(mix(fleck(n),fleck(n+vec2(1,0)),f.x),
+                     mix(fleck(n+vec2(0,1)),fleck(n+1.),f.x),f.y);
+        }
+      `+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 st=surface.xz+vec2(.25,1.)*surface.y;
+        float textureTone=.24*wash(st*3.)+.26*wash(st*14.)+.24*wash(st*36.);
+        diffuseColor.rgb*=.67+textureTone;
+        diffuseColor.rgb+=vec3(.047,.031,.017)*textureTone;
+      `)
+    }
     mesh.castShadow=mesh.receiveShadow=true
     mesh.name=name
     return mesh
