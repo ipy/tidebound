@@ -1,6 +1,6 @@
 # Delivery plan
 
-Scope review 03 controls product intent. Contracts specify the smaller experiments. Numbers, fictional ports, instant remote management and tactical control are test hypotheses. No historical claims about prototype ports.
+The [decision register](requirements.md) controls product intent. See [system work packages](backlog.md) for dependencies and [visual acceptance](visual-review.md) for the parallel art track. Contracts specify the smaller experiments. Numbers, fictional ports, instant remote management and tactical control are test hypotheses. No historical claims about prototype ports.
 
 | Task | Owner and exclusive scope | Depends on | Exit evidence |
 | --- | --- | --- | --- |

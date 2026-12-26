@@ -1,6 +1,6 @@
 # Maritime sandbox | Scope review 03
 
-This is the current design discussion. Earlier notes are historical. Product constraints below reflect the conversation. Mechanics, quantities and release boundaries are proposals for review.
+This is the scope summary. The [decision register and system chapters](requirements.md) supersede conflicting options here. Earlier discussions are historical. Product constraints below reflect the conversation. Mechanics, quantities and release boundaries are proposals for review.
 
 ## Product constraints
 
@@ -39,7 +39,7 @@ Any combination is valid. A town builder can contract NPC carriers. A sailor can
 
 ## Boundaries by system
 
-- **Presence.** The player occupies one ship or port. Remote orders and policy changes are immediate by default. Only the local fleet gets direct helm and tactical control. Remote captains use orders. Permit pausing to revise objectives without teleportation. Flag this rule for playtesting.
+- **Presence.** The player occupies one ship or port. Remote orders and policy changes are immediate by default. Only the local fleet gets personal helm control. Remote tactical command versus captain-only orders remains open. Permit pausing to revise objectives without teleportation. Flag this rule for playtesting.
 - **Navigation.** Use continuous movement on a navigable chart, detailed approaches near ports and local tactical encounters. Reuse ship condition, wind, draft and cargo across views. Avoid compulsory sail trimming and seamless street exploration.
 - **Ports.** Model aggregate households, jobs, staple consumption, migration and market inventories. Show days of supply. Suitable sites can grow into new ports using delivered materials and agreements with local powers. Player buildings coexist with municipal and rival property. Use waterfront frontage, depth and hauling distance before adding utility networks.
 - **Competition.** Competitors commit real funds, ships and cargo against dated information. Difficulty changes planning horizon, forecast quality and coordination. Keep an inspectable log of observable arrivals. An optional model can negotiate or propose orders subject to ordinary validation. Record accepted orders and fall back to conventional planning when unavailable.

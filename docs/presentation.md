@@ -1,0 +1,81 @@
+# Art direction and player interface
+
+## P1 Sensory direction
+
+**Owner.** The primary Codex agent personally owns art direction, scene composition, all UI and HUD design and implementation, interaction design, artwork decisions, screenshot inspection and visual acceptance. Do not delegate these to subagents. Nonvisual contributors supply tested data projections and documented contracts. The player requested craftsmanship competitive with Patrician III and modern games. The current HTML trading console and shared SVG are disposable mechanics instruments. Neither is an approved visual baseline.
+
+**Design context.** People who enjoy sailing, discovery, trading and building may watch their harbor for ten minutes or manage dozens of vessels in a short session. The mood is the warmth of a late sail-era waterfront, the open water beyond it and the confidence of a well-kept ship's log. A player should recognize a specific port from a silent frame without labels. At a glance they should know which vessel is theirs, what is happening around it and where to act.
+
+### First target frame
+
+Start already in the world. The camera looks diagonally across a sunlit inlet. A moored merchant hull and its reflection occupy the lower left. A pale stone quay leads toward a working crane, sloped warehouses and a tiled market square. Beyond the rooftops, a watchtower marks the headland and a departing sail crosses the open channel. A brighter, quieter stretch of sea gives the eye room to rest. The selected ship's pennant and a single glint on the quay establish the first interaction. When the player hides the HUD there is a finished composition behind it.
+
+Use an elevated, near-orthographic 2.5D camera for town planning. Test several elevations around 35–50 degrees and two or four intentional rotation stops before committing to free rotation. Buildings, masts and trees have real depth, contact shadows and legible silhouettes. Preserve believable relative scale among figures, decks, windows and crane loads. When a roof blocks the selected object, locally fade the obstruction, reveal the target and restore the roof on deselection. Zoom keeps the chosen quay under the pointer. Do not distort a flat painting to imitate 3D navigation.
+
+### Scene construction
+
+| Layer | Required details | What the player learns |
+| --- | --- | --- |
+| Water and seabed | Depth bands, shoals, tidal edge, broken reflections, swell, foam against stone, hull displacement and wake | Navigable depth, wind direction, motion |
+| Working waterfront | Mooring posts, ladders, rigging, gangways, stacked commodities, wet timber and changing crane loads | Berth compatibility, active service, queued hulls |
+| Streets and workshops | Paving wear, carts, distinct yard footprints, sawdust, chimneys, scaffolds and repair sheds | Productive, waiting, damaged or building |
+| Town and skyline | Roof rhythm, gardens, public square, belfry or regional landmark, rising terrain | District identity, growth, orientation |
+| Life and atmosphere | Dock gang carrying actual goods, pilots, gulls, cloud shadows, distant sails, mist and lanterns | Scale, traffic, time and changing weather |
+
+Use authored form and restrained painterly materials. Let edges catch light. Separate aged wood, taut canvas, salt-bleached stone, oxidized metal, clay and water by roughness, color and wear. Large forms read first at planning distance. Small detail resolves on approach. Avoid uniform glossy materials, identical tiled roofs, randomly scattered props and decorative motion unrelated to the simulation. Reserve the strongest value contrast for the current activity. Repeated assets need controlled variations of silhouette, age, load and orientation.
+
+### Region and light studies
+
+These are exploration briefs, subject to era and local source review. Build one representative harbor before producing variants. Repainting one European street in different colors is inadequate.
+
+| Setting | Research and model | Environmental signature |
+| --- | --- | --- |
+| Mediterranean | Masonry quays, warm plaster, terracotta, hillside lanes | Dry glare, bright shallows and long evening shadows |
+| North Sea and Baltic | Stepped gables, timber wharves, brick warehouses, working canals | Cool cloud light, rain-dark roofs, low visibility |
+| Indian Ocean and Red Sea | Local stonework, sheltered courtyards, merchant compounds and craft | Bright open water, shaded markets, seasonal wind |
+| Southeast Asia | Timber riverfront, region-specific boats, roofs and vegetation | Rain squalls, tidal flats and humid distance |
+| Coastal China and Japan | Separate local street patterns, roof profiles, yards, vessels and signage | Layered hills, waterways and distinctive seasonal palettes |
+| Atlantic islands and Caribbean | Site-specific settlements, coastal works and local building practices | Reef shelves, strong backlight and storm fronts |
+
+Dawn reveals sails through mist. Noon supports construction readability. Dusk lights workshops and windows selectively. Night preserves channels, silhouettes and ordinary controls without bleaching the scene. A storm builds from wind, sail behavior and wave state before rain. Keep weather, reflections, pennants, smoke and sails directionally consistent. Reduced motion removes decorative camera drift and strong flashes while retaining warnings.
+
+### Motion and continuity
+
+Ships carry momentum, turn along an arc and settle in the swell. Wakes follow previous positions. Rig and sail shape respond to relative wind. A broadside travels along a battery with smoke drifting downwind and a brief recoil. A dockworker connects the gangway to an actual storage or work destination. A paused simulation freezes world events. No decorative crew should appear to complete a sale while paused. Far zoom replaces individual workers with aggregate motion, never inventing extra ships. Build stages show site marking, foundations, framing, roofing and final equipment tied to delivered materials.
+
+A port approach maintains coastline orientation and the arriving ship's heading. A chart pulls back from the same anchor rather than opening an unrelated website. Combat inherits wind and position. A closing ledger returns to the last selected building, zoom and camera, even after language changes.
+
+### Interface language
+
+The environment is the primary interface. No landing page, scrolling dashboard, permanent twin columns, generic card grid, metric tiles, oversized web headline or form-first home screen. A responsive canvas or equivalent scene fills the viewport. Semantic HTML is welcome for accessible text and controls. All visible controls belong to the game composition.
+
+- Normal play uses sparse edge instruments. Top left shows a compact dated watch and time speed. Top right shows treasury and urgent dispatches. Keep center and navigable horizon free. A lower selection strip appears only for a ship, lot or fleet. A modest compass or chart inset anchors orientation when needed.
+- Looking at the harbor without a selection should leave most of the view unobstructed. For the initial desktop study target at least 80% unobscured picture area. Verify by overlay masks and direct inspection. Observation mode hides everything except a discoverable return gesture.
+- Use illustrated brass, wood and paper where they clarify context. Give a compass, nautical divider, seal, cargo emblem and fleet pennant a common hand-drawn language. Use real icon artwork instead of Unicode stand-ins. Avoid ornamental borders around every number. Use calm dark ink, warm bone paper, subdued brass and restrained vermilion for orders. Reserve specific signals for danger, pending action and positive confirmation.
+- Use a readable book face for storytelling, narrow legible numerals with aligned place values for accounting and native-script type with appropriate line height. Never place small gold text directly over moving water. Provide an opaque backing or local scrim only where needed.
+- Hover highlights the object itself. A selected shape, pennant or soft outline remains readable against day, night and color-vision variations. Port icons should be distinguishable by silhouette. Give mouse, touch and keyboard equivalent routes to the same commands. No information accessible only by hover.
+- Density changes with task. Keep ledgers available for large fleets. Use compact, sortable, aligned rows in an intentional in-world book or chart overlay. Preserve filters, sort, scroll and selection. Closing a book or dismissing an order must be immediate. Avoid confirmation prompts for every unit. Show explicit confirmation for irreversible sales of major assets, surrender or abandoning a settlement.
+
+Detailed flows and objective review gates are in [interaction and visual review](visual-review.md).
+
+### Original music and sound
+
+Build an original maritime theme family. Prepare harbor, open water, discovery and danger layers with compatible phrase boundaries and alternate arrangements. A regional ensemble follows instrument and cultural research. Preserve quiet passages and long intervals without a melody. Avoid restarting a cue every time a panel opens or a ship enters a visibility radius. No reconstruction of reference soundtracks.
+
+| State | Musical treatment | Spatial sound and priority |
+| --- | --- | --- |
+| Moored | Gentle regional pulse and sparse melody | Ropes, gulls, hammering, voices on the quay |
+| Under way | Long phrases, open harmonies, room for silence | Wind, waterline, sail strain and rigging |
+| Approaching a storm | Gradual low texture tied to actual exposure | Rain, rigging and warning bell above music |
+| Engagement | Rhythmic intensity follows danger with a release tail | Directional cannon, orders, hull damage and ceasefire |
+| Discovery or safe return | Short earned variation, then settle | One distinct cue, no repeated reward chime |
+
+Start audio after user interaction. Separate master, music, ambience, effects and alerts. Remember preferences locally, handle unavailable audio explicitly and provide visual equivalents for critical sounds. A quiet trading session and an intense encounter both require listening tests. Record provenance, author, license, source, modifications, permitted platforms and file versions for each asset. Analyze supplied references locally for camera, clarity, scale and pacing. Exclude binaries and extracted production assets from distribution unless rights are explicitly established.
+
+## P2 Language
+
+Support zh-Hans, zh-Hant, en, ja and es from the first public build. Each prototype UI increment also ships all five languages. Technical docs stay in English. Use stable IDs for ports, hulls, historical figures, goods, events, errors, voice captions and AI facts. Translate templates with typed parameters and grammatical plural handling. Use locale-aware digits, date, unit and currency formatting. Keep player-entered proper names separate from translated place names. Avoid baking labels into maps and paintings.
+
+Provide localizable exonyms and historical names where appropriate. Treat Traditional Chinese and Japanese as separate editorial work. Validate CJK punctuation, line breaking, vertical rhythm, fallback glyphs and Spanish expansion. Language changes preserve selected ship, order draft, camera, clock, pending report and save identity. A missing string fails the catalog gate. For model outages use localized deterministic dialogue or structured action summaries. Have native speakers review narrative and nautical terminology before claiming production readiness.
+
+**Acceptance.** Repeat approach, inspect, trade, sail, build, respond to danger and restore a save in every locale. Test accented names, long Spanish text, CJK names and large treasury values. Inspect keyboard and touch layouts and ensure a blocked action explains why.

@@ -2,6 +2,19 @@
 
 A static Age of Sail trading experiment. Build a cargo, compare two passages and trade against a competing merchant. Tidebound is a working name. E1 uses fictional ports and a single original SVG harbor illustration. This is an internal gameplay experiment, not the regional release.
 
+## Product design
+
+Start at the [decision and requirement register](docs/requirements.md). It distinguishes confirmed direction, experiments and unresolved questions. These chapters describe the target game. The trading console below tests only its first economic loop.
+
+| Design chapter | Read for |
+| --- | --- |
+| [Sailing and continuity](docs/navigation.md) | World chart, ship handling, exploration, companions, rescue, regional stories |
+| [Maritime economy](docs/commerce.md) | Physical goods, prices, city rights, construction, delegation, long campaigns |
+| [Maritime conflict](docs/conflict.md) | Sea tactics, escort, prizes, landing, siege, territorial outcomes |
+| [Autonomous world](docs/operations.md) | NPCs, model selection, idle play, saves and multiplayer |
+| [Presentation](docs/presentation.md) | Original 2.5D art, game interface, sound, localizations |
+| [Visual prototype review](docs/visual-review.md) | First harbor composition, interactions, visual gates and acceptance evidence |
+
 ## Run locally
 
 Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. No dependency installation is needed.

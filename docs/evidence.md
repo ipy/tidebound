@@ -7,3 +7,7 @@ E1-A through E1-F are integrated. This is the first internal experiment. The bro
 - Desktop browser check started at 320 coins. Six salt cost 39, coastal passage cost 8, arrival on day 4 coincided with ten rival salt delivered at Haven. Sale receipts of 149 brought cash to 422 and cargo to zero. No console errors.
 - Language changes retained the 422 balance. Widths of 1200 and 360 CSS pixels showed no horizontal page overflow across all five catalogs. Inspected Chinese desktop and Spanish narrow screenshots. No native-speaker review or broad device matrix yet.
 - E1 only advances through commands and resets on reload. Static art, open quotes, a fixed charter and day-based risk simplify the experiment. No evidence yet for economic balance, regional content, long-term persistence or production rendering performance.
+
+## Design checkpoint following E1
+
+Baseline 4044d2a captures the playable console. The requirements register and six system and visual chapters supersede incomplete summaries for subsequent work. D1–D6 trace to product constraints and process. Sixteen product entries identify their acceptance chapters and release owners through the backlog. E2 contracts are planning only. No new code, production UI, art study or gameplay release is claimed by this checkpoint.

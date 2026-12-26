@@ -1,0 +1,72 @@
+# Product decisions and coverage
+
+Read this register before the system chapters. It records player commitments, design proposals and gaps separately. A prototype omission never removes a product commitment. A proposed rule becomes binding only for a named experiment when entered in the contracts. The [scope summary](game-scope.md) is a quick orientation. Earlier discussions preserve discarded options only.
+
+## Decisions in conversation order
+
+| Decision | What the player requested or clarified | Consequence |
+| --- | --- | --- |
+| D1 Original brief | Static browser game with separate authority, eventual multiplayer, global voyages and stories, historical port and company building, exceptional 2.5D and score, long-running sandbox, two kinds of NPC intelligence, English docs and five locales | Preserve these even where the experiment uses a much smaller stand-in. |
+| D2 Direction | Remain in the Age of Sail. Respect history while permitting divergence and sparse legends. Combine continuous detailed time, pause, acceleration and idle progression. Include manual and delegated naval tactics, landing, land battle, siege and territorial outcomes. | No steam unlock, historical end date or purely abstract battle-only solution. |
+| D3 Freedom | Reject fixed playtime allocations. Players can deeply specialize or combine pursuits. | Test a sailor without land, a builder without personal freight runs and a commander with clients. No compulsory campaign sequence. |
+| D4 Scope correction | One persistent person. No lifespan, forced death, dynasty, succession or character swapping. Shipless play allowed. Emphasize sailing and simulation management. | Withdraw profession catalog, playable descendants, observer takeover and mandatory character chores. Preserve meaningful loss and recovery. |
+| D5 Delivery | Write documentation before code. Decompose work and delegate. Commit and push verified increments. | Contributor rules apply to all modules and future sessions. |
+| D6 Presentation and process | Complete design documentation first. Primary Codex personally designs and implements all UI. Aim for the detail of Patrician III and modern games. | V0–V2 visual review precedes production UI and asset scaling. No delegated UI work. |
+
+## Requirement trace
+
+The middle column names a concrete test in the linked chapter. Delivery column gives earliest relevant work, not a promise that the whole feature ships there. Current baseline refers to the E1 release even after later increments. See [evidence](evidence.md) for newer work.
+
+| ID and origin | Specification and acceptance | E1 baseline → delivery |
+| --- | --- | --- |
+| W1 D1 D2 | [Geography, history, discovery](navigation.md#w1-world-and-knowledge) | Fictional ports → R1.0, R1.1, R2 |
+| W2 D1 D3 | [Views, helm, ships](navigation.md#w2-chart-to-quay) | Two passage quotes → R1.1, R1.7 |
+| W3 D4 | [Presence, companions, defeat](navigation.md#w3-one-captain) | Automatic rescue → E3.4, R1.5 |
+| W4 D1 D2 | [Story and legends](navigation.md#w4-stories) | Absent → R1.6, R2 |
+| M1 D1 D3 | [Supply, prices, intelligence](commerce.md#m1-goods-and-information) | Three stocks, public prices → E2.0–1, R1.2 |
+| M2 D1 D3 | [Building rights and municipal growth](commerce.md#m2-port-development) | One upgrade → E2.2, R1.2, R2 |
+| M3 D1 D3 | [Company and delegation](commerce.md#m3-company-operations) | Auto-sale → E2.3, E2.5, E3.4 |
+| M4 D1 D3 | [Long-run balance](commerce.md#m4-long-campaigns) | No evidence yet → E2.4, E2.6, R1.9 |
+| C1 D2 | [Combat and boarding](conflict.md#c1-at-sea) | Absent → R1.5 |
+| C2 D2 | [Blockade, landing and control](conflict.md#c2-on-the-coast) | Absent → R2 |
+| N1 D1 | [Conventional competitors and difficulty](operations.md#n1-conventional-agents) | One deterministic planner → R1.3 |
+| N2 D1 | [Per-character model selection](operations.md#n2-optional-models) | Absent → R1.4 |
+| T1 D1 D2 | [Clock, idle policy, saves](operations.md#t1-time-and-idle-play) | Command days only → E3.0–5 |
+| T2 D1 | [Static and multiplayer boundary](operations.md#t2-authority) | Local modules → E3.1, R2 |
+| P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
+| P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
+
+## Questions to settle with prototypes
+
+| Decision pending | Working hypothesis | Decide before | Evidence needed |
+| --- | --- | --- | --- |
+| Starting date and geography | Around 1550, one connected regional coast first | R1.0 | Historical sources, sailing seasons and several distinct local industries |
+| Calendar after centuries | Continuous years, bounded sail-era technology | R1.0 | Readability of a late sandbox date and historical narrative |
+| Remote tactical control | Test local helm with optional remote fleet command | R1.5 | Compare missed engagements against workload and continuity of presence |
+| City ownership | Blend direct construction and investment by residents | R1.2 | Demonstrate control without compulsory lot administration |
+| Independent polity | Limit player sovereignty to maritime interests | R2 | Test whether port treaties and sea power sustain play |
+| Idle ratio and cap | Guarded by default with a user cap | E3.3 | Overnight run with one pending decision and an unaffected safe fleet |
+| Shared-world pause | Host controls clock in first private test | R2 | Two clients disagree on time control, one disconnects |
+| Legends | Mostly explainable, rare ambiguity | R1.6 | Story remains coherent with all supernatural interpretations removed |
+
+Historical accuracy, locale review, economic balance and audiovisual quality require external evidence or playtests. None is established by passing logic tests. Record changes here when the user resolves an open question.
+
+## Reference choices and exclusions
+
+| Reference | Keep as a design question | Boundary |
+| --- | --- | --- |
+| Patrician III | Can supply and commerce grow a visibly functioning city? | No copied interface, building set or art. Aim for comparable care in detail. |
+| Uncharted Waters IV | Does a voyage promise discovery, local character and a memorable companion? | Regional arcs are original and never end the world. |
+| Port Royale | Can commerce, privateering and harbor control interact? | Maritime logistics anchor political and military action. |
+| Sid Meier's Pirates! | Does an expedition have risk, crew interests, payoff and a story? | No mandatory retirement, repetitive social minigames or permanent player death. |
+| Oxygen Not Included | Can a solution create a new, understandable optimization problem? | No arbitrary endless crisis generation. |
+| Taiko Risshiden V | Can players specialize without forced time shares? | No life simulator, profession checklist or character hopping. |
+| Anno, Sailwind, Ultimate Admiral, X4 | Spatial satisfaction, seamanship, coastal coordination and scalable orders | Evaluate individual mechanics only. Do not import full unrelated progression systems. |
+
+Explicitly exclude compulsory family or romance mechanics, mandatory street walking, daily chores, gear-level gating, industrial-era progression, idle login rewards and a conquest victory screen. Conditional ideas such as canals, local calendars, extra scenarios, currency markets and advanced astronomy remain outside active delivery until justified by a specific maritime decision.
+
+## Document completion and change control
+
+A product chapter must identify player choices, affected state, consequences for other systems, failure or fallback and an observable acceptance case. The register is the index of commitments. Engineering contracts narrow these into versioned inputs, outputs and executable scenarios per increment. Before implementation, resolve any open decision that blocks the target task or record a reversible experiment. Never promote an unresolved proposal silently. Link each verified increment to its evidence and note any superseded behavior.
+
+Priority order is current user direction, this register, system chapters, scope summary and historical discussions. An experiment may intentionally omit features only with explicit limits in its contract. If a technical contract conflicts with a commitment, revise the contract before coding. Unverified historical content, art studies, final balance values, measured device performance and live model compatibility are pending production work.

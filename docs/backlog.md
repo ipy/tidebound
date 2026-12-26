@@ -1,6 +1,10 @@
 # Work packages after E1
 
-Each row is a proposed deliverable. A dependency is an integration requirement. Tasks in a wave can develop against approved input fixtures independently. Freeze interfaces, examples and tests in a task spec before assigning code. Only the integration owner changes shared wiring. Each writer owns its module, fixture and matching tests. Extend localization through feature catalogs merged by the UI owner. Run independent tests first, then the global gate once.
+Each row is a proposed deliverable. A dependency is an integration requirement. Tasks in a wave can develop against approved input fixtures independently. Freeze interfaces, examples and tests in a task spec before assigning code. Only the integration owner changes shared wiring. Each writer owns its module, fixture and matching tests. The primary Codex agent personally owns E2.5, E3.5, all UI portions of other packages, R1.7 and visual review in R1.9. Nonvisual writers supply state, events and text keys only. Run independent tests first, then the global gate once.
+
+## V | Visual direction in parallel with simulation
+
+V0, V1 and V2 are primary Codex work only. See [reference study and shot list](visual-review.md). V0 follows the decision and presentation documents. V1 starts from a documented original concept and uses a stable harbor fixture. V2 tests the same scene across views, devices and locales. E2 engineering can use the economic console independently. The public client requires V2 evidence and R1 gameplay integration.
 
 ## E2 | Is there a durable trading decision?
 
