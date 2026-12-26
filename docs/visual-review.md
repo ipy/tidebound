@@ -54,3 +54,5 @@ Provisional targets for validation, subject to measurements on named hardware:
 Record build revision, renderer, device, browser, viewport, locale, scenario seed and clock for each capture. Include full-frame A–F, matched normal and HUD-hidden views, detail crops, five-language stress examples, motion review, interaction findings and measured performance. Attach known defects with owner and retest condition. Ask for artistic feedback using actual visible alternatives. A design document or screenshot from E1 cannot substitute for this review.
 
 Reject a direction if the first impression is a web dashboard, if the port has no identity without text, if a structure has no visible contact with terrain, if ships slide sideways or move independently of wind, if strategic labels mask the destination, if night reduces controls to guesswork, if state is purely decorative or if only a static promotional frame meets the quality bar. Resolve composition and handling before mass-producing ports.
+
+First visual exploration — [Salt Bay camera studies and critique](harbor-study.md).
