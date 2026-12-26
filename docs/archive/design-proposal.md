@@ -1,6 +1,6 @@
 # Sailing | Design discussion 01
 
-> Historical discussion only. [Current scope](game-scope.md) supersedes these proposals.
+> Historical discussion only. [Decision register](../requirements.md) supersedes these proposals.
 
 Status — proposal for discussion. The setting, mechanics and prototype scope remain open.
 

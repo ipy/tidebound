@@ -1,6 +1,6 @@
 # Design directions | Discussion 02
 
-> Historical discussion only. [Current scope](game-scope.md) supersedes these proposals.
+> Historical discussion only. [Decision register](../requirements.md) supersedes these proposals.
 
 This note supersedes conflicting assumptions in [Discussion 01](design-proposal.md).
 

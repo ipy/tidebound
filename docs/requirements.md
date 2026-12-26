@@ -1,6 +1,6 @@
 # Product decisions and coverage
 
-Read this register before the system chapters. It records player commitments, design proposals and gaps separately. A prototype omission never removes a product commitment. A proposed rule becomes binding only for a named experiment when entered in the contracts. The [scope summary](game-scope.md) is a quick orientation. Earlier discussions preserve discarded options only.
+Read this register before the system chapters. It records player commitments, design proposals and gaps separately. A prototype omission never removes a product commitment. A proposed rule becomes binding only for a named experiment when entered in the contracts. See [play loop](#the-recurring-decisions) and [cross-system tests](#acceptance-scenarios) below. Earlier discussions preserve discarded options only.
 
 ## Decisions in conversation order
 
@@ -11,8 +11,9 @@ Read this register before the system chapters. It records player commitments, de
 | D3 Freedom | Reject fixed playtime allocations. Players can deeply specialize or combine pursuits. | Test a sailor without land, a builder without personal freight runs and a commander with clients. No compulsory campaign sequence. |
 | D4 Scope correction | One persistent person. No lifespan, forced death, dynasty, succession or character swapping. Shipless play allowed. Emphasize sailing and simulation management. | Withdraw profession catalog, playable descendants, observer takeover and mandatory character chores. Preserve meaningful loss and recovery. |
 | D5 Delivery | Write documentation before code. Decompose work and delegate. Commit and push verified increments. | Contributor rules apply to all modules and future sessions. |
-| D6 Presentation and process | Complete design documentation first. Primary Codex personally designs and implements all UI. Aim for the detail of Patrician III and modern games. | V0–V2 visual review precedes production UI and asset scaling. No delegated UI work. |
+| D6 Presentation and process | Complete design documentation first. The active primary agent personally designs and implements all UI. Aim for the detail of Patrician III and modern games. | V0–V2 visual review precedes production UI and asset scaling. No delegated UI work. |
 | D7 Regional art | Explore a more lyrical historical adventure CG direction with distinctive local architecture. | [P3 regional review](presentation.md#p3-regional-identity-across-cameras) extends P1. The paintings are candidates. |
+| D8 Agent roles | Different hosts may serve as equal primary agents. | [Shared governance](../AGENTS.md) assigns work by role and reserves visual work for primaries. |
 
 ## Requirement trace
 
@@ -70,4 +71,46 @@ Explicitly exclude compulsory family or romance mechanics, mandatory street walk
 
 A product chapter must identify player choices, affected state, consequences for other systems, failure or fallback and an observable acceptance case. The register is the index of commitments. Engineering contracts narrow these into versioned inputs, outputs and executable scenarios per increment. Before implementation, resolve any open decision that blocks the target task or record a reversible experiment. Never promote an unresolved proposal silently. Link each verified increment to its evidence and note any superseded behavior.
 
-Priority order is current user direction, this register, system chapters, scope summary and historical discussions. An experiment may intentionally omit features only with explicit limits in its contract. If a technical contract conflicts with a commitment, revise the contract before coding. Unverified historical content, art studies, final balance values, measured device performance and live model compatibility are pending production work.
+Priority order is current user direction, this register, system chapters and historical discussions. An experiment may intentionally omit features only with explicit limits in its contract. If a technical contract conflicts with a commitment, revise the contract before coding. Unverified historical content, art studies, final balance values, measured device performance and live model compatibility are pending production work.
+
+## Scope filter
+
+Every new system should change a sailing decision, the economics of a route or the development of a port. It must have a visible consequence and a way to delegate routine work. Reject additions that only create a separate progression track.
+
+## The recurring decisions
+
+1. Read dated prices, contracts, weather and traffic. Decide what capacity to commit and what to leave open.
+2. Choose cargo, ship, departure and route. Trade a longer sheltered passage against a faster exposed crossing. Forecast a range of arrivals and expenses.
+3. Underway, allow course changes, diversion and rescue. Quiet water can run at speed. Interrupt only when a choice can matter.
+4. Land cargo against actual inventory and market depth. Explain expected versus realized margin through prices, spoilage, time, wages, repairs and fees.
+5. Decide whether to repeat, delegate, change trade or build. A warehouse buffers arrivals, another berth reduces queues, and a workshop changes input demand. Each occupies scarce space and costs money to run.
+6. Return to see ships, employment, shortages and construction reflect those choices. Profitable operations may remain stable indefinitely.
+
+Use contribution per ship-day after voyage expenses alongside cash profit. Keep fixed overhead separate and show capital tied up. Let players inspect the causes of a loss without revealing secret rival orders.
+
+## Three ways to sustain play
+
+| Focus | Standalone income | Mastery | Delegate |
+| --- | --- | --- | --- |
+| Sailing and discovery | Freight, surveys, expeditions | Weather windows, draft, resupply and new passages | Loading and routine legs |
+| Trade and ports | Arbitrage, production, storage and port services | Reliability, throughput and capital allocation | Captains, purchasing and ordinary construction supply |
+| Maritime conflict | Escort fees, commissions and prizes | Wind position, convoy protection, damage control and supply | Repairs, patrols and battle resolution |
+
+Any combination is valid. A town builder can contract NPC carriers. A sailor can rent warehouse space and buy repairs. A commander can serve a paying client. Each depends on the shared economy without requiring ownership of the other systems.
+
+## Acceptance scenarios
+
+- A player profits by sailing personally without ever buying land. Another grows a port entirely through contracted freight. Both can reinvest without accepting a war mission.
+- A rival front-runs a salt delivery. The player can explain the lower margin and identify another viable cargo. Replacing a berth with a warehouse changes queue or spoilage measurements.
+- A veteran with dozens of vessels can take the flagship exploring for a season without approving routine trades. Report only exceptions. Replaying an ordinary voyage should remain optional.
+- Lose the last hull during a blockade while overdrawn. Regain a paid command without a reload or transfer of identity. Repeated rescues cannot create money.
+- Compare online and offline runs with identical orders, seeds and conventional planners. Check surprise wars, interrupted saves and resume boundaries.
+- Run unattended multi-decade tests across seeds. Track food access, depletion, cash sources and sinks, insolvencies, route concentration, queue growth and save size. Investigate both permanent collapse and guaranteed monopoly before adding content.
+
+## Cross-system constraints
+
+- Immediate commercial orders with delayed information are a prototype hypothesis. Remote tactical control remains open.
+- When insolvent, ring-fence subsistence and contract operating expenses from creditors. Apply the [rescue rules](navigation.md#w3-one-captain) without changing identity.
+- Keep [idle decisions](operations.md#t1-time-and-idle-play) and manual orders subject to the same ledger and clock. Preserve a playable conventional-only mode.
+- Personal helm control follows the protagonist's ship. Allow pause to revise orders without teleportation. Log observable arrivals while protecting private plans.
+- Ship all playable text in Simplified Chinese, Traditional Chinese, English, Japanese and Spanish from the first public build. Keep technical documentation in English.

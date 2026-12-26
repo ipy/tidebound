@@ -1,4 +1,4 @@
-# Simulation and client contracts | Experiment E1
+# Simulation and client contracts | E1 baseline and E2 proposals
 
 ## Decision record
 
@@ -36,7 +36,7 @@ Reject malformed production batches with a TypeError before applying any changes
 
 ## E2 first increment | Quotes, captain orders and earnings
 
-Proposed experiment only. No E2 code has shipped. Interface and visual work remain exclusively with the primary Codex agent. The E1 console must not set the art direction.
+Proposed experiment only. No E2 code has shipped. Interface and visual work remain exclusively with the primary agent. The E1 console must not set the art direction.
 
 These contracts override E1-C's no-import constraint. Preserve E1 prices, ordering and six-salt example. Commit reviewed milestones after checks and push normally to origin/main. Never force an update.
 

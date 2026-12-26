@@ -11,3 +11,7 @@ E1-A through E1-F are integrated. This is the first internal experiment. The bro
 ## Design checkpoint following E1
 
 Baseline 4044d2a captures the playable console. The requirements register and six system and visual chapters supersede incomplete summaries for subsequent work. D1–D6 trace to product constraints and process. Sixteen product entries identify their acceptance chapters and release owners through the backlog. E2 contracts are planning only. No new code, production UI, art study or gameplay release is claimed by this checkpoint.
+
+## Handbook consolidation
+
+The [handbook](README.md) separates delivery status from product intent. Folded scope into requirements and release targets, work packages into the plan and discussions into the archive. D8 assigns responsibility by session role. Common instructions live in AGENTS.md. Historical checkpoints describe the evidence at the time, not the latest state of visual work.

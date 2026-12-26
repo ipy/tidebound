@@ -1,0 +1,29 @@
+# Tidebound handbook
+
+One persistent captain in a historical Age of Sail sandbox. Learn a route, earn a margin, entrust it to a captain and return to a harbor changed by trade. Pursue exploration, business or maritime conflict independently. No lifespan, succession or mandatory ending.
+
+## Where to start
+
+| Question | Authoritative record |
+| --- | --- |
+| What did the player decide? | [Requirements, exclusions, play loop and open choices](requirements.md) |
+| What should I work on? | [Plan, work packages and dependencies](plan.md) |
+| What is playable? | [Run instructions](../README.md) and [verified outcomes](evidence.md) |
+| Who owns this change? | [Shared rules for all primary agents and workers](../AGENTS.md) |
+
+## Design chapters
+
+| Concern | Rules and acceptance |
+| --- | --- |
+| Geography, seamanship, stories and recovery | [Navigation](navigation.md) |
+| Markets, construction and companies | [Commerce](commerce.md) |
+| Fleet tactics and coastal campaigns | [Conflict](conflict.md) |
+| AI, models, time and multiplayer | [Operations](operations.md) |
+| Scene, interaction, music and language | [Presentation](presentation.md) |
+| Visual milestones | [Review protocol](visual-review.md) and [art studies](harbor-study.md) |
+
+## Engineering
+
+Consult the [architecture decisions](architecture.md) for system boundaries, [experiment contracts](contracts.md) for precise behavior and [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
+
+Archived [initial proposal](archive/design-proposal.md) and [second discussion](archive/design-directions.md) record how the ideas evolved. Do not implement from the archive.

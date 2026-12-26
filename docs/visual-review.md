@@ -1,6 +1,6 @@
 # Visual prototype and interaction review
 
-This chapter defines the next visual investigation. It grants no implementation approval on its own. Codex performs the work personally. Start with a documented scene brief and quality references. Keep the existing economics console independently runnable until the in-world flow can replace it.
+This chapter defines the next visual investigation. It grants no implementation approval on its own. The primary agent performs the work personally. Start with a documented scene brief and quality references. Keep the existing economics console independently runnable until the in-world flow can replace it.
 
 ## V0 Reference and technical study
 

@@ -1,6 +1,6 @@
 # V0.1 | Salt Bay at high sun
 
-Primary Codex owns this original look-development study. Use the local manual solely to inspect hierarchy, physical proportions and occlusion. Read pages via PDFKit in temporary storage. Retain no reference imagery in the repository. Produce a new wide landscape visual target from text, without source imagery. Store the concept under docs/art if the image tool exposes a file. This is an exploration, not a final asset.
+The primary agent owns this original look-development study. Use the local manual solely to inspect hierarchy, physical proportions and occlusion. Read pages via PDFKit in temporary storage. Retain no reference imagery in the repository. Produce a new wide landscape visual target from text, without source imagery. Store the concept under docs/art if the image tool exposes a file. This is an exploration, not a final asset.
 
 A fictional sixteenth-century Mediterranean salt port. Frame B, elevated near-orthographic daylight. Test the transition from an ivory-sailed merchantman to a single working crane, warehouse and salt pans by following the cargo through the image. Keep an open channel. Judge identification of the player vessel, navigable water, connected loading path, distinct salt industry and space for sparse edge controls. No painted controls in the scene study. Review shortcomings before specifying any interactive implementation.
 
@@ -32,3 +32,7 @@ On 2026-12-26 the primary agent viewed temporary previews of entries 0, 12, 24 a
 | [Southern Fujian study](art/minnan-arrival.png) | Estuary, tidal stairs, banyan canopy, brick shops, curved tiled rooflines and hill pagoda | Crated ceramics leave the store by shoulder pole and change vessels on the river | Reef sails on moored vessels. Verify the proportions of stern, roof ends, rig, clothing and cargo packing against period sources. |
 
 Both are fictional regional studies for arrival and narrative distance. They share an airy paper palette, near ink edges, middle-distance cargo activity and soft layered mountain silhouettes. Preserve that progression in the game camera while keeping operational outlines clear at planning zoom. The current studies are more light-filled and watercolor-textured than the softer, darker observed backgrounds. Next test a quieter midtone range, selective texture and more variation in workers. No historical reconstruction or player approval is claimed.
+
+## V0.3 | Two working waterfronts at planning distance
+
+Compare Salt Bay and the southern Fujian estuary with the same high oblique camera and no labels. Use the project's own V0.2 paintings for palette and the V0.1 district for scale. Test whether ordinary rooflines and loading techniques signal region while masking landmarks mentally. Check the gap from ship to quay, a clear cargo route and an unobstructed second berth. Inspect the two images together before recommending any production direction. No game code changes.

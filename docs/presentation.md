@@ -2,7 +2,7 @@
 
 ## P1 Sensory direction
 
-**Owner.** The primary Codex agent personally owns art direction, scene composition, all UI and HUD design and implementation, interaction design, artwork decisions, screenshot inspection and visual acceptance. Do not delegate these to subagents. Nonvisual contributors supply tested data projections and documented contracts. The player requested craftsmanship competitive with Patrician III and modern games. The current HTML trading console and shared SVG are disposable mechanics instruments. Neither is an approved visual baseline.
+**Owner.** The primary agent personally owns art direction, scene composition, all UI and HUD design and implementation, interaction design, artwork decisions, screenshot inspection and visual acceptance. Do not delegate these to subagents. Nonvisual contributors supply tested data projections and documented contracts. The player requested craftsmanship competitive with Patrician III and modern games. The current HTML trading console and shared SVG are disposable mechanics instruments. Neither is an approved visual baseline.
 
 **Design context.** People who enjoy sailing, discovery, trading and building may watch their harbor for ten minutes or manage dozens of vessels in a short session. The mood is the warmth of a late sail-era waterfront, the open water beyond it and the confidence of a well-kept ship's log. A player should recognize a specific port from a silent frame without labels. At a glance they should know which vessel is theirs, what is happening around it and where to act.
 
