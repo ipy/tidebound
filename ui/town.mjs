@@ -1,4 +1,5 @@
 import {kit} from './kit.mjs'
+import {footing} from './paint.mjs'
 
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
@@ -91,15 +92,23 @@ function landmark(k,port) {
   const merlons=(x,y,z,r,n)=>{ for(let i=0;i<n;i++) { const a=i/n*2*Math.PI; box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.55,.7,.55,0xd9bf97) } }
   if(port==='venice') {
     const x=-9.6,z=-8.4
-    box(x,1.05,z,3.1,.7,3.1,pale)
-    box(x,4.1,z,2.5,6.2,2.5,0xb7654a)
-    for(const d of [-1,0,1]) { box(x+d*.72,4.1,z+1.27,.28,5.8,.06,0x9b5140); box(x+1.27,4.1,z+d*.72,.06,5.8,.28,0x9b5140) }
-    for(let i=0;i<3;i++) box(x,2.4+i*1.7,z+1.31,.24,.62,.05,shade)
-    box(x,7.35,z,2.9,.35,2.9,pale)
-    for(const dx of [-1,1]) for(const dz of [-1,1]) post(x+dx,7.5,z+dz,1.5,.2,pale)
-    post(x,7.8,z,.7,.4,0xb48a3a,.18,10)
-    box(x,9.1,z,2.9,.35,2.9,pale)
-    post(x,9.2,z,2.7,2,0x5f9384,.05,4)
+    for(let i=0;i<3;i++) box(x,.9+i*.22,z,3.3-i*.25,.22,3.3-i*.25,i%2?0xe2d3b0:pale)
+    // Brick in courses, with raised pilasters, slit windows and a white string course.
+    const brick=[0xd08a68,0xc67d5c,0xd79573,0xbd7453]
+    for(let r=0;r<18;r++) for(let j=0;j<4;j++) {
+      const s=-.93+j*.62+(r%2?.1:-.1)
+      box(x+s,1.65+r*.25,z+1.1,.6,.235,.12,brick[(r*3+j)%4]); box(x+1.1,1.65+r*.25,z+s,.12,.235,.6,brick[(r+j*3)%4])
+    }
+    box(x,3.75,z,2.2,4.5,2.2,0xc07a5a)
+    for(const d of [-1.08,-.36,.36,1.08]) { box(x+d,3.75,z+1.2,.2,4.5,.1,0xdca07e); box(x+1.2,3.75,z+d,.1,4.5,.2,0xdca07e) }
+    for(let i=0;i<3;i++) { box(x,2.5+i*1.35,z+1.2,.2,.55,.06,shade); box(x+1.2,2.5+i*1.35,z,.06,.55,.2,shade) }
+    box(x,6.12,z,2.8,.2,2.8,pale); box(x,6.3,z,2.55,.18,2.55,0xe2d3b0)
+    box(x,7.05,z,1.5,1.4,1.5,0x4b3b34)
+    for(let j=0;j<4;j++) { const s=-1.05+j*.7; for(const e of [-1,1]) { post(x+s,6.4,z+e*1.05,1.2,.1,pale); post(x+e*1.05,6.4,z+s,1.2,.1,pale) } }
+    box(x,7.72,z,2.7,.24,2.7,pale); box(x,8.15,z,2.1,.65,2.1,0xd08a68); box(x,8.52,z,2.4,.14,2.4,pale)
+    { const top=[x,11.2,z],q=[[-1.08,1.08],[1.08,1.08],[1.08,-1.08],[-1.08,-1.08]].map(([a,b])=>[x+a,8.6,z+b])
+      for(let i=0;i<4;i++) k.tri(q[i],q[(i+1)%4],top,[0x7fae9b,0x6a9a8a,0x6a9a8a,0x7fae9b][i]) }
+    post(x,11.1,z,.6,.05,0xe6b44c)
     for(let i=0;i<9;i++) { const u=-31+i*7.4; post(u,-.4,2.4,3,.09,i%2?0xc6452f:0x2f6a86,.07); post(u+.6,-.4,2.9,2.7,.09,0xe9d9b0,.07) }
   } else if(port==='ragusa') {
     post(22,-.2,2.2,5.4,4,0xd8bd92,3.5,18); post(22,5.2,2.2,.5,3.8,0xe6cfa6,3.8,18); merlons(22,6,2.2,3.5,16)
@@ -225,7 +234,16 @@ export function town(port,{pop=0,works=[]}={}) {
   for(let row=0;row<6;row++) {
     const y=.75+row*.46,z=-12.5-row*6
     const settled=row<rows
-    box(0,y-.23,z,108,.45,6,settled?0xe2c89d:0xa8a068)
+    box(0,y-.23,z,108,.45,6,settled?0xc9ad82:0xa8a068)
+    if(settled) {
+      // A paved lane along each terrace, held by a coursed wall with a pale coping. Gardens fill the rear.
+      for(let i=-50;i<50;i++) for(let j=0;j<3;j++) box(i*1.08+j%2*.54,y+.005,z+2.68-j*.6,1.06,.03,.57,stone[Math.floor(random()*4)])
+      for(let i=-27;i<27;i++) {
+        box(i*2+row%2,y-.2,z+3.03,1.95,.4,.1,stone[Math.floor(random()*4)])
+        if(random()<.6) box(i*2+1,y+.004,z-1.5+random(),1.9,.03,1.6+random(),[0x8f9a5c,0xa3a566,0x9c8f5a][Math.floor(random()*3)])
+      }
+      box(0,y+.05,z+3,108,.13,.24,0xeadcb8)
+    } else box(0,y+.04,z+2.95,108,.14,.22,0xcdbf90)
     for(let col=-7;col<=7;col++) {
       const x=col*5.85+(row%2)*2.4
       if(row===0 && (col===1 || col===2 || (port==='valona'&&!col))) continue
@@ -282,6 +300,11 @@ export function town(port,{pop=0,works=[]}={}) {
       if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'town',.08,0xd4d8cd)
       if(i%2===0) place('olive',x,-.44,3.07)
     }
+  }
+  // Every painted building stands on its own flagged footing.
+  for(const a of anchors) {
+    const lay=(grow,h,c)=>{ const p=footing(a,grow); if(p) k.quad(...p.map(([u,v])=>[u,a.y+h,v]),c) }
+    lay(1+.62/a.width,.012,0xa58a66); lay(1+.42/a.width,.02,0xe6d3ac)
   }
   for(const x of [8.02,8.64,9.26]) {
     for(let i=0;i<2;i++) {

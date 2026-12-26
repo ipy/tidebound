@@ -4,7 +4,7 @@ import {PORTS,PORT_IDS,RAIDER_WATERS,SITES,WRECK} from '../sim/region/data.mjs'
 import {MOUTH,wind,isSea} from '../sim/region/nav.mjs'
 
 const INK='#3d2c1c',FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c'}
-export function createChart(canvas,{onPort,onSea,onShip}) {
+export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   const g=canvas.getContext('2d')
   const land=new Path2D()
   for(const ring of COAST) {
@@ -33,12 +33,11 @@ export function createChart(canvas,{onPort,onSea,onShip}) {
     const W=canvas.clientWidth,H=canvas.clientHeight
     hits=[]
     g.setTransform(px(),0,0,px(),0,0)
-    const paper=g.createLinearGradient(0,0,W,H)
-    paper.addColorStop(0,'#dfe0c6'); paper.addColorStop(.5,'#d3dcca'); paper.addColorStop(1,'#c7d3c4')
+    const paper=g.createPattern(skin,'repeat')
     // The sheet lies on a dark table, inside a ruled border.
-    g.fillStyle='#17313a'; g.fillRect(0,0,W,H)
-    g.save(); g.shadowColor='#000a'; g.shadowBlur=14; g.fillStyle='#e9d9b0'; g.fillRect(ox-9,oy-9,WIDTH*scale+18,HEIGHT*scale+18); g.restore()
-    g.fillStyle=paper; g.fillRect(ox,oy,WIDTH*scale,HEIGHT*scale)
+    g.fillStyle='#1d130b'; g.fillRect(0,0,W,H)
+    g.save(); g.shadowColor='#000a'; g.shadowBlur=14; g.fillStyle=paper; g.fillRect(ox-9,oy-9,WIDTH*scale+18,HEIGHT*scale+18); g.restore()
+    g.fillStyle='#4d7f8640'; g.fillRect(ox,oy,WIDTH*scale,HEIGHT*scale)
     g.save(); g.beginPath(); g.rect(ox,oy,WIDTH*scale,HEIGHT*scale); g.clip()
     g.save(); g.translate(ox,oy); g.scale(scale,scale)
     // Rhumb lines from two roses, as on a portolan chart.
@@ -47,7 +46,7 @@ export function createChart(canvas,{onPort,onSea,onShip}) {
     for(const [x,y] of [[118,140],[252,262]]) for(let i=0;i<32;i++) { const a=i/32*2*Math.PI; g.moveTo(x,y); g.lineTo(x+Math.cos(a)*600,y+Math.sin(a)*600) }
     g.stroke()
     for(const [width,alpha] of [[9,'18'],[5,'2a'],[2.2,'48']]) { g.strokeStyle='#2f6b75'+alpha; g.lineWidth=width; g.lineJoin='round'; g.stroke(land) }
-    g.fillStyle='#ecdcb4'; g.fill(land)
+    g.fillStyle='#d2ac6c'; g.fill(land)
     g.strokeStyle=INK; g.lineWidth=1.15/scale; g.stroke(land)
     // Known raider waters are common talk, so everyone sees the hatching.
     g.save(); g.beginPath()
@@ -88,7 +87,7 @@ export function createChart(canvas,{onPort,onSea,onShip}) {
       const west=['ancona','bari'].includes(id)
       g.font=`600 ${W<720?13:15}px ${font}`; g.textAlign=west?'right':'left'
       const tx=x+(west?-14:14),label=names(id)
-      g.lineWidth=4; g.strokeStyle='#efe3c4e0'; g.strokeText(label,tx,y); g.fillStyle=INK; g.fillText(label,tx,y)
+      g.lineWidth=4; g.strokeStyle='#e0c48ecc'; g.strokeText(label,tx,y); g.fillStyle=INK; g.fillText(label,tx,y)
       if(mine) { g.beginPath(); g.arc(x+(west?9:-9),y-9,3.6,0,7); g.fillStyle='#a8351f'; g.fill() }
       hits.push({x,y,r:20,port:id})
     }

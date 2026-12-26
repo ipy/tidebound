@@ -182,11 +182,11 @@ const views={
     const scenes=scene(w)?`<button class="main" data-ui="story" id="open-story">${t('story.title')}</button>`:''
     const rival=RIVALS.find(id=>COMPANIES[id].home===here)
     const finds=Object.entries(w.found)
-    return `${scenes}${taken.length?`<h3>${t('accepted')}</h3>${taken.map(c=>`<article><p>${text(c)} <b>+${c.pay}</b></p><p class="hint">${t('dueOn',{date:dates.brief(c.due)})}</p>${c.kind==='supply'&&mine(w).some(s=>s.port===c.to)?k.act(t('deliver'),{type:'deliver',contract:c.id,ship:mine(w).filter(s=>s.port===c.to).sort((a,b)=>b.cargo[c.good]-a.cargo[c.good])[0].id}):''}</article>`).join('')}`:''}
-      ${here?`<h3>${t('offers')}</h3>${offers.length?offers.map(c=>`<article><p>${text(c)} <b>+${c.pay}</b></p><p class="hint">${t('within',{n:c.days})}</p>${k.act(t('accept'),{type:'accept',contract:c.id},{cls:'tell'})}</article>`).join(''):`<p class="hint">${t('offersNone')}</p>`}`:''}
+    return `${scenes}${taken.length?`<h3>${t('accepted')}</h3>${taken.map(c=>`<article class="deal"><span>${text(c)}</span><b class="price">+${c.pay}</b><p class="hint">${t('dueOn',{date:dates.brief(c.due)})}</p>${c.kind==='supply'&&mine(w).some(s=>s.port===c.to)?k.act(t('deliver'),{type:'deliver',contract:c.id,ship:mine(w).filter(s=>s.port===c.to).sort((a,b)=>b.cargo[c.good]-a.cargo[c.good])[0].id}):''}</article>`).join('')}`:''}
+      ${here?`<h3>${t('offers')}</h3>${offers.length?offers.map(c=>`<article class="deal"><span>${text(c)}</span><b class="price">+${c.pay}</b><p class="hint">${t('within',{n:c.days})}</p>${k.act(t('accept'),{type:'accept',contract:c.id},{cls:'tell'})}</article>`).join(''):`<p class="hint">${t('offersNone')}</p>`}`:''}
       ${rival?`<button id="open-parley" data-ui="parley" data-value="${rival}">${t('parley',{name:t('head.'+rival)})}</button>`:''}
       ${here==='zara'&&!w.pilot?k.act(t('pilot'),{type:'pilotage'}):w.pilot?`<p class="hint">${t('pilotHave')}</p>`:''}
-      ${finds.length?`<h3>${t('finds')}</h3><p class="hint">${t('sellFindWhere')}</p>${finds.map(([id,f])=>`<article><p>${t('site.'+id)}</p>${f.sold?'✓':k.act(t('sellFind'),{type:'sellFinding',site:id})}</article>`).join('')}`:''}`
+      ${finds.length?`<h3>${t('finds')}</h3><p class="hint">${t('sellFindWhere')}</p>${finds.map(([id,f])=>`<article class="deal"><span>${t('site.'+id)}</span>${f.sold?'✓':k.act(t('sellFind'),{type:'sellFinding',site:id})}</article>`).join('')}`:''}`
   },
   log(k) {
     const {w,t,dates}=k

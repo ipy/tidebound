@@ -11,6 +11,7 @@ import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
 import {createSea} from './sea.mjs'
 import {loadPaint} from './paint.mjs'
+import {parchment} from './parchment.mjs'
 import {createChart} from './chart.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
@@ -74,7 +75,7 @@ function language(lang) {
 
 // ---- views ----
 let stage=null,harbor=null,sea=null,shown='',lit=-1
-const chart=createChart($('chart'),{onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
+const chart=createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
 function picked(id,at) {
   if(ui.intro||$('card').childElementCount) return
   if(game.classList.contains('quiet')) return
