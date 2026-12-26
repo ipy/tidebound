@@ -131,12 +131,18 @@ export function quote(w,s,to,style='direct') {
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
     stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),short:!s.port&&s.stores<hours}
 }
+export const canClear=(w,owner,fee)=>cash(w,owner)>=fee||owner==='you'&&w.debt+fee-cash(w,owner)<=creditLimit(w)
 export function setSail(w,s,to,style) {
   const q=quote(w,s,to,style)
   need(q,'noRoute')
   const c=w.companies[s.owner]
   if(s.port) {
-    if(s.owner!=='client') { need(c.cash>=q.fee,'cash'); c.cash-=q.fee }
+    if(s.owner!=='client') {
+      need(canClear(w,s.owner,q.fee),'cash')
+      // A captain who has put every coin into cargo leaves with the harbor dues on account.
+      const owed=Math.max(0,q.fee-c.cash)
+      c.cash-=q.fee-owed; if(owed) w.debt+=owed
+    }
     closeTrip(w,s)
     s.stores+=q.add
     s.trip={from:s.port,to:typeof to==='string'?to:null,hour:w.hour,sales:0,cost:0,fees:s.owner==='client'?0:q.fee}
@@ -181,7 +187,7 @@ export const inLee=(x,y)=>shelter(x,y)<9
 // Lenders look at hulls and finished works, never at promises.
 export const creditLimit=w=>{
   const hulls=mine(w).reduce((n,s)=>n+shipValue(s),0),works=w.ports.reduce((n,p)=>n+p.works.reduce((k,b)=>k+(b.done?b.spent:0),0),0)
-  return Math.floor((200+hulls*.6+works*.4)/50)*50
+  return Math.floor((200+w.rank*150+hulls*.6+works*.4)/50)*50
 }
 export const officeIncome=(w,id)=>Math.round(portOf(w,id).pop**.45*({low:0,even:1,high:2})[w.offices[id]])
 export const worksOf=type=>BUILDINGS[type]

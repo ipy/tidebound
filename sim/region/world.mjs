@@ -1,11 +1,13 @@
 // The authority: start, step for commands, advance for time.
+import {earn,landfall} from './renown.mjs'
+import {chanceHour,answer} from './chance.mjs'
 import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,LOTS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,trades,rangeOf} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING} from './nav.mjs'
 import {townDay,make,target,buyAt,sellAt,growth} from './market.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf} from './agents.mjs'
 import {scene,choose,storyHour} from './story.mjs'
 import {weekly,accept,deliver,overdue,arrivals,wardsOf} from './contracts.mjs'
@@ -14,7 +16,7 @@ const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),l
 export function start(seed=1550) {
   const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
-    story:{stage:0},pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
+    story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     mates:{},atlas:{stage:0,sheets:{}},offices:{},debt:0,trek:null,feasts:{}}
   w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,standing:0,berths:Array(PORTS[id].berths).fill(0),
     works:[],store:zero(),storeCost:zero(),news:{}}))
@@ -60,6 +62,7 @@ function strain(w,s,air,sail) {
   s.rig=Math.max(5,s.rig-force*1.5)
 }
 function sailHour(w,s) {
+  if(s.hove>w.hour) { s.stores=Math.max(0,s.stores-1); return }
   const air=wind(w,s.x,s.y),load=loadOf(s)
   if(s.owner!=='raider') s.stores--
   if(s.stores<0) {
@@ -127,6 +130,7 @@ function dock(w,s,id) {
     return
   }
   if(s.owner!=='you') return
+  if(s.id===w.you.ship) landfall(w,id,PORTS[id].sea!=='adriatic')
   arrivals(w,s)
   if(w.bounty&&p.standing>-40&&PORTS[id].flag!=='ottoman') {
     const pay=w.bounty*140
@@ -140,7 +144,7 @@ function discoveries(w) {
   if(!s||s.port) return
   for(const [id,at] of Object.entries(SITES)) if(!w.found[id]&&distance([s.x,s.y],at)<(id==='cattaro'?9:FAR.includes(id)?42:6)) {
     w.found[id]={hour:w.hour,sold:false}
-    note(w,'found',{site:id}); chronicle(w,'found',{site:id})
+    note(w,'found',{site:id}); chronicle(w,'found',{site:id}); earn(w,15)
   }
 }
 function contacts(w) {
@@ -150,7 +154,12 @@ function contacts(w) {
     const lead=w.contracts.find(c=>c.ward===prey.id)
     const target=lead?shipOf(w,lead.ship):prey
     const foes=w.ships.filter(o=>o.owner==='raider'&&o.quiet<=w.hour&&distance([o.x,o.y],[r.x,r.y])<5).slice(0,2).map(o=>o.id)
-    if(target.id===w.you.ship) { w.pending={kind:'raid',foes}; note(w,'raid',{ship:target.name,ref:target.id}); return }
+    if(target.id===w.you.ship) {
+      // An unknown captain draws the weakest crew. A name draws the rest.
+      if(w.rank<3) foes.length=1
+      for(const id of foes) { const f=shipOf(w,id); f.crew=Math.min(f.crew,20+w.rank*7) }
+      w.pending={kind:'raid',foes}; note(w,'raid',{ship:target.name,ref:target.id}); return
+    }
     const goal=target.owner==='you'?w.stance:'evade'
     settle(w,resolve(muster(w,target,foes,goal)))
   }
@@ -193,14 +202,14 @@ export function settle(w,b) {
       } else {
         // The beaten hull is stripped and released. Its people get home.
         for(const g of GOOD_IDS) {
-          const n=s.cargo[g],keep=victorShip.owner==='you'?Math.min(n,roomIn(victorShip)):0
+          const n=s.owner==='you'?Math.ceil(s.cargo[g]/2):s.cargo[g],keep=victorShip.owner==='you'?Math.min(n,roomIn(victorShip)):0
           loot[g]+=keep
           victorShip.cargo[g]+=keep
           w.flow.lost[g]+=n-keep
-          s.cargo[g]=0; s.basis[g]=0
+          s.basis[g]=n&&n<s.cargo[g]?s.basis[g]-Math.round(s.basis[g]*n/s.cargo[g]):0; s.cargo[g]-=n
         }
-        for(const f of s.freight) { const c=w.contracts.find(c=>c.id===f.contract); if(c) c.broken=true }
-        s.freight=[]
+        if(s.owner!=='you') for(const f of s.freight) { const c=w.contracts.find(c=>c.id===f.contract); if(c) c.broken=true }
+        if(s.owner!=='you') s.freight=[]
         for(const c of w.contracts) if(c.ward===s.id) c.broken=true
         const purse=w.companies[s.owner]
         if(purse&&victorShip.owner==='raider') { const n=Math.min(400,Math.floor(purse.cash*.12)); purse.cash-=n; prizes+=n }
@@ -210,6 +219,7 @@ export function settle(w,b) {
     }
   }
   w.bounty+=sunk+taken
+  if(yours) earn(w,(sunk+taken)*18+(b.over==='won'?6:0))
   if(yours) {
     const data={ship:yours.name,result:yours.state==='struck'?'struck':yours.state==='sunk'?'sunk':b.over,ransom:prizes,sunk,taken,loot:GOOD_IDS.reduce((n,g)=>n+loot[g],0)}
     note(w,'battle',data)
@@ -240,7 +250,7 @@ function construction(w,p) {
       if(b.left<=0) {
         b.done=true; b.why=null
         if(def.berth) p.berths.push(w.hour)
-        note(w,'built',{port:p.id,work:b.type}); chronicle(w,'built',{port:p.id,work:b.type})
+        note(w,'built',{port:p.id,work:b.type}); chronicle(w,'built',{port:p.id,work:b.type}); earn(w,14)
         stand(w,p.id,3)
       }
       continue
@@ -296,7 +306,7 @@ function midnight(w) {
   if(w.trek&&w.trek.until<=w.hour) {
     const {site}=w.trek
     w.trek=null; w.found[site]={hour:w.hour,sold:false}
-    note(w,'found',{site}); chronicle(w,'found',{site})
+    note(w,'found',{site}); chronicle(w,'found',{site}); earn(w,25)
   }
   for(const l of w.lairs||[]) if(l.hour<=w.hour) addRaider(w,RAIDER_WATERS.find(r=>r.id===l.base),0)
   w.lairs=(w.lairs||[]).filter(l=>l.hour>w.hour)
@@ -336,6 +346,7 @@ function hourly(w) {
     if(!w.ships.includes(s)) continue
     if(s.owner==='raider') raiderHour(w,s)
     if(!s.port) { if(s.owner!=='raider'||s.voyage) sailHour(w,s) }
+    else if(s.cast&&s.free<=w.hour) castOff(w,s)
     else if(s.free<=w.hour) {
       if(s.owner==='you') captainHour(w,s)
       else if(RIVALS.includes(s.owner)) rivalHour(w,s)
@@ -343,6 +354,7 @@ function hourly(w) {
     }
   }
   contacts(w)
+  chanceHour(w)
   discoveries(w)
   storyHour(w)
   w.hour++
@@ -359,6 +371,16 @@ export function engage(w,ticks,delegated=false) {
   const b=w.battle
   if(!b) return
   for(let i=0;i<ticks&&!b.over;i++) tick(b,s=>delegated||s.id!==b.mine)
+}
+
+// Leaves with the order given while the holds were still being worked.
+function castOff(w,s) {
+  const {goal,style}=s.cast
+  s.cast=null
+  // Money or a welcome can be gone by the time the hold is ready. The ship then stays and says so.
+  try { setSail(w,s,goal,style) }
+  catch(e) { if(!(e instanceof Refusal)) throw e; note(w,'kept',{ship:s.name,ref:s.id}); return }
+  for(const ward of wardsOf(w,s)) { ward.port=null; ward.x=s.x; ward.y=s.y }
 }
 
 // ---- commands ----
@@ -379,7 +401,8 @@ const commands={
     } else {
       need(s.cargo[good]>=-qty,'goods')
       const scarce=Math.min(-qty,Math.max(0,Math.round(target(p,good)*.6-p.stock[good])))
-      const gain=sell(w,s,good,-qty)
+      const profit=-s.basis[good]*(-qty/s.cargo[good]),gain=sell(w,s,good,-qty)
+      if(gain+profit>0) earn(w,(gain+profit)/22)
       if(aboard(w,s,'nasrin')) w.companies.you.cash+=Math.round(gain*.03)
       stand(w,p.id,Math.min(4,scarce*GOODS[good].base/260))
     }
@@ -399,13 +422,14 @@ const commands={
     const s=ship===undefined&&flagship(w)?.owner==='client'?flagship(w):own(w,ship)
     need(!w.trek||s.id!==w.you.ship,'trek')
     need(['direct','coastal','wide'].includes(style),'input')
-    need(s.free<=w.hour,'handling')
     need(!s.captain||!s.order||s.order.why,'ordered')
+    if(s.cast&&to===undefined&&at===undefined) { s.cast=null; return }
     const goal=to??at
     need(PORT_IDS.includes(goal)||(Array.isArray(goal)&&goal.length===2&&goal.every(Number.isFinite)&&isSea(...goal)),'input')
     need(s.owner!=='client'||goal===s.voyage?.to,'client')
     need(goal!==s.port,'here')
     if(to) need(portOf(w,to).standing>-40,'refused')
+    if(s.port&&s.free>w.hour) { const q=quote(w,s,goal,style); need(q,'noRoute'); need(canClear(w,'you',q.fee),'cash'); s.cast={goal,style}; return }
     setSail(w,s,goal,style)
     for(const ward of wardsOf(w,s)) { ward.port=null; ward.x=s.x; ward.y=s.y }
   },
@@ -595,7 +619,8 @@ const commands={
   },
   strike(w) { const s=w.battle?.ships.find(s=>s.id===w.battle.mine); need(s?.state==='active','input'); s.state='struck'; tick(w.battle,o=>o!==s) },
   settle(w) { need(w.battle?.over,'input'); settle(w,w.battle) },
-  story(w,{choice}) { choose(w,choice) },
+  story(w,{choice}) { const from=w.story.stage+Object.keys(w.atlas.sheets).length*10+w.atlas.stage; choose(w,choice); earn(w,w.story.stage+Object.keys(w.atlas.sheets).length*10+w.atlas.stage-from>=10?40:12) },
+  chance(w,{choice}) { answer(w,choice) },
   later(w) { need(w.pending?.kind==='wreck','input'); w.pending=null; w.story.wait=w.hour+24 },
   sellFinding(w,{site}) {
     need(w.found[site]&&!w.found[site].sold,'input')
@@ -692,7 +717,7 @@ export function step(world,command) {
   const run=Object.hasOwn(commands,command?.type)?commands[command.type]:null
   if(!run) return {error:'input'}
   if(world.battle&&!['orders','strike','settle'].includes(command.type)) return {error:'battle'}
-  if(world.pending&&!world.battle&&!['encounter','story','later','stance'].includes(command.type)) return {error:'pending'}
+  if(world.pending&&!world.battle&&!['encounter','chance','story','later','stance'].includes(command.type)) return {error:'pending'}
   const w=structuredClone(world)
   try { run(w,command); return w }
   catch(e) { if(e instanceof Refusal) return {error:e.code}; throw e }

@@ -117,8 +117,10 @@ export function route(from,to,style='direct',deep=false) {
   }
   if(!found) return null
   const points=found.map(p=>[...p])
-  if(isSea(...from)) points[0]=[...from]
-  if(isSea(...to)) points[points.length-1]=[...to]
+  // The exact ends replace the centres of their cells, unless a corner of land lies between.
+  const open=(p,q)=>{ const n=Math.ceil(distance(p,q)/(here?.3:3)); for(let k=1;k<n;k++) if(!isSea(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n)) return false; return true }
+  if(isSea(...from)) { if(points.length<2||open(from,points[1])) points[0]=[...from]; else points.unshift([...from]) }
+  if(isSea(...to)) { if(points.length<2||open(points.at(-2),to)) points[points.length-1]=[...to]; else points.push([...to]) }
   if(points.length===1) points.push([...points[0]])
   return {points,length:points.reduce((sum,p,i)=>i?sum+distance(p,points[i-1]):0,0)}
 }
@@ -182,12 +184,12 @@ function search({sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most,...gr
   // Pull the string only where it neither touches land nor changes the chosen weighting.
   const clear=(p,q)=>{
     const [px,py]=centre(p),[qx,qy]=centre(q),n=Math.ceil(Math.hypot(qx-px,qy-py)/(unit*(shoal?.4:.08)))
-    const limit=Math.max(weight(p),weight(q))+.05
+    const limit=Math.max(weight(p),weight(q))+.05,m=shoal?.33:1
     for(let k=1;k<n;k++) {
       const x=px+(qx-px)*k/n,y=py+(qy-py)*k/n,i=cellAt(x,y)
       if(!open(i)||weight(i)>limit) return false
-      // On the wide grid keep a mile clear of every cell corner.
-      if(!shoal&&(!open(cellAt(x-1,y))||!open(cellAt(x+1,y))||!open(cellAt(x,y-1))||!open(cellAt(x,y+1)))) return false
+      // Keep clear of cell corners that could hide between two samples: a third of a mile inshore, a mile on the wide grid.
+      if(!open(cellAt(x-m,y))||!open(cellAt(x+m,y))||!open(cellAt(x,y-m))||!open(cellAt(x,y+m))) return false
     }
     return true
   }

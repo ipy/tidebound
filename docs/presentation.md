@@ -86,6 +86,18 @@ The player requested the lyrical quality of Uncharted Waters IV illustrations an
 
 Review each pair without place names. Cover the largest landmark and flags. The working waterfront and ordinary buildings should still suggest different regions. Repeat at planning zoom and dusk. Verify that the player can find the same service in both ports by function, access path and interaction signal. Retain quieter light and painted atmosphere for arrivals, with stronger edge separation for buildings under the planning camera.
 
+## Ship's console
+
+Purpose: the interface must look like part of a sailing game. It is built from objects a captain would touch, not from cards, outlines and line icons. The primary owner draws and reviews all of it.
+
+- **Materials.** Carved walnut, cast gold, enamel, wax and parchment, lit from the upper left like the town. `scripts/fittings.mjs` sculpts them as height fields and renders them to small images. CSS never imitates them with flat outlines.
+- **Console.** A carved rail runs along the bottom edge and carries seven medallions. A nameboard at the upper left gives the port, date and pace. A purse board at the upper right gives money, hold and hull.
+- **Books.** A panel is a parchment sheet in a walnut and gold frame with its medallion set into the top rail.
+- **Scenes.** People speak in a wide dialogue box at the foot of the picture, with a large framed portrait and a nameplate. The harbor stays in view behind them.
+- **Title.** The game opens on the living harbor with its name in gold and a short menu. A saved voyage is resumed from there.
+- **Objects.** Goods, tools and places in the interface have painted pictures. A plain line drawing is only for tiny controls such as pause.
+- **Response.** A press, a sale, an arrival and a new rank each answer with motion and sound. Reduced motion keeps the message and drops the movement.
+
 ## Asset pipeline and surfaces
 
 These rules keep the picture consistent and the first visit small.
@@ -94,12 +106,14 @@ These rules keep the picture consistent and the first visit small.
 | --- | --- | --- |
 | Painted buildings, carts, people, trees | `art/paint/*.png`, original project paintings (see [V0.5](evidence.md#v05-painted-harbor-kit)) | `paint.webp`, one atlas packed by `scripts/paint.py` |
 | Other buildings, ships, landmarks | `ui/kit.mjs`, `ui/abroad.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, with tile, stone, thatch, plank and slate drawn in the shader |
-| Portraits and discovery plates | `ui/faces.mjs` | SVG drawn in code |
+| Frames, boards, rail, medallions, keys | `scripts/relief.mjs` lights height fields that `scripts/fittings.mjs` sculpts | `ui/fittings/*.webp`, 35 KB together, stretched as border images |
+| Goods, tools and hulls in the interface | `art/pictures.mjs`, drawn in code | `ui/pictures.webp`, one sheet of 43 made by `scripts/pictures.mjs` |
+| Portraits, sea meetings and discovery plates | `ui/faces.mjs` | SVG drawn in code |
 | Parchment | `ui/parchment.mjs` | One tile generated at load, shared by panels, cards and chart |
 | Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
-| Lettering | `ui/fonts/`, subsets of EB Garamond and IM Fell English Italic, SIL Open Font License | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |
+| Lettering | `ui/fonts/`, subsets of EB Garamond, Cinzel for titles and IM Fell English Italic for sea names, SIL Open Font License. The Fell subset holds only the letters of the sea names, so a new name may need it cut again | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |
 
 - **Orientation.** Every building face is parallel to the quay or square to it, like the paving. The paintings were drawn at slightly different angles, so `scripts/paint.py` shears each one until its front wall follows the quay. It also records where the walls meet the ground, and the footing is drawn from that outline. A new painting needs its wall lines added there. Towns seen from the sea stand on rows for the same reason.
-- **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Vermilion is for the main order and for warnings. Teal fill marks a chosen option.
-- **Restraint.** One hairline frames a panel. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
-- **Budget.** `scripts/verify-dist.mjs` fails above 700 KB compressed for a first visit in any language. Languages are separate files and only the chosen one is fetched.
+- **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Red lacquer is for the main order, vermilion ink for warnings. Teal fill marks a chosen option.
+- **Restraint.** One carved frame holds a panel and nothing inside it is framed again. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
+- **Budget.** `scripts/verify-dist.mjs` fails above 740 KB compressed for a first visit in any language. Languages are separate files and only the chosen one is fetched.

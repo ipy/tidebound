@@ -17,17 +17,18 @@ async function begin(page) {
   await page.click('#begin')
   await page.click('#do-story-promise')
 }
-const calm=page=>edit(page,"w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9 }")
+const calm=page=>edit(page,"w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; w.omen=1e9; w.rank=7 }")
 
 const parts={
   async voyage(page) {
     await begin(page); await calm(page)
     const cash=await world(page,'w.companies.you.cash')
-    await page.click('#tab-market'); await page.click('#set-lot-20'); await page.click('#buy-fish')
+    await page.click('#tab-market'); await page.click('#set-lot-20'); await page.click('#speed-0'); await page.click('#buy-fish')
     assert.equal(await world(page,'w.ships.find(s=>s.id===w.you.ship).cargo.fish'),20)
-    await page.click('#speed-3')
-    await until(page,'w.ships.find(s=>s.id===w.you.ship).free<=w.hour')
+    await edit(page,'w=>{ w.ships.find(s=>s.id===w.you.ship).free=w.hour+90 }')
     await page.click('#tab-chart'); await page.click('#do-sail')
+    // Cargo is still being worked, so the order waits and can be read above the rail.
+    await page.waitForSelector('#do-stay'); await page.click('#speed-3')
     await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='ancona'")
     await page.click('#tab-market'); await page.click('#sell-fish')
     const after=await world(page,'w.companies.you.cash')
@@ -100,10 +101,11 @@ const parts={
     await page.evaluate(()=>new Promise((ok,no)=>{ const r=indexedDB.open('tidebound',1); r.onsuccess=()=>{ const tx=r.result.transaction('saves','readwrite'),s=tx.objectStore('saves'); const g=s.get('current'); g.onsuccess=()=>{ s.put(g.result,'previous'); s.put({...g.result,sum:'bad'},'current') }; tx.oncomplete=ok; tx.onerror=no } }))
     await page.reload(); await page.waitForFunction(()=>window.tidebound)
     assert.equal(await world(page,'w.hour'),JSON.parse(before)[0])
+    await page.click('#resume')
     // Twelve hours away under the guarded default.
     await page.click('#speed-1'); await page.evaluate(()=>tidebound.save())
     await page.evaluate(()=>new Promise(ok=>{ const r=indexedDB.open('tidebound',1); r.onsuccess=()=>{ const tx=r.result.transaction('saves','readwrite'),s=tx.objectStore('saves'); const g=s.get('current'); g.onsuccess=()=>s.put({...g.result,at:Date.now()-12*60000},'current'); tx.oncomplete=ok } }))
-    const page2=await context.newPage(); await page.close(); await page2.goto(BASE+'?debug'); await page2.waitForSelector('#card-close')
+    const page2=await context.newPage(); await page.close(); await page2.goto(BASE+'?debug'); await page2.click('#resume'); await page2.waitForSelector('#card-close')
     const hour=await page2.evaluate(()=>tidebound.world.hour)
     assert.ok(hour>=JSON.parse(before)[0]+12,'twelve minutes away should pass twelve hours')
     return 'reload, second tab, damaged save and twelve minutes away'
@@ -137,6 +139,42 @@ const parts={
     await page.click('#card-close')
     return 'companion, loan, map sheet, ocean passage and inland expedition'
   },
+  // A newcomer who only uses what is on screen: buys, sails, answers whatever comes and sells.
+  async career(page) {
+    await begin(page)
+    const purse=[720],seen={met:0,raid:0,rank:0,trips:0},lead='w.ships.find(s=>s.id===w.you.ship)'
+    const open=async id=>{ if(await page.evaluate(()=>tidebound.ui.panel)!==id) await page.click('#tab-'+id) }
+    const answer=async()=>{
+      const kind=await page.evaluate(()=>{ const b=document.querySelector('#card button'),w=tidebound.world; if(!b) return ''; const kind=tidebound.ui.rise?'rank':w.pending?.kind==='chance'?'met':w.pending?.kind==='raid'?'raid':'other'; const all=[...document.querySelectorAll('#card .stack button:not(:disabled)')]; (kind==='raid'?document.querySelector('#raid-officer'):kind==='met'?all[0]:all.at(-1))?.click(); return kind })
+      if(seen[kind]!==undefined) seen[kind]++
+      return kind
+    }
+    // The interface draws four times a second, so a card may follow a moment after the act that caused it.
+    const clear=async()=>{ for(let quiet=0;quiet<2;) { quiet=await answer()?0:quiet+1; await page.waitForTimeout(350) } }
+    for(const to of ['ancona','zara','ancona']) {
+      await clear()
+      // The chart names the load that should earn most on this crossing.
+      await open('chart'); await page.selectOption('#sel-to',to)
+      const good=await page.evaluate(()=>document.querySelector('.tips [data-good]')?.dataset.good)
+      if(good) { await open('market'); await page.selectOption('#sel-to',to); await page.click('#set-lot-5'); for(let i=0;i<4&&await page.evaluate(g=>{ const b=document.querySelector('#buy-'+g); return b&&!b.disabled&&document.querySelector('#gain-'+g)?.className==='gain' },good);i++) await page.click('#buy-'+good) }
+      await open('chart'); await page.selectOption('#sel-to',to); await page.click('#do-sail'); await page.keyboard.press('3')
+      for(let i=0;i<400;i++) {
+        await answer()
+        if(await world(page,`${lead}?.port==='${to}'&&!w.pending&&!w.battle`)) break
+        if(!await page.evaluate(()=>tidebound.ui.speed>1||document.querySelector('#card button'))) await page.keyboard.press('3')
+        await page.waitForTimeout(60)
+      }
+      assert.equal(await world(page,lead+'?.port'),to)
+      await clear()
+      await open('market'); await page.click('#set-lot-max')
+      if(good&&await page.$('#sell-'+good+'[data-cmd]')) await page.click('#sell-'+good)
+      seen.trips++; purse.push(await world(page,'w.companies.you.cash'))
+    }
+    await clear()
+    const [cash,rank]=await world(page,'[w.companies.you.cash,w.rank]')
+    assert.ok(seen.met>=1,'something happens at sea'); assert.ok(cash>720,'five trips leave '+purse.join(', '))
+    return `${seen.trips} trips, ${seen.met} meetings, ${seen.raid} raids, purse ${purse.join(', ')}, rank ${rank}`
+  },
   async sound(page) {
     // Listen beside the speakers. Each scene must be audible, unclipped and silenced by its volume.
     await page.addInitScript(()=>{
@@ -169,11 +207,12 @@ const parts={
           await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,{panel,plot:'3'}); tidebound.render() },[lang,panel])
           problems.push(...await page.evaluate(([where])=>{
             const bad=[]
+            // A heading carries its medallion and close button outside its own box. Its words are checked on their own.
             for(const el of document.querySelectorAll('#top *,#nav *,#panel *,#helm *')) {
               const b=el.getBoundingClientRect()
               if(!b.width||el.closest('svg')) continue
               if(b.right>innerWidth+1||b.left<-1) bad.push(`${where} ${el.tagName}#${el.id} leaves the screen`)
-              if(el.scrollWidth>el.clientWidth+2&&getComputedStyle(el).display!=='inline'&&!el.matches('select,input')) bad.push(`${where} ${el.tagName}#${el.id}.${el.className} clips "${el.textContent.trim().slice(0,30)}"`)
+              if(el.scrollWidth>el.clientWidth+2&&getComputedStyle(el).display!=='inline'&&!el.matches('select,input,h2')) bad.push(`${where} ${el.tagName}#${el.id}.${el.className} clips "${el.textContent.trim().slice(0,30)}"`)
             }
             return bad
           },[`${width} ${lang} ${panel}`]))

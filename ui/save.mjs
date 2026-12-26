@@ -1,5 +1,5 @@
 // Local saves. The current and previous snapshots change together or not at all.
-import {SCHEMA,PORT_IDS} from '../sim/region/data.mjs'
+import {SCHEMA,PORT_IDS,RANKS} from '../sim/region/data.mjs'
 import {start} from '../sim/region/world.mjs'
 
 export function digest(text) {
@@ -9,6 +9,14 @@ export function digest(text) {
 }
 // Old schema number to a function that returns the next one.
 export const MIGRATIONS={
+  // Schema 2 had no renown and nothing to meet at sea. The journal shows what the captain has already done.
+  2(old) {
+    if(!old.companies?.you||!Array.isArray(old.journal)||!Array.isArray(old.ports)) throw Error('content')
+    const count=kind=>old.journal.filter(e=>e.kind===kind).length,done=Object.values(old.done||{}).reduce((a,b)=>a+b,0)
+    const landed=Object.fromEntries(old.ports.filter(p=>p.standing!==0||p.id==='zara').map(p=>[p.id,0]))
+    const fame=done*9+count('found')*15+count('story')*12+Object.keys(old.atlas?.sheets||{}).length*30+Object.keys(landed).length*5+Math.max(0,old.companies.you.earned||0)/22
+    return {...old,v:3,fame:Math.round(fame),rank:RANKS.findLastIndex(r=>r.at<=fame),landed,omen:20,omens:[],cache:null}
+  },
   // Schema 1 held only the Adriatic. The wide world opens around it as it would in a new game.
   1(old) {
     const fresh=start(old.seed),w={...old,v:2}

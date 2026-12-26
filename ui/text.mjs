@@ -1,5 +1,6 @@
 // Player text for the regional release. Columns: zh-Hans | zh-Hant | en | ja | es
 import {world} from './text-world.mjs'
+import {sea} from './text-sea.mjs'
 import {languages,voice} from './languages.mjs'
 export {languages}
 const rows=`
@@ -100,7 +101,7 @@ handling|装卸中，还需 {n}|裝卸中，還需 {n}|Working cargo, {n} left|�
 elsewhere|其他港口的最近报价|其他港口的最近報價|Last word from other ports|他港の最新情報|Últimas noticias de otros puertos
 seen|{date} 所见|{date} 所見|Seen {date}|{date} 時点|Visto el {date}
 live|现价|現價|Live|現在値|Actual
-marketNote|价格随每件成交变化。卖得越多，价格越低。|價格隨每件成交變化。賣得越多，價格越低。|Every load moves the price. A glut you create is a glut you sell into.|一荷ごとに値が動く。売り込むほど安くなる。|Cada carga mueve el precio. Cuanto más vendas, menos pagan.
+marketNote|卖得越多，价格越低。最后一列是按所选批量在那里卖出时每份的均价。|賣得越多，價格越低。最後一欄是按所選批量在那裡賣出時每份的均價。|The more you sell, the less each fetches. The last column is the average there for the lot you chose.|売り込むほど安くなる。右端の列は、選んだ数量をそこで売ったときの一荷平均。|Cuanto más vendes, menos paga cada carga. La última columna es la media allí para el lote elegido.
 destination|目的地|目的地|Destination|目的地|Destino
 pickHere|在海图上选择港口，或点击海面设定航点。|在海圖上選擇港口，或點擊海面設定航點。|Choose a port on the chart, or click open water to set a waypoint.|海図で港を選ぶか、海面を選んで針路を定める。|Elige un puerto en la carta o pulsa en el mar para fijar un rumbo.
 waypoint|海上航点|海上航點|Waypoint at sea|洋上の針路点|Punto en el mar
@@ -376,7 +377,7 @@ e.silent|对方没有回应|對方沒有回應|They do not answer|応答がな�
 e.standing|声望不足|聲望不足|Your standing is too low|評判が足りない|Tu reputación no basta
 e.ordered|此船正在执行航线指令|此船正在執行航線指令|This ship is under standing orders|この船は航路命令を遂行中|Este barco sigue órdenes de ruta
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
-${world}`.trim().split('\n').map(line=>line.split('|'))
+${world}${sea}`.trim().split('\n').map(line=>line.split('|'))
 export const catalog=Object.fromEntries(Object.keys(languages).map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]))
 export const malformed=rows.filter(r=>r.length!==6).map(r=>r[0])
 export const speaker=lang=>voice(catalog[lang])

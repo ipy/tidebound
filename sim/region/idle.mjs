@@ -1,4 +1,5 @@
 // Unattended time. The same hourly rules, with one of two ways to meet a decision.
+import {PLAIN} from './chance.mjs'
 import {advance,engage,step} from './world.mjs'
 
 // Mutates and returns a world. delegated lets the mate answer and guarded stops at the first decision.
@@ -7,7 +8,7 @@ export function idle(world,hours,mode) {
   let w=world,done=0
   const answer=()=>{
     if(w.battle) { if(!w.battle.over) engage(w,2000,true); w=step(w,{type:'settle'}) }
-    else w=step(w,w.pending.kind==='raid'?{type:'encounter',choice:'officer'}:{type:'later'})
+    else w=step(w,w.pending.kind==='raid'?{type:'encounter',choice:'officer'}:w.pending.kind==='chance'?{type:'chance',choice:PLAIN[w.pending.id]}:{type:'later'})
   }
   if(mode!=='paused') while(done<hours) {
     if(w.pending) { if(mode!=='delegated') break; answer(); continue }

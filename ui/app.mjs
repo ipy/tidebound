@@ -29,8 +29,8 @@ const guess=()=>{
   return 'en'
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,plans:{},
-  feed:[],heard:0,intro:true,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
-  refit:false,models:false,find:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+  feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
+  refit:false,models:false,find:null,fate:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
@@ -56,7 +56,7 @@ function adopt(record) {
   if(PORT_IDS.includes(to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
-  Object.assign(ui,{intro:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
+  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,rise:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
   previous=new Map()
   audio.levels(ui.settings)
 }
@@ -82,7 +82,7 @@ async function language(lang) {
   }
   if(shown) render()
   document.documentElement.lang=lang; document.title=t('title')
-  if(!/^(zh|ja)/.test(lang)) for(const face of ['16px Garamond','600 16px Garamond','16px Fell']) document.fonts.load(face).catch(()=>{})
+  if(!/^(zh|ja)/.test(lang)) for(const face of ['16px Garamond','600 16px Garamond','16px Fell','700 16px Cinzel']) document.fonts.load(face).catch(()=>{})
 }
 
 // ---- views ----
@@ -90,7 +90,7 @@ let stage=null,harbor=null,sea=null,shown='',lit=-1
 let wide=false
 const chart=createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
 function picked(id,at) {
-  if(ui.intro||$('card').childElementCount) return
+  if(ui.intro||ui.resumed||$('card').childElementCount) return
   if(game.classList.contains('quiet')) return
   if(world.battle) {
     if(at&&!world.battle.over) { const me=world.battle.ships.find(s=>s.id===world.battle.mine); command({type:'orders',course:bearing([me.x,me.z],at)}); ui.mate=false; mark=at }
@@ -182,7 +182,7 @@ function render() {
   if(switched) { const body=$('panel').querySelector('.body'); if(body) body.scrollTop=0 }
   // Nothing of the scene shows behind the chart, so it is not drawn there.
   stage?.cover(open==='chart')
-  game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle))
+  game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle)); game.classList.toggle('titled',ui.intro||ui.resumed)
   $('chartroom').hidden=open!=='chart'
   if(open==='chart') map(switched)
   const had=$('card').childElementCount
@@ -194,7 +194,7 @@ function map(fresh) {
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
   const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale)]
-  const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--title')}
+  const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--script')}
   if(!fresh) return chart.update(model)
   chart.show(model,view())
 }
@@ -211,15 +211,33 @@ function toast(text,bad) {
   el.textContent=text; el.className='on'+(bad?' bad':'')
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ el.className='' },4200)
 }
+// What a sale made over the price paid, before the hold is changed.
+const earned=(w,{ship,good,qty},next)=>{ const s=ship?shipOf(w,ship):flagship(w); return Math.round(next.companies.you.cash-w.companies.you.cash+s.basis[good]*qty/s.cargo[good]) }
+let floatTimer=0
+function float(text,bad) {
+  const el=$('float')
+  el.className=''; el.textContent=text; void el.offsetWidth; el.className='on'+(bad?' bad':'')
+  $('top').classList.toggle('gain',!bad)
+  clearTimeout(floatTimer); floatTimer=setTimeout(()=>{ el.className=''; $('top').classList.remove('gain') },1900)
+}
+let bannerTimer=0
+// The name of the port across the scene, as the ship comes in.
+function banner(id,first) {
+  $('banner').innerHTML=`<b class="title">${t('port.'+id)}</b><span>${first?t('landfall'):t('flag.'+PORTS[id].flag)}</span>`
+  $('banner').className='on'+(first?' first':'')
+  clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ $('banner').className='' },3600)
+}
 function command(cmd) {
   const next=step(world,cmd)
   if(next.error) { toast(P.refusal(t,next.error),true); return false }
-  const before=world.companies.you.cash
+  const before=world.companies.you.cash,profit=cmd.type==='trade'&&cmd.qty<0?earned(world,cmd,next):null
   world=next
   dirty=true
   if(cmd.type==='trade'||world.companies.you.cash!==before) audio.sound('coin')
   else if(['sail','dock','helm'].includes(cmd.type)) audio.sound('wood')
   if(cmd.type==='build') audio.sound('wood')
+  if(profit!==null) float(`${t(profit<0?'loss':'profit')} ${profit<0?'−':'+'}${Math.abs(profit)}`,profit<0)
+  if(cmd.type==='chance') news()
   if(['sail','passage','errand'].includes(cmd.type)) {
     ui.at=null
     const s=cmd.ship&&shipOf(world,cmd.ship)
@@ -256,6 +274,11 @@ function news() {
     if(n.kind==='raid') { audio.sound('alarm'); continue }
     if(['arrived','built','paid','bounty','rescued'].includes(n.kind)) audio.sound('bell')
     if(n.kind==='found') { ui.find=n.site; audio.sound('bell'); continue }
+    if(n.kind==='fate') { ui.fate=n; audio.sound(n.n&&['thanks','won','found'].includes(n.result)?'coin':'wood'); continue }
+    if(n.kind==='rank') { ui.rise=n; audio.sound('fanfare'); continue }
+    if(n.kind==='landfall') { banner(n.port,true); audio.sound('bell'); continue }
+    if(n.kind==='arrived'&&lead?.port&&n.ship===lead.name) { if(!fresh.some(o=>o.kind==='landfall')) banner(lead.port,false); continue }
+    if(n.kind==='met') { audio.sound('bell'); continue }
     if(n.kind==='story'||n.kind==='battle') continue
     ui.feed.push({...n,until:performance.now()+11_000})
   }
@@ -275,10 +298,12 @@ async function propose() {
 }
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
-  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   view(value) { value==='world'?chart.frame():chart.frame(view()) },
+  cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
   quest() { ui.panel='guild' },
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
+  resume() { ui.resumed=false; arrived() },
   yes() { const {run}=ui.ask; ui.ask=null; run() },
   story() { ui.story=true },
   goal() { const id=P.goalPort[world.story.stage]; ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
@@ -359,10 +384,14 @@ addEventListener('keydown',e=>{
   audio.start()
   if(e.key==='Escape') {
     if(game.classList.contains('quiet')) uiActions.watch()
-    else if(ui.ask||ui.back||ui.parley||ui.find||ui.story) uiActions.shut()
+    else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.rise||ui.story) uiActions.shut()
     else if(ui.panel) return uiActions.close()
     else if(ui.at||ui.target) ui.at=ui.target=null
-  } else if(ui.intro) return
+  } else if('1234'.includes(e.key)&&$('card').childElementCount) {
+    const button=$('card').querySelectorAll('.stack button')[e.key-1]
+    if(button) return button.click()
+    return
+  } else if(ui.intro||ui.resumed) return
   else if(e.key===' ') { if(e.target.matches('button,summary')&&e.target.closest('#card,#panel')) return; e.preventDefault(); pace(ui.speed?0:ui.resume) }
   else if('123'.includes(e.key)) pace(Number(e.key))
   else if(e.key==='m'||e.key==='M') { if(world.battle) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null }
@@ -374,7 +403,7 @@ document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.intro||ui.ask||ui.back||ui.story||ui.parley||ui.find||(world.pending&&!world.battle)
+const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.rise||(world.pending&&!world.battle)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)
@@ -442,7 +471,7 @@ catch(e) {
   $('boot').innerHTML='<button onclick="location.reload()" aria-label="Reload">↻</button>'
   throw e
 }
-if(record) try { adopt(record); ui.recovered=record.recovered; rotated=0; catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false } catch(e) { fault=e; vault=null }
+if(record) try { adopt(record); ui.resumed=true; ui.recovered=record.recovered; rotated=0; catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false } catch(e) { fault=e; vault=null }
 if(ui.readonly) toast(t('readonly'),true)
 if(fault) toast(t('saveFail',{why:fault.message}),true)
 try {

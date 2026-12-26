@@ -4,6 +4,7 @@ import {target} from './market.mjs'
 import {between,pick,roll} from './random.mjs'
 import {portOf,note,stand,newShip,need,flagship,roomIn,shipOf,removeShip,day} from './core.mjs'
 import {freshName} from './agents.mjs'
+import {earn} from './renown.mjs'
 
 export function weekly(w,p) {
   w.contracts=w.contracts.filter(c=>c.taken||c.port!==p.id||c.offer>w.hour)
@@ -23,7 +24,7 @@ export function weekly(w,p) {
   if(!path) return
   if(kind==='freight') {
     const qty=between(w,2,9)*4
-    w.contracts.push({...base,to,qty,pay:Math.round(qty*path.length*.033+45),days:Math.round(path.length/70)+between(w,8,16)})
+    w.contracts.push({...base,to,qty,pay:Math.round(qty*path.length*.05+60),days:Math.round(path.length/70)+between(w,8,16)})
   } else if(path.length>110) {
     w.contracts.push({...base,to,qty:0,pay:Math.round(190+path.length*1.15),days:Math.round(path.length/60)+between(w,8,14)})
   }
@@ -54,6 +55,7 @@ function finish(w,c,good) {
   w.contracts=w.contracts.filter(o=>o!==c)
   if(good) {
     w.companies.you.cash+=c.pay
+    earn(w,6+c.pay/60)
     stand(w,c.to,5); if(c.port!==c.to) stand(w,c.port,5)
     w.done[c.kind]=(w.done[c.kind]||0)+1
     note(w,'paid',{contract:c.kind,port:c.to,pay:c.pay})

@@ -73,3 +73,26 @@ Built against the [asset pipeline and surfaces](presentation.md#asset-pipeline-a
 - The helm playtest failed once when run beside another browser. The short voyage had ended before the test changed the pace, which restarted time. The test no longer touches the pace there and still asserts that time stops at a waypoint.
 - Shearing the paintings, a shared parchment, one frame style, new portraits and plates, surface courses on built geometry, kerbed lots and softer beaches were reviewed at 1440×900 and 390×844, for a selection of ports, the chart, open sea, battle and every panel.
 - Not verified: everything listed as unverified under R1, including real graphics hardware and other browsers.
+
+## R2-C ship's console, pace, chance and renown
+
+Built against the [ship's console](presentation.md#ships-console) and the [pace contract](pacing.md) after the player called the previous frame ugly and asked for a game, not a web page, that is fun from end to end. Same container and software rendering as R1.
+
+`scripts/pacing.mjs`, one simple newcomer for sixty days on seeds 1 to 6:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Newcomers ruined | 4 of 6 | none |
+| Money at day 60, from 720 | best 734 | 850 to 5,363, after buying a ship |
+| Larger ship | rare | every run, day 4 to 19 |
+| Choices at sea per run | 0 to 4 | 20 to 28 |
+| News or decisions per minute | about 6.5 | about 10 |
+| Longest quiet stretch | 35 s | 35 s |
+| Ranks gained | none existed | 4 |
+
+- Playing the same crossing blindly showed a trap: the market quoted a distant price for one load, so a full hold looked profitable and lost money. The market now quotes the average for the chosen lot, and the chart names the load that earns most. Following that advice for six crossings on seeds 1 to 8 took 720 ducats to between 1,254 and 1,834.
+- Ships could clip headlands on some routes because the line of sight was sampled too coarsely. Routes now keep clear of cell corners. No ship was found ashore in one simulated year on seeds 77, 21 and 5.
+- 90 tests and distribution validation for 35 ports pass, and so do ten browser playtests. The new one plays a newcomer from the title through three crossings using only what is on screen: two passing runs took 720 ducats to 1,452 and 1,262, each with two meetings and a promotion.
+- A first visit grew from about 0.6 MB to 728 KB for Latin languages and 679 KB for Chinese and Japanese. The limit in `scripts/verify-dist.mjs` was raised from 700 to 740 KB for the carved interface and its pictures.
+- Reviewed by eye at 1440×900 and 390×844: title, dialogs, meetings, raid, battle, chart and every panel, in English with samples in Simplified Chinese and Japanese.
+- Not verified: whether people find it fun. No human playtest of this build has been recorded, and the bots measure rhythm and balance only. Everything listed as unverified under R1 still applies.

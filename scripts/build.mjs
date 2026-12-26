@@ -5,10 +5,10 @@ import {cpSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'no
 import {catalog} from '../ui/text.mjs'
 
 rmSync('dist',{force:true,recursive:true})
-for(const dir of ['text','fonts','licenses']) mkdirSync('dist/'+dir,{recursive:true})
+for(const dir of ['text','fonts','licenses','fittings']) mkdirSync('dist/'+dir,{recursive:true})
 const common={bundle:true,minify:true,format:'esm',target:'es2022',legalComments:'none',logLevel:'warning'}
 await build({...common,entryPoints:{app:'ui/app.mjs',console:'ui/console.mjs'},outdir:'dist'})
-const styles=await build({...common,entryPoints:{app:'ui/style.css',console:'ui/console.css'},outdir:'dist',external:['*.woff2','*.svg'],write:false})
+const styles=await build({...common,entryPoints:{app:'ui/style.css',console:'ui/console.css'},outdir:'dist',external:['*.woff2','*.svg','*.webp'],write:false})
 const css=name=>styles.outputFiles.find(f=>f.path.endsWith(name+'.css')).text.trim()
 function page(file,name,source,sheet) {
   let html=readFileSync(file,'utf8')
@@ -21,6 +21,8 @@ page('index.html','app','app.mjs','style.css')
 page('console.html','console','console.mjs','console.css')
 for(const [lang,table] of Object.entries(catalog)) writeFileSync(`dist/text/${lang}.json`,JSON.stringify(table))
 cpSync('ui/paint.webp','dist/paint.webp')
+cpSync('ui/pictures.webp','dist/pictures.webp')
+cpSync('ui/fittings','dist/fittings',{recursive:true})
 cpSync('ui/harbor.svg','dist/harbor.svg')
 for(const file of readdirSync('ui/fonts')) cpSync('ui/fonts/'+file,file.endsWith('.txt')?'dist/licenses/'+file:'dist/fonts/'+file)
 cpSync('node_modules/three/LICENSE','dist/licenses/three-license.txt')

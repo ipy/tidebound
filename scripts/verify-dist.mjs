@@ -8,8 +8,9 @@ import {languages} from '../ui/languages.mjs'
 import {PORT_IDS,HULLS,BUILDINGS,LOTS} from '../sim/region/data.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
-assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp',
-  ...['garamond','garamond-bold','fell'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','three'].map(f=>`licenses/${f}-license.txt`),
+assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
+  ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
+  ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).map(l=>`text/${l}.json`)].sort())
 const read=file=>readFileSync('dist/'+file)
 // Every address a page names must be a file of this build.
@@ -19,9 +20,9 @@ for(const file of ['index.html','app.js']) for(const [url] of read(file).toStrin
 // What one player downloads before the first harbor appears, compressed the way a web server sends it.
 const weigh=list=>list.reduce((n,f)=>n+(/webp|woff2/.test(f)?read(f).length:gzipSync(read(f)).length),0)
 for(const lang of Object.keys(languages)) {
-  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp',`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
+  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp','pictures.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
   console.log(lang,Math.round(total/1024),'KB to first play')
-  assert.ok(total<700*1024,`${lang} download is ${total} bytes`)
+  assert.ok(total<740*1024,`${lang} download is ${total} bytes`)
 }
 const triangles = mesh => {
   const {position,color,normal} = mesh.geometry.attributes

@@ -4,6 +4,8 @@ import {start,step,advance,engage} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {seal,unseal,hoursAway,MIGRATIONS} from '../ui/save.mjs'
 import {houseReply,readReply,reply} from '../ui/parley.mjs'
+import {bestLoads} from '../ui/panels.mjs'
+import {total} from '../sim/region/market.mjs'
 import {speaker,languages} from '../ui/text.mjs'
 import * as P from '../ui/panels.mjs'
 import {readFileSync} from 'node:fs'
@@ -29,14 +31,14 @@ test('damaged, foreign and future saves are refused, and old ones need a known m
   assert.throws(()=>unseal({hello:1}),/format/)
   assert.throws(()=>unseal(null),/format/)
   assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
-  assert.throws(()=>unseal(good,MIGRATIONS,3),/version/)
-  assert.equal(unseal(good,{2:w=>({...w,v:3})},3).world.v,3)
+  assert.throws(()=>unseal(good,MIGRATIONS,4),/version/)
+  assert.equal(unseal(good,{3:w=>({...w,v:4})},4).world.v,4)
   assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/); assert.throws(()=>unseal(seal({v:2,ports:[]},0)),/content/)
 })
 test('a save from the Adriatic-only release opens into the wide world and keeps playing',()=>{
   const record=JSON.parse(readFileSync(new URL('./fixtures/save-v1.json',import.meta.url))),old=JSON.parse(record.body)
   const {world:w}=unseal(record)
-  assert.equal(w.v,2); assert.equal(w.ports.length,PORT_IDS.length)
+  assert.equal(w.v,3); assert.ok(w.fame>=0&&w.rank>=0&&w.landed.zara===0); assert.equal(w.ports.length,PORT_IDS.length)
   assert.equal(w.companies.you.cash,old.companies.you.cash); assert.deepEqual(w.journal,old.journal)
   for(const p of old.ports) { const q=w.ports.find(q=>q.id===p.id); for(const g of Object.keys(p.stock)) assert.equal(q.stock[g],p.stock[g]) }
   assert.equal(new Set(w.ships.map(s=>s.id)).size,w.ships.length)
@@ -130,4 +132,13 @@ test('every port market and chart page renders, and every speaker and discovery 
   }
   for(const id of [...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi']) assert.match(portrait(id),/<svg/,id)
   for(const id of [...Object.keys(SITES).slice(8),...Object.keys(TREKS)]) assert.match(plate(id),/<svg/,id)
+})
+
+test('the load the chart recommends earns what it promises at unchanged prices',()=>{
+  const w=start(12),from=w.ports.find(p=>p.id==='zara'),to=w.ports.find(p=>p.id==='ancona'),loads=bestLoads(from,to,22,720)
+  assert.ok(loads.length&&loads[0].gain>=loads.at(-1).gain)
+  for(const {good,n,gain} of loads) {
+    const cost=total(from,good,n),sale=total(to,good,-n)
+    assert.equal(sale-cost,gain,good); assert.ok(n<=22&&cost<=720)
+  }
 })

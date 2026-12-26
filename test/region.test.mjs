@@ -11,7 +11,7 @@ import {createBattle,resolve,tick} from '../sim/region/battle.mjs'
 
 const ok=(w,c)=>{ const n=step(w,c); assert.equal(n.error,undefined,JSON.stringify(c)); return n }
 const settled=w=>{ while(flagship(w).free>w.hour) advance(w,1); return w }
-const calm=w=>{ w.ships=w.ships.filter(s=>s.owner!=='raider'); w.lairs=[]; return w }
+const calm=w=>{ w.ships=w.ships.filter(s=>s.owner!=='raider'); w.lairs=[]; w.omen=1e9; return w }
 const arrive=(w,limit=900)=>{ for(let i=0;i<limit&&!flagship(w)?.port&&w.you.ship&&!w.pending;i++) advance(w,1); return w }
 function ledger(w) {
   return Object.fromEntries(GOOD_IDS.map(g=>[g,
@@ -67,9 +67,13 @@ test('a personal voyage earns money and is recorded',()=>{
   const opening=w.companies.you.cash
   const plan=ADRIATIC.filter(p=>p!=='zara').map(p=>bestCargo(w,flagship(w),p)).filter(Boolean).sort((a,b)=>b.gain-a.gain)[0]
   for(const l of plan.lots) w=ok(w,{type:'trade',good:l.good,qty:l.bought})
-  assert.equal(step(w,{type:'sail',to:plan.to}).error,'handling')
-  w=ok(settled(w),{type:'sail',to:plan.to})
-  arrive(w)
+  // The order is taken while the hold is being filled and can be withdrawn.
+  w=ok(w,{type:'sail',to:plan.to})
+  assert.equal(flagship(w).port,'zara'); assert.equal(flagship(w).cast.goal,plan.to)
+  assert.equal(flagship(ok(w,{type:'sail'})).cast,null)
+  advance(w,Math.ceil(flagship(w).free-w.hour)+1)
+  assert.equal(flagship(w).port,null)
+  for(let i=0;i<400&&!flagship(w).port;i++) advance(w,1)
   assert.equal(flagship(w).port,plan.to)
   for(const l of plan.lots) w=ok(w,{type:'trade',good:l.good,qty:-l.bought})
   assert.ok(w.companies.you.cash>opening,`${opening} to ${w.companies.you.cash}`)

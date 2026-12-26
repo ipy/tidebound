@@ -88,6 +88,7 @@ export function createAudio(levels) {
       } else if(kind==='coin') [24,31].forEach((n,i)=>pluck(t+i*.06,pitch(n),buses.effects,.07,.35))
       else if(kind==='bell') for(const [k,v] of [[1,.14],[2.01,.09],[2.76,.06],[5.4,.03]]) { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=620*k; envelope(g,t,.003,v,2.4/k**.4); o.connect(g).connect(buses.effects); o.start(t); o.stop(t+2.5) }
       else if(kind==='alarm') [0,.32,.64].forEach(d=>drum(t+d,buses.effects,.6,95))
+      else if(kind==='fanfare') [[0,0],[.16,7],[.32,12],[.62,10],[.78,12],[.94,19]].forEach(([d,n])=>{ pluck(t+d,pitch(n),buses.effects,.12,1.5); pluck(t+d,pitch(n+12),buses.effects,.06,1.2) })
       else if(kind==='wood') drum(t,buses.effects,.35,170)
     },
     hush(on) { if(ctx) on?ctx.suspend():ctx.resume() }}

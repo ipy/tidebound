@@ -41,7 +41,7 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     hits=[]
     g.setTransform(px(),0,0,px(),0,0)
     const paper=g.createPattern(skin,'repeat')
-    g.fillStyle='#163136'; g.fillRect(0,0,W,H)
+    g.fillStyle='#3b2413'; g.fillRect(0,0,W,H)
     g.save(); g.translate(ox%512,oy%512); g.fillStyle=paper; g.fillRect(left-ox%512-9,top-oy%512-9,SX*scale+18,SY*scale+18); g.restore()
     g.save(); g.beginPath(); g.rect(left,top,SX*scale,SY*scale); g.clip()
     g.fillStyle='#5b9aa338'; g.fillRect(0,0,W,H)
@@ -94,6 +94,7 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
       else if(FAR.includes(id)) { g.font=`italic 600 ${near?17:13}px ${font}`; g.fillStyle='#2b5f6dc0'; g.fillText('?',x,y) }
     }
     if(w.story.stage===1) { const [x,y]=on(...WRECK); g.strokeStyle='#a8351f'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x-6,y-6); g.lineTo(x+6,y+6); g.moveTo(x+6,y-6); g.lineTo(x-6,y+6); g.stroke() }
+    if(w.cache) { const [x,y]=on(...w.cache); g.strokeStyle='#a8351f'; g.lineWidth=4; g.beginPath(); g.moveTo(x-8,y-8); g.lineTo(x+8,y+8); g.moveTo(x+8,y-8); g.lineTo(x-8,y+8); g.stroke() }
     const right=Math.min(W,left+SX*scale),foot=Math.min(H-(phone?0:86),top+SY*scale),edge=Math.max(0,left)
     const taken=[[edge,foot-64,edge+150,foot]],free=b=>b[0]>2&&b[2]<W-2&&!taken.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])
     const order=[...PORT_IDS].sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)

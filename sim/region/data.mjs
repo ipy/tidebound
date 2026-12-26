@@ -1,7 +1,7 @@
 // Tunable content for the Adriatic release. Every number is a game assumption.
 import {project} from './coast.mjs'
 
-const row=(base,family)=>({base,family})
+const row=(base,family)=>({base:Math.round(base*1.5),family})
 export const GOODS={
   grain:row(8,'staple'),salt:row(7,'staple'),fish:row(14,'staple'),wine:row(16,'staple'),oil:row(23,'staple'),
   timber:row(7,'yard'),iron:row(19,'yard'),pitch:row(12,'yard'),
@@ -182,4 +182,6 @@ export const OFFICE={price:800,standing:30},FEAST={price:180,grain:12,wine:8,sta
 export const WRECK=project(43.74,15.24)
 export const SHIP_NAMES=['Santa Fosca','Stella','San Nicolò','Fortuna','Aquila','Speranza','San Biagio','Tramontana','Colomba','Santa Lucia','Leona','Perla','San Marco','Marta','Gabbiano','Sirena']
 export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','Bianca','Matteo','Jela','Antonio','Stipan','Orsola']
-export const SCHEMA=2
+export const SCHEMA=3
+// Renown needed for each rank and the gift that comes with it.
+export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]
