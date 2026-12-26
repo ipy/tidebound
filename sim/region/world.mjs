@@ -1,0 +1,617 @@
+// The authority: start, step for commands, advance for time.
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,LOTS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA} from './data.mjs'
+import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route} from './nav.mjs'
+import {townDay,make,target,buyAt,sellAt,growth} from './market.mjs'
+import {roll,between,pick} from './random.mjs'
+import {createBattle,tick,resolve,AIMS} from './battle.mjs'
+import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,built,note,chronicle,stand,newShip,observe,hear,
+  buy,sell,closeTrip,setSail,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day} from './core.mjs'
+import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf} from './agents.mjs'
+import {scene,choose,storyHour} from './story.mjs'
+import {weekly,accept,deliver,overdue,arrivals,wardsOf} from './contracts.mjs'
+
+const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),loans:0})
+export function start(seed=1550) {
+  const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
+    ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
+    story:{stage:0},pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade'}
+  w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,standing:0,berths:Array(PORTS[id].berths).fill(0),
+    works:[],store:zero(),storeCost:zero(),news:{}}))
+  for(const p of w.ports) for(const g of GOOD_IDS) {
+    const net=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]||0)-(PORTS[p.id].uses[g]||0)
+    p.stock[g]=Math.max(3,Math.round(target(p,g)*(1+Math.sign(net)*(.35+.3*roll(w)))))
+  }
+  for(const id of ['you',...RIVALS]) {
+    w.companies[id]={cash:id==='you'?720:COMPANIES[id].cash,arrears:0,earned:0}
+    w.reports[id]={}
+  }
+  for(const id of ['you',...RIVALS]) for(const p of w.ports) observe(w,id,p)
+  const first=newShip(w,'you','brigantine','Santa Fosca',MOUTH.zara,'zara')
+  w.you.ship=first.id
+  for(const id of RIVALS) for(const hull of COMPANIES[id].ships) newShip(w,id,hull,freshName(w),MOUTH[COMPANIES[id].home],COMPANIES[id].home)
+  for(const water of RAIDER_WATERS) for(let i=0;i<water.ships;i++) addRaider(w,water,120+i*140)
+  for(const p of w.ports) for(let i=0;i<2;i++) weekly(w,p)
+  chronicle(w,'begin',{})
+  return w
+}
+function addRaider(w,water,quiet) {
+  const cove=route(water.at,water.at).points[0]
+  const s=newShip(w,'raider','fusta',water.id,cove)
+  Object.assign(s,{base:water.id,cove,quiet:w.hour+quiet,stores:1e6})
+}
+
+// ---- time ----
+function weatherHour(w) {
+  if(w.hour<w.weather.until) return
+  const m=Math.floor((day(w)+59)%365/30.42),winter=m<3||m>9
+  const kind=w.weather.next
+  const knots=kind==='bora'?between(w,15,winter?43:29):kind==='sirocco'?between(w,13,winter?35:26):kind==='maestral'?between(w,8,18):between(w,4,11)
+  const bag=winter?['bora','bora','sirocco','sirocco','breeze','breeze','maestral']:['maestral','maestral','maestral','breeze','breeze','sirocco','bora']
+  let next=pick(w,bag)
+  if(next===kind) next='breeze'===kind?'maestral':'breeze'
+  w.weather={kind,from:kind==='breeze'?roll(w)*TAU:WINDS[kind].from+(roll(w)-.5)*.3,knots,until:w.hour+between(w,14,kind==='bora'?46:58),next}
+}
+function strain(w,s,air,sail) {
+  if(air.knots<=28||sail===0&&air.knots<36) return
+  const force=(air.knots-28)*(sail===2?.075:.026)*(inLee(s.x,s.y)?.45:1)*(beaconNear(w,s.x,s.y)?.6:1)
+  s.hp=Math.max(0,s.hp-force)
+  s.rig=Math.max(5,s.rig-force*1.5)
+}
+function sailHour(w,s) {
+  const air=wind(w,s.x,s.y),load=loadOf(s)
+  if(s.owner!=='raider') s.stores--
+  if(s.stores<0) {
+    s.stores=0
+    if(w.hour%8===0&&s.crew>HULLS[s.hull].crew*.4) { s.crew--; if(s.owner==='you'&&w.hour%24===0) note(w,'hungry',{ship:s.name,ref:s.id}) }
+  }
+  const ward=w.contracts.find(c=>c.ward===s.id)
+  if(ward) {
+    // A convoyed merchant keeps station on its escort.
+    const lead=shipOf(w,ward.ship)
+    if(lead&&!lead.port) { s.heading=lead.heading; s.x=lead.x-Math.sin(lead.heading)*1.2; s.y=lead.y+Math.cos(lead.heading)*1.2; if(!isSea(s.x,s.y)) { s.x=lead.x; s.y=lead.y } }
+    return
+  }
+  if(s.helm) {
+    s.heading=s.helm.heading
+    if(s.helm.sail) {
+      const v=knotsFor(s,s.heading,s.helm.sail,air,load),cur=current(s.x,s.y)
+      const x=s.x+Math.sin(s.heading)*v+cur[0],y=s.y-Math.cos(s.heading)*v+cur[1]
+      // Check the whole hour's track, not only its end.
+      const clear=[.25,.5,.75,1].every(t=>isSea(s.x+(x-s.x)*t,s.y+(y-s.y)*t))
+      if(clear) { s.x=x; s.y=y }
+      else { s.helm.sail=0; s.hp=Math.max(0,s.hp-2); note(w,'aground',{ship:s.name,ref:s.id}) }
+    }
+    strain(w,s,air,s.helm.sail)
+  } else if(s.voyage) {
+    const sail=air.knots>24?1:2
+    let time=1
+    const v=s.voyage
+    while(time>1e-6&&v.i<v.points.length) {
+      const goal=v.points[v.i],d=distance([s.x,s.y],goal)
+      if(d>1e-6) s.heading=bearing([s.x,s.y],goal)
+      const cur=current(s.x,s.y)
+      let k=Math.max(.6,knotsFor(s,s.heading,sail,air,load)+cur[0]*Math.sin(s.heading)-cur[1]*Math.cos(s.heading))
+      const wards=wardsOf(w,s)
+      for(const o of wards) k=Math.min(k,Math.max(.6,knotsFor(o,s.heading,sail,air,20)))
+      const step=Math.min(d,k*time)
+      if(d>1e-6) { s.x+=(goal[0]-s.x)*step/d; s.y+=(goal[1]-s.y)*step/d }
+      time-=step/k
+      if(step>=d-1e-6) v.i++
+    }
+    strain(w,s,air,sail)
+    if(v.i>=v.points.length) { if(v.to) return dock(w,s,v.to); s.voyage=null; if(s.id===w.you.ship) note(w,'waypoint',{ship:s.name}) }
+  } else strain(w,s,air,0)
+  if(s.hp<=0) {
+    for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]
+    if(s.owner==='you') { note(w,'foundered',{ship:s.name}); chronicle(w,'foundered',{ship:s.name}) }
+    removeShip(w,s)
+  }
+}
+function dock(w,s,id) {
+  const p=portOf(w,id)
+  if(s.owner==='you'&&p.standing<=-40) { s.voyage=null; s.helm=null; note(w,'turnedAway',{ship:s.name,port:id}); return }
+  s.port=id; [s.x,s.y]=MOUTH[id]
+  s.voyage=null; s.helm=null; s.free=w.hour; s.berth=null; s.heading=Math.PI; s.waits=0
+  if(s.trip) { s.trip.to=id; s.trip.closed=w.hour }
+  for(const ward of wardsOf(w,s)) { ward.port=id; [ward.x,ward.y]=MOUTH[id] }
+  if(w.reports[s.owner]) observe(w,s.owner,p)
+  if(s.owner==='client') {
+    const c=w.companies.you,half=Math.min(c.arrears,Math.floor(s.pay/2))
+    c.arrears-=half; c.cash+=s.pay-half
+    note(w,'passagePaid',{port:id,pay:s.pay})
+    w.done.passage=(w.done.passage||0)+1
+    w.ships=w.ships.filter(o=>o!==s)
+    w.you={ship:null,port:id}
+    return
+  }
+  if(s.owner!=='you') return
+  arrivals(w,s)
+  if(w.bounty&&p.standing>-40&&PORTS[id].flag!=='ottoman') {
+    const pay=w.bounty*140
+    w.companies.you.cash+=pay; stand(w,id,4*w.bounty); w.bounty=0
+    note(w,'bounty',{port:id,pay})
+  }
+  if(s.id===w.you.ship||!s.order) note(w,'arrived',{ship:s.name,ref:s.id,port:id})
+}
+function discoveries(w) {
+  const s=flagship(w)
+  if(!s||s.port) return
+  for(const [id,at] of Object.entries(SITES)) if(!w.found[id]&&distance([s.x,s.y],at)<(id==='cattaro'?9:6)) {
+    w.found[id]={hour:w.hour,sold:false}
+    note(w,'found',{site:id}); chronicle(w,'found',{site:id})
+  }
+}
+function contacts(w) {
+  for(const r of w.ships.filter(s=>s.owner==='raider'&&s.prey&&s.quiet<=w.hour)) {
+    const prey=shipOf(w,r.prey)
+    if(!prey||prey.port||distance([r.x,r.y],[prey.x,prey.y])>1.6) continue
+    const lead=w.contracts.find(c=>c.ward===prey.id)
+    const target=lead?shipOf(w,lead.ship):prey
+    const foes=w.ships.filter(o=>o.owner==='raider'&&o.quiet<=w.hour&&distance([o.x,o.y],[r.x,r.y])<5).slice(0,2).map(o=>o.id)
+    if(target.id===w.you.ship) { w.pending={kind:'raid',foes}; note(w,'raid',{ship:target.name,ref:target.id}); return }
+    const goal=target.owner==='you'?w.stance:'evade'
+    settle(w,resolve(muster(w,target,foes,goal)))
+  }
+}
+export function muster(w,s,foes,goal,seize=false) {
+  const entry=(ship,side,goal)=>({ship,side,goal,load:loadOf(ship)})
+  const friends=wardsOf(w,s)
+  const seed=Math.floor(roll(w)*2**32)
+  return createBattle([entry(s,0,goal),...friends.map(o=>entry(o,0,'evade')),
+    ...foes.map(id=>entry(shipOf(w,id),1,seize?(HULLS[shipOf(w,id).hull].guns>12?'fight':'evade'):'seize'))],wind(w,s.x,s.y),seed)
+}
+// Apply one finished engagement to the world exactly once.
+export function settle(w,b) {
+  const of=side=>b.ships.filter(s=>s.side===side)
+  const yours=of(0).find(s=>shipOf(w,s.id)?.owner==='you')
+  const loot=zero()
+  let prizes=0,sunk=0,taken=0
+  for(const r of b.ships) {
+    const s=shipOf(w,r.id)
+    if(!s) continue
+    s.hp=Math.max(1,Math.round(r.hp)); s.rig=Math.max(5,Math.round(r.rig)); s.crew=Math.max(2,Math.round(r.crew))
+    s.quiet=Math.max(s.quiet,w.hour+(s.owner==='raider'?110:0)); s.spared=w.hour+40; s.prey=null
+    if(r.state==='sunk') {
+      for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]
+      if(s.owner==='raider') { sunk+=yours?1:0; w.lairs=[...(w.lairs||[]),{base:s.base,hour:w.hour+24*between(w,18,34)}] }
+      if(s.owner==='you') chronicle(w,'sunk',{ship:s.name})
+      removeShip(w,s)
+    } else if(r.state==='struck') {
+      const victor=b.ships.find(o=>o.side!==r.side&&o.state==='held')
+      const victorShip=victor&&shipOf(w,victor.id)
+      if(!victorShip) continue
+      if(s.owner==='raider'&&victorShip.owner==='you') {
+        taken++
+        const hands=Math.min(10,Math.floor(victorShip.crew/4))
+        victorShip.crew-=hands
+        w.lairs=[...(w.lairs||[]),{base:s.base,hour:w.hour+24*between(w,18,34)}]
+        Object.assign(s,{owner:'you',name:freshName(w),crew:hands,stores:96,order:null,captain:null,free:w.hour,quiet:0})
+        const home=nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40))
+        setSail(w,s,home,'direct')
+      } else {
+        // The beaten hull is stripped and released. Its people get home.
+        for(const g of GOOD_IDS) {
+          const n=s.cargo[g],keep=victorShip.owner==='you'?Math.min(n,roomIn(victorShip)):0
+          loot[g]+=keep
+          victorShip.cargo[g]+=keep
+          w.flow.lost[g]+=n-keep
+          s.cargo[g]=0; s.basis[g]=0
+        }
+        for(const f of s.freight) { const c=w.contracts.find(c=>c.id===f.contract); if(c) c.broken=true }
+        s.freight=[]
+        for(const c of w.contracts) if(c.ward===s.id) c.broken=true
+        const purse=w.companies[s.owner]
+        if(purse&&victorShip.owner==='raider') { const n=Math.min(400,Math.floor(purse.cash*.12)); purse.cash-=n; prizes+=n }
+        s.crew=Math.max(s.crew,Math.ceil(HULLS[s.hull].crew*.45))
+        s.hp=Math.max(s.hp,maxHull(s)*.2); s.rig=Math.max(s.rig,25)
+      }
+    }
+  }
+  w.bounty+=sunk+taken
+  if(yours) {
+    const data={ship:yours.name,result:yours.state==='struck'?'struck':yours.state==='sunk'?'sunk':b.over,ransom:prizes,sunk,taken,loot:GOOD_IDS.reduce((n,g)=>n+loot[g],0)}
+    note(w,'battle',data)
+    chronicle(w,'battle',data)
+  }
+  if(w.battle===b) { w.battle=null; w.pending=null }
+}
+function construction(w,p) {
+  const c=w.companies.you
+  for(const b of p.works) {
+    const def=BUILDINGS[b.type]
+    if(!b.done) {
+      b.why=null
+      for(const g in b.mats) {
+        const own=Math.min(b.mats[g],p.store[g])
+        if(own) { p.storeCost[g]-=Math.round(p.storeCost[g]*own/p.store[g]); p.store[g]-=own; b.mats[g]-=own; w.flow.used[g]+=own }
+        for(let i=0;i<5&&b.mats[g];i++) {
+          const cost=buyAt(p,g)
+          if(!p.stock[g]) { b.why=g; break }
+          if(c.cash<cost) { b.why='cash'; break }
+          c.cash-=cost; p.stock[g]--; b.mats[g]--; b.spent+=cost; w.flow.used[g]++
+        }
+      }
+      const all=Object.values(def.mats).reduce((a,n)=>a+n,0),missing=Object.values(b.mats).reduce((a,n)=>a+n,0)
+      // Work proceeds only as far as delivered material allows.
+      if((def.days-b.left+1)/def.days<=1-missing/all+1e-9) b.left--
+      else b.why??='materials'
+      if(b.left<=0) {
+        b.done=true; b.why=null
+        if(def.berth) p.berths.push(w.hour)
+        note(w,'built',{port:p.id,work:b.type}); chronicle(w,'built',{port:p.id,work:b.type})
+        stand(w,p.id,3)
+      }
+      continue
+    }
+    if(def.wage) {
+      if(c.cash<def.wage) { b.why='cash'; continue }
+      c.cash-=def.wage
+    }
+    b.why=null
+    if(!def.recipe) continue
+    const [good,rate,inputs]=def.recipe,stocked=built(p,'warehouse')
+    for(const [g,per] of Object.entries(inputs)) {
+      const want=Math.max(0,Math.ceil(rate*per)-p.store[g])
+      for(let i=0;i<want&&p.stock[g]>0&&buyAt(p,g)<=c.cash&&buyAt(p,g)<GOODS[g].base*1.9;i++) {
+        const cost=buyAt(p,g)
+        c.cash-=cost; p.stock[g]--; p.store[g]++; p.storeCost[g]+=cost
+      }
+    }
+    const before={...p.store}
+    b.rest??={}
+    const {made,used,missing}=make(p.store,b.rest,[good,rate,inputs],1)
+    let inputCost=0
+    for(const g in used) if(used[g]) {
+      const share=Math.round(p.storeCost[g]*used[g]/before[g])
+      p.storeCost[g]-=share; inputCost+=share; w.flow.used[g]+=used[g]
+    }
+    w.flow.made[good]+=made
+    p.storeCost[good]+=inputCost
+    if(missing) b.why=missing
+    // Output leaves by the market when there is nowhere to keep it.
+    const spill=stocked?Math.max(0,-storeRoom(p)):made
+    for(let i=0;i<spill&&p.store[good]>0;i++) {
+      const gain=sellAt(p,good)
+      c.cash+=gain
+      p.storeCost[good]-=Math.round(p.storeCost[good]/p.store[good])
+      p.store[good]--; p.stock[good]++
+    }
+    b.made=(b.made||0)+made
+  }
+}
+function midnight(w) {
+  for(const p of w.ports) { townDay(w,p); construction(w,p) }
+  for(const [id,c] of Object.entries(w.companies)) {
+    let due=c.arrears
+    for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)
+    const paid=Math.min(c.cash,due)
+    c.cash-=paid
+    if(id==='you'&&!c.arrears&&due>paid) note(w,'arrears',{owed:due-paid})
+    c.arrears=due-paid
+  }
+  overdue(w)
+  for(const l of w.lairs||[]) if(l.hour<=w.hour) addRaider(w,RAIDER_WATERS.find(r=>r.id===l.base),0)
+  w.lairs=(w.lairs||[]).filter(l=>l.hour>w.hour)
+  w.pacts=w.pacts.filter(p=>p.until>w.hour)
+  for(const p of w.ports) {
+    if(p.standing<0) p.standing=Math.min(0,p.standing+.25)
+    if(built(p,'warehouse')) observe(w,'you',p)
+  }
+  if(day(w)%7===0) {
+    for(const p of w.ports) weekly(w,p)
+    rivalWeek(w)
+    if(w.charter) {
+      const dues=Math.round(portOf(w,FOUNDING).pop/32)
+      w.companies.you.cash+=dues; w.dues=(w.dues||0)+dues
+    }
+  }
+}
+function hourly(w) {
+  weatherHour(w)
+  for(const s of [...w.ships]) {
+    if(!w.ships.includes(s)) continue
+    if(s.owner==='raider') raiderHour(w,s)
+    if(!s.port) { if(s.owner!=='raider'||s.voyage) sailHour(w,s) }
+    else if(s.free<=w.hour) {
+      if(s.owner==='you') captainHour(w,s)
+      else if(RIVALS.includes(s.owner)) rivalHour(w,s)
+      if(s.free<=w.hour) departures(w,s)
+    }
+  }
+  contacts(w)
+  discoveries(w)
+  storyHour(w)
+  w.hour++
+  if(w.hour%24===0) midnight(w)
+}
+// Returns the hours actually processed. Stops at a decision only the captain can make.
+export function advance(w,hours) {
+  let n=0
+  while(n<hours&&!w.pending&&!w.battle) { hourly(w); n++ }
+  return n
+}
+// Run the open engagement. Orders apply to the flagship only.
+export function engage(w,ticks,delegated=false) {
+  const b=w.battle
+  if(!b) return
+  for(let i=0;i<ticks&&!b.over;i++) tick(b,s=>delegated||s.id!==b.mine)
+}
+
+// ---- commands ----
+const own=(w,id)=>{ const s=shipOf(w,id??w.you.ship); need(s?.owner==='you','ship'); return s }
+const docked=(w,id)=>{ const s=own(w,id); need(s.port,'atSea'); return s }
+const whole=n=>Number.isSafeInteger(n)&&n>0
+const commands={
+  trade(w,{ship,good,qty}) {
+    const s=docked(w,ship),p=portOf(w,s.port)
+    need(GOOD_IDS.includes(good)&&Number.isSafeInteger(qty)&&qty,'input')
+    need(p.standing>-40,'refused')
+    if(qty>0) {
+      need(p.stock[good]>=qty,'stock'); need(roomIn(s)>=qty,'room')
+      const before=w.companies.you.cash
+      buy(w,s,good,qty)
+      need(before>=0&&w.companies.you.cash>=0,'cash')
+    } else {
+      need(s.cargo[good]>=-qty,'goods')
+      const scarce=Math.min(-qty,Math.max(0,Math.round(target(p,good)*.6-p.stock[good])))
+      sell(w,s,good,-qty)
+      stand(w,p.id,Math.min(4,scarce*GOODS[good].base/260))
+    }
+  },
+  store(w,{ship,good,qty}) {
+    const s=docked(w,ship),p=portOf(w,s.port)
+    need(GOOD_IDS.includes(good)&&Number.isSafeInteger(qty)&&qty,'input')
+    need(built(p,'warehouse'),'warehouse')
+    const [from,fromCost,to,toCost]=qty>0?[s.cargo,s.basis,p.store,p.storeCost]:[p.store,p.storeCost,s.cargo,s.basis]
+    const n=Math.abs(qty)
+    need(from[good]>=n,'goods'); need((qty>0?storeRoom(p):roomIn(s))>=n,'room')
+    const share=Math.round(fromCost[good]*n/from[good])
+    from[good]-=n; fromCost[good]-=share; to[good]+=n; toCost[good]+=share
+    s.free=Math.max(s.free,w.hour)+n/12
+  },
+  sail(w,{ship,to,at,style='direct'}) {
+    const s=ship===undefined&&flagship(w)?.owner==='client'?flagship(w):own(w,ship)
+    need(['direct','coastal','wide'].includes(style),'input')
+    need(s.free<=w.hour,'handling')
+    need(!s.captain||!s.order||s.order.why,'ordered')
+    const goal=to??at
+    need(PORT_IDS.includes(goal)||(Array.isArray(goal)&&goal.length===2&&goal.every(Number.isFinite)&&isSea(...goal)),'input')
+    need(s.owner!=='client'||goal===s.voyage?.to,'client')
+    need(goal!==s.port,'here')
+    if(to) need(portOf(w,to).standing>-40,'refused')
+    setSail(w,s,goal,style)
+    for(const ward of wardsOf(w,s)) { ward.port=null; ward.x=s.x; ward.y=s.y }
+  },
+  helm(w,{heading,sail}) {
+    const s=flagship(w)
+    need(s&&!s.port,'atSea')
+    need(s.owner==='you','client')
+    need(Number.isFinite(heading)&&[0,1,2].includes(sail),'input')
+    s.voyage=null
+    s.helm={heading:(heading%TAU+TAU)%TAU,sail}
+  },
+  dock(w) {
+    const s=own(w),id=nearestPort(s.x,s.y)
+    need(!s.port&&distance([s.x,s.y],MOUTH[id])<4,'far')
+    need(portOf(w,id).standing>-40,'refused')
+    dock(w,s,id)
+  },
+  heave(w,{ship}) { const s=own(w,ship); need(!s.port,'atSea'); s.voyage=null; s.helm=null },
+  repair(w,{ship}) {
+    const s=docked(w,ship),q=repairQuote(w,s)
+    need(q.price>0,'sound'); need(w.companies.you.cash>=q.price,'cash')
+    repair(w,s)
+  },
+  refit(w,{ship,kind}) {
+    const s=docked(w,ship),r=REFITS[kind],p=portOf(w,s.port)
+    need(r&&!s.refit.includes(kind),'input')
+    need(PORTS[p.id].sells.length||built(p,'ropeyard'),'yard')
+    if(kind==='guns') need(roomIn(s)>=6,'room')
+    let cost=r.price
+    for(const g of ['timber','iron','pitch']) for(let i=0;i<(r[g]||0);i++) { need(p.stock[g]>0,'stock'); cost+=buyAt(p,g); p.stock[g]--; w.flow.used[g]++ }
+    need(w.companies.you.cash>=cost,'cash')
+    w.companies.you.cash-=cost
+    const share=s.hp/maxHull(s)
+    s.refit.push(kind)
+    s.hp=Math.round(share*maxHull(s))
+    s.free=Math.max(s.free,w.hour)+72
+  },
+  buyShip(w,{hull}) {
+    const at=whereabouts(w)
+    need(at,'atSea')
+    need(PORTS[at].sells.includes(hull),'yard')
+    need(w.companies.you.cash>=HULLS[hull].price,'cash')
+    need(mine(w).length<24,'busy')
+    w.companies.you.cash-=HULLS[hull].price
+    const s=newShip(w,'you',hull,freshName(w),MOUTH[at],at)
+    if(!w.you.ship) w.you={ship:s.id,port:null}
+    chronicle(w,'bought',{ship:s.name,hull,port:at})
+  },
+  sellShip(w,{ship}) {
+    const s=docked(w,ship)
+    need(!cargoOf(s)&&!s.freight.length,'goods')
+    need(!wardsOf(w,s).length,'busy')
+    w.companies.you.cash+=shipValue(s)
+    closeTrip(w,s)
+    const at=s.port
+    w.ships=w.ships.filter(o=>o!==s)
+    if(w.you.ship===s.id) w.you={ship:null,port:at}
+  },
+  board(w,{ship}) {
+    const s=docked(w,ship)
+    need(s.port===whereabouts(w)&&!s.captain,'present')
+    w.you={ship:s.id,port:null}
+  },
+  hire(w,{ship}) {
+    const s=docked(w,ship)
+    need(!s.captain&&s.id!==w.you.ship,'input')
+    need(w.companies.you.cash>=30,'cash')
+    w.companies.you.cash-=30
+    s.captain=freshCaptain(w)
+  },
+  dismiss(w,{ship}) { const s=docked(w,ship); need(s.captain,'input'); s.captain=null; s.order=null },
+  order(w,{ship,stops,reserve=0,margin=10,style='direct'}) {
+    const s=own(w,ship)
+    if(!stops) { s.order=null; return }
+    need(s.captain,'captain')
+    need(Array.isArray(stops)&&stops.length>1&&stops.length<6&&stops.every(id=>PORT_IDS.includes(id))&&stops.every((id,i)=>id!==stops[(i+1)%stops.length]),'stops')
+    need(new Set(stops).size===stops.length,'stops')
+    need(Number.isSafeInteger(reserve)&&reserve>=0&&reserve<=999999&&Number.isSafeInteger(margin)&&margin>=0&&margin<=200,'input')
+    need(['direct','coastal','wide'].includes(style),'input')
+    need(stops.every(id=>portOf(w,id).standing>-40),'refused')
+    s.order={stops:[...stops],reserve,margin,style,phase:'land',i:0,why:null,idle:0}
+    if(!s.port&&!s.voyage) setSail(w,s,stops[0],style)
+    else if(s.port&&!stops.includes(s.port)) s.order.phase='load'
+  },
+  charter(w) {
+    need(!w.charter,'gone')
+    need(whereabouts(w)===FOUNDING,'present')
+    need(Math.max(portOf(w,'venice').standing,portOf(w,'zara').standing)>=CHARTER.standing,'standing')
+    need(w.companies.you.cash>=CHARTER.price,'cash')
+    w.companies.you.cash-=CHARTER.price
+    w.charter=true
+    chronicle(w,'charter',{})
+  },
+  build(w,{port,work,lot}) {
+    const p=portOf(w,port),def=BUILDINGS[work]
+    need(p&&def&&visible(w,port),'present')
+    need(def.berth?['west','east'].includes(lot):Number.isInteger(lot)&&lot>=0&&lot<LOTS,'lot')
+    need(COMMON_WORKS.includes(work)||def.berth||PORTS[port].yards.includes(work),'permit')
+    need(!p.works.some(b=>b.lot===lot),'lot')
+    need(work==='homes'||def.berth||!p.works.some(b=>b.type===work),'gone')
+    need(port===FOUNDING?w.charter:p.standing>=3,port===FOUNDING?'charter':'standing')
+    need(w.companies.you.cash>=def.price,'cash')
+    w.companies.you.cash-=def.price
+    p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:def.price,why:null})
+  },
+  raze(w,{port,lot}) {
+    const p=portOf(w,port),b=p?.works.find(b=>b.lot===lot)
+    need(b&&visible(w,port),'input')
+    need(b.type!=='warehouse'||GOOD_IDS.every(g=>!p.store[g]),'goods')
+    if(b.done&&b.type==='berth') p.berths.pop()
+    p.works=p.works.filter(o=>o!==b)
+  },
+  accept(w,{contract}) { accept(w,contract) },
+  deliver(w,{contract,ship}) { deliver(w,contract,ship??w.you.ship) },
+  passage(w,{to}) {
+    need(!mine(w).length&&!w.you.ship&&w.you.port,'ship')
+    need(PORT_IDS.includes(to)&&to!==w.you.port&&portOf(w,to).standing>-40,'input')
+    const s=newShip(w,'client','marciliana',freshName(w),MOUTH[w.you.port],w.you.port)
+    const q=setSail(w,s,to,'coastal')
+    s.pay=Math.round(130+q.length*.55)
+    s.stores=2000
+    w.you={ship:s.id,port:null}
+  },
+  // Client-funded work for an owner with a hull, an empty hold and no money to leave port.
+  errand(w,{to}) {
+    const s=docked(w),p=portOf(w,s.port)
+    need(w.companies.you.cash<40&&!loadOf(s),'solvent')
+    need(PORT_IDS.includes(to)&&to!==s.port&&portOf(w,to).standing>-40,'input')
+    const q=quote(w,s,to,'coastal'),qty=Math.min(10,roomIn(s))
+    need(q,'noRoute')
+    const c={id:'c'+ ++w.serial,kind:'freight',port:p.id,to,qty,pay:Math.round(75+q.length*.35),days:30,due:w.hour+720,offer:w.hour,taken:true,ship:s.id}
+    w.contracts.push(c)
+    s.freight.push({contract:c.id,qty,to})
+    w.companies.you.cash+=q.fee
+    s.free=w.hour
+    setSail(w,s,to,'coastal')
+  },
+  hail(w,{ship}) {
+    const s=flagship(w),o=shipOf(w,ship)
+    need(s&&!s.port&&o&&!o.port&&distance([s.x,s.y],[o.x,o.y])<14,'far')
+    need(RIVALS.includes(o.owner)&&!(w.hails[o.id]>w.hour),'silent')
+    w.hails[o.id]=w.hour+96
+    for(const [id,r] of Object.entries(w.reports[o.owner])) hear(w,'you',id,r)
+    note(w,'hailed',{ship:o.name,rival:o.owner})
+  },
+  attack(w,{ship}) {
+    const s=own(w),o=shipOf(w,ship)
+    need(!s.port&&o&&!o.port&&!['you','guild','client'].includes(o.owner)&&distance([s.x,s.y],[o.x,o.y])<14,'far')
+    need((o.spared||0)<w.hour,'silent')
+    if(o.owner!=='raider') {
+      const flag=PORTS[COMPANIES[o.owner].home].flag
+      for(const p of w.ports) if(PORTS[p.id].flag===flag) stand(w,p.id,-28)
+      w.crimes=(w.crimes||0)+1
+    }
+    w.battle=muster(w,s,[o.id],'seize',true)
+    w.battle.mine=s.id
+    w.pending={kind:'battle'}
+  },
+  encounter(w,{choice}) {
+    need(w.pending?.kind==='raid','input')
+    const s=flagship(w),foes=w.pending.foes
+    if(choice==='pay') {
+      const price=tribute(w)
+      need(w.companies.you.cash>=price,'cash')
+      w.companies.you.cash-=price
+      for(const id of foes) shipOf(w,id).quiet=w.hour+60
+      s.spared=w.hour+72
+      for(const o of wardsOf(w,s)) o.spared=s.spared
+      w.pending=null
+      return
+    }
+    need(['fight','flee','officer'].includes(choice),'input')
+    const b=muster(w,s,foes,choice==='flee'?'evade':choice==='fight'?'fight':w.stance)
+    b.mine=s.id
+    w.battle=b
+    w.pending={kind:'battle'}
+    if(choice==='officer') settle(w,resolve(b))
+  },
+  orders(w,{course,sail,aim,fire,board}) {
+    const s=w.battle?.ships.find(s=>s.id===w.battle.mine)
+    need(s?.state==='active','input')
+    if(course!==undefined) { need(Number.isFinite(course),'input'); s.course=(course%TAU+TAU)%TAU }
+    if(sail!==undefined) { need([0,1,2].includes(sail),'input'); s.sail=sail }
+    if(aim!==undefined) { need(AIMS.includes(aim),'input'); s.aim=aim }
+    if(fire!==undefined) s.fire=Boolean(fire)
+    if(board!==undefined) s.board=Boolean(board)
+  },
+  strike(w) { const s=w.battle?.ships.find(s=>s.id===w.battle.mine); need(s?.state==='active','input'); s.state='struck'; tick(w.battle,o=>o!==s) },
+  settle(w) { need(w.battle?.over,'input'); settle(w,w.battle) },
+  story(w,{choice}) { choose(w,choice) },
+  later(w) { need(w.pending?.kind==='wreck','input'); w.pending=null; w.story.wait=w.hour+24 },
+  sellFinding(w,{site}) {
+    need(w.found[site]&&!w.found[site].sold,'input')
+    need(['venice','ragusa'].includes(whereabouts(w)),'present')
+    w.found[site].sold=true
+    w.companies.you.cash+=110
+    stand(w,whereabouts(w),3)
+  },
+  pilotage(w) {
+    need(whereabouts(w)==='zara'&&!w.pilot,'present')
+    need(w.companies.you.cash>=350,'cash')
+    w.companies.you.cash-=350; w.pilot=true
+  },
+  deal(w,{rival,kind,good,price}) {
+    need(RIVALS.includes(rival)&&['intel','pact'].includes(kind),'input')
+    need(whereabouts(w)===COMPANIES[rival].home,'present')
+    need(whole(price)&&price>=dealFloor(w,rival,kind,good),'price')
+    need(w.companies.you.cash>=price,'cash')
+    w.companies.you.cash-=price; w.companies[rival].cash+=price
+    if(kind==='intel') for(const [id,r] of Object.entries(w.reports[rival])) hear(w,'you',id,r)
+    else {
+      need(GOOD_IDS.includes(good)&&!w.pacts.some(p=>p.rival===rival),'busy')
+      w.pacts.push({rival,good,until:w.hour+24*60})
+    }
+    note(w,'deal',{rival,deal:kind,good:good??null})
+  },
+  stance(w,{stance}) { need(['evade','fight'].includes(stance),'input'); w.stance=stance }
+}
+export const tribute=w=>{ const s=flagship(w); return Math.max(60,Math.round(valueOf(s)*.3+Math.min(300,w.companies.you.cash*.06))) }
+// The least a conventional head of house will take. A model cannot go below it.
+export function dealFloor(w,rival,kind,good) {
+  const {skill,home}=COMPANIES[rival],mood=1-Math.max(-40,Math.min(40,portOf(w,home).standing))/160
+  if(kind==='intel') return Math.round((22+16*skill)*mood)
+  return Math.round((70+(GOODS[good]?.base??20)*5)*(1+w.ships.filter(s=>s.owner===rival).length*.3)*mood)
+}
+// Returns a new world, or {error} with the input untouched.
+export function step(world,command) {
+  const run=Object.hasOwn(commands,command?.type)?commands[command.type]:null
+  if(!run) return {error:'input'}
+  if(world.battle&&!['orders','strike','settle'].includes(command.type)) return {error:'battle'}
+  if(world.pending&&!world.battle&&!['encounter','story','later','stance'].includes(command.type)) return {error:'pending'}
+  const w=structuredClone(world)
+  try { run(w,command); return w }
+  catch(e) { if(e instanceof Refusal) return {error:e.code}; throw e }
+}
+export {scene,capacity,growth}

@@ -1,0 +1,203 @@
+// Conventional planners. They use the same quotes, orders and limits as the player.
+import {GOOD_IDS,GOODS,HULLS,PORT_IDS,COMPANIES,RIVALS,RAIDER_WATERS,CAPTAIN_NAMES,SHIP_NAMES,PORTS} from './data.mjs'
+import {MOUTH,route,wind,distance,bearing,isSea,maxHull,shelter} from './nav.mjs'
+import {buyAt,sellAt} from './market.mjs'
+import {roll,pick,between} from './random.mjs'
+import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue} from './core.mjs'
+
+// Best cargo from here to one destination. Mixed holds are filled greedily.
+export function bestCargo(w,s,to,{reserve=0,margin=0}={}) {
+  const p=portOf(w,s.port),known=w.reports[s.owner][to]
+  if(!known||portOf(w,to).ban===s.owner) return null
+  const there=remembered(to,known)
+  const wage=quote(w,s,to,s.order?.style||'direct')
+  if(!wage) return null
+  const overhead=wage.fee+wage.wages
+  let purse=cash(w,s.owner)-reserve-wage.fee,room=roomIn(s),gain=0
+  const lots=[]
+  const pact=w.pacts.filter(x=>x.rival===s.owner&&x.until>w.hour).map(x=>x.good)
+  const offers=GOOD_IDS.filter(g=>!pact.includes(g)).map(good=>{
+    const own=s.owner==='you'?p.store[good]:0,units=[]
+    const worth=own?sellAt(p,good):0
+    for(let i=0;i<Math.min(room,own+p.stock[good]);i++) {
+      const cost=i<own?worth:buyAt(p,good,p.stock[good]-(i-own))
+      const back=sellAt(there,good,there.stock[good]+s.cargo[good]+i)
+      if(back<=cost*(1+margin/100)) break
+      units.push({cost,back,own:i<own})
+    }
+    return {good,units,mean:units.length?units.reduce((n,u)=>n+u.back-u.cost,0)/units.length:0}
+  }).filter(o=>o.units.length).sort((a,b)=>b.mean-a.mean)
+  for(const {good,units} of offers) {
+    let own=0,bought=0
+    for(const u of units) {
+      if(!room||(!u.own&&u.cost>purse)) break
+      if(u.own) own++
+      else { bought++; purse-=u.cost }
+      room--; gain+=u.back-u.cost
+    }
+    if(own+bought) lots.push({good,own,bought})
+  }
+  return lots.length?{to,lots,gain:gain-overhead,hours:wage.hours}:null
+}
+export function takeCargo(w,s,plan) {
+  const p=portOf(w,s.port)
+  for(const {good,own,bought} of plan.lots) {
+    if(own) {
+      const basis=Math.round(p.storeCost[good]*own/p.store[good])
+      p.store[good]-=own; p.storeCost[good]-=basis
+      s.cargo[good]+=own; s.basis[good]+=basis
+      handle(w,p,s,own)
+    }
+    if(bought) buy(w,s,good,bought)
+  }
+}
+const stormy=(w,s,limit)=>wind(w,...MOUTH[s.port]).knots>limit
+function mend(w,s,reserve) {
+  if(s.hp>maxHull(s)*.72&&s.rig>70&&s.crew>HULLS[s.hull].crew*.7) return true
+  if(cash(w,s.owner)-reserve<repairQuote(w,s).price) return false
+  repair(w,s)
+  return true
+}
+const suspend=(w,s,why)=>{ s.order.why=why; note(w,'suspended',{ship:s.name,ref:s.id,port:s.port,why}) }
+// One decision for a delegated vessel lying in port with its handling finished.
+export function captainHour(w,s) {
+  const o=s.order
+  if(!o||o.why||!s.captain) return
+  const p=portOf(w,s.port),limits={reserve:o.reserve,margin:o.margin}
+  if(o.phase==='land') {
+    if(p.standing<=-40) return suspend(w,s,'refused')
+    for(const good of GOOD_IDS) {
+      const floor=s.basis[good]/Math.max(1,s.cargo[good])*(1+o.margin/100)
+      let n=0
+      while(n<s.cargo[good]&&sellAt(p,good,p.stock[good]+n)>=floor) n++
+      if(n) sell(w,s,good,n)
+    }
+    o.i=(o.stops.indexOf(s.port)+1)%o.stops.length
+    o.phase='load'
+    return
+  }
+  if(!mend(w,s,0)) return suspend(w,s,'repair')
+  if(stormy(w,s,s.captain.trait==='bold'?34:27)) return
+  const to=o.stops[o.i]
+  if(to===s.port) return suspend(w,s,'stops')
+  const plan=bestCargo(w,s,to,limits)
+  if(plan&&plan.gain>0) { takeCargo(w,s,plan); o.idle=0 }
+  else if(cargoOf(s)>0) o.idle=(o.idle||0)+1
+  else o.idle=(o.idle||0)+1
+  if(o.idle>o.stops.length*2) return suspend(w,s,cargoOf(s)?'floor':'margin')
+  const q=quote(w,s,to,o.style)
+  if(!q||cash(w,'you')<q.fee) return suspend(w,s,q?'funds':'noRoute')
+  o.phase='sail'
+}
+export function rivalHour(w,s) {
+  const c=w.companies[s.owner],{skill}=COMPANIES[s.owner]
+  if(s.quiet>w.hour) return
+  if(cargoOf(s)&&!s.landed) {
+    for(const good of GOOD_IDS) {
+      const floor=s.basis[good]/Math.max(1,s.cargo[good])*(s.waits>2?0:.82)
+      const p=portOf(w,s.port)
+      let n=0
+      while(n<s.cargo[good]&&sellAt(p,good,p.stock[good]+n)>=floor) n++
+      if(n) sell(w,s,good,n)
+    }
+    s.landed=true
+    return
+  }
+  mend(w,s,0)
+  if(s.free>w.hour||stormy(w,s,30)) return
+  let options=PORT_IDS.filter(id=>id!==s.port).map(id=>bestCargo(w,s,id,{reserve:60+(w.companies[s.owner].arrears||0)})).filter(Boolean)
+  // Skilled houses discount markets their own ships already head for, and compare by the day.
+  const bound=id=>w.ships.filter(o=>o!==s&&o.owner===s.owner&&o.voyage?.to===id).length
+  const score=o=>(skill>1?o.gain/(o.hours+30):o.gain)*(skill>2?1/(1+bound(o.to)):1)*(1+(roll(w)-.5)*(4-skill)*.12)
+  options=options.filter(o=>o.gain>8).map(o=>({...o,score:score(o)})).sort((a,b)=>b.score-a.score)
+  if(options[0]&&!cargoOf(s)) {
+    takeCargo(w,s,options[0])
+    s.next=options[0].to; s.waits=0
+    return
+  }
+  if(s.next&&s.next!==s.port) return
+  s.waits=(s.waits||0)+1
+  s.quiet=w.hour+20
+  if(s.waits>2) s.next=pick(w,PORT_IDS.filter(id=>id!==s.port&&id!=='comisa'))
+}
+export function departures(w,s) {
+  if(s.owner==='you'&&s.order?.phase==='sail'&&!s.order.why&&s.captain) {
+    try { setSail(w,s,s.order.stops[s.order.i],s.order.style); s.order.phase='land' }
+    catch(e) { if(!e.code) throw e; suspend(w,s,'funds') }
+  } else if(RIVALS.includes(s.owner)&&s.next&&s.next!==s.port) {
+    const q=quote(w,s,s.next,COMPANIES[s.owner].skill>2?'wide':'direct')
+    if(q&&cash(w,s.owner)>=q.fee) { setSail(w,s,s.next,COMPANIES[s.owner].skill>2?'wide':'direct'); s.next=null; s.landed=false }
+    else s.quiet=w.hour+48
+  }
+}
+export function rivalWeek(w) {
+  for(const id of RIVALS) {
+    const c=w.companies[id],fleet=w.ships.filter(s=>s.owner===id),{skill,home}=COMPANIES[id]
+    // Partners draw profits, so no house hoards without limit.
+    if(c.cash>5000) { const draw=Math.floor((c.cash-5000)*.06); c.cash-=draw; w.flow.loans-=draw }
+    const broke=c.cash<(fleet.length?60:HULLS.brigantine.price+150)&&fleet.length<2
+    c.idle=broke?(c.idle||0)+7:0
+    if(c.idle>=42) {
+      // Recorded outside financing, never a hidden subsidy.
+      const loan=(fleet.length?500:900)-c.cash+c.arrears
+      w.flow.loans+=loan
+      c.cash+=loan; c.idle=0
+      note(w,'refinanced',{rival:id})
+    }
+    // A house in arrears sells a hull before it stops trading.
+    const spare=c.arrears>60&&fleet.length>1&&fleet.find(s=>s.port&&!cargoOf(s))
+    if(spare) {
+      c.cash+=shipValue(spare)
+      w.ships=w.ships.filter(s=>s!==spare)
+      note(w,'rivalSold',{rival:id})
+      continue
+    }
+    const at=fleet.find(s=>s.port&&PORTS[s.port].sells.length)?.port??(fleet.length?null:home)
+    if(!at||fleet.length>=2+skill) continue
+    const options=['brigantine','marciliana','carrack'].filter(h=>c.cash>HULLS[h].price*(fleet.length?1.9:1)+150)
+    const hull=options.at(-1)
+    if(!hull) continue
+    c.cash-=HULLS[hull].price
+    newShip(w,id,hull,freshName(w),MOUTH[at],at)
+    if(fleet.length) note(w,'rivalShip',{rival:id,hull,port:at})
+  }
+}
+export function freshName(w) {
+  const free=SHIP_NAMES.filter(n=>!w.ships.some(s=>s.name===n))
+  return free.length?pick(w,free):pick(w,SHIP_NAMES)+' '+between(w,2,99)
+}
+export const freshCaptain=w=>({name:pick(w,CAPTAIN_NAMES.filter(n=>!w.ships.some(s=>s.captain?.name===n))),trait:pick(w,['cautious','steady','bold'])})
+
+// Raiders keep to their waters, need stores, and chase only what they can see.
+export function raiderHour(w,s) {
+  const water=RAIDER_WATERS.find(r=>r.id===s.base)
+  const air=wind(w,s.x,s.y),dark=w.hour%24<6||w.hour%24>19
+  if(s.quiet>w.hour) { s.prey=null; s.voyage=null; return }
+  if(s.crew<20||s.hp<20) {
+    // Refit in a home cove, out of play for ten days.
+    s.quiet=w.hour+240; s.crew=HULLS.fusta.crew; s.hp=HULLS.fusta.hp; s.rig=100
+    ;[s.x,s.y]=s.cove
+    return
+  }
+  const sight=(dark?6:13)*(air.knots>26?.6:1)
+  const safe=o=>w.ports.some(p=>distance([o.x,o.y],MOUTH[p.id])<(built(p,'battery')?20:p.id==='comisa'?2:6))
+  const prey=w.ships.filter(o=>!o.port&&o.owner!=='raider'&&o.owner!=='client'&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
+    .filter(o=>distance([o.x,o.y],water.at)<water.r+16&&HULLS[o.hull].guns<20)
+    .sort((a,b)=>distance([s.x,s.y],[a.x,a.y])-distance([s.x,s.y],[b.x,b.y]))[0]
+  s.prey=prey?.id??null
+  if(prey) {
+    const path=route([s.x,s.y],[prey.x,prey.y])
+    if(path) s.voyage={to:null,points:path.points,i:1}
+  } else if(!s.voyage) {
+    if(air.knots>30) return
+    for(let i=0;i<8;i++) {
+      const a=roll(w)*2*Math.PI,r=Math.sqrt(roll(w))*water.r
+      const goal=[water.at[0]+Math.cos(a)*r,water.at[1]+Math.sin(a)*r]
+      const path=isSea(...goal)&&shelter(...goal)>2?route([s.x,s.y],goal):null
+      if(path) { s.voyage={to:null,points:path.points,i:1}; break }
+    }
+  }
+}
+export const facing=(s)=>s.voyage?bearing([s.x,s.y],s.voyage.points[s.voyage.i]):s.heading
+export const valueOf=s=>GOOD_IDS.reduce((n,g)=>n+s.cargo[g]*GOODS[g].base,0)
+export {closeTrip}

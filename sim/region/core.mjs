@@ -1,0 +1,178 @@
+// Shared state helpers. Mutate only a working copy owned by step or advance.
+import {GOOD_IDS,PORTS,HULLS,BUILDINGS} from './data.mjs'
+import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER} from './nav.mjs'
+import {buyAt,sellAt,target} from './market.mjs'
+
+export class Refusal extends Error { constructor(code) { super(code); this.code=code } }
+export const need=(ok,code)=>{ if(!ok) throw new Refusal(code) }
+export const zero=()=>Object.fromEntries(GOOD_IDS.map(g=>[g,0]))
+export const portOf=(w,id)=>w.ports.find(p=>p.id===id)
+export const shipOf=(w,id)=>w.ships.find(s=>s.id===id)
+export const mine=w=>w.ships.filter(s=>s.owner==='you')
+export const flagship=w=>w.you.ship?shipOf(w,w.you.ship):null
+export const whereabouts=w=>flagship(w)?.port??w.you.port
+export const cargoOf=s=>GOOD_IDS.reduce((n,g)=>n+s.cargo[g],0)
+export const loadOf=s=>cargoOf(s)+s.freight.reduce((n,f)=>n+f.qty,0)
+export const roomIn=s=>capacity(s)-loadOf(s)
+export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
+export const built=(p,type)=>p.works.some(b=>b.type===type&&b.done)
+export const storeRoom=p=>built(p,'warehouse')?200-storeOf(p):0
+export const cash=(w,owner)=>w.companies[owner]?.cash??0
+export const day=w=>Math.floor(w.hour/24)
+export function note(w,kind,data={}) {
+  w.notes.push({id:++w.serial,hour:w.hour,kind,...data})
+  if(w.notes.length>90) w.notes.splice(0,w.notes.length-90)
+}
+export function chronicle(w,kind,data={}) {
+  w.journal.push({hour:w.hour,kind,...data})
+  if(w.journal.length>160) w.journal.splice(1,1)
+}
+export const stand=(w,id,amount)=>{
+  const p=portOf(w,id)
+  p.standing=Math.max(-100,Math.min(100,Math.round((p.standing+amount)*100)/100))
+}
+export function newShip(w,owner,hull,name,at,portId=null) {
+  const s={id:'s'+ ++w.serial,name,owner,hull,x:at[0],y:at[1],heading:Math.PI,port:portId,cargo:zero(),basis:zero(),freight:[],
+    hp:HULLS[hull].hp,rig:100,crew:HULLS[hull].crew,stores:72,refit:[],free:w.hour,voyage:null,helm:null,captain:null,order:null,trip:null,quiet:0,berth:null}
+  w.ships.push(s)
+  return s
+}
+// A row per company of what it has actually been told, with the hour observed.
+export function hear(w,company,id,report) {
+  const book=w.reports[company]
+  if(book&&(!book[id]||book[id].hour<report.hour)) book[id]=report
+}
+export function observe(w,company,p) {
+  const report={hour:w.hour,stock:{...p.stock},growth:target(p,'grain')/target({...p,pop:PORTS[p.id].pop},'grain')}
+  hear(w,company,p.id,report)
+  p.news[p.id]=report
+  // Quayside talk goes both ways.
+  for(const [id,r] of Object.entries(p.news)) hear(w,company,id,r)
+  for(const [id,r] of Object.entries(w.reports[company]||{})) if(!p.news[id]||p.news[id].hour<r.hour) p.news[id]=r
+}
+// The market as that report described it, usable by the ordinary quote functions.
+export const remembered=(id,report)=>({id,stock:report.stock,pop:Math.round(PORTS[id].pop*report.growth)})
+export const visible=(w,id)=>whereabouts(w)===id||built(portOf(w,id),'warehouse')||w.ships.some(s=>s.owner==='you'&&s.port===id)
+
+// Loading and landing share one queue per berth. Private berths are listed last.
+export function handle(w,p,s,qty) {
+  if(!qty) return
+  const usable=p.berths.map((_,i)=>i).filter(i=>i<PORTS[p.id].berths||s.owner==='you'||s.owner==='client')
+  const slot=s.free>w.hour&&s.berth!=null?s.berth:usable.reduce((a,b)=>p.berths[b]<=p.berths[a]?b:a)
+  s.free=Math.max(w.hour,s.free,p.berths[slot])+qty/6
+  s.berth=slot
+  p.berths[slot]=s.free
+}
+export function buy(w,s,good,qty) {
+  const p=portOf(w,s.port),c=w.companies[s.owner]
+  let cost=0
+  for(let i=0;i<qty;i++) cost+=buyAt(p,good,p.stock[good]-i)
+  p.stock[good]-=qty; c.cash-=cost
+  s.cargo[good]+=qty; s.basis[good]+=cost
+  handle(w,p,s,qty)
+  return cost
+}
+export function sell(w,s,good,qty) {
+  const p=portOf(w,s.port),c=w.companies[s.owner]
+  let gain=0
+  for(let i=0;i<qty;i++) gain+=sellAt(p,good,p.stock[good]+i)
+  const share=qty===s.cargo[good]?s.basis[good]:Math.round(s.basis[good]*qty/s.cargo[good])
+  p.stock[good]+=qty; c.cash+=gain
+  s.cargo[good]-=qty; s.basis[good]-=share
+  handle(w,p,s,qty)
+  if(s.trip) { s.trip.sales+=gain; s.trip.cost+=share }
+  c.earned=(c.earned||0)+gain-share
+  return gain
+}
+export function closeTrip(w,s) {
+  const t=s.trip
+  if(!t||t.closed===undefined) return
+  if(s.owner==='you') {
+    const days=Math.max(1,(w.hour-t.hour)/24)
+    w.ledger.push({hour:w.hour,ship:s.name,from:t.from,to:t.to,days:Math.round(days*10)/10,sales:t.sales,cost:t.cost,fees:t.fees,
+      wages:Math.round(HULLS[s.hull].wage*days),net:t.sales-t.cost-t.fees-Math.round(HULLS[s.hull].wage*days),captain:s.captain?.name??null})
+    if(w.ledger.length>60) w.ledger.shift()
+  }
+  s.trip=null
+}
+
+export function estimate(w,s,points) {
+  let hours=0,wary=0,length=0
+  const load=loadOf(s)
+  for(let i=1;i<points.length;i++) {
+    const a=points[i-1],b=points[i],d=distance(a,b),steps=Math.max(1,Math.ceil(d/12))
+    const h=bearing(a,b)
+    for(let k=0;k<steps;k++) {
+      const x=a[0]+(b[0]-a[0])*(k+.5)/steps,y=a[1]+(b[1]-a[1])*(k+.5)/steps
+      const air=wind(w,x,y),cur=current(x,y)
+      const v=Math.max(.6,knotsFor(s,h,air.knots>25?1:2,air,load)+cur[0]*Math.sin(h)-cur[1]*Math.cos(h))
+      hours+=d/steps/v
+      if(RAIDER(x,y)) wary+=d/steps
+    }
+    length+=d
+  }
+  return {hours,length,wary:length?wary/length:0}
+}
+export function quote(w,s,to,style='direct') {
+  const goal=typeof to==='string'?MOUTH[to]:to
+  const path=route(s.port?MOUTH[s.port]:[s.x,s.y],goal,style,HULLS[s.hull].deep&&!w.pilot)
+  if(!path) return null
+  const {hours,length,wary}=estimate(w,s,path.points)
+  const most=HULLS[s.hull].days*24
+  // Provision half as long again as the forecast plus two days.
+  const want=Math.min(most,Math.ceil(hours*1.5+48))
+  const add=s.port?Math.max(0,want-s.stores):0
+  const stores=Math.ceil(add/24*HULLS[s.hull].crew/11)
+  const dues=s.port?Math.ceil(HULLS[s.hull].cap/14):0
+  const typical=length/(HULLS[s.hull].speed*.66)
+  return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
+    stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),short:!s.port&&s.stores<hours}
+}
+export function setSail(w,s,to,style) {
+  const q=quote(w,s,to,style)
+  need(q,'noRoute')
+  const c=w.companies[s.owner]
+  if(s.port) {
+    if(s.owner!=='client') { need(c.cash>=q.fee,'cash'); c.cash-=q.fee }
+    closeTrip(w,s)
+    s.stores+=q.add
+    s.trip={from:s.port,to:typeof to==='string'?to:null,hour:w.hour,sales:0,cost:0,fees:s.owner==='client'?0:q.fee}
+    ;[s.x,s.y]=MOUTH[s.port]
+    s.port=null
+    s.berth=null
+  }
+  s.helm=null
+  s.voyage={to:typeof to==='string'?to:null,points:q.points,i:1,style}
+  return q
+}
+export const repairQuote=(w,s)=>{
+  const p=portOf(w,s.port),yard=built(p,'ropeyard')?.7:1
+  const hull=maxHull(s)-s.hp,rig=100-s.rig,hands=HULLS[s.hull].crew-s.crew
+  return {hull,rig,hands,price:Math.ceil(yard*(hull*1.5+rig*.7*HULLS[s.hull].cap/40)+hands*4),hours:Math.ceil(yard*(hull*.35+rig*.25))}
+}
+export function repair(w,s) {
+  const q=repairQuote(w,s)
+  w.companies[s.owner].cash-=q.price
+  s.hp=maxHull(s); s.rig=100; s.crew=HULLS[s.hull].crew
+  s.free=Math.max(s.free,w.hour)+q.hours
+  if(s.trip) s.trip.fees+=q.price
+  return q
+}
+export const shipValue=s=>Math.round(HULLS[s.hull].price*.62*(.35+.65*s.hp/maxHull(s))*(.7+.3*s.rig/100))+s.refit.length*70
+export function removeShip(w,s) {
+  w.ships=w.ships.filter(o=>o!==s)
+  for(const c of w.contracts) if(c.taken&&(c.ship===s.id||c.ward===s.id)) c.broken=true
+  if(w.you.ship===s.id) {
+    // The captain reaches a friendly deck in port, otherwise the nearest harbor that will have them.
+    const deck=mine(w).find(o=>o.port&&!o.captain)
+    w.you.ship=deck?.id??null
+    const open=Object.keys(MOUTH).filter(id=>portOf(w,id).standing>-40)
+    const list=open.length?open:Object.keys(MOUTH)
+    w.you.port=deck?null:list.reduce((a,b)=>distance([s.x,s.y],MOUTH[b])<distance([s.x,s.y],MOUTH[a])?b:a)
+    note(w,'rescued',{ship:s.name,port:deck?.port??w.you.port})
+    chronicle(w,'rescued',{ship:s.name,port:deck?.port??w.you.port})
+  }
+}
+export const beaconNear=(w,x,y)=>w.ports.some(p=>(built(p,'beacon')||(p.id==='zara'&&w.story.light))&&distance([x,y],MOUTH[p.id])<34)
+export const inLee=(x,y)=>shelter(x,y)<9
+export const worksOf=type=>BUILDINGS[type]
