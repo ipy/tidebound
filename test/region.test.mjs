@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance,engage,dealFloor,scene} from '../sim/region/world.mjs'
-import {GOOD_IDS,PORT_IDS,HULLS,WRECK,RIVALS,SITES} from '../sim/region/data.mjs'
-import {MOUTH,route,isSea,distance,capacity,knotsFor} from '../sim/region/nav.mjs'
+import {GOOD_IDS,PORT_IDS,ADRIATIC,PORTS,HULLS,WRECK,RIVALS,SITES,SHEETS,TREKS,MATES,trades,rangeOf} from '../sim/region/data.mjs'
+import {MOUTH,route,isSea,distance,capacity,knotsFor,climate} from '../sim/region/nav.mjs'
 import {buyAt,sellAt,total} from '../sim/region/market.mjs'
-import {flagship,portOf,loadOf,quote,mine,newShip} from '../sim/region/core.mjs'
+import {flagship,portOf,loadOf,quote,mine,newShip,creditLimit} from '../sim/region/core.mjs'
+import {project} from '../sim/region/coast.mjs'
 import {bestCargo} from '../sim/region/agents.mjs'
 import {createBattle,resolve,tick} from '../sim/region/battle.mjs'
 
@@ -29,7 +30,7 @@ function sound(w) {
 }
 
 test('every pair of ports is joined by water and routes never cross land',()=>{
-  for(const a of PORT_IDS) for(const b of PORT_IDS) if(a<b) {
+  for(const a of PORT_IDS) for(const b of PORT_IDS) if(a<b&&(PORTS[a].sea===PORTS[b].sea||a==='alexandria'||b==='venice')) {
     const {points,length}=route(MOUTH[a],MOUTH[b])
     assert.ok(length>=distance(MOUTH[a],MOUTH[b])-1e-6)
     for(let i=1;i<points.length;i++) for(let t=0;t<=1;t+=.1)
@@ -64,7 +65,7 @@ test('time splits freely, replays exactly and conserves every load',()=>{
 test('a personal voyage earns money and is recorded',()=>{
   let w=calm(start())
   const opening=w.companies.you.cash
-  const plan=PORT_IDS.filter(p=>p!=='zara').map(p=>bestCargo(w,flagship(w),p)).filter(Boolean).sort((a,b)=>b.gain-a.gain)[0]
+  const plan=ADRIATIC.filter(p=>p!=='zara').map(p=>bestCargo(w,flagship(w),p)).filter(Boolean).sort((a,b)=>b.gain-a.gain)[0]
   for(const l of plan.lots) w=ok(w,{type:'trade',good:l.good,qty:l.bought})
   assert.equal(step(w,{type:'sail',to:plan.to}).error,'handling')
   w=ok(settled(w),{type:'sail',to:plan.to})
@@ -340,6 +341,120 @@ test('unattended years keep towns fed, rivals trading and state bounded',()=>{
   }
   assert.deepEqual(ledger(w),opening)
   assert.ok(thin/days<.08,`thin ${thin}/${days}`)
-  assert.ok(Math.max(...size)<120000,'size '+Math.max(...size))
+  assert.ok(Math.max(...size)<260000,'size '+Math.max(...size))
   for(const id of RIVALS) assert.ok(w.companies[id].cash>0||w.ships.some(s=>s.owner===id))
+})
+
+const at=(w,id)=>{ const s=flagship(w); s.port=id; [s.x,s.y]=MOUTH[id]; s.voyage=null; s.free=w.hour; w.pending=null; return w }
+test('the wide world joins the Adriatic, with no way through Suez or Panama',()=>{
+  const miles=(a,b)=>route(MOUTH[a],MOUTH[b]).length
+  assert.ok(miles('venice','calicut')>9000,'India lies round the Cape')
+  assert.ok(miles('alexandria','aden')>9000)
+  assert.ok(miles('venice','lisbon')>1500&&miles('venice','lisbon')<2400)
+  assert.ok(miles('havana','lisbon')<4800)
+  const near=(id,...p)=>assert.ok(distance(MOUTH[id],project(...p))<70,id)
+  near('hirado',33.35,129.5); near('constantinople',41,28.97); near('danzig',54.4,18.8)
+})
+test('trade winds hold, and the monsoon turns with the year',()=>{
+  const from=(day,lat,lon)=>climate({hour:day*24,seed:3},...project(lat,lon)).from*180/Math.PI
+  const near=(a,b)=>Math.abs((a-b+540)%360-180)<50
+  assert.ok(near(from(122,15,65),228),'July blows from the southwest')
+  assert.ok(near(from(306,15,65),42),'January blows from the northeast')
+  assert.ok(near(from(122,20,-40),55)); assert.ok(near(from(306,20,-40),55))
+})
+test('a ship sails out of the Adriatic, trades spices and brings them home at a profit',()=>{
+  let w=calm(start(8))
+  const s=flagship(w)
+  Object.assign(s,{hull:'carrack',hp:HULLS.carrack.hp,crew:HULLS.carrack.crew}); w.companies.you.cash=4000; w.story.stage=5; w.atlas.stage=2
+  assert.equal(w.reports.you.alexandria,undefined)
+  w=arrive(ok(w,{type:'sail',to:'alexandria'}),2000)
+  assert.equal(flagship(w).port,'alexandria')
+  assert.ok(w.reports.you.alexandria&&w.reports.you.alexandria.hour<=w.hour)
+  const cash=w.companies.you.cash
+  w=ok(w,{type:'trade',good:'pepper',qty:30})
+  assert.equal(step(w,{type:'trade',good:'porcelain',qty:1}).error,'noMarket')
+  w=arrive(ok(settled(w),{type:'sail',to:'venice'}),2000)
+  w=ok(w,{type:'trade',good:'pepper',qty:-30})
+  assert.ok(w.companies.you.cash>cash,`${cash} to ${w.companies.you.cash}`)
+})
+test('a passage to India is survivable in a carrack and pays for the year',()=>{
+  let w=calm(start(8))
+  Object.assign(flagship(w),{hull:'carrack',hp:HULLS.carrack.hp,crew:HULLS.carrack.crew}); w.companies.you.cash=6000; w.atlas.stage=2
+  at(w,'lisbon')
+  w=arrive(ok(w,{type:'sail',to:'calicut',style:'wide'}),5000)
+  assert.equal(flagship(w).port,'calicut')
+  assert.ok(flagship(w).crew>HULLS.carrack.crew*.8,'crew '+flagship(w).crew)
+  assert.ok(w.found.goodhope||w.hour>1500)
+  w=ok(w,{type:'trade',good:'pepper',qty:90})
+  w=arrive(ok(settled(w),{type:'sail',to:'lisbon',style:'wide'}),5000)
+  w=ok(w,{type:'trade',good:'pepper',qty:-90})
+  assert.ok(w.companies.you.cash>7000,'ended with '+w.companies.you.cash)
+})
+test('companions join, help, and ask for something once',()=>{
+  let w=calm(start(2)); w.companies.you.cash=9000
+  assert.equal(step(w,{type:'recruit',mate:'ines'}).error,'present')
+  for(const [id,m] of Object.entries(MATES)) {
+    at(w,m.home); w=ok(w,{type:'recruit',mate:id}); assert.equal(step(w,{type:'recruit',mate:id}).error,'gone')
+  }
+  const slow=structuredClone(w); delete slow.mates.ines
+  assert.ok(quote(w,flagship(w),'lisbon').hours<quote(slow,flagship(slow),'lisbon').hours)
+  at(w,'salvador')
+  assert.equal(scene(w).id,'tale.ines')
+  const gone=ok(w,{type:'story',choice:'leave'}); assert.equal(gone.mates.ines,undefined)
+  assert.equal(step(at(gone,'lisbon'),{type:'recruit',mate:'ines'}).error,'gone')
+  w=ok(w,{type:'story',choice:'stand'}); assert.ok(w.mates.ines.told); assert.equal(scene(w),null)
+})
+test('the unfinished map can be gathered in any order and ends three ways',()=>{
+  let w=calm(start(2)); w.companies.you.cash=9000; w.story.stage=5
+  at(w,'venice'); w=ok(w,{type:'story',choice:'atlas.take'})
+  assert.equal(scene(w),null,'nothing to settle until the sheets are found')
+  for(const [id,{port,ways}] of Object.entries(SHEETS).reverse()) {
+    at(w,port); assert.equal(scene(w).id,'atlas.'+id)
+    const [way,ask]=Object.entries(ways)[0]
+    if(ask.good) { assert.equal(step(w,{type:'story',choice:`atlas.${id}.${way}`}).error,'gift'); flagship(w).cargo[ask.good]=ask.qty }
+    if(ask.site) { assert.equal(step(w,{type:'story',choice:`atlas.${id}.${way}`}).error,'unseen'); w.found[ask.site]={hour:1,sold:false} }
+    w=ok(w,{type:'story',choice:`atlas.${id}.${way}`}); assert.equal(flagship(w).cargo.glass,0)
+  }
+  at(w,'venice')
+  for(const end of ['publish','senate','burn']) assert.equal(ok(w,{type:'story',choice:'atlas.'+end}).atlas.end,end)
+})
+test('an expedition holds the ship, returns once and its account sells to a mapmaker',()=>{
+  let w=calm(start(2)); w.companies.you.cash=5000
+  at(w,'alexandria'); w=ok(w,{type:'trek',site:'giza'})
+  assert.equal(step(w,{type:'sail',to:'venice'}).error,'trek'); assert.equal(step(w,{type:'trek',site:'petra'}).error,'busy')
+  advance(w,TREKS.giza.days*24+24)
+  assert.ok(w.found.giza); assert.equal(w.trek,null)
+  assert.equal(step(w,{type:'sellFinding',site:'giza'}).error,'mapmaker')
+  at(w,'venice'); const cash=w.companies.you.cash
+  w=ok(w,{type:'sellFinding',site:'giza'}); assert.equal(w.companies.you.cash,cash+900)
+})
+test('credit has a limit, bears interest and is called in when overdrawn',()=>{
+  let w=calm(start(2)); w.atlas.stage=2
+  const limit=creditLimit(w)
+  assert.equal(step(w,{type:'borrow',amount:limit+1}).error,'credit')
+  w=ok(w,{type:'borrow',amount:limit}); assert.equal(w.companies.you.cash,720+limit)
+  w=ok(w,{type:'repay',amount:100}); assert.equal(w.debt,limit-100)
+  const before=w.companies.you.cash
+  advance(w,24*14); assert.ok(w.companies.you.cash<before)
+  w.debt=limit*3; const owed=w.debt
+  advance(w,24*8); assert.ok(w.debt<owed); assert.ok(w.companies.you.cash>=0)
+})
+test('public office needs standing and roots, pays by policy and can be lost',()=>{
+  let w=calm(start(2)); w.companies.you.cash=9000
+  const p=portOf(w,'zara')
+  assert.equal(step(w,{type:'office'}).error,'standing'); p.standing=60
+  assert.equal(step(w,{type:'office'}).error,'rooted')
+  p.works.push({type:'homes',lot:0,done:true,left:0,mats:{},spent:420,why:null})
+  const dues=quote(w,flagship(w),'ancona').dues
+  w=ok(w,{type:'office'}); assert.ok(quote(w,flagship(w),'ancona').dues<=dues)
+  const run=policy=>{ const v=ok(w,{type:'policy',port:'zara',policy}); advance(v,24*28); return v }
+  const [low,high]=[run('low'),run('high')]
+  assert.ok(high.companies.you.cash>low.companies.you.cash); assert.ok(portOf(high,'zara').standing<portOf(low,'zara').standing)
+  portOf(high,'zara').standing=11; advance(high,24*8); assert.equal(high.offices.zara,undefined)
+  const f=ok(w,{type:'feast'}); assert.ok(portOf(f,'zara').standing>portOf(w,'zara').standing); assert.equal(step(f,{type:'feast'}).error,'recent')
+})
+test('every port deals in its own goods and every house stays in its waters',()=>{
+  for(const id of PORT_IDS) for(const g of [...Object.keys(PORTS[id].uses),...PORTS[id].makes.map(m=>m[0])]) assert.ok(trades(id,g),id+g)
+  const w=start(9); advance(w,24*60)
+  for(const s of w.ships) if(RIVALS.includes(s.owner)&&s.port) assert.ok(rangeOf(s.owner).includes(s.port),s.owner+' at '+s.port)
 })

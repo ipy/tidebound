@@ -1,5 +1,7 @@
 import {kit} from './kit.mjs'
 import {footing} from './paint.mjs'
+import {PORTS} from '../sim/region/data.mjs'
+import {dwelling,monument,palm,STYLES} from './abroad.mjs'
 
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
@@ -205,7 +207,15 @@ const LOOK={
   zara:['salt',5,[0xffefdc,0xf0e9d9,0xffffff,0xedd9c6]],spalato:['fish',4,[0xfff1d5,0xf1e4c8,0xfffaf0,0xe6d6bb]],
   ragusa:['cloth',6,[0xfffaf0,0xf4ecdc,0xffffff,0xeae0cb]],valona:['pitch',3,[0xffffff,0xf4f1e4,0xf9efd8,0xe9ecec]],
   bari:['grain',5,[0xffffff,0xfff6e2,0xf6efe0,0xffeccf]],ancona:['grain',6,[0xf5d5b4,0xefc9a6,0xffe5c8,0xe7c8ab]],
-  comisa:['fish',1,[0xfff0da,0xf3e6d2,0xffffff,0xe9dbc4]]
+  comisa:['fish',1,[0xfff0da,0xf3e6d2,0xffffff,0xe9dbc4]],
+  constantinople:['cloth',6,[0xf6e3cf,0xe9cdb4,0xffffff,0xe2bfa6]],alexandria:['grain',5,[0xffffff,0xf6ead0,0xefe0c2,0xfff6e2]],
+  genoa:['cloth',6,[0xf6c9a0,0xf2b48c,0xffe0bd,0xe9a98a]],seville:['grain',6,[0xffffff,0xfff3dc,0xffe2b0,0xf9efe0]],
+  lisbon:['fish',6,[0xffffff,0xffe6c4,0xf6d7d0,0xdfe9ee]],antwerp:['cloth',6,[0xffffff]],london:['cloth',5,[0xffffff]],danzig:['timber',5,[0xffffff]],
+  capeverde:['salt',1,[0xffffff,0xfff1d5,0xf3e6d2,0xfaf6ea]],elmina:['fish',2,[0xffffff]],luanda:['fish',2,[0xffffff]],mozambique:['fish',2,[0xffffff]],
+  santodomingo:['grain',3,[0xffe9c4,0xffffff,0xffd9b8,0xf6efdc]],havana:['timber',2,[0xffffff,0xffedc9,0xe6eef0,0xffdcc2]],
+  cartagena:['cloth',3,[0xffdf9e,0xffffff,0xf6c1a4,0xffeccf]],veracruz:['cloth',2,[0xffffff,0xf4e6cc,0xffe1c4,0xf2efe2]],salvador:['timber',2,[0xffffff,0xffe3cc,0xe3eef0,0xfff0c4]],
+  aden:['salt',3,[0xffffff]],hormuz:['salt',4,[0xffffff]],goa:['timber',4,[0xffffff,0xfff4dd,0xffe2cf,0xf4efe0]],calicut:['cloth',4,[0xffffff]],
+  malacca:['timber',4,[0xffffff]],bantam:['grain',4,[0xffffff]],ternate:['fish',2,[0xffffff]],quanzhou:['cloth',6,[0xffffff]],hirado:['timber',3,[0xffffff]]
 }
 
 // pop shapes Comisa, which starts as a landing. works is the list on the player's lots.
@@ -218,7 +228,8 @@ export function town(port,{pop=0,works=[]}={}) {
   const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>{
     anchors.push({kind,x,y,z,width,action,tint})
   }
-  const {box,random,post}=k
+  const {box,random,post}=k,[style,holy,green]=STYLES[port]??['painted','church','med']
+  const native=style!=='painted'
   box(0,.04,-36,140,1.32,72,0xc3a179)
   for(let j=0;j<24;j++) for(let i=-33;i<33;i++) {
     const x=i*1.08+j%2*.54
@@ -246,31 +257,36 @@ export function town(port,{pop=0,works=[]}={}) {
     } else box(0,y+.04,z+2.95,108,.14,.22,0xcdbf90)
     for(let col=-7;col<=7;col++) {
       const x=col*5.85+(row%2)*2.4
-      if(row===0 && (col===1 || col===2 || (port==='valona'&&!col))) continue
+      if(row===0 && (col===1 || col===2 || ((port==='valona'||holy!=='church')&&!col))) continue
       if(!settled) {
         // Terraces of olives and scrub where no street has reached.
         if(random()<.8) place(random()>.3?'olive':'cypress',x+random()*3,z+random()*3-1,2.2+random()*1.8,'town',y+.02,0xe6ecd2)
         continue
       }
-      if(row===0 && col===0 && port!=='valona') {
+      if(row===0 && col===0 && port!=='valona' && holy==='church') {
         place('church',x-.5,z+2.3,7.95,'log',y+.02)
         continue
       }
       const spot=z+1.52+random()*1.23
       const kind=types[(row*3+col+8+Math.floor(random()*2))%4]
-      place(kind,x,spot,4.85+random()*1.35,kind==='shop'?'market':'town',y+.02,tones[(row+col+8)%4])
-      place(random()>.48?'cypress':'olive',x-2.9,spot+.31,1.8+random()*1.65,'town',y+.05)
+      if(native) dwelling(k,style,x,y+.02,spot-1.6,random,(row*5+col+40)%7)
+      else place(kind,x,spot,4.85+random()*1.35,kind==='shop'?'market':'town',y+.02,tones[(row+col+8)%4])
+      if(green==='palm'&&random()<.5) palm(k,x-2.9,y,spot+.31,2.4+random()*1.4,random)
+      else place(green!=='palm'&&random()>.48?'cypress':'olive',x-2.9,spot+.31,1.8+random()*1.65,'town',y+.05,green==='palm'?0xc6e59a:0xffffff)
     }
   }
   industry(k,trade,place)
   // Valona has no painted church, so its landmark is where work is posted.
-  const civic=port==='valona'?kit(seed+2):k
+  const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
+  if(PORTS[port].sea!=='adriatic') monument(civic,port)
   for(let i=-6;i<=6;i++) {
     const x=i*5.7
     if(Math.abs(i)<3 || i===3 || i===4 || i===-3 || i===-4 || i===-5) continue
-    if(rows) place(types[(i+7)%4],x,-4.5+random()*.8,5.5+random()*.65,'market')
-    place(i%2?'olive':'cypress',x-2.7,-4.14,2.7+random()*.45)
+    if(rows&&native) dwelling(market,style,x,.78,-6+random()*.6,random,i+9)
+    else if(rows) place(types[(i+7)%4],x,-4.5+random()*.8,5.5+random()*.65,'market')
+    if(green==='palm') palm(k,x-2.7,.74,-3.5,3+random(),random)
+    else place(i%2?'olive':'cypress',x-2.7,-4.14,2.7+random()*.45)
   }
   place('stores',5.96,-4.42,6.81,'market')
   place('stores',11.96,-4.45,6.45,'market',.78,0xeee4d6)

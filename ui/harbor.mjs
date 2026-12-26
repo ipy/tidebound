@@ -67,7 +67,7 @@ function water(reflection) {
 const PIERS={west:-9,east:9}
 // Roadstead positions for everyone else's ships, nearest first.
 const ROADS=[[-15,9.5,.25],[13,11.5,-.2],[1,14,.1],[-24,13,.35],[24,15,-.3],[-8,20,.15],[11,22,0]]
-export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0}
+export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,almeida:0x2f7d4f,karim:0x7d3c98,lin:0xd4622a,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0}
 
 export function createHarbor({renderer,still},atlases) {
   const scene=new T.Scene()

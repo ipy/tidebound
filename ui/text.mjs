@@ -1,4 +1,5 @@
 // Player text for the regional release. Columns: zh-Hans | zh-Hant | en | ja | es
+import {world} from './text-world.mjs'
 export const languages={'zh-Hans':'简体中文','zh-Hant':'繁體中文',en:'English',ja:'日本語',es:'Español'}
 const rows=`
 title|潮汐商路|潮汐商路|Tidebound|潮の交易路|Rutas de marea
@@ -220,8 +221,7 @@ passage|驾船前往{to}|駕船前往{to}|Sail a client vessel to {to}|{to}へ�
 errandNote|身无分文也能出港：委托方预付航费。|身無分文也能出港：委託方預付航費。|No coin to leave port? A client will advance the costs.|無一文でも出港できる。依頼主が費用を前払いする。|¿Sin dinero para zarpar? Un cliente adelanta los gastos.
 errand|代运到{to}|代運到{to}|Carry goods to {to}|{to}へ代理輸送|Llevar mercancía a {to}
 finds|见闻|見聞|Findings|発見|Hallazgos
-sellFind|出售测绘记录 +110|出售測繪記錄 +110|Sell the survey +110|測量記録を売る +110|Vender el informe +110
-sellFindWhere|威尼斯和拉古萨的制图师收购测绘记录。|威尼斯和拉古薩的製圖師收購測繪記錄。|Mapmakers in Venice and Ragusa buy surveys.|ヴェネツィアとラグーザの地図師が測量記録を買う。|Los cartógrafos de Venecia y Ragusa compran informes.
+sellFind|出售测绘记录 +{n}|出售測繪記錄 +{n}|Sell the survey +{n}|測量記録を売る +{n}|Vender el informe +{n}
 pilot|购买内海引航图 −350|購買內海引航圖 −350|Buy the island pilot chart −350|内海の水先図を買う −350|Comprar la carta de práctico −350
 pilotHave|你持有内海引航图，深吃水船可以通行。|你持有內海引航圖，深吃水船可以通行。|You hold the pilot chart. Deep keels may use the inner channels.|水先図を保有。深喫水船も内水路を通れる。|Tienes la carta de práctico. Los grandes calados pueden usar los canales interiores.
 site.pola|波拉的古罗马竞技场矗立岸边。|波拉的古羅馬競技場矗立岸邊。|The Roman arena of Pola, seen whole from the water.|海から望むポーラの古代ローマ円形闘技場。|El anfiteatro romano de Pola, entero, visto desde el mar.
@@ -375,7 +375,7 @@ e.silent|对方没有回应|對方沒有回應|They do not answer|応答がな�
 e.standing|声望不足|聲望不足|Your standing is too low|評判が足りない|Tu reputación no basta
 e.ordered|此船正在执行航线指令|此船正在執行航線指令|This ship is under standing orders|この船は航路命令を遂行中|Este barco sigue órdenes de ruta
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
-`.trim().split('\n').map(line=>line.split('|'))
+${world}`.trim().split('\n').map(line=>line.split('|'))
 export const catalog=Object.fromEntries(Object.keys(languages).map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]))
 export const malformed=rows.filter(r=>r.length!==6).map(r=>r[0])
 export function speaker(lang) {

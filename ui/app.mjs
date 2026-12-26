@@ -1,8 +1,8 @@
 // The primary owner's client: time, input, views, saving. Rules live in sim/region.
 import {start,step,advance,engage,scene,dealFloor} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
-import {PORTS,PORT_IDS,COMPANIES} from '../sim/region/data.mjs'
-import {wind,bearing,MOUTH,TAU} from '../sim/region/nav.mjs'
+import {PORTS,PORT_IDS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
+import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
 import {speaker,languages} from './text.mjs'
 import * as P from './panels.mjs'
@@ -12,7 +12,7 @@ import {createHarbor} from './harbor.mjs'
 import {createSea} from './sea.mjs'
 import {loadPaint} from './paint.mjs'
 import {parchment} from './parchment.mjs'
-import {createChart} from './chart.mjs'
+import {createChart,extent} from './chart.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
 import {reply} from './parley.mjs'
@@ -30,7 +30,7 @@ const guess=()=>{
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,plans:{},
   feed:[],heard:0,intro:true,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
-  refit:false,models:false,rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+  refit:false,models:false,find:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=speaker(ui.lang),dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
@@ -56,7 +56,7 @@ function adopt(record) {
   if(PORT_IDS.includes(to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
-  Object.assign(ui,{intro:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
+  Object.assign(ui,{intro:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
   previous=new Map()
   audio.levels(ui.settings)
 }
@@ -75,6 +75,7 @@ function language(lang) {
 
 // ---- views ----
 let stage=null,harbor=null,sea=null,shown='',lit=-1
+let wide=false
 const chart=createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
 function picked(id,at) {
   if(ui.intro||$('card').childElementCount) return
@@ -103,7 +104,7 @@ const turned=(a,b,k)=>a+(((b-a+3*Math.PI)%TAU+TAU)%TAU-Math.PI)*k
 // Positions between the last hour and the current one, so motion is steady at any pace.
 function drawn(s,k) {
   const p=previous.get(s.id)
-  if(!p||Math.hypot(p[0]-s.x,p[1]-s.y)>25) return [s.x,s.y,s.heading]
+  if(!p||Math.hypot(p[0]-s.x,p[1]-s.y)>30) return [s.x,s.y,s.heading]
   return [blend(p[0],s.x,k),blend(p[1],s.y,k),turned(p[2],s.heading,k)]
 }
 const heel=(s,air,h,sail)=>-Math.sin(air.from-h)*Math.min(.16,air.knots*.005)*sail/2
@@ -111,7 +112,10 @@ function scenery() {
   if(!stage) return
   const flag=flagship(world),b=world.battle
   const next=b||(flag&&!flag.port)?'sea':'harbor'
-  if(next!==shown||(b?1:0)!==scenery.battle) {
+  // The wide world is drawn at its own scale, so passing the strait changes the view.
+  const open=next==='sea'&&!b&&!inAdriatic(flag.x,flag.y)
+  if(next!==shown||(b?1:0)!==scenery.battle||open!==wide) {
+    wide=open
     const first=!shown
     shown=next; scenery.battle=b?1:0
     if(!first) { const shade=$('shade'); shade.classList.remove('pass'); void shade.offsetWidth; shade.classList.add('pass') }
@@ -134,7 +138,7 @@ function scenery() {
       return {id:s.id,hull:s.hull,owner:s.owner,x,z,heading:h,sail,heel:heel(s,local,h,sail)}
     })
     const v=flag.voyage,ahead=ui.at?[[pos[0],pos[1]],ui.at]:v?[[pos[0],pos[1]],...v.points.slice(v.i)]:null
-    sea.update({items,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
+    sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
     const at=whereabouts(world),p=portOf(world,at)
     harbor.update({port:at,pop:p.pop,works:p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),
@@ -175,8 +179,17 @@ function map(fresh) {
   const s=mine(world).length||flagship(world)?P.mover(world,ui):null,goal=ui.at||(ui.to!==s?.port?ui.to:null),paths={}
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
-  const model={world,names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:t('miles',{n:50}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily}
-  fresh?chart.show(model,s?[s.x,s.y]:MOUTH[whereabouts(world)??'zara']):chart.update(model)
+  const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale)]
+  const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily}
+  if(!fresh) return chart.update(model)
+  chart.show(model,view())
+}
+// The page the chart opens on: the sea around the ship, stretched to hold a far destination.
+function view() {
+  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y),goal=ui.at||(ui.to&&MOUTH[ui.to]),box=extent(PORTS[at].sea)
+  const spots=[s?[s.x,s.y]:MOUTH[at],...(goal?[goal]:[]),...(s&&goal?quote(world,s,goal,ui.style)?.points??[]:[])]
+  const m=box[2]<500&&spots.every(p=>inAdriatic(...p))?0:180
+  return [Math.min(box[0],...spots.map(p=>p[0]-m)),Math.min(box[1],...spots.map(p=>p[1]-m)),Math.max(box[2],...spots.map(p=>p[0]+m)),Math.max(box[3],...spots.map(p=>p[1]+m))]
 }
 let toastTimer=0
 function toast(text,bad) {
@@ -228,6 +241,7 @@ function news() {
     }
     if(n.kind==='raid') { audio.sound('alarm'); continue }
     if(['arrived','built','paid','bounty','rescued'].includes(n.kind)) audio.sound('bell')
+    if(n.kind==='found') { ui.find=n.site; audio.sound('bell'); continue }
     if(n.kind==='story'||n.kind==='battle') continue
     ui.feed.push({...n,until:performance.now()+11_000})
   }
@@ -247,7 +261,9 @@ async function propose() {
 }
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
-  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else ui.story=false; ui.recovered=false },
+  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  view(value) { value==='world'?chart.frame():chart.frame(view()) },
+  quest() { ui.panel='guild' },
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
   yes() { const {run}=ui.ask; ui.ask=null; run() },
   story() { ui.story=true },
@@ -307,6 +323,7 @@ game.addEventListener('change',async e=>{
     catch(error) { toast(t('importFail',{why:error.message}),true) }
   } else if(d.set==='lang') language(el.value)
   else if(d.set==='away') ui.settings.away=el.value
+  else if(d.set==='to') { if(el.value) { ui.to=el.value; ui.at=null; dirty=true; render(); if(ui.panel==='chart') chart.frame(view()) } return }
   else if(d.set) ui[d.set]=el.value
   else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
   else if(d.parley) { ui.parley[d.parley]=d.parley==='price'?Math.max(1,Math.round(Number(el.value)||1)):el.value; ui.parley.reply=null }
@@ -328,7 +345,7 @@ addEventListener('keydown',e=>{
   audio.start()
   if(e.key==='Escape') {
     if(game.classList.contains('quiet')) uiActions.watch()
-    else if(ui.ask||ui.back||ui.parley||ui.story) uiActions.shut()
+    else if(ui.ask||ui.back||ui.parley||ui.find||ui.story) uiActions.shut()
     else if(ui.panel) return uiActions.close()
     else if(ui.at||ui.target) ui.at=ui.target=null
   } else if(ui.intro) return
@@ -341,7 +358,7 @@ addEventListener('keydown',e=>{
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.intro||ui.ask||ui.back||ui.story||ui.parley||(world.pending&&!world.battle)
+const blocked=()=>ui.intro||ui.ask||ui.back||ui.story||ui.parley||ui.find||(world.pending&&!world.battle)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)
@@ -361,7 +378,8 @@ function loop(now) {
         }
       } else if(!ui.outcome&&now-overAt>1300) { ui.outcome=true; stale=true }
     } else {
-      beat+=dt*RATES[ui.speed]
+      // An ocean is weeks wide, so the fastest pace runs quicker out there.
+      beat+=dt*RATES[ui.speed]*(wide&&ui.speed===3?3:1)
       const hours=Math.floor(beat)
       if(hours) {
         beat-=hours
@@ -415,4 +433,4 @@ try {
 $('view').setAttribute('aria-label',t('help'))
 arrived(); render()
 requestAnimationFrame(loop)
-if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save}
+if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,spot:id=>chart.spot(id)}

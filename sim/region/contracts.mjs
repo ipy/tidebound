@@ -1,4 +1,4 @@
-import {GOOD_IDS,GOODS,PORT_IDS} from './data.mjs'
+import {GOOD_IDS,GOODS,PORTS,PORT_IDS,trades} from './data.mjs'
 import {MOUTH,route,distance} from './nav.mjs'
 import {target} from './market.mjs'
 import {between,pick,roll} from './random.mjs'
@@ -8,16 +8,17 @@ import {freshName} from './agents.mjs'
 export function weekly(w,p) {
   w.contracts=w.contracts.filter(c=>c.taken||c.port!==p.id||c.offer>w.hour)
   if(w.contracts.filter(c=>c.port===p.id&&!c.taken).length>=3) return
-  const others=PORT_IDS.filter(id=>id!==p.id&&id!=='comisa')
+  const others=PORT_IDS.filter(id=>id!==p.id&&id!=='comisa'&&PORTS[id].sea===PORTS[p.id].sea)
   const kind=pick(w,['supply','supply','freight','escort'])
   const base={id:'c'+ ++w.serial,kind,port:p.id,offer:w.hour+24*between(w,9,16),taken:false}
   if(kind==='supply') {
-    const short=GOOD_IDS.filter(g=>p.stock[g]<target(p,g)*.55&&target(p,g)>=14)
+    const short=GOOD_IDS.filter(g=>trades(p.id,g)&&p.stock[g]<target(p,g)*.55&&target(p,g)>=14)
     if(!short.length) return
     const good=pick(w,short),qty=Math.max(6,Math.min(48,Math.round(target(p,good)*(.2+.3*roll(w)))))
     w.contracts.push({...base,to:p.id,good,qty,pay:Math.round(qty*GOODS[good].base*(1.65+.35*roll(w))),days:between(w,18,34)})
     return
   }
+  if(!others.length) return
   const to=pick(w,others),path=route(MOUTH[p.id],MOUTH[to],'direct')
   if(!path) return
   if(kind==='freight') {

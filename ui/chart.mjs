@@ -1,65 +1,89 @@
-// The planning chart. Drawn north-up on a 2D canvas, independent of the scene camera.
+// The planning chart. One north-up sheet from the Caribbean to Japan, drawn on a 2D canvas.
 import {COAST,WIDTH,HEIGHT} from '../sim/region/coast.mjs'
-import {PORTS,PORT_IDS,RAIDER_WATERS,SITES,WRECK} from '../sim/region/data.mjs'
-import {MOUTH,wind,isSea} from '../sim/region/nav.mjs'
+import {GLOBE,X0,Y0,CW,CH,GCOLS,GROWS} from '../sim/region/globe.mjs'
+import {project} from '../sim/region/coast.mjs'
+import {PORTS,PORT_IDS,RAIDER_WATERS,SITES,FAR,WRECK} from '../sim/region/data.mjs'
+import {MOUTH,wind,isSea,inAdriatic} from '../sim/region/nav.mjs'
 
-const INK='#3d2c1c',FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c'}
+const INK='#3d2c1c',SX=GCOLS*CW,SY=GROWS*CH,TOP=Y0
+const FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c',genoa:'#d8d2c0',spain:'#d3a02c',portugal:'#2f6f4a',england:'#c3473a',poland:'#b3455e',
+  kongo:'#4a7fa8',hormuz:'#7a4a8c',calicut:'#d07a2a',bantam:'#5b8a3a',ternate:'#2f8a86',ming:'#b8482f',japan:'#4a4a6a'}
+const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16)]
+const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[28,-58],isles:[-14,110],cathay:[16,139]}
+const outline=(rings,k)=>{ const p=new Path2D(); for(const r of rings) { for(let i=0;i<r.length;i+=2) p[i?'lineTo':'moveTo'](r[i]/k,r[i+1]/k); p.closePath() } return p }
 export function createChart(canvas,{onPort,onSea,onShip,skin}) {
-  const g=canvas.getContext('2d')
-  const land=new Path2D()
-  for(const ring of COAST) {
-    for(let i=0;i<ring.length;i+=2) land[i?'lineTo':'moveTo'](ring[i]/10,ring[i+1]/10)
-    land.closePath()
-  }
-  let model=null,scale=1,ox=0,oy=0,fit=1,pad=[0,0],hits=[]
-  const px=()=>Math.min(2,devicePixelRatio)
+  const g=canvas.getContext('2d'),fine=outline(COAST,10),globe=outline(GLOBE,1)
+  let model=null,scale=1,ox=0,oy=0,fit=1,hits=[]
+  const px=()=>Math.min(2,devicePixelRatio),small=()=>canvas.clientWidth<720
+  const inset=()=>small()?[104,14]:[84,86]
   function resize() {
     canvas.width=canvas.clientWidth*px(); canvas.height=canvas.clientHeight*px()
-    const wide=canvas.clientWidth
-    pad=wide<720?[104,14]:[84,86]
-    fit=Math.min((wide-24)/WIDTH,(canvas.clientHeight-pad[0]-pad[1])/HEIGHT)
-    scale=Math.max(fit,wide<720?wide/250:fit)
+    fit=canvas.clientWidth/SX*(small()?2.6:.985)
+    scale=Math.max(fit,scale)
   }
   const clamp=()=>{
-    const w=canvas.clientWidth,h=canvas.clientHeight,sx=WIDTH*scale,sy=HEIGHT*scale
-    ox=sx<w?(w-sx)/2:Math.min(0,Math.max(w-sx,ox))
-    oy=sy<=h-pad[0]-pad[1]+1?pad[0]+(h-pad[0]-pad[1]-sy)/2:Math.min(pad[0],Math.max(h-pad[1]-sy,oy))
+    const w=canvas.clientWidth,h=canvas.clientHeight,[above,below]=inset()
+    const hold=(o,start,size,room,a=0,b=0)=>{ const lo=room-b-(start+size)*scale,hi=a-start*scale; return lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,o)) }
+    ox=hold(ox,X0,SX,w); oy=hold(oy,TOP,SY,h,above,below)
   }
-  const look=(x,y)=>{ ox=canvas.clientWidth/2-x*scale; oy=canvas.clientHeight/2-y*scale; clamp() }
+  const look=(x,y)=>{ const [a,b]=inset(); ox=canvas.clientWidth/2-x*scale; oy=(canvas.clientHeight+a-b)/2-y*scale; clamp() }
   const on=(x,y)=>[x*scale+ox,y*scale+oy]
+  function frame([x0,y0,x1,y1]) {
+    const [a,b]=inset(),w=canvas.clientWidth-60,h=canvas.clientHeight-a-b-30
+    scale=Math.max(fit,Math.min(9,Math.min(w/(x1-x0),h/(y1-y0))))
+    if(small()&&x1-x0<=WIDTH) scale=Math.max(scale,canvas.clientWidth/250)
+    look((x0+x1)/2,(y0+y1)/2)
+  }
   function draw() {
     if(!model||!canvas.clientWidth) return
-    const {world:w,names,to,paths,style,flagship,seen,note,when,font}=model
-    const W=canvas.clientWidth,H=canvas.clientHeight
+    const {world:w,names,to,paths,style,flagship,seen,note,when,font,marks,seas}=model
+    const W=canvas.clientWidth,H=canvas.clientHeight,near=scale>.55,[left,top]=on(X0,TOP),phone=small()
     hits=[]
     g.setTransform(px(),0,0,px(),0,0)
     const paper=g.createPattern(skin,'repeat')
-    // The sheet lies on a dark table, inside a ruled border.
     g.fillStyle='#1d130b'; g.fillRect(0,0,W,H)
-    g.save(); g.shadowColor='#000a'; g.shadowBlur=14; g.fillStyle=paper; g.fillRect(ox-9,oy-9,WIDTH*scale+18,HEIGHT*scale+18); g.restore()
-    g.fillStyle='#4d7f8640'; g.fillRect(ox,oy,WIDTH*scale,HEIGHT*scale)
-    g.save(); g.beginPath(); g.rect(ox,oy,WIDTH*scale,HEIGHT*scale); g.clip()
+    g.save(); g.translate(ox%512,oy%512); g.fillStyle=paper; g.fillRect(left-ox%512-9,top-oy%512-9,SX*scale+18,SY*scale+18); g.restore()
+    g.save(); g.beginPath(); g.rect(left,top,SX*scale,SY*scale); g.clip()
+    g.fillStyle='#4d7f8640'; g.fillRect(0,0,W,H)
+    const plot=(land,line)=>{
+      for(const [width,alpha] of [[9,'18'],[5,'2a'],[2.2,'48']]) { g.strokeStyle='#2f6b75'+alpha; g.lineWidth=near?width:width*.8/scale; g.lineJoin='round'; g.stroke(land) }
+      g.fillStyle='#d8b87f'; g.fill(land)
+      // Land keeps the grain of the sheet, with a warm wash along the coast.
+      g.save(); g.clip(land); g.save(); g.setTransform(px(),0,0,px(),0,0); g.translate(ox%512,oy%512); g.globalAlpha=.85; g.fillStyle=paper; g.fillRect(-512,-512,W+1024,H+1024); g.restore()
+      for(const [width,alpha] of [[16,'14'],[8,'1f']]) { g.strokeStyle='#8a4f1e'+alpha; g.lineWidth=width/scale*(near?1.5:.7); g.stroke(land) }
+      g.restore(); g.strokeStyle=INK; g.lineWidth=line/scale; g.stroke(land)
+    }
     g.save(); g.translate(ox,oy); g.scale(scale,scale)
-    // Rhumb lines from two roses, as on a portolan chart.
-    g.strokeStyle='#8c7a5638'; g.lineWidth=.7/scale
-    g.beginPath()
-    for(const [x,y] of [[118,140],[252,262]]) for(let i=0;i<32;i++) { const a=i/32*2*Math.PI; g.moveTo(x,y); g.lineTo(x+Math.cos(a)*600,y+Math.sin(a)*600) }
+    // Rhumb lines from compass roses, as on a portolan chart.
+    g.strokeStyle='#8c7a5638'; g.lineWidth=.7/scale; g.beginPath()
+    for(const [x,y] of ROSES) { const far=inAdriatic(x,y)?600:3400; if(near===inAdriatic(x,y)) for(let i=0;i<32;i++) { const a=i/16*Math.PI; g.moveTo(x,y); g.lineTo(x+Math.cos(a)*far,y+Math.sin(a)*far) } }
     g.stroke()
-    for(const [width,alpha] of [[9,'18'],[5,'2a'],[2.2,'48']]) { g.strokeStyle='#2f6b75'+alpha; g.lineWidth=width; g.lineJoin='round'; g.stroke(land) }
-    g.fillStyle='#d2ac6c'; g.fill(land)
-    g.strokeStyle=INK; g.lineWidth=1.15/scale; g.stroke(land)
+    plot(globe,near?1.15:.8)
+    if(near) {
+      // The surveyed Adriatic replaces the coarse outline inside its own frame.
+      g.save(); g.beginPath(); g.rect(7,7,WIDTH-14,HEIGHT-14); g.clip()
+      g.save(); g.scale(1/scale,1/scale); g.fillStyle=paper; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.fillStyle='#4d7f8640'; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.restore()
+      plot(fine,1.15); g.restore()
+    }
     // Known raider waters are common talk, so everyone sees the hatching.
     g.save(); g.beginPath()
     for(const {at,r} of RAIDER_WATERS) { g.moveTo(at[0]+r,at[1]); g.arc(...at,r,0,7) }
-    g.clip(); g.beginPath()
-    for(let i=-HEIGHT;i<WIDTH;i+=5) { g.moveTo(i,HEIGHT); g.lineTo(i+HEIGHT,0) }
-    g.strokeStyle='#9c33246b'; g.lineWidth=.9/scale; g.stroke(); g.restore()
+    g.clip(); g.setTransform(px(),0,0,px(),0,0); g.beginPath()
+    for(let i=-H;i<W;i+=near?9:6) { g.moveTo(i,H); g.lineTo(i+H,0) }
+    g.strokeStyle='#9c33246b'; g.lineWidth=.9; g.stroke(); g.restore()
     g.restore()
-    // Local wind arrows show where a gale bites.
-    for(let x=22;x<WIDTH;x+=30) for(let y=18;y<HEIGHT;y+=30) if(isSea(x,y)) {
-      const air=wind(w,x,y),[sx,sy]=on(x,y),l=Math.min(17,5+air.knots*.42)
+    if(!near) {
+      g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#2f5a639c'
+      for(const [id,at] of Object.entries(SEAS)) { const [x,y]=on(...project(...at)); g.font=`italic ${phone?12:Math.round(Math.min(26,15+scale*70))}px ${font}`; g.fillText(seas(id),x,y) }
+    }
+    // Wind arrows at even spacing on the page, so the great belts can be read at world scale.
+    const gap=near?Math.max(44,30*scale):phone?42:54,x0=(ox%gap+gap)%gap,y0=(oy%gap+gap)%gap
+    for(let sx=x0;sx<W;sx+=gap) for(let sy=y0;sy<H;sy+=gap) {
+      const x=(sx-ox)/scale,y=(sy-oy)/scale
+      if(!isSea(x,y)) continue
+      const air=wind(w,x,y),l=Math.min(near?17:12,4+air.knots*(near?.42:.36))
       g.save(); g.translate(sx,sy); g.rotate(air.from+Math.PI)
-      g.strokeStyle=air.knots>27?'#a5321f':'#2b5f6d9c'; g.lineWidth=air.knots>27?2:1.2
+      g.strokeStyle=air.knots>27?'#a5321f':near?'#2b5f6d9c':'#2b5f6d78'; g.lineWidth=air.knots>27?2:1.2
       g.beginPath(); g.moveTo(0,l); g.lineTo(0,-l); g.moveTo(-3.5,-l+5); g.lineTo(0,-l); g.lineTo(3.5,-l+5); g.stroke(); g.restore()
     }
     for(const [id,path] of Object.entries(paths||{})) {
@@ -68,8 +92,38 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     }
     g.setLineDash([])
     g.textAlign='center'; g.textBaseline='middle'
-    for(const [id,at] of Object.entries(SITES)) if(w.found[id]) { const [x,y]=on(...at); star(x,y,5,'#2b5f6d') }
+    for(const [id,at] of Object.entries(SITES)) {
+      const [x,y]=on(...at)
+      if(w.found[id]) star(x,y,5,'#2b5f6d')
+      else if(FAR.includes(id)) { g.font=`italic 600 ${near?17:13}px ${font}`; g.fillStyle='#2b5f6dc0'; g.fillText('?',x,y) }
+    }
     if(w.story.stage===1) { const [x,y]=on(...WRECK); g.strokeStyle='#a8351f'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x-6,y-6); g.lineTo(x+6,y+6); g.moveTo(x+6,y-6); g.lineTo(x-6,y+6); g.stroke() }
+    const taken=[],free=b=>b[0]>2&&b[2]<W-2&&!taken.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])
+    const order=[...PORT_IDS].sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)
+    const spots=order.map(id=>[id,...on(...MOUTH[id])]).filter(([,x,y])=>x>-20&&y>-20&&x<W+20&&y<H+20)
+    const dot=near?6.5:phone?4.2:5
+    for(const [,x,y] of spots) taken.push([x-dot,y-dot,x+dot,y+dot])
+    for(const [id,x,y] of spots) {
+      const chosen=to===id,mine=w.ships.filter(s=>s.owner==='you'&&s.port===id).length,known=Boolean(w.reports.you[id])
+      g.beginPath(); g.arc(x,y,chosen?dot+2.5:dot,0,7); g.fillStyle=FLAGS[PORTS[id].flag]; g.globalAlpha=known?1:.45; g.fill(); g.globalAlpha=1
+      g.lineWidth=chosen?3:1.5; g.strokeStyle=chosen?'#fff2c6':INK; g.stroke()
+      if(chosen) { g.beginPath(); g.arc(x,y,dot+6,0,7); g.lineWidth=2; g.strokeStyle='#a8351f'; g.stroke() }
+      if(marks.includes(id)) { g.save(); g.translate(x,y-dot-9); g.rotate(Math.PI/4); g.fillStyle='#a8351f'; g.fillRect(-4,-4,8,8); g.strokeStyle='#fff2c6'; g.lineWidth=1.3; g.strokeRect(-4,-4,8,8); g.restore() }
+      const size=near?(phone?13:15):phone?11:13,label=names(id)
+      g.font=`600 ${size}px ${font}`
+      const wide=g.measureText(label).width,reach=dot+7,h=size*.62
+      const tries=[['left',x+reach,y],['right',x-reach,y],['center',x,y+reach+h*.8],['center',x,y-reach-h*.8]]
+      if(['ancona','bari'].includes(id)) tries.unshift(tries.splice(1,1)[0])
+      for(const [align,tx,ty] of tries) {
+        const at=align==='left'?tx:align==='right'?tx-wide:tx-wide/2,box=[at-2,ty-h,at+wide+2,ty+h]
+        if(!free(box)) continue
+        taken.push(box)
+        g.textAlign=align; g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#e0c48ecc'; g.strokeText(label,tx,ty); g.fillStyle=known?INK:'#5a4022d0'; g.fillText(label,tx,ty)
+        break
+      }
+      if(mine) { g.beginPath(); g.arc(x-dot-2,y-dot-2,3.6,0,7); g.fillStyle='#a8351f'; g.fill() }
+      hits.push({x,y,r:near?20:13,port:id})
+    }
     for(const s of w.ships) if(!s.port&&(s.owner==='you'||s.id===flagship?.id||seen(s))) {
       const [x,y]=on(s.x,s.y),mine=s.owner==='you'||s.id===flagship?.id
       g.save(); g.translate(x,y); g.rotate(s.heading)
@@ -79,27 +133,15 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
       g.restore()
       hits.push({x,y,r:12,ship:s.id})
     }
-    for(const id of PORT_IDS) {
-      const [x,y]=on(...MOUTH[id]),chosen=to===id,mine=w.ships.filter(s=>s.owner==='you'&&s.port===id).length
-      g.beginPath(); g.arc(x,y,chosen?9:6.5,0,7); g.fillStyle=FLAGS[PORTS[id].flag]; g.fill()
-      g.lineWidth=chosen?3:1.6; g.strokeStyle=chosen?'#fff2c6':INK; g.stroke()
-      if(chosen) { g.beginPath(); g.arc(x,y,12.5,0,7); g.lineWidth=2; g.strokeStyle='#a8351f'; g.stroke() }
-      const west=['ancona','bari'].includes(id)
-      g.font=`600 ${W<720?13:15}px ${font}`; g.textAlign=west?'right':'left'
-      const tx=x+(west?-14:14),label=names(id)
-      g.lineWidth=4; g.strokeStyle='#e0c48ecc'; g.strokeText(label,tx,y); g.fillStyle=INK; g.fillText(label,tx,y)
-      if(mine) { g.beginPath(); g.arc(x+(west?9:-9),y-9,3.6,0,7); g.fillStyle='#a8351f'; g.fill() }
-      hits.push({x,y,r:20,port:id})
-    }
     g.restore()
-    g.strokeStyle=INK; g.lineWidth=1.5; g.strokeRect(ox,oy,WIDTH*scale,HEIGHT*scale); g.lineWidth=.7; g.strokeRect(ox-5,oy-5,WIDTH*scale+10,HEIGHT*scale+10)
-    const right=Math.min(W,ox+WIDTH*scale),foot=Math.min(H,oy+HEIGHT*scale),left=Math.max(0,ox)
-    compass(right-(W<720?34:64),Math.max(oy,W<720?100:0)+(W<720?46:76),W<720?22:38)
-    // Scale of fifty miles.
-    const x0=left+16,y0=foot-16
-    g.strokeStyle=INK; g.fillStyle=INK; g.lineWidth=2; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x0+50*scale,y0); g.moveTo(x0,y0-5); g.lineTo(x0,y0+5); g.moveTo(x0+50*scale,y0-5); g.lineTo(x0+50*scale,y0+5); g.stroke()
-    g.font=`12px ${font}`; g.textAlign='left'; g.fillText(note,x0+3,y0-12)
-    g.fillText(when,x0+3,y0-28)
+    g.strokeStyle=INK; g.lineWidth=1.5; g.strokeRect(left,top,SX*scale,SY*scale); g.lineWidth=.7; g.strokeRect(left-5,top-5,SX*scale+10,SY*scale+10)
+    const right=Math.min(W,left+SX*scale),foot=Math.min(H-(phone?0:86),top+SY*scale),edge=Math.max(0,left)
+    compass(right-(phone?34:64),Math.max(top,phone?100:84)+(phone?46:62),phone?22:36)
+    // A round number of miles that fits the page.
+    const miles=[20,50,100,200,500,1000,2000].find(m=>m*scale>70)??2000,bx=edge+18,by=foot-18
+    g.fillStyle='#d9ba83b8'; g.fillRect(bx-9,by-42,Math.max(miles*scale+20,118),54)
+    g.strokeStyle=INK; g.fillStyle=INK; g.lineWidth=2; g.beginPath(); g.moveTo(bx,by); g.lineTo(bx+miles*scale,by); g.moveTo(bx,by-5); g.lineTo(bx,by+5); g.moveTo(bx+miles*scale,by-5); g.lineTo(bx+miles*scale,by+5); g.stroke()
+    g.font=`12px ${font}`; g.textAlign='left'; g.fillText(note(miles),bx+3,by-12); g.fillText(when,bx+3,by-28)
   }
   function star(x,y,r,color) { g.fillStyle=color; g.beginPath(); for(let i=0;i<8;i++) { const a=i*Math.PI/4,k=i%2?r*.4:r; g.lineTo(x+Math.sin(a)*k,y-Math.cos(a)*k) } g.fill() }
   function compass(x,y,r) {
@@ -115,7 +157,7 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     ox=x-(x-ox)*k; oy=y-(y-oy)*k; scale=next
     clamp(); draw()
   }
-  canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-.0012*e.deltaY),...spot(e)) },{passive:false})
+  canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-.0018*e.deltaY),...spot(e)) },{passive:false})
   canvas.onpointerdown=e=>{ canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId,spot(e)); moved=fingers.size>1 }
   canvas.onpointermove=e=>{
     const from=fingers.get(e.pointerId),to=spot(e)
@@ -136,7 +178,15 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     const hit=hits.filter(h=>Math.hypot(h.x-x,h.y-y)<h.r).sort((a,b)=>(a.port?0:1)-(b.port?0:1)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
     if(hit?.port) onPort(hit.port)
     else if(hit?.ship) onShip(hit.ship)
-    else { const at=[(x-ox)/scale,(y-oy)/scale]; if(at[0]>0&&at[1]>0&&at[0]<WIDTH&&at[1]<HEIGHT&&isSea(...at)) onSea(at) }
+    else { const at=[(x-ox)/scale,(y-oy)/scale]; if(isSea(...at)) onSea(at) }
   }
-  return {show(next,center) { model=next; resize(); if(center) look(...center); else clamp(); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() }}
+  const whole=[X0,TOP,X0+SX,TOP+SY]
+  return {show(next,box) { model=next; resize(); frame(box??whole); draw() },frame(box) { resize(); frame(box??whole); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() },
+    spot(id) { const [x,y]=on(...MOUTH[id]),b=canvas.getBoundingClientRect(); return [x+b.left,y+b.top] }}
+}
+// The page that shows a whole sea, with a margin.
+export const extent=sea=>{
+  if(sea==='adriatic') return [0,0,WIDTH,HEIGHT]
+  const at=PORT_IDS.filter(id=>PORTS[id].sea===sea).map(id=>MOUTH[id]),xs=at.map(p=>p[0]),ys=at.map(p=>p[1])
+  return [Math.min(...xs)-260,Math.min(...ys)-200,Math.max(...xs)+260,Math.max(...ys)+200]
 }

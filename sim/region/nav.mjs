@@ -1,5 +1,6 @@
 // Geography, weather and movement. Pure functions over the baked atlas.
 import {CELL,COLS,ROWS,LAND,WIDTH,HEIGHT} from './coast.mjs'
+import {X0,Y0,CW,CH,GCOLS,GROWS,GLAND} from './globe.mjs'
 import {HULLS,PORTS,RAIDER_WATERS} from './data.mjs'
 
 const land=new Uint8Array(COLS*ROWS)
@@ -29,8 +30,42 @@ const sea=new Uint8Array(COLS*ROWS)
   sea[stack[0]]=1
   while(stack.length) around(stack.pop(),(j,_,dx,dy)=>{ if((!dx||!dy)&&!land[j]&&!sea[j]) { sea[j]=1; stack.push(j) } })
 }
-export const isSea=(x,y)=>{ const i=cellAt(x,y); return i>=0&&sea[i]===1 }
-export const shelter=(x,y)=>{ const i=cellAt(x,y); return i<0?0:shore[i]*CELL }
+// The wide world shares the same mile plane on a coarser grid.
+export const inAdriatic=(x,y)=>x>=0&&y>=0&&x<COLS*CELL&&y<ROWS*CELL
+const gcellAt=(x,y)=>{ const c=Math.floor((x-X0)/CW),r=Math.floor((y-Y0)/CH); return c<0||r<0||c>=GCOLS||r>=GROWS?-1:r*GCOLS+c }
+const gcentre=i=>[X0+(i%GCOLS+.5)*CW,Y0+(Math.floor(i/GCOLS)+.5)*CH]
+const GN=GCOLS*GROWS,dry=new Uint8Array(GN),gsea=new Uint8Array(GN),gshore=new Uint8Array(GN).fill(255),HOP=Math.hypot(CW,CH)
+const GNEAR=[[1,0,CW],[-1,0,CW],[0,1,CH],[0,-1,CH],[1,1,HOP],[1,-1,HOP],[-1,1,HOP],[-1,-1,HOP]]
+function garound(i,visit) {
+  const c=i%GCOLS,r=(i/GCOLS)|0
+  for(const [dx,dy,len] of GNEAR) if(c+dx>=0&&c+dx<GCOLS&&r+dy>=0&&r+dy<GROWS) visit(i+dx+dy*GCOLS,len,dx,dy)
+}
+{
+  const bits=atob(GLAND)
+  for(let i=0;i<GN;i++) dry[i]=bits.charCodeAt(i>>3)>>(7-(i&7))&1
+  // The fine atlas owns the Adriatic, so the coarse one treats that basin as closed.
+  for(let i=0;i<GN;i++) { const j=cellAt(...gcentre(i)); if(j>=0&&(sea[j]||land[j])&&!dry[i]) dry[i]=2 }
+  const stack=new Int32Array(GN)
+  let top=0
+  stack[top++]=gcellAt(-1700,1200); gsea[stack[0]]=1
+  while(top) { const i=stack[--top],c=i%GCOLS; for(const j of [c&&i-1,c<GCOLS-1&&i+1,i-GCOLS,i+GCOLS]) if(j>0&&j<GN&&!dry[j]&&!gsea[j]) { gsea[j]=1; stack[top++]=j } }
+  let edge=[]
+  for(let i=0;i<GN;i++) if(!gsea[i]) { gshore[i]=0; edge.push(i) }
+  for(let d=1;d<9&&edge.length;d++) {
+    const next=[]
+    for(const i of edge) garound(i,(j,_,dx,dy)=>{ if((!dx||!dy)&&gshore[j]===255) { gshore[j]=d; next.push(j) } })
+    edge=next
+  }
+}
+export const isSea=(x,y)=>{ const i=cellAt(x,y); if(i>=0&&(sea[i]||land[i])) return sea[i]===1; const j=gcellAt(x,y); return j>=0&&(gsea[j]===1||dry[j]===2) }
+// Share of land around a point of the wide world, blended between cell centres. Scenery is drawn from it.
+export function landShare(x,y) {
+  const u=(x-X0)/CW-.5,v=(y-Y0)/CH-.5,c=Math.floor(u),r=Math.floor(v),f=u-c,g=v-r
+  const at=(c,r)=>{ if(c<0||r<0||c>=GCOLS||r>=GROWS) return 1; const i=r*GCOLS+c; return gsea[i]||dry[i]===2?0:1 }
+  return (at(c,r)*(1-f)+at(c+1,r)*f)*(1-g)+(at(c,r+1)*(1-f)+at(c+1,r+1)*f)*g
+}
+// Miles to the nearest land. Offshore of the fine atlas this is only a coarse figure.
+export const shelter=(x,y)=>{ const i=cellAt(x,y); if(i>=0) return shore[i]*CELL; const j=gcellAt(x,y); return j<0?0:gshore[j]*12 }
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 function snap(x,y) {
@@ -46,21 +81,40 @@ function snap(x,y) {
   }
   return -1
 }
+function gsnap(x,y) {
+  const start=gcellAt(Math.min(X0+GCOLS*CW-.1,Math.max(X0,x)),Math.min(Y0+GROWS*CH-.1,Math.max(Y0,y))),seen=new Set([start])
+  for(let edge=[start];edge.length;) {
+    const best=edge.filter(i=>gsea[i]).sort((a,b)=>distance(gcentre(a),[x,y])-distance(gcentre(b),[x,y]))[0]
+    if(best!==undefined) return best
+    edge=edge.flatMap(i=>{ const next=[]; garound(i,j=>{ if(!seen.has(j)) { seen.add(j); next.push(j) } }); return next })
+  }
+  return -1
+}
+// True for places that lie in the fine Adriatic grid rather than the wide world.
+const local=(x,y)=>{ const i=cellAt(x,y); return i>=0&&(sea[i]===1||land[i]===1) }
 // Harbor mouths: the sea cell nearest each town.
-export const MOUTH=Object.fromEntries(Object.entries(PORTS).map(([id,{at}])=>[id,centre(snap(...at))]))
+export const MOUTH=Object.fromEntries(Object.entries(PORTS).map(([id,{at}])=>[id,local(...at)?centre(snap(...at)):gcentre(gsnap(...at))]))
+export const DOCKING=id=>local(...MOUTH[id])?4:18
+// Where the fine and wide grids hand a ship over, in the strait of Otranto.
+const GATE=[centre(snap(304,374)),gcentre(gsnap(304,392))]
 export const nearestPort=(x,y,ids=Object.keys(PORTS))=>
   ids.reduce((best,id)=>distance([x,y],MOUTH[id])<distance([x,y],MOUTH[best])?id:best)
 
 const cache=new Map()
 // Returns {points,length} or null. Styles: direct, coastal, wide.
 export function route(from,to,style='direct',deep=false) {
-  const a=snap(...from),b=snap(...to)
+  const [here,there]=[local(...from),local(...to)]
+  if(here!==there) {
+    const near=route(from,GATE[here?0:1],style,deep),far=route(GATE[here?1:0],to,style,deep)
+    return near&&far&&{points:[...near.points,...far.points],length:near.length+distance(...GATE)+far.length}
+  }
+  const grid=here?FINE:WIDE,a=(here?snap:gsnap)(...from),b=(here?snap:gsnap)(...to)
   if(a<0||b<0) return null
-  const key=[a,b,style,deep].join()
+  const key=[here,a,b,style,deep].join()
   let found=cache.get(key)
   if(found===undefined) {
     if(cache.size>4000) cache.clear()
-    found=search(a,b,style,deep)
+    found=search(grid,a,b,style,deep)
     cache.set(key,found)
   }
   if(!found) return null
@@ -70,21 +124,25 @@ export function route(from,to,style='direct',deep=false) {
   if(points.length===1) points.push([...points[0]])
   return {points,length:points.reduce((sum,p,i)=>i?sum+distance(p,points[i-1]):0,0)}
 }
-function search(a,b,style,deep) {
+const lattice=(cells,sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most)=>({sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most,
+  cost:new Float64Array(cells),parent:new Int32Array(cells),stamp:new Uint32Array(cells),done:new Uint32Array(cells),run:0})
+const FINE=lattice(COLS*ROWS,sea,shore,centre,(i,visit)=>around(i,(j,len,dx,dy)=>visit(j,len*CELL,dx,dy)),cellAt,COLS,CELL,true,8,60)
+const WIDE=lattice(GN,gsea,gshore,gcentre,garound,gcellAt,GCOLS,CW,false,2,90)
+function search({sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most,...grid},a,b,style,deep) {
+  const {cost,parent,stamp,done}=grid,run=++(shoal?FINE:WIDE).run
   const goal=centre(b),begin=centre(a)
   // Deep keels need a cell of clearance, except where pilots bring them in.
-  const open=i=>sea[i]&&(!deep||shore[i]>1||distance(centre(i),goal)<11||distance(centre(i),begin)<11)
+  const open=i=>sea[i]&&(!deep||!shoal||shore[i]>1||distance(centre(i),goal)<11||distance(centre(i),begin)<11)
   const weight=i=>{
-    if(style==='coastal') return shore[i]<=8?1:1+Math.min(1.3,(shore[i]-8)*.14)
+    if(style==='coastal') return shore[i]<=coast?1:1+Math.min(1.3,(shore[i]-coast)*(shoal?.14:.4))
     if(style==='wide') {
       const p=centre(i)
       return 1+RAIDER_WATERS.reduce((sum,{at,r})=>sum+3*Math.max(0,1-distance(p,at)/(r+12)),0)
     }
     return shore[i]>1?1:1.08
   }
-  const cost=new Float64Array(COLS*ROWS).fill(Infinity),parent=new Int32Array(COLS*ROWS).fill(-1)
   const heap=[[0,a]]
-  cost[a]=0
+  cost[a]=0; stamp[a]=run; parent[a]=-1
   const push=item=>{
     let i=heap.push(item)-1
     while(i) {
@@ -109,34 +167,35 @@ function search(a,b,style,deep) {
     }
     return top
   }
-  const done=new Uint8Array(COLS*ROWS)
   while(heap.length) {
     const [,i]=pop()
-    if(done[i]) continue
-    done[i]=1
+    if(done[i]===run) continue
+    done[i]=run
     if(i===b) break
     around(i,(j,len,dx,dy)=>{
-      if(!open(j)||(dx&&dy&&(!sea[i+dx]||!sea[i+dy*COLS]))) return
-      const next=cost[i]+len*CELL*weight(j)
-      if(next<cost[j]) { cost[j]=next; parent[j]=i; push([next+distance(centre(j),goal),j]) }
+      if(!open(j)||(dx&&dy&&(!sea[i+dx]||!sea[i+dy*cols]))) return
+      const next=cost[i]+len*weight(j)
+      if(stamp[j]!==run||next<cost[j]) { cost[j]=next; stamp[j]=run; parent[j]=i; push([next+distance(centre(j),goal),j]) }
     })
   }
-  if(!done[b]) return null
+  if(done[b]!==run) return null
   const cells=[b]
   while(cells[0]!==a) cells.unshift(parent[cells[0]])
   // Pull the string only where it neither touches land nor changes the chosen weighting.
   const clear=(p,q)=>{
-    const [px,py]=centre(p),[qx,qy]=centre(q),n=Math.ceil(Math.hypot(qx-px,qy-py)/(CELL*.4))
+    const [px,py]=centre(p),[qx,qy]=centre(q),n=Math.ceil(Math.hypot(qx-px,qy-py)/(unit*(shoal?.4:.08)))
     const limit=Math.max(weight(p),weight(q))+.05
     for(let k=1;k<n;k++) {
-      const i=cellAt(px+(qx-px)*k/n,py+(qy-py)*k/n)
+      const x=px+(qx-px)*k/n,y=py+(qy-py)*k/n,i=cellAt(x,y)
       if(!open(i)||weight(i)>limit) return false
+      // On the wide grid keep a mile clear of every cell corner.
+      if(!shoal&&(!open(cellAt(x-1,y))||!open(cellAt(x+1,y))||!open(cellAt(x,y-1))||!open(cellAt(x,y+1)))) return false
     }
     return true
   }
   const kept=[cells[0]]
   for(let i=0;i<cells.length-1;) {
-    let j=Math.min(cells.length-1,i+60)
+    let j=Math.min(cells.length-1,i+most)
     while(j>i+1&&!clear(cells[i],cells[j])) j--
     kept.push(cells[j]); i=j
   }
@@ -150,7 +209,29 @@ const rad=d=>d*Math.PI/180
 
 export const WINDS={bora:{from:rad(50)},sirocco:{from:rad(142)},maestral:{from:rad(314)},breeze:{from:0}}
 // Local wind {from, knots}. The bora falls off the eastern mountains.
+// Prevailing winds by latitude: [latitude, degrees it blows from, knots]. The belts follow the sun.
+const BELTS=[[-62,275,24],[-42,280,23],[-31,200,9],[-20,130,15],[-8,125,14],[0,105,6],[6,65,6],[14,55,15],[24,60,13],[32,290,9],[42,250,15],[56,245,19],[72,260,16]]
+export const atlas=(x,y)=>({lat:45.9-y/60,lon:12+x/44.1658})
+export function climate(w,x,y) {
+  const {lat,lon}=atlas(x,y),date=(w.hour/24+59)/365*TAU,summer=Math.cos(date-3.36)
+  const l=lat-5*summer,k=Math.max(1,BELTS.findIndex(b=>b[0]>=l)),[p,q]=[BELTS[k-1],BELTS[k]],t=Math.max(0,Math.min(1,(l-p[0])/(q[0]-p[0])))
+  let east=Math.sin(rad(p[1]))*p[2]*(1-t)+Math.sin(rad(q[1]))*q[2]*t,north=Math.cos(rad(p[1]))*p[2]*(1-t)+Math.cos(rad(q[1]))*q[2]*t,kind=Math.abs(lat)>30?'westerly':'trade'
+  // The monsoon reverses with the seasons from Mozambique to Japan.
+  const share=lon>38&&lon<142?Math.max(0,Math.min(1,(lat+12)/8))*Math.max(0,Math.min(1,(36-lat)/6)):0
+  if(share>0) {
+    const from=rad(summer>0?(lon>105?195:228):42),force=5+12*Math.abs(summer)
+    east=east*(1-share)+Math.sin(from)*force*share; north=north*(1-share)+Math.cos(from)*force*share
+    if(share>.5) kind='monsoon'
+  }
+  const knots=Math.hypot(east,north)*(1+.22*Math.sin(x/310+w.hour/31)+.16*Math.cos(y/270-w.hour/43))
+  // Slow travelling storms outside the doldrums.
+  const storm=Math.sin(x/520+w.hour/57+w.seed%7)*Math.sin(y/430-w.hour/71)
+  const gale=Math.abs(lat)>9&&storm>.88?1+(storm-.88)*11:1
+  return {kind:knots*gale<6?'calm':kind,from:(Math.atan2(east,north)+.3*Math.sin(x/190-w.hour/37)+TAU)%TAU,knots:Math.max(2,knots*gale)}
+}
+export const airName=(w,x,y)=>inAdriatic(x,y)?w.weather.kind:climate(w,x,y).kind
 export function wind(w,x,y) {
+  if(!inAdriatic(x,y)) return climate(w,x,y)
   const {kind,from,knots}=w.weather
   let local=knots
   const offshore=Math.max(0,.797*(108-x)+.603*(y-34))
@@ -160,6 +241,7 @@ export function wind(w,x,y) {
   return {from:(from+.12*drift+TAU)%TAU,knots:Math.max(1,local*(1+.09*drift))}
 }
 export function current(x,y) {
+  if(!inAdriatic(x,y)) return [0,0]
   const side=Math.max(-1,Math.min(1,(.797*(x-108)-.603*(y-34)+45)/45))
   return [-.32*side,-.4*side]
 }

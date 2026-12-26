@@ -1,5 +1,5 @@
 // Conventional planners. They use the same quotes, orders and limits as the player.
-import {GOOD_IDS,GOODS,HULLS,PORT_IDS,COMPANIES,RIVALS,RAIDER_WATERS,CAPTAIN_NAMES,SHIP_NAMES,PORTS} from './data.mjs'
+import {GOOD_IDS,GOODS,HULLS,PORT_IDS,COMPANIES,RIVALS,RAIDER_WATERS,CAPTAIN_NAMES,SHIP_NAMES,PORTS,trades,rangeOf} from './data.mjs'
 import {MOUTH,route,wind,distance,bearing,isSea,maxHull,shelter} from './nav.mjs'
 import {buyAt,sellAt} from './market.mjs'
 import {roll,pick,between} from './random.mjs'
@@ -16,7 +16,7 @@ export function bestCargo(w,s,to,{reserve=0,margin=0}={}) {
   let purse=cash(w,s.owner)-reserve-wage.fee,room=roomIn(s),gain=0
   const lots=[]
   const pact=w.pacts.filter(x=>x.rival===s.owner&&x.until>w.hour).map(x=>x.good)
-  const offers=GOOD_IDS.filter(g=>!pact.includes(g)).map(good=>{
+  const offers=GOOD_IDS.filter(g=>!pact.includes(g)&&trades(s.port,g)&&trades(to,g)).map(good=>{
     const own=s.owner==='you'?p.store[good]:0,units=[]
     const worth=own?sellAt(p,good):0
     for(let i=0;i<Math.min(room,own+p.stock[good]);i++) {
@@ -66,7 +66,7 @@ export function captainHour(w,s) {
   const p=portOf(w,s.port),limits={reserve:o.reserve,margin:o.margin}
   if(o.phase==='land') {
     if(p.standing<=-40) return suspend(w,s,'refused')
-    for(const good of GOOD_IDS) {
+    for(const good of GOOD_IDS) if(trades(p.id,good)) {
       const floor=s.basis[good]/Math.max(1,s.cargo[good])*(1+o.margin/100)
       let n=0
       while(n<s.cargo[good]&&sellAt(p,good,p.stock[good]+n)>=floor) n++
@@ -93,7 +93,7 @@ export function rivalHour(w,s) {
   const c=w.companies[s.owner],{skill}=COMPANIES[s.owner]
   if(s.quiet>w.hour) return
   if(cargoOf(s)&&!s.landed) {
-    for(const good of GOOD_IDS) {
+    for(const good of GOOD_IDS) if(trades(s.port,good)) {
       const floor=s.basis[good]/Math.max(1,s.cargo[good])*(s.waits>2?0:.82)
       const p=portOf(w,s.port)
       let n=0
@@ -105,7 +105,7 @@ export function rivalHour(w,s) {
   }
   mend(w,s,0)
   if(s.free>w.hour||stormy(w,s,30)) return
-  let options=PORT_IDS.filter(id=>id!==s.port).map(id=>bestCargo(w,s,id,{reserve:60+(w.companies[s.owner].arrears||0)})).filter(Boolean)
+  let options=rangeOf(s.owner).filter(id=>id!==s.port).map(id=>bestCargo(w,s,id,{reserve:60+(w.companies[s.owner].arrears||0)})).filter(Boolean)
   // Skilled houses discount markets their own ships already head for, and compare by the day.
   const bound=id=>w.ships.filter(o=>o!==s&&o.owner===s.owner&&o.voyage?.to===id).length
   const score=o=>(skill>1?o.gain/(o.hours+30):o.gain)*(skill>2?1/(1+bound(o.to)):1)*(1+(roll(w)-.5)*(4-skill)*.12)
@@ -118,7 +118,7 @@ export function rivalHour(w,s) {
   if(s.next&&s.next!==s.port) return
   s.waits=(s.waits||0)+1
   s.quiet=w.hour+20
-  if(s.waits>2) s.next=pick(w,PORT_IDS.filter(id=>id!==s.port&&id!=='comisa'))
+  if(s.waits>2) s.next=pick(w,rangeOf(s.owner).filter(id=>id!==s.port&&id!=='comisa'))
 }
 export function departures(w,s) {
   if(s.owner==='you'&&s.order?.phase==='sail'&&!s.order.why&&s.captain) {
@@ -134,7 +134,7 @@ export function rivalWeek(w) {
   for(const id of RIVALS) {
     const c=w.companies[id],fleet=w.ships.filter(s=>s.owner===id),{skill,home}=COMPANIES[id]
     // Partners draw profits, so no house hoards without limit.
-    if(c.cash>5000) { const draw=Math.floor((c.cash-5000)*.06); c.cash-=draw; w.flow.loans-=draw }
+    if(c.cash>5000) { const draw=Math.floor((c.cash-5000)*.06+Math.max(0,c.cash-12000)*.3); c.cash-=draw; w.flow.loans-=draw }
     const broke=c.cash<(fleet.length?60:HULLS.brigantine.price+150)&&fleet.length<2
     c.idle=broke?(c.idle||0)+7:0
     if(c.idle>=42) {
@@ -179,7 +179,9 @@ export function raiderHour(w,s) {
     ;[s.x,s.y]=s.cove
     return
   }
-  const sight=(dark?6:13)*(air.knots>26?.6:1)
+  // Out on the wide sea a pack stirs only when some ship could possibly cross its path.
+  if(water.wide&&!w.ships.some(o=>!o.port&&o.owner!=='raider'&&distance([o.x,o.y],water.at)<water.r+260)) { s.prey=null; s.voyage=null; return }
+  const sight=(dark?6:13)*(air.knots>26?.6:1)*(water.wide?2:1)
   const safe=o=>w.ports.some(p=>distance([o.x,o.y],MOUTH[p.id])<(built(p,'battery')?20:p.id==='comisa'?2:6))
   const prey=w.ships.filter(o=>!o.port&&o.owner!=='raider'&&o.owner!=='client'&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
     .filter(o=>distance([o.x,o.y],water.at)<water.r+16&&HULLS[o.hull].guns<20)

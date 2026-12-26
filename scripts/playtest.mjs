@@ -121,6 +121,22 @@ const parts={
     assert.match(await page.textContent('#panel'),/lantern burns/)
     return 'rescued the crew and raised the light'
   },
+  async world(page) {
+    await begin(page); await calm(page)
+    const land=(port,more='')=>edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.voyage=null; s.helm=null; w.pending=null; w.story.stage=5; w.companies.you.cash=5000; ${more} }`)
+    await land('lisbon','w.atlas.stage=1; for(const p of w.ports) p.standing=30')
+    await page.click('[role=dialog] [id*="forge"]')
+    assert.equal(await world(page,'w.atlas.sheets.atlantic'),'forge')
+    await page.click('#tab-guild'); await page.click('#panel [id^="do-recruit"]'); await page.click('#panel [id^="do-borrow"]')
+    assert.equal(await world(page,'Object.keys(w.mates).length===1&&w.debt>0'),true)
+    await page.click('#tab-chart'); await page.click('#view-world'); await page.selectOption('#sel-to','seville'); await page.click('#do-sail')
+    await page.click('#speed-3')
+    await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='seville'",45000)
+    await land('alexandria'); await page.click('[role=dialog] [id*="later"], #card-close'); await page.click('#tab-jobs'); await page.click('#panel [id^="do-trek"]'); await page.click('#speed-3')
+    await until(page,'Object.keys(w.found).length>0',45000)
+    await page.click('#card-close')
+    return 'companion, loan, map sheet, ocean passage and inland expedition'
+  },
   async sound(page) {
     // Listen beside the speakers. Each scene must be audible, unclipped and silenced by its volume.
     await page.addInitScript(()=>{
@@ -149,7 +165,7 @@ const parts={
     for(const [width,height] of [[1366,768],[360,740]]) {
       await page.setViewportSize({width,height})
       for(const lang of LANGS) {
-        for(const panel of ['menu','market','chart','fleet','works','jobs','log']) {
+        for(const panel of ['menu','market','chart','fleet','works','guild','jobs','log']) {
           await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,{panel,plot:'3'}); tidebound.render() },[lang,panel])
           problems.push(...await page.evaluate(([where])=>{
             const bad=[]
@@ -165,7 +181,7 @@ const parts={
       }
     }
     assert.deepEqual([...new Set(problems)],[])
-    return 'seven panels, two widths, five languages'
+    return 'eight panels, two widths, five languages'
   }
 }
 const chosen=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts)

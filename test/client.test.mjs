@@ -6,6 +6,10 @@ import {seal,unseal,hoursAway,MIGRATIONS} from '../ui/save.mjs'
 import {houseReply,readReply,reply} from '../ui/parley.mjs'
 import {speaker,languages} from '../ui/text.mjs'
 import * as P from '../ui/panels.mjs'
+import {readFileSync} from 'node:fs'
+import {PORT_IDS,RIVALS,SITES,TREKS,MATE_IDS,MATES,SHEETS} from '../sim/region/data.mjs'
+import {MOUTH} from '../sim/region/nav.mjs'
+import {portrait,plate} from '../ui/faces.mjs'
 
 const face=(extra={})=>({lang:'en',panel:'',speed:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,plot:null,plans:{},feed:[],rival:'bellaver',keys:{},mate:true,
   settings:{volume:1,music:1,effects:1,away:'guarded',models:{}},...extra})
@@ -25,9 +29,20 @@ test('damaged, foreign and future saves are refused, and old ones need a known m
   assert.throws(()=>unseal({hello:1}),/format/)
   assert.throws(()=>unseal(null),/format/)
   assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
-  assert.throws(()=>unseal(good,MIGRATIONS,2),/version/)
-  assert.equal(unseal(good,{1:w=>({...w,v:2})},2).world.v,2)
-  assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/)
+  assert.throws(()=>unseal(good,MIGRATIONS,3),/version/)
+  assert.equal(unseal(good,{2:w=>({...w,v:3})},3).world.v,3)
+  assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/); assert.throws(()=>unseal(seal({v:2,ports:[]},0)),/content/)
+})
+test('a save from the Adriatic-only release opens into the wide world and keeps playing',()=>{
+  const record=JSON.parse(readFileSync(new URL('./fixtures/save-v1.json',import.meta.url))),old=JSON.parse(record.body)
+  const {world:w}=unseal(record)
+  assert.equal(w.v,2); assert.equal(w.ports.length,PORT_IDS.length)
+  assert.equal(w.companies.you.cash,old.companies.you.cash); assert.deepEqual(w.journal,old.journal)
+  for(const p of old.ports) { const q=w.ports.find(q=>q.id===p.id); for(const g of Object.keys(p.stock)) assert.equal(q.stock[g],p.stock[g]) }
+  assert.equal(new Set(w.ships.map(s=>s.id)).size,w.ships.length)
+  for(const id of RIVALS) assert.ok(w.ships.some(s=>s.owner===id),id)
+  const kept=JSON.stringify(w); for(let n=24*90;n>0;) { n-=advance(w,n)||1; w.pending=null }
+  assert.notEqual(JSON.stringify(w),kept); assert.ok(w.ports.every(p=>Object.values(p.stock).every(Number.isSafeInteger)))
 })
 test('elapsed time is bounded and a clock set back gives nothing',()=>{
   assert.equal(hoursAway(1000,0),0)
@@ -83,10 +98,19 @@ test('every panel and card renders in every language from many states',()=>{
   const done=structuredClone(fight); engage(done,2000,true); states.push(done)
   const poor=structuredClone(start(6)); poor.ships=poor.ships.filter(s=>s.owner!=='you'); poor.you={ship:null,port:'zara'}; states.push(poor)
   const wreck=structuredClone(sea); wreck.story.stage=1; wreck.pending={kind:'wreck'}; states.push(wreck)
+  // Away from home: every port, a crossing, companions, credit, office and each scene of the wider story.
+  const place=(id,f=()=>{})=>{ const v=structuredClone(w),s=v.ships.find(s=>s.id===v.you.ship); s.port=id; s.voyage=null; [s.x,s.y]=MOUTH[id]; s.free=v.hour; v.story.stage=5; v.pending=null; f(v,s); return v }
+  states.push(place('venice'),place('lisbon'),place('alexandria',v=>{ v.trek={site:'giza',until:v.hour+90} }))
+  states.push(ok(step(place('goa',v=>{ v.debt=300; v.offices={goa:'high'}; v.mates={ines:{since:1,told:true},wei:{since:1,told:false}}; v.found.fuji={hour:2,sold:false}; v.found.giza={hour:2,sold:true} }),{type:'sail',to:'lisbon'})))
+  for(const id of MATE_IDS) states.push(place(MATES[id].tale,v=>{ v.mates={[id]:{since:1,told:false}} }))
+  const sheets=v=>{ v.atlas={stage:1,sheets:{}} }
+  for(const {port} of Object.values(SHEETS)) states.push(place(port,sheets))
+  let ended=place('venice',v=>{ v.atlas={stage:1,sheets:Object.fromEntries(Object.keys(SHEETS).map(s=>[s,'coin']))} }); states.push(ended)
+  ended=ok(step(ended,{type:'story',choice:'atlas.publish'})); states.push(ended)
   for(const lang of Object.keys(languages)) for(const w of states) {
     const t=speaker(lang),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
     for(const ui of [face(),face({ship:mine[0],plot:'0',refit:true,models:true,lot:'max'}),face({ship:mine[1],plot:'west',to:null,at:[150,150],target:raider.id,story:true,outcome:true}),face({plot:'3',intro:true}),
-      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
+      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({find:'fuji'}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
       const k=P.kit(w,{...ui,lang},t,P.dater(lang))
       const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')
       assert.doesNotMatch(html,/undefined|NaN|\[object|Infinity/)
@@ -95,4 +119,15 @@ test('every panel and card renders in every language from many states',()=>{
       assert.ok(ids.length>5)
     }
   }
+})
+
+test('every port market and chart page renders, and every speaker and discovery has a picture',()=>{
+  const base=start(5),t=speaker('en')
+  for(const id of PORT_IDS) {
+    const w=structuredClone(base),s=w.ships.find(s=>s.id===w.you.ship); s.port=id; [s.x,s.y]=MOUTH[id]
+    const k=P.kit(w,face({to:id==='zara'?'ancona':'zara'}),t,P.dater('en'))
+    for(const panel of ['market','chart','works','guild','jobs']) assert.doesNotMatch(P.panel(panel,k),/undefined|NaN|Infinity/,id+panel)
+  }
+  for(const id of [...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi']) assert.match(portrait(id),/<svg/,id)
+  for(const id of [...Object.keys(SITES).slice(8),...Object.keys(TREKS)]) assert.match(plate(id),/<svg/,id)
 })

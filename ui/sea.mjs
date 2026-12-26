@@ -1,14 +1,18 @@
 // Open water: the passage view over the real coastline and the engagement view.
 import * as T from '../vendor/three.module.js'
 import {COAST,WIDTH,HEIGHT} from '../sim/region/coast.mjs'
-import {PORTS,PORT_IDS} from '../sim/region/data.mjs'
-import {MOUTH} from '../sim/region/nav.mjs'
+import {PORTS,PORT_IDS,ADRIATIC} from '../sim/region/data.mjs'
+import {MOUTH,landShare,atlas} from '../sim/region/nav.mjs'
+import {X0,Y0,CW,CH,GCOLS,GROWS} from '../sim/region/globe.mjs'
 import {vessel,reach} from './ship.mjs'
 import {paintedMeshes} from './paint.mjs'
-import {randomSource} from './kit.mjs'
+import {randomSource,kit} from './kit.mjs'
+import {dwelling,STYLES} from './abroad.mjs'
 import {daylight} from './stage.mjs'
 import {PENNANTS} from './harbor.mjs'
 
+export const OCEAN=5 // miles to a scene unit on the wide world
+const TINY=.3 // towns abroad, against the harbor scale
 const RES=2 // raster samples a mile
 const W=WIDTH*RES,H=HEIGHT*RES
 // Signed distance to the shore in miles, positive on land.
@@ -55,8 +59,7 @@ function relief(shore) {
   }
   return {signed,height}
 }
-function terrain(ground) {
-  const group=new T.Group(),STEP=.8,CHUNK=40
+const soil=()=>{
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.95})
   material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 spot;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nspot=position;')
@@ -67,6 +70,10 @@ function terrain(ground) {
       float grain=.5*n2(spot.xz*2.3+spot.y)+.3*n2(spot.xz*7.)+.2*n2(spot.xz*21.);
       diffuseColor.rgb*=.66+.62*grain;`)
   }
+  return material
+}
+function terrain(ground) {
+  const group=new T.Group(),STEP=.8,CHUNK=40,material=soil()
   const sand=new T.Color(0xe9d2a2),scrub=new T.Color(0x7d8c4a),wood=new T.Color(0x4f6e3d),rock=new T.Color(0xd3c6ac),field=new T.Color(0xc4ae62),tone=new T.Color()
   const n=Math.round(CHUNK/STEP)
   for(let cy=0;cy<HEIGHT;cy+=CHUNK) for(let cx=0;cx<WIDTH;cx+=CHUNK) {
@@ -99,7 +106,7 @@ function terrain(ground) {
 }
 function towns(ground,atlases) {
   const anchors=[],random=randomSource(42),kinds=['home','shop','court','stairs','home']
-  for(const id of PORT_IDS) {
+  for(const id of ADRIATIC) {
     const [mx,my]=MOUTH[id]
     // Look inland for the first firm ground around the harbor mouth.
     let best=null
@@ -129,33 +136,147 @@ function towns(ground,atlases) {
   anchors.sort((a,b)=>a.z-b.z)
   return paintedMeshes(anchors,atlases)
 }
+// The wide world. Relief follows the same quarter-degree cells the ships steer by, so a coast on
+// screen is always a coast in the simulation. Chunks appear around the ship as it sails.
+const CLIMATES={
+  wet:{sand:0xecd9a4,low:0x8c9c55,high:0x547440,rock:0x99946f,tree:0xcfe0a0,chance:.75},
+  dry:{sand:0xf0dcae,low:0xd9b877,high:0xc09a5e,rock:0xb98d5e,tree:0xd8d494,chance:.08},
+  mild:{sand:0xe9d2a2,low:0x93984e,high:0x5c7a43,rock:0xc9bb9e,tree:0xe3ead0,chance:.45},
+  cold:{sand:0xd9ccaa,low:0x7f9a57,high:0x4b6d44,rock:0xaeb0a4,tree:0xb9cfae,chance:.55}
+}
+function climateAt(x,y) {
+  const {lat,lon}=atlas(x,y)
+  if(lat>47||lat<-42) return CLIMATES.cold
+  if((lat>13&&lat<34&&lon>-18&&lon<62)||(lat<-15&&lat>-30&&lon>10&&lon<18)||(lat<-4&&lat>-28&&lon<-69)||(lat>23&&lat<33&&lon<-109)) return CLIMATES.dry
+  return Math.abs(lat)<25?CLIMATES.wet:CLIMATES.mild
+}
+// One tiling grain shared by terrain and water, so the surf follows the drawn coast exactly.
+const GRAIN=128,grain=(()=>{ const r=randomSource(9); return new Uint8Array(GRAIN*GRAIN).map(()=>r()*255) })()
+const rough=(u,v)=>{ const i=Math.floor(u-.5),j=Math.floor(v-.5),f=u-.5-i,g=v-.5-j,at=(a,b)=>grain[(b&127)*GRAIN+(a&127)]/255; return (at(i,j)*(1-f)+at(i+1,j)*f)*(1-g)+(at(i,j+1)*(1-f)+at(i+1,j+1)*f)*g }
+const bend=(x,z)=>[x+(rough(x*.31,z*.31)-.5)*3.4+(rough(x*1.1,z*1.1)-.5)*1.1,z+(rough(z*.31+50,x*.31)-.5)*3.4+(rough(z*1.1+50,x*1.1)-.5)*1.1]
+function continents() {
+  const N=GCOLS*GROWS,share=new Float32Array(N),deep=new Float32Array(N),line=new Float32Array(N)
+  for(let r=0;r<GROWS;r++) for(let c=0;c<GCOLS;c++) share[r*GCOLS+c]=landShare(X0+(c+.5)*CW,Y0+(r+.5)*CH)
+  // How far inland a cell lies, as a running mean over three cells each way.
+  const blur=(from,to,stride,count,other,jump)=>{ for(let k=0;k<other;k++) { let sum=0; const at=i=>from[k*jump+Math.max(0,Math.min(count-1,i))*stride]; for(let i=-3;i<=3;i++) sum+=at(i); for(let i=0;i<count;i++) { to[k*jump+i*stride]=sum/7; sum+=at(i+4)-at(i-3) } } }
+  blur(share,line,1,GCOLS,GROWS,GCOLS); blur(line,deep,GCOLS,GROWS,GCOLS,1)
+  const bytes=new Uint8Array(N).map((_,i)=>share[i]*255)
+  const map=new T.DataTexture(bytes,GCOLS,GROWS,T.RedFormat)
+  map.unpackAlignment=1; map.minFilter=map.magFilter=T.LinearFilter; map.needsUpdate=true
+  const blend=(field,x,y)=>{
+    const u=Math.max(0,Math.min(GCOLS-1.001,(x-X0)/CW-.5)),v=Math.max(0,Math.min(GROWS-1.001,(y-Y0)/CH-.5)),c=Math.floor(u),r=Math.floor(v),f=u-c,g=v-r,k=r*GCOLS+c
+    return (field[k]*(1-f)+field[k+1]*f)*(1-g)+(field[k+GCOLS]*(1-f)+field[k+GCOLS+1]*f)*g
+  }
+  // Scene units in, scene units out.
+  const signed=(x,z)=>{ const [u,v]=bend(x,z); return (blend(share,u*OCEAN,v*OCEAN)-.6)*2.6 }
+  const height=(x,z)=>{
+    const d=signed(x,z)
+    if(d<0) return Math.max(-1.2,d*1.4)
+    const inland=Math.max(0,blend(deep,x*OCEAN,z*OCEAN)-.45)
+    return .1+Math.min(.5,d*.55)+inland*(.5+7*noise(x*.13+40,z*.13)**2+2.2*noise(x*.5,z*.5))
+  }
+  const fleck=new T.DataTexture(grain,GRAIN,GRAIN,T.RedFormat)
+  fleck.wrapS=fleck.wrapT=T.RepeatWrapping; fleck.minFilter=fleck.magFilter=T.LinearFilter; fleck.needsUpdate=true
+  return {signed,height,map,fleck}
+}
+function realm(atlases) {
+  const ground=continents(),group=new T.Group(),painted=new T.Group(),bare=new T.Group(),chunks=new Map(),SIZE=20,STEP=.8,n=Math.round(SIZE/STEP),material=soil()
+  group.add(bare,painted)
+  const homes=new Map()
+  for(const id of PORT_IDS) if(PORTS[id].sea!=='adriatic') {
+    const [mx,mz]=MOUTH[id].map(v=>v/OCEAN)
+    let best=null
+    for(let r=.4;r<9&&!best;r+=.3) for(let a=0;a<32&&!best;a++) { const x=mx+Math.cos(a/16*Math.PI)*r,z=mz+Math.sin(a/16*Math.PI)*r; if(ground.signed(x,z)>.35) best=[x,z] }
+    if(best) homes.set(id,best)
+  }
+  const tone=new T.Color(),paint=Object.fromEntries(Object.entries(CLIMATES).map(([k,c])=>[k,Object.fromEntries(['sand','low','high','rock'].map(p=>[p,new T.Color(c[p])]))]))
+  function build(cx,cz) {
+    const x0=cx*SIZE,z0=cz*SIZE,out=[]
+    let dry=false
+    for(let j=0;j<=6&&!dry;j++) for(let i=0;i<=6&&!dry;i++) if(landShare((x0+i*SIZE/6)*OCEAN,(z0+j*SIZE/6)*OCEAN)>.3) dry=true
+    if(!dry) return out
+    const pos=[],col=[],index=[]
+    for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) {
+      const x=x0+i*STEP,z=z0+j*STEP,h=ground.height(x,z),d=ground.signed(x,z)
+      const kind=Object.keys(CLIMATES).find(k=>CLIMATES[k]===climateAt(x*OCEAN+noise(x*.2,z*.2)*160,z*OCEAN+noise(z*.2,x*.2)*260)),c=paint[kind]
+      pos.push(x,h,z)
+      tone.copy(c.low).lerp(c.high,Math.min(1,noise(x*.4+9,z*.4)*.9+Math.max(0,h-1)*.12)).lerp(c.rock,Math.max(0,Math.min(1,(h-2.2)*.4)))
+      if(d<.24) tone.lerp(c.sand,.85)
+      col.push(tone.r,tone.g,tone.b)
+    }
+    for(let j=0;j<n;j++) for(let i=0;i<n;i++) { const a=j*(n+1)+i,b=a+1,c=a+n+1,e=c+1; if(Math.max(pos[a*3+1],pos[b*3+1],pos[c*3+1],pos[e*3+1])>-.6) index.push(a,c,b,b,c,e) }
+    if(!index.length) return out
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new T.Float32BufferAttribute(col,3)); geo.setIndex(index); geo.computeVertexNormals()
+    const mesh=new T.Mesh(geo,material)
+    bare.add(mesh); out.push(mesh)
+    let homesteads=null
+    const random=randomSource((cx*7919+cz*104729)>>>0),anchors=[]
+    for(const [id,[hx,hz]] of homes) if(Math.floor(hx/SIZE)===cx&&Math.floor(hz/SIZE)===cz) {
+      const many=Math.min(16,Math.round(5+Math.sqrt(PORTS[id].pop)/34))
+      for(let i=0,k=0;i<300&&k<many;i++) {
+        const a=random()*6.28,r=Math.sqrt(random())*(1+many*.16),x=hx+Math.cos(a)*r*1.3,z=hz+Math.sin(a)*r
+        if(ground.signed(x,z)<.16||anchors.some(o=>Math.hypot(o.x-x,o.z-z)<.8)) continue
+        const style=STYLES[id][0]
+        if(style!=='painted') { homesteads??=kit(cx*31+cz); dwelling(homesteads,style,x/TINY,(ground.height(x,z)-.03)/TINY,z/TINY,random,k); anchors.push({kind:'olive',x:x+.9,y:ground.height(x,z)-.04,z:z+.2,width:.7,action:'town:'+id,tint:0xffffff}); k++; continue }
+        anchors.push({kind:['home','stores','shop','court','stairs'][k%5],x,y:ground.height(x,z)-.05,z,width:1.4,action:'town:'+id,tint:0xffffff}); k++
+      }
+    }
+    if(homesteads) { const m=homesteads.finish('town'); m.scale.setScalar(TINY); m.castShadow=m.receiveShadow=false; bare.add(m); out.push(m) }
+    for(let i=0;i<150;i++) {
+      const x=x0+random()*SIZE,z=z0+random()*SIZE,d=ground.signed(x,z),c=climateAt(x*OCEAN,z*OCEAN)
+      if(d<.24||random()>c.chance||noise(x*.33+9,z*.33)<.36||anchors.some(o=>o.width>1.2&&Math.hypot(o.x-x,o.z-z)<1)) continue
+      anchors.push({kind:c===CLIMATES.cold||random()>.7?'cypress':'olive',x,y:ground.height(x,z)-.04,z,width:.55+random()*.55,action:'town',tint:c.tree})
+    }
+    if(anchors.length) for(const m of paintedMeshes(anchors.sort((a,b)=>a.z-b.z),atlases)) { painted.add(m); out.push(m) }
+    return out
+  }
+  return {group,painted,map:ground.map,fleck:ground.fleck,
+    // Nearest missing chunks first. most bounds the work done in one frame.
+    around(x,z,most) {
+      const cx=Math.floor(x/SIZE),cz=Math.floor(z/SIZE),wanted=[]
+      for(let j=-4;j<=4;j++) for(let i=-4;i<=4;i++) if(!chunks.has((cx+i)+','+(cz+j))) wanted.push([i*i+j*j,cx+i,cz+j])
+      wanted.sort((a,b)=>a[0]-b[0])
+      for(const [,i,j] of wanted.slice(0,most)) chunks.set(i+','+j,build(i,j))
+      for(const [key,meshes] of chunks) {
+        const [i,j]=key.split(',').map(Number)
+        if(Math.abs(i-cx)<7&&Math.abs(j-cz)<7) continue
+        for(const m of meshes) { m.removeFromParent(); m.geometry.dispose(); if(m.material!==material) m.material.dispose() }
+        chunks.delete(key)
+      }
+    }}
+}
 function water(depth) {
   const plane=new T.PlaneGeometry(1,1,150,110)
   plane.rotateX(-Math.PI/2)
   return new T.Mesh(plane,new T.ShaderMaterial({
     uniforms:{time:{value:0},depth:{value:depth},tint:{value:new T.Vector3(1,1,1)},wind:{value:new T.Vector2(1,0)},force:{value:.4},scale:{value:1},coast:{value:1},
-      extent:{value:new T.Vector2(WIDTH,HEIGHT)}},
+      extent:{value:new T.Vector2(WIDTH,HEIGHT)},origin:{value:new T.Vector2(0,0)},wide:{value:0},fleck:{value:null}},
     vertexShader:`uniform float time,force,scale; uniform vec2 wind; varying vec3 p;
       void main(){ vec4 w=modelMatrix*vec4(position,1.); float a=dot(w.xz,wind)/scale;
         w.y=scale*(.02+.09*force)*(sin(a*2.1-time*1.3)+.5*sin(a*3.7+w.x*.7/scale-time*1.9)); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader:`uniform float time,force,scale,coast; uniform sampler2D depth; uniform vec3 tint; uniform vec2 wind,extent; varying vec3 p;
+    fragmentShader:`uniform float time,force,scale,coast; uniform sampler2D depth; uniform vec3 tint; uniform vec2 wind,extent,origin; uniform float wide; uniform sampler2D fleck; varying vec3 p;
+      float gr(vec2 a){return texture2D(fleck,a/128.).r-.5;}
       float hash(vec2 a){vec3 q=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float noise(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
       void main(){
-        vec2 q=p.xz/scale; vec2 side=vec2(-wind.y,wind.x);
+        vec2 q=p.xz/scale*mix(1.,1.7,wide); vec2 side=vec2(-wind.y,wind.x);
         vec2 r=vec2(dot(q,wind),dot(q,side));
         float drift=time*.45;
         float swell=noise(r*vec2(.62,.17)-vec2(drift*.6,0.));
         float ripple=noise(r*vec2(3.1,.95)+vec2(-drift*2.2,swell*2.));
         float fine=noise(r*vec2(7.7,2.6)+vec2(-drift*3.,1.));
-        float shore=coast>.5?-(texture2D(depth,p.xz/extent).r*32.-16.):40.;
-        float shoal=1.-smoothstep(.0,5.5,shore+1.2*(swell-.5));
+        vec2 at=p.xz;
+        if(wide>.5) at+=3.4*vec2(gr(p.xz*.31),gr(p.zx*.31+vec2(50.,0.)))+1.1*vec2(gr(p.xz*1.1),gr(p.zx*1.1+vec2(50.,0.)));
+        float raw=texture2D(depth,(at-origin)/extent).r;
+        float shore=coast<.5?40.:wide>.5?(.6-raw)*3.4:-(raw*32.-16.);
+        float shoal=1.-smoothstep(.0,5.5,shore*mix(1.,1.9,wide)+1.2*(swell-.5));
         vec3 c=mix(vec3(.075,.27,.42),vec3(.14,.40,.53),swell*.75+noise(q*.05)*.35);
         c=mix(c,vec3(.33,.68,.66),shoal*.78);
         c+=vec3(.07,.09,.09)*(ripple+fine-1.);
         float crest=smoothstep(1.36-.42*force,1.62-.3*force,ripple+.52*fine+.22*swell);
-        c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force));
-        float surf=(1.-smoothstep(.0,.42,shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;
+        c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force)*mix(1.,.6,wide));
+        float surf=(1.-smoothstep(.0,mix(.42,.6,wide),shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;
         c=mix(c,vec3(.95,.96,.9),surf*(.35+.55*ripple));
         c+=vec3(1.,.93,.72)*smoothstep(1.42,1.6,fine+.72*ripple)*.3*(1.-force*.6);
         gl_FragColor=vec4(c*tint,1.);
@@ -228,9 +349,9 @@ export function createSea({renderer},atlases) {
   sun.position.set(-19,24,10)
   scene.add(sun,sky)
   const ground=relief(survey())
-  const land=new T.Group()
+  const land=new T.Group(),world=realm(atlases)
   land.add(terrain(ground),...towns(ground,atlases))
-  scene.add(land)
+  scene.add(land,world.group)
   const bytes=new Uint8Array(WIDTH*HEIGHT)
   for(let y=0;y<HEIGHT;y++) for(let x=0;x<WIDTH;x++) bytes[y*WIDTH+x]=Math.max(0,Math.min(255,(ground.signed(x+.5,y+.5)+16)*8))
   const depth=new T.DataTexture(bytes,WIDTH,HEIGHT,T.RedFormat)
@@ -247,17 +368,21 @@ export function createSea({renderer},atlases) {
   course.frustumCulled=false
   scene.add(ring,goal,course)
   const ships=new Map()
-  let mode='passage',zoom=1,center=new T.Vector3(),offset=new T.Vector3(),half=1,ratio=1,picks=null,hour=12,scaleOf=1,fit=null,reachOf=30
+  let mode='passage',wide=false,k=1,zoom=1,center=new T.Vector3(),offset=new T.Vector3(),half=1,ratio=1,picks=null,hour=12,scaleOf=1,fit=null,reachOf=30
   const angleOf=h=>Math.PI/2-h
   // items: {id,hull,owner,x,z,heading,sail,heel,sink}. Coordinates are miles, or plane units in battle.
-  function update({battle=false,items,fit:nextFit=null,select,target,path,air,at}) {
-    const nextMode=battle?'battle':'passage'
+  // ocean draws the wide world, several miles to a scene unit.
+  function update({battle=false,ocean:open=false,items,fit:nextFit=null,select,target,path,air,at}) {
+    const nextMode=battle?'battle':open?'ocean':'passage'
+    k=nextMode==='ocean'?OCEAN:1
+    if(k!==1) { items=items.map(it=>({...it,x:it.x/k,z:it.z/k})); target=target&&target.map(v=>v/k); path=path&&path.map(p=>p.map(v=>v/k)) }
     if(nextMode!==mode) {
       mode=nextMode
       for(const s of ships.values()) { scene.remove(s.body,s.wake) }
       ships.clear(); smoke.clear(); offset.set(0,0,0); zoom=1; center.set(0,0,0)
     }
-    land.visible=!battle
+    wide=mode==='ocean'
+    land.visible=mode==='passage'; world.group.visible=wide
     scaleOf=battle?1:.3
     const seen=new Set()
     for(const it of items) {
@@ -288,6 +413,8 @@ export function createSea({renderer},atlases) {
     const u=ocean.material.uniforms
     u.scale.value=battle?3.2:1
     u.coast.value=battle?0:1
+    u.wide.value=wide?1:0; u.fleck.value=world.fleck; u.depth.value=wide?world.map:depth
+    u.extent.value.set(wide?GCOLS*CW/OCEAN:WIDTH,wide?GROWS*CH/OCEAN:HEIGHT); u.origin.value.set(wide?X0/OCEAN:0,wide?Y0/OCEAN:0)
     u.force.value+=(Math.max(.05,Math.min(1,(air.knots-6)/30))-u.force.value)*.08
     u.wind.value.set(-Math.sin(air.from),Math.cos(air.from))
     hour=at
@@ -295,7 +422,7 @@ export function createSea({renderer},atlases) {
     sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
     const gloom=air.knots>27?.8:1
     for(const uniform of [u.tint,smoke.points.material.uniforms.tint]) uniform.value.set(...d.tint.map(v=>v*gloom))
-    for(const mesh of land.children) if(mesh.material?.color) mesh.material.color.setRGB(...d.tint)
+    for(const mesh of wide?world.painted.children:land.children) if(mesh.material?.color) mesh.material.color.setRGB(...d.tint)
     // Repaint tints only touch painted towns. Terrain and hulls follow the lights.
   }
   function broadside(event) {
@@ -356,6 +483,7 @@ export function createSea({renderer},atlases) {
       reachOf+=(fit.span-reachOf)*ease
     }
     aim()
+    if(wide) world.around(eye.x,eye.z,world.ready?3:81), world.ready=true
     ocean.material.uniforms.time.value=t
     const w=ocean.material.uniforms.wind.value
     smoke.frame(dt,w.x*2.2,w.y*2.2)
@@ -367,7 +495,7 @@ export function createSea({renderer},atlases) {
     home() { offset.set(0,0,0); zoom=1 },
     zoom(f,x,y) { const a=point(x,y); zoom=T.MathUtils.clamp(zoom*f,mode==='battle'?.5:.28,3); aim(); offset.add(a.sub(point(x,y))) },
     pan(a,b) { offset.add(point(...a).sub(point(...b))); aim() },
-    ground:(x,y)=>{ const p=point(x,y); return p&&[p.x,p.z] },
+    ground:(x,y)=>{ const p=point(x,y); return p&&[p.x*k,p.z*k] },
     pick(x,y) {
       point(x,y)
       const p=ray.ray.intersectPlane(flat,new T.Vector3())

@@ -1,5 +1,5 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
-import {GOOD_IDS,PORTS,HULLS,BUILDINGS} from './data.mjs'
+import {GOOD_IDS,PORTS,HULLS,BUILDINGS,MATES} from './data.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER} from './nav.mjs'
 import {buyAt,sellAt,target} from './market.mjs'
 
@@ -46,9 +46,9 @@ export function observe(w,company,p) {
   const report={hour:w.hour,stock:{...p.stock},growth:target(p,'grain')/target({...p,pop:PORTS[p.id].pop},'grain')}
   hear(w,company,p.id,report)
   p.news[p.id]=report
-  // Quayside talk goes both ways.
+  // Quayside talk goes both ways, but only about the same sea.
   for(const [id,r] of Object.entries(p.news)) hear(w,company,id,r)
-  for(const [id,r] of Object.entries(w.reports[company]||{})) if(!p.news[id]||p.news[id].hour<r.hour) p.news[id]=r
+  for(const [id,r] of Object.entries(w.reports[company]||{})) if(PORTS[id].sea===PORTS[p.id].sea) if(!p.news[id]||p.news[id].hour<r.hour) p.news[id]=r
 }
 // The market as that report described it, usable by the ordinary quote functions.
 export const remembered=(id,report)=>({id,stock:report.stock,pop:Math.round(PORTS[id].pop*report.growth)})
@@ -96,16 +96,19 @@ export function closeTrip(w,s) {
   s.trip=null
 }
 
+export const aboard=(w,s,id)=>Boolean(w.mates[id])&&s.id===w.you.ship&&s.owner==='you'
+// A navigator reads the water better than the log does.
+export const pace=(w,s)=>aboard(w,s,'ines')?1.08:1
 export function estimate(w,s,points) {
   let hours=0,wary=0,length=0
   const load=loadOf(s)
   for(let i=1;i<points.length;i++) {
-    const a=points[i-1],b=points[i],d=distance(a,b),steps=Math.max(1,Math.ceil(d/12))
+    const a=points[i-1],b=points[i],d=distance(a,b),steps=Math.max(1,Math.ceil(d/(d>600?60:d>200?30:12)))
     const h=bearing(a,b)
     for(let k=0;k<steps;k++) {
       const x=a[0]+(b[0]-a[0])*(k+.5)/steps,y=a[1]+(b[1]-a[1])*(k+.5)/steps
       const air=wind(w,x,y),cur=current(x,y)
-      const v=Math.max(.6,knotsFor(s,h,air.knots>25?1:2,air,load)+cur[0]*Math.sin(h)-cur[1]*Math.cos(h))
+      const v=Math.max(.6,knotsFor(s,h,air.knots>25?1:2,air,load)*pace(w,s)+cur[0]*Math.sin(h)-cur[1]*Math.cos(h))
       hours+=d/steps/v
       if(RAIDER(x,y)) wary+=d/steps
     }
@@ -123,7 +126,7 @@ export function quote(w,s,to,style='direct') {
   const want=Math.min(most,Math.ceil(hours*1.5+48))
   const add=s.port?Math.max(0,want-s.stores):0
   const stores=Math.ceil(add/24*HULLS[s.hull].crew/11)
-  const dues=s.port?Math.ceil(HULLS[s.hull].cap/14):0
+  const dues=s.port?Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14)):0
   const typical=length/(HULLS[s.hull].speed*.66)
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
     stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),short:!s.port&&s.stores<hours}
@@ -175,4 +178,10 @@ export function removeShip(w,s) {
 }
 export const beaconNear=(w,x,y)=>w.ports.some(p=>(built(p,'beacon')||(p.id==='zara'&&w.story.light))&&distance([x,y],MOUTH[p.id])<34)
 export const inLee=(x,y)=>shelter(x,y)<9
+// Lenders look at hulls and finished works, never at promises.
+export const creditLimit=w=>{
+  const hulls=mine(w).reduce((n,s)=>n+shipValue(s),0),works=w.ports.reduce((n,p)=>n+p.works.reduce((k,b)=>k+(b.done?b.spent:0),0),0)
+  return Math.floor((200+hulls*.6+works*.4)/50)*50
+}
+export const officeIncome=(w,id)=>Math.round(portOf(w,id).pop**.45*({low:0,even:1,high:2})[w.offices[id]])
 export const worksOf=type=>BUILDINGS[type]

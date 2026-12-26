@@ -1,5 +1,5 @@
 // Marginal quotes, physical stock and town life.
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,trades} from './data.mjs'
 
 const RESERVE_DAYS=26
 export const HOLD_BACK=.94
@@ -14,8 +14,9 @@ export const unit=(good,stock,normalStock)=>{
   const r=stock/normalStock
   return GOODS[good].base*(.5+2/(1+1.6*r+.9*r*r))
 }
-export const buyAt=(p,good,stock=p.stock[good])=>Math.ceil(unit(good,stock,target(p,good)))
-export const sellAt=(p,good,stock=p.stock[good])=>Math.floor(HOLD_BACK*unit(good,stock+1,target(p,good)))
+const worth=(p,good)=>PORTS[p.id].worth[good]??1
+export const buyAt=(p,good,stock=p.stock[good])=>Math.ceil(worth(p,good)*unit(good,stock,target(p,good)))
+export const sellAt=(p,good,stock=p.stock[good])=>Math.floor(HOLD_BACK*worth(p,good)*unit(good,stock+1,target(p,good)))
 // Positive quantity is a purchase cost, negative quantity is sale proceeds.
 export function total(p,good,quantity,stock=p.stock[good]) {
   let sum=0
@@ -41,7 +42,7 @@ export function season(good,day) {
 function whole(p,key,amount) {
   const sum=(p.rest[key]||0)+amount
   const n=Math.trunc(sum+(sum<0?-1e-9:1e-9))
-  p.rest[key]=Math.round((sum-n)*1e6)/1e6
+  p.rest[key]=Math.round((sum-n)*1e6)/1e6||0
   return n
 }
 export function make(store,rest,[good,rate,inputs],scale) {
@@ -88,7 +89,7 @@ export function townDay(w,p) {
     met+=Math.min(1,p.stock[good]/(target(p,good)*.3))
   }
   // Explicit external counterparty: caravans and small boats close five percent of a gap.
-  for(const good of GOOD_IDS) {
+  for(const good of GOOD_IDS) if(trades(p.id,good)) {
     const n=whole(p,'land:'+good,.05*(target(p,good)-p.stock[good]))
     const moved=Math.max(-p.stock[good],n)
     p.stock[good]+=moved
@@ -101,7 +102,15 @@ export function townDay(w,p) {
     const open=PORTS[p.id].pop
     const room=p.id==='comisa'?320+homes*900+p.works.filter(b=>b.done&&BUILDINGS[b.type].wage).length*140:open*(1.05+homes*.12)
     const work=p.id==='comisa'?.09:.004
-    const change=p.supply>.62?Math.min(room-p.pop,p.pop*work*(p.supply-.55)*2):-p.pop*.006*(1-p.supply)
+    const mood=classes(p),cheer=.7+.3*(mood.poor+mood.middle+mood.rich)/3+(w.offices?.[p.id]==='low'?.4:0)
+    const change=p.supply>.62?Math.min(room-p.pop,p.pop*work*(p.supply-.55)*2*cheer):-p.pop*.006*(1-p.supply)
     p.pop=Math.max(Math.round(open*.5),Math.round(p.pop+change))
   }
 }
+// How well each class of household finds what it buys, from 0 to 1.
+const CLASS={poor:['staple'],middle:['yard','craft'],rich:['fine','exotic']}
+export const wants=(p,rank)=>Object.keys(PORTS[p.id].uses).filter(g=>CLASS[rank].includes(GOODS[g].family))
+export const classes=p=>Object.fromEntries(Object.keys(CLASS).map(rank=>{
+  const list=wants(p,rank)
+  return [rank,list.length?list.reduce((n,g)=>n+Math.min(1,p.stock[g]/(target(p,g)*.6)),0)/list.length:1]
+}))

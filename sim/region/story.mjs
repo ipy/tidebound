@@ -1,5 +1,5 @@
 // The missing salt convoy. Text lives in the player catalogs under story.<stage>.
-import {WRECK} from './data.mjs'
+import {WRECK,PORTS,SHEETS,SHEET_IDS,MATES,MATE_IDS} from './data.mjs'
 import {distance} from './nav.mjs'
 import {portOf,need,flagship,whereabouts,stand,chronicle,note,roomIn} from './core.mjs'
 
@@ -12,12 +12,62 @@ export function scene(w) {
   if(s.stage===3&&here==='spalato') return {id:'chandler',choices:['ledger','threaten']}
   if(s.stage===4&&here==='zara') return {id:'lantern',choices:['light']}
   if(s.stage===4&&here==='ragusa') return {id:'chart',choices:['chart']}
+  return errand(w,here)
+}
+// The unfinished map and the companions' own affairs, both free of any fixed order.
+function errand(w,here) {
+  if(!here) return null
+  for(const id of MATE_IDS) if(w.mates[id]&&!w.mates[id].told&&MATES[id].tale===here&&flagship(w)?.owner==='you') return {id:'tale.'+id,who:id,book:'mate',choices:['stand','leave']}
+  const a=w.atlas
+  if(a.stage===0&&here==='venice') return {id:'atlas.open',book:'atlas',choices:['atlas.take']}
+  if(a.stage===1&&here==='venice'&&SHEET_IDS.every(id=>a.sheets[id])) return {id:'atlas.end',book:'atlas',choices:['atlas.publish','atlas.senate','atlas.burn']}
+  const sheet=a.stage===1&&SHEET_IDS.find(id=>!a.sheets[id]&&SHEETS[id].port===here)
+  if(sheet) return {id:'atlas.'+sheet,book:'atlas',choices:Object.keys(SHEETS[sheet].ways).map(way=>`atlas.${sheet}.${way}`)}
   return null
+}
+function grant(w,choice) {
+  const [,sheet,way]=choice.split('.'),c=w.companies.you,ship=flagship(w)
+  if(sheet==='take') { w.atlas.stage=1; return }
+  if(['publish','senate','burn'].includes(sheet)) {
+    w.atlas.stage=2; w.atlas.end=sheet
+    if(sheet==='senate') { c.cash+=9000; stand(w,'venice',30); for(const p of w.ports) if(PORTS[p.id].flag==='portugal'||PORTS[p.id].flag==='spain') stand(w,p.id,-12) }
+    else if(sheet==='publish') { c.cash+=1500; for(const p of w.ports) stand(w,p.id,10) }
+    else for(const id of SHEET_IDS) stand(w,SHEETS[id].port,25)
+    chronicle(w,'ending',{ending:'atlas.'+sheet})
+    return
+  }
+  const ask=SHEETS[sheet].ways[way]
+  if(ask.good) {
+    need(ship&&ship.cargo[ask.good]>=ask.qty,'gift')
+    ship.basis[ask.good]-=Math.round(ship.basis[ask.good]*ask.qty/ship.cargo[ask.good])
+    ship.cargo[ask.good]-=ask.qty; w.flow.used[ask.good]+=ask.qty
+  }
+  if(ask.site) need(w.found[ask.site],'unseen')
+  if(ask.mate) need(w.mates[ask.mate],'alone')
+  if(ask.cash) { need(c.cash>=ask.cash,'cash'); c.cash-=ask.cash }
+  if(ask.standing) for(const p of w.ports) if(p.id===SHEETS[sheet].port||PORTS[p.id].flag===ask.flag) stand(w,p.id,ask.standing)
+  if(!ask.standing) stand(w,SHEETS[sheet].port,12)
+  w.atlas.sheets[sheet]=way
+}
+function tale(w,who,choice) {
+  // Standing by someone costs something now. Leaving costs their company.
+  if(choice==='leave') { delete w.mates[who]; w.gone=[...(w.gone||[]),who]; return }
+  const c=w.companies.you
+  need(c.cash>=200,'cash')
+  c.cash-=200; w.mates[who].told=true
+  stand(w,MATES[who].tale,15); stand(w,MATES[who].home,15)
 }
 export const goalPort={0:'zara',2:'zara',3:'spalato',4:'zara'}
 export function choose(w,choice) {
   const now=scene(w)
   need(now?.choices.includes(choice),'story')
+  if(now.book) {
+    if(now.book==='mate') tale(w,now.who,choice)
+    else grant(w,choice)
+    chronicle(w,'story',{scene:now.id,choice:now.book==='mate'?choice+'.'+now.who:choice})
+    note(w,'story',{scene:now.id})
+    return
+  }
   const s=w.story,ship=flagship(w),c=w.companies.you
   switch(choice) {
     case 'promise': s.stage=1; break
