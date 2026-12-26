@@ -39,19 +39,21 @@ The middle column names a concrete test in the linked chapter. Delivery column g
 | P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
 | P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
 
-### Coverage after R1
+### Coverage after R2-A
+
+A feature-by-feature comparison with the two named references is in the [wide world audit](wide-world.md#audit-against-the-two-references).
 
 | ID | Playable now | Still open |
 | --- | --- | --- |
-| W1 | Real Adriatic coast, dated reports, eight findings | Other seas |
+| W1 | Fine Adriatic coast joined to a world map with 35 ports, seasonal winds, 26 findings | Pacific crossing, high latitudes, rivers |
 | W2 | Harbor, open sea, chart, helm, five hulls | |
-| W3 | One captain, hired captains, rescue, client passage, errands | Companions as characters |
-| W4 | Salt convoy with four endings, one unexplained light | Further stories |
-| M1, M2, M3 | Fourteen goods, eleven works, charter at Comisa, standing orders | Warehousing fees, debt, resident investors |
-| M4 | Ten-year unattended runs | Player economy over years, by observation |
+| W3 | One captain, hired captains, rescue, client passage, errands, five companions | More than one scene each |
+| W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings | Regional stories, rivals as characters |
+| M1, M2, M3 | 21 goods, eleven works, charter at Comisa, standing orders, needs by class, credit, council seat | Longer chains, housing, higher office, warehousing fees, resident investors |
+| M4 | Five-year unattended runs of the wide world, ten of the Adriatic alone | Player economy over years, by observation |
 | C1 | Wind, broadsides, boarding, capture, mate or manual | Command of more than the flagship |
 | C2 | | Blockade, landing, siege, port control |
-| N1, N2 | Three rivals with bounded knowledge, optional model per rival | Models steering company strategy |
+| N1, N2 | Six rivals with bounded knowledge, optional model per rival | Models steering company strategy |
 | T1 | Catch-up policies, snapshots, one writer | |
 | T2 | Static single player | Worker and network transport |
 | P1, P2 | Painted ports, day and night, original score, five languages | Native and accessibility review |

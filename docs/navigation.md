@@ -1,6 +1,6 @@
 # Sailing, exploration and continuity
 
-The permanent protagonist, global maritime setting and sail-era boundary are commitments. The mechanics below are design proposals for playtesting. The three-port command experiment measures trading and cannot validate the sailing experience.
+The permanent protagonist, global maritime setting and sail-era boundary are commitments. The mechanics below are design proposals for playtesting. The three-port command experiment measures trading and cannot validate the sailing experience. The [wide world contract](wide-world.md) records which of these rules are playable.
 
 ## W1 World and knowledge
 

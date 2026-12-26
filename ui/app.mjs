@@ -168,6 +168,8 @@ function render() {
   last.open=open
   put('panel',open?P.panel(open,k):'')
   if(switched) { const body=$('panel').querySelector('.body'); if(body) body.scrollTop=0 }
+  // Nothing of the scene shows behind the chart, so it is not drawn there.
+  stage?.cover(open==='chart')
   game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle))
   $('chartroom').hidden=open!=='chart'
   if(open==='chart') map(switched)

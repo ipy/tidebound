@@ -1,10 +1,12 @@
 # Tidebound
 
-A single-player Age of Sail sandbox in the browser. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade between nine Adriatic ports, sail a real coastline, hire captains, build on the waterfront, deal with three rival houses, survive raiders and find out what happened to a missing salt convoy. There is no ending you must reach and no game over. Tidebound is a working name.
+A single-player Age of Sail sandbox in the browser. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade in the Adriatic or sail out of it, from Veracruz to Hirado, on one continuous sea with trade winds and monsoons. Hire companions, send expeditions inland, gather the six sheets of an unfinished map, build on the waterfront, borrow money, sit on a town council, deal with six rival houses and fight raiders. There is no ending you must reach and no game over. Tidebound is a working name.
 
 ![Zara with a warehouse, salt pans and a private pier](docs/art/region-harbor.jpg)
 
-More captures: [open sea](docs/art/region-sea.jpg), [chart](docs/art/region-chart.jpg), [battle](docs/art/region-battle.jpg), [phone](docs/art/region-phone.jpg).
+![The world chart](docs/art/world-chart.jpg)
+
+More captures: [Quanzhou](docs/art/world-quanzhou.jpg), [Constantinople](docs/art/world-constantinople.jpg), [companions](docs/art/world-company.jpg), [a story scene](docs/art/world-story.jpg), [Malabar coast](docs/art/world-sea.jpg), [open sea](docs/art/region-sea.jpg), [chart](docs/art/region-chart.jpg), [battle](docs/art/region-battle.jpg), [phone](docs/art/region-phone.jpg).
 
 ## Run locally
 
@@ -44,4 +46,4 @@ The game makes no network requests. If you enter an OpenAI-compatible address fo
 
 ## Not included
 
-Other seas, blockade, landings, sieges, land battle and multiplayer are planned but do not exist. See the [plan](docs/plan.md), [handbook](docs/README.md) and [evidence](docs/evidence.md). Contributors start with [AGENTS.md](AGENTS.md).
+A Pacific crossing, fleets under one command, blockade, landings, sieges, land battle and multiplayer are planned but do not exist. The [audit](docs/wide-world.md#audit-against-the-two-references) lists what is still missing next to Patrician III and Uncharted Waters IV. See the [plan](docs/plan.md), [handbook](docs/README.md) and [evidence](docs/evidence.md). Contributors start with [AGENTS.md](AGENTS.md).

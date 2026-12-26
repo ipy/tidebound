@@ -9,7 +9,11 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | E2 | Folded into R1 | Profitable delegation and a measured choice of investment |
 | E3 | Folded into R1 except E3.1 worker transport | Recoverable, interruptible simulation and offline parity |
 | R1 | Integrated, external review open | [Regional release contract](regional-release.md). See the open checks below |
-| R2 | Planned | Additional regions, coastal campaigns and separate multiplayer validation |
+| R2-A | Integrated, external review open | [Wide world contract](wide-world.md) and its audit |
+| R2-B | Next | Port control by sea power: blockade, landing and siege. Several own ships sailing and fighting as one fleet |
+| R2-C | Planned | Longer production chains, housing and higher public office |
+| R2-D | Planned | Regional stories, further companion scenes and rivals as characters |
+| R2-E | Planned | Separate multiplayer validation |
 
 ## R1 open checks
 
@@ -91,7 +95,7 @@ Freeze the regional atlas, commodity IDs, event vocabulary, localization keys, s
 
 ## R2 | Expansion decisions
 
-After R1.9, run separate prototypes for a second seasonal sea, coastal warfare with landing and siege, and authoritative network transport. Each uses a separate feature directory and replay fixture. Require profitable interregional logistics, port control affecting real supply, and two clients with private state respectively. Agree multiplayer time rules before shared hosting. Scale to global historical regions only after these gates. Keep all balance and historical assumptions reviewable in data.
+After R1.9, run separate prototypes for a second seasonal sea, coastal warfare with landing and siege, and authoritative network transport. Each uses a separate feature directory and replay fixture. Require profitable interregional logistics, port control affecting real supply, and two clients with private state respectively. Agree multiplayer time rules before shared hosting. The player's request for a global map brought the world forward as R2-A. The other gates stand. Keep all balance and historical assumptions reviewable in data.
 
 ## Assignment checklist
 

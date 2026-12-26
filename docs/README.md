@@ -8,6 +8,7 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 | --- | --- |
 | What did the player decide? | [Requirements, exclusions, play loop and open choices](requirements.md) |
 | What should I work on? | [Plan, work packages and dependencies](plan.md) |
+| How does it compare with its references? | [Audit and remaining gaps](wide-world.md#audit-against-the-two-references) |
 | What is playable? | [Run instructions](../README.md) and [verified outcomes](evidence.md) |
 | Who owns this change? | [Shared rules for all primary agents and workers](../AGENTS.md) |
 
@@ -24,6 +25,6 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 
 ## Engineering
 
-The playable game follows the [regional release contract](regional-release.md). Consult the [architecture decisions](architecture.md) for system boundaries, [experiment contracts](contracts.md) for precise behavior and [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
+The playable game follows the [regional release contract](regional-release.md), extended by the [wide world contract](wide-world.md). Consult the [architecture decisions](architecture.md) for system boundaries, [experiment contracts](contracts.md) for precise behavior and [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
 
 Archived [initial proposal](archive/design-proposal.md) and [second discussion](archive/design-directions.md) record how the ideas evolved. Do not implement from the archive.

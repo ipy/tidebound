@@ -48,3 +48,17 @@ Built against the [regional contract](regional-release.md). Measurements come fr
 - A greedy one-ship bot that paid raiders ended 200 days with 1,668 to 3,238 ducats across four seeds. The same bot leaving every raid to the mate ended with 0 to 1,841.
 - Captures: [harbor](art/region-harbor.jpg), [sea](art/region-sea.jpg), [chart](art/region-chart.jpg), [battle](art/region-battle.jpg) and [phone](art/region-phone.jpg). Harbor and battle use prepared states to show construction and a carrack.
 - Not verified: real graphics hardware, other browsers, physical touch, a live model endpoint, native-language quality, historical review and any human playtest. Model replies were tested against simulated responses only.
+
+## R2-A wide world and interface polish
+
+Built against the [wide world contract](wide-world.md) after the player reported floating buildings, misaligned panels, pale backgrounds and too little freedom. Same container and software rendering as R1.
+
+- 84 tests pass. Distribution validation covers 35 ports, each with a distinct layout.
+- Three seeds (21 to 23) ran five unattended years each in about 32 seconds. At the end no port lacked grain or fish, nothing had gone negative, all six rivals still had money and the saves were about 157 KB.
+- All nine browser playtests passed. The new one hires a companion, borrows, wins a map sheet, sails Lisbon to Seville and returns from an expedition at Alexandria.
+- Eight panels fit in five languages at 1366 and 360 CSS pixels. This check caught the rival list overflowing once there were six houses.
+- The migration test caught new rival houses arriving without ships in old saves. Fixed and kept as a test with a save written by the earlier release.
+- Painted buildings now stand on drawn footings and terraces with contact shadows. Panels and chart share one aged paper texture, and the chart's land has the same grain.
+- The harbor was still being drawn behind the full-screen chart. Skipping it took a chart frame from 510 to 17 milliseconds in software rendering. Harbor frames take about 470 milliseconds and open sea about 130 there, which says little about a real graphics processor.
+- Captures: [chart](art/world-chart.jpg), [Malabar coast](art/world-sea.jpg), [Quanzhou](art/world-quanzhou.jpg), [Constantinople](art/world-constantinople.jpg), [companions](art/world-company.jpg), [story](art/world-story.jpg). They use prepared states with a carrack.
+- Not verified: everything listed as unverified under R1, plus the balance of long voyages by a human player, the history of the new ports and the native quality of the new text.

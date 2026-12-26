@@ -57,10 +57,12 @@ export function createStage(canvas,{onPick,onHover}) {
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   let last=0
+  let covered=false
   renderer.setAnimationLoop(ms=>{
+    if(covered) return
     const dt=Math.min(.1,(ms-last)/1000)
     last=ms
     view?.frame(still.matches?0:ms/1000,dt)
   })
-  return {renderer,show,zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still}
+  return {renderer,show,zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still,cover:v=>{ covered=v }}
 }

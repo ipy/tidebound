@@ -2,6 +2,8 @@
 
 The central question is where a ship, a unit of working capital or a stretch of waterfront creates the most value. A valuable trade should be able to make itself less profitable by satisfying the demand that created it. Reliable low-margin routes should also be worth preserving. The following rules are design targets. Exact E1 arithmetic lives in [contracts](contracts.md).
 
+The [wide world audit](wide-world.md#audit-against-the-two-references) records which parts are playable.
+
 ## M1 Goods and information
 
 ### Physical ledger

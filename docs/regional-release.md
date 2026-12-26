@@ -13,7 +13,7 @@ Written before implementation and corrected where building it changed a number. 
 | City ownership | Direct construction on limited lots by the player, population growth by residents. |
 | Idle ratio | One real minute away is one game hour, capped at 30 days. Guarded by default. |
 
-Excluded: other seas, landing and siege, land battle, multiplayer hosting, debt instruments, spoilage. These remain R2 or later commitments and are not withdrawn.
+Excluded at the time: other seas and debt instruments, both since added by the [wide world contract](wide-world.md), landing and siege, land battle, multiplayer hosting, spoilage. These remain R2 or later commitments and are not withdrawn.
 
 ## Sources and confidence
 
