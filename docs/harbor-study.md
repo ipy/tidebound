@@ -36,3 +36,14 @@ Both are fictional regional studies for arrival and narrative distance. They sha
 ## V0.3 | Two working waterfronts at planning distance
 
 Compare Salt Bay and the southern Fujian estuary with the same high oblique camera and no labels. Use the project's own V0.2 paintings for palette and the V0.1 district for scale. Test whether ordinary rooflines and loading techniques signal region while masking landmarks mentally. Check the gap from ship to quay, a clear cargo route and an unobstructed second berth. Inspect the two images together before recommending any production direction. No game code changes.
+
+### V0.3 findings
+
+| Study | Readable at a glance | Fix in the shared scene fixture |
+| --- | --- | --- |
+| [Salt Bay](art/salt-bay-planning.png) | Arched stores, road to salt pans, red pennant and clear frontage west of the vessel. | The hull now parallels the quay, but the suspended load sits beyond the bow. Move the crane or the berth until its working radius covers the hold. |
+| [Southern Fujian](art/minnan-planning.png) | Shop bays, ceramic jars, tidal steps and folded sails identify river transshipment even without the hill pagoda. | Offset the banyan so the canal visibly joins the river. Break up repeated roof profiles and reserve a clear second landing away from tender traffic. |
+
+The Southern Fujian hull spans roughly 22% of the image, Salt Bay about 16%. These paintings test related compositions, not equal physical scale. Use one measured ship length, berth envelope and camera in the geometry pass. Test selecting the warehouse, unloading point and second berth with tall roofs and foliage present. Do not infer collision clearance or crane reach from a still.
+
+Both images are original OpenAI image generation studies. Inputs were the project's Salt Bay district for composition and each region's own arrival study for color and architecture. No external textures or game binaries are bundled. The studies remain outside the runtime.
