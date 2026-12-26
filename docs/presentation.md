@@ -79,3 +79,9 @@ Support zh-Hans, zh-Hant, en, ja and es from the first public build. Each protot
 Provide localizable exonyms and historical names where appropriate. Treat Traditional Chinese and Japanese as separate editorial work. Validate CJK punctuation, line breaking, vertical rhythm, fallback glyphs and Spanish expansion. Language changes preserve selected ship, order draft, camera, clock, pending report and save identity. A missing string fails the catalog gate. For model outages use localized deterministic dialogue or structured action summaries. Have native speakers review narrative and nautical terminology before claiming production readiness.
 
 **Acceptance.** Repeat approach, inspect, trade, sail, build, respond to danger and restore a save in every locale. Test accented names, long Spanish text, CJK names and large treasury values. Inspect keyboard and touch layouts and ensure a blocked action explains why.
+
+## P3 Regional identity across cameras
+
+The player requested the lyrical quality of Uncharted Waters IV illustrations and strong architectural differentiation. See [regional arrival studies](harbor-study.md). For each port family define shoreline engineering, street and lot shapes, common dwelling, warehouse, civic landmark, local craft and cargo handling before ornament or palette. Document the period, source confidence and regional exceptions. Do not assign one roof kit to all East Asian ports. Allow foreign visiting hulls without changing local architecture.
+
+Review each pair without place names. Cover the largest landmark and flags. The working waterfront and ordinary buildings should still suggest different regions. Repeat at planning zoom and dusk. Verify that the player can find the same service in both ports by function, access path and interaction signal. Retain quieter light and painted atmosphere for arrivals, with stronger edge separation for buildings under the planning camera.

@@ -17,3 +17,18 @@ Use the close view for material, light, ropes and working detail. These two stud
 Reference reviewed on 2026-12-26: the supplied Patrician III installation image, English manual printed page 12, section 4.2.3. The grayscale town, sea map and battle diagrams retain a familiar right-hand instrument area while the principal view changes. Preserve the consistency of selection and navigation while testing lighter contextual controls. Small manual figures do not establish material quality. No original game artwork was provided to the generator. Both studies are original generated visual explorations using OpenAI image generation. The district variant used only the first study as visual input. Neither is a runtime asset or a verified reconstruction of a historic site.
 
 Still open for V0: matched modern comparison, scale and occlusion fixtures, renderer and camera tests, motion, interaction and performance. No visual approval inferred.
+
+## V0.2 | Regional paintings
+
+Player direction: move toward the lyrical painted atmosphere of Uncharted Waters IV event illustrations while preserving architectural differences among regions. Inspect supplied EventBG textures privately through temporary DDS viewing wrappers, retain only observations. Use no reference pixels in generated work. Compare two original 16th-century harbor paintings at comparable camera height and light. Keep the first settlement's salt economy. Give the second a southeastern Chinese river landing with its own building massing, quay operations and vessel silhouettes. Test whether each town is identifiable without a label, whether related paintings share a visual language, and whether operations remain readable. These illustrations guide art direction separately from the playable camera.
+
+### V0.2 observations and review
+
+On 2026-12-26 the primary agent viewed temporary previews of entries 0, 12, 24 and 42 from the supplied Uncharted Waters IV HD EventBG1 archive. In the harbor frame, distinct near roof lines and birds lead toward a distant town whose contrast falls away into bright sea air. The figure scenes use soft atmospheric separation. These observations informed text direction only. Both new images are original OpenAI image generation studies. Only the first new image supplied visual continuity for the second. No game textures entered the project or generator.
+
+| Arrival | Spatial identity | Cargo path | Correction before production |
+| --- | --- | --- | --- |
+| [Salt Bay](art/salt-bay-arrival.png) | Dry terraced slopes, bell tower, layered stone arches, tiled roofs and basins | Sacks pass from shade under the arcade to wheel crane and offshore hull | Place ship within lifting reach or supply a lighter. Check foreground awning against camera motion. |
+| [Southern Fujian study](art/minnan-arrival.png) | Estuary, tidal stairs, banyan canopy, brick shops, curved tiled rooflines and hill pagoda | Crated ceramics leave the store by shoulder pole and change vessels on the river | Reef sails on moored vessels. Verify the proportions of stern, roof ends, rig, clothing and cargo packing against period sources. |
+
+Both are fictional regional studies for arrival and narrative distance. They share an airy paper palette, near ink edges, middle-distance cargo activity and soft layered mountain silhouettes. Preserve that progression in the game camera while keeping operational outlines clear at planning zoom. The current studies are more light-filled and watercolor-textured than the softer, darker observed backgrounds. Next test a quieter midtone range, selective texture and more variation in workers. No historical reconstruction or player approval is claimed.

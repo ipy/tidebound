@@ -12,6 +12,7 @@ Read this register before the system chapters. It records player commitments, de
 | D4 Scope correction | One persistent person. No lifespan, forced death, dynasty, succession or character swapping. Shipless play allowed. Emphasize sailing and simulation management. | Withdraw profession catalog, playable descendants, observer takeover and mandatory character chores. Preserve meaningful loss and recovery. |
 | D5 Delivery | Write documentation before code. Decompose work and delegate. Commit and push verified increments. | Contributor rules apply to all modules and future sessions. |
 | D6 Presentation and process | Complete design documentation first. Primary Codex personally designs and implements all UI. Aim for the detail of Patrician III and modern games. | V0–V2 visual review precedes production UI and asset scaling. No delegated UI work. |
+| D7 Regional art | Explore a more lyrical historical adventure CG direction with distinctive local architecture. | [P3 regional review](presentation.md#p3-regional-identity-across-cameras) extends P1. The paintings are candidates. |
 
 ## Requirement trace
 
