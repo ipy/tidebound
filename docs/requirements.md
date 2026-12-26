@@ -14,6 +14,7 @@ Read this register before the system chapters. It records player commitments, de
 | D6 Presentation and process | Complete design documentation first. The active primary agent personally designs and implements all UI. Aim for the detail of Patrician III and modern games. | V0–V2 visual review precedes production UI and asset scaling. No delegated UI work. |
 | D7 Regional art | Explore a more lyrical historical adventure CG direction with distinctive local architecture. | [P3 regional review](presentation.md#p3-regional-identity-across-cameras) extends P1. The paintings are candidates. |
 | D8 Agent roles | Different hosts may serve as equal primary agents. | [Shared governance](../AGENTS.md) assigns work by role and reserves visual work for primaries. |
+| D9 Camera | Fixed-angle 2.5D. No free camera rotation. | [Runtime brief](harbor-runtime.md) retains pan and zoom. |
 
 ## Requirement trace
 

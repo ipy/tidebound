@@ -1,16 +1,22 @@
 # Sailing | Tidebound working prototype
 
-A static Age of Sail trading experiment. Build a cargo, compare two passages and trade against a competing merchant. Tidebound is a working name. E1 uses fictional ports and a single original SVG harbor illustration. This is an internal gameplay experiment, not the regional release.
+A static Age of Sail trading experiment. Build a cargo, compare two passages and trade against a competing merchant. Tidebound is a working name. The E1 economy now runs in a [fixed-camera 2.5D harbor](docs/harbor-runtime.md) using local Three.js modules and original procedural geometry. The three fictional ports share a building kit. This is an internal gameplay experiment, not the regional release.
 
 See the [project handbook](docs/README.md) for design decisions, visual studies, technical contracts and delivery status. Contributors start with [AGENTS.md](AGENTS.md).
 
 ## Run locally
 
-Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. No dependency installation is needed.
+Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `npm ci` to install the pinned Three.js release. The main scene requires WebGL 2. The [control-only console](http://127.0.0.1:4173/console.html) remains available.
 
 - Run `npm run check` to check module syntax, run tests and build.
 - Run `npm start` and visit [the preview](http://127.0.0.1:4173/). Stop with Ctrl+C.
 - For static hosting, publish only `dist/` after `npm run build`. Serve .mjs as JavaScript. Keep the local references directory private.
+
+## Harbor controls
+
+Drag to pan. Zoom with the wheel, a pinch gesture or the side controls. Use the target button to recenter and the eye to hide instruments. Escape closes the panel. Click a warehouse or market stall to trade, the ship to plan a voyage or the bell tower for the log. The bottom commands work independently of scene selection. Open Works, preview a west or east berth and confirm to spend 100 coins. A berth persists across voyages within the current session.
+
+[Browser capture of Salt Bay with the east berth](docs/art/salt-bay-runtime.jpg)
 
 ## First voyage
 

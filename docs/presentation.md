@@ -10,7 +10,7 @@
 
 Start already in the world. The camera looks diagonally across a sunlit inlet. A moored merchant hull and its reflection occupy the lower left. A pale stone quay leads toward a working crane, sloped warehouses and a tiled market square. Beyond the rooftops, a watchtower marks the headland and a departing sail crosses the open channel. A brighter, quieter stretch of sea gives the eye room to rest. The selected ship's pennant and a single glint on the quay establish the first interaction. When the player hides the HUD there is a finished composition behind it.
 
-Use an elevated, near-orthographic 2.5D camera for town planning. Test several elevations around 35–50 degrees and two or four intentional rotation stops before committing to free rotation. Buildings, masts and trees have real depth, contact shadows and legible silhouettes. Preserve believable relative scale among figures, decks, windows and crane loads. When a roof blocks the selected object, locally fade the obstruction, reveal the target and restore the roof on deselection. Zoom keeps the chosen quay under the pointer. Do not distort a flat painting to imitate 3D navigation.
+Use an elevated, near-orthographic 2.5D camera for town planning. Keep a fixed azimuth and elevation. Support panning and zooming without camera rotation. Buildings, masts and trees have real depth, contact shadows and legible silhouettes. Preserve believable relative scale among figures, decks, windows and crane loads. When a roof blocks the selected object, locally fade the obstruction, reveal the target and restore the roof on deselection. Zoom keeps the chosen quay under the pointer. Do not distort a flat painting to imitate 3D navigation.
 
 ### Scene construction
 

@@ -15,3 +15,13 @@ Baseline 4044d2a captures the playable console. The requirements register and si
 ## Handbook consolidation
 
 The [handbook](README.md) separates delivery status from product intent. Folded scope into requirements and release targets, work packages into the plan and discussions into the archive. D8 assigns responsibility by session role. Common instructions live in AGENTS.md. Historical checkpoints describe the evidence at the time, not the latest state of visual work.
+
+## V0.4 fixed-camera runtime
+
+[Browser capture](art/salt-bay-runtime.jpg) from the static preview, 1440×900 CSS pixels. The primary owner built and reviewed the interface, meshes and shader. No CG plates are loaded by the renderer. Three.js 0.180.0 runs from dist/vendor with its license. The control-only E1 console is at console.html.
+
+- Fresh offline npm ci from populated cache, syntax, 43 tests, build and geometry checks passed. The five principal batches range from 219,096 to 223,700 triangles per town including the pier. Additional water and selection meshes are separate. Reflection refreshes on camera or selection changes. The water distortion and small hull movement use display time.
+- At 1280×850 selected a warehouse, bought six salt, picked the flagship and sailed to Haven. Sale left 422 coins. Clicked the east placement in the scene and confirmed the berth. Treasury fell to 322. Checked pan, wheel zoom and return to center.
+- At 360×760 checked placement with the site controls. The four panels fit horizontally across five locales at 360 and 1440 CSS pixels. No logged browser errors in the tested session. Physical touch gestures and a device matrix remain untested.
+- A fresh sequence of four alternating outer crossings reached rescue on day 10. The hull pick no longer opened a route. Funded passage restored it. Built the east berth and captured the scene with 240 coins.
+- These are stylized procedural prototype materials. Three ports share most geometry. The people are static. The economy still advances by whole commands. Free sailing, terrain generation, live loading, persistent saves, final art, audio and formal performance qualification remain open. No production acceptance inferred.

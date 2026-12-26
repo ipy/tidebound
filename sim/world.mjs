@@ -9,7 +9,7 @@ function trader(cash, capacity) {
 export function start() {
   return {
     ports:createPorts(), day:0, seed:1550, player:trader(320,20), rival:trader(220,10),
-    berths:[], auto:false, rescued:false, transit:null, delivery:null, trip:null
+    berths:[], berthSites:{}, auto:false, rescued:false, transit:null, delivery:null, trip:null
   }
 }
 
@@ -86,11 +86,15 @@ export function step(world, command) {
     }
     case 'wait': daily(w); break
     case 'sail': if (!sail(w,command)) return null; break
-    case 'build':
+    case 'build': {
+      const site = command.site === undefined ? 'west' : command.site
+      if (site !== 'west' && site !== 'east') return null
       if (p.cash < 100 || w.berths.includes(p.port)) return null
       p.cash -= 100
       w.berths.push(p.port)
+      w.berthSites[p.port] = site
       break
+    }
     case 'auto':
       if (typeof command.enabled !== 'boolean') return null
       w.auto = command.enabled

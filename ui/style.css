@@ -1,42 +1,60 @@
-* { box-sizing:border-box }
-body { margin:0 auto; width:min(1110px,95%); background:#f4eddc; color:#193d44; font:16px/1.5 Georgia,"Songti SC",serif; font-variant-numeric:tabular-nums }
-header,.stats,footer,.build { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
-header,footer { justify-content:space-between; padding:15px 0 }
-h1,h2,h3,p { margin:0 }
-h1 { font-size:1.75rem; letter-spacing:.08em }
-button,select { background:#fcf8ea; color:inherit; border:1px solid #a69b7d; padding:8px 12px; font:inherit; cursor:pointer; border-radius:4px }
-button:hover:enabled { border-color:#995121; box-shadow:inset 0 0 0 1px #995121 }
-button:disabled { opacity:.55; cursor:default }
-button:focus-visible,select:focus-visible { outline:3px solid #d18136 }
-.stats { background:#133d44; color:#fff3d6; padding:10px 20px; gap:4vw }
-.stats b { color:#f4cd83; font-size:1.2em }
-#wait { margin-left:auto; padding:5px 10px; background:transparent }
-.columns { margin-top:16px; display:grid; grid-template-columns:1.34fr 1fr; gap:18px }
-.scene { background:#20545b url(harbor.svg) center center/cover; height:clamp(190px,22vw,290px); display:flex; align-items:end }
-h2 { color:#fff5dc; font-size:2rem; text-shadow:0 1px 4px #163d44; padding:20px; width:100%; background:linear-gradient(transparent,#0d3845cc) }
-section { border:1px solid #c8bc9c; padding:18px; background:#fbf7ec }
-table { width:100%; border-collapse:collapse }
-th,td { text-align:center; padding:6px 2px; border-bottom:1px solid #ddd3bb }
-th:first-child { text-align:left }
-thead,small,footer { color:#625e50; font-size:.9rem }
-td button { width:100% }
-.build { margin-top:16px }
-.choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 14px }
-.choices small { display:block; margin-top:5px }
-button[aria-pressed=true] { background:#e4eee4; color:#11484b; border-color:#23645f; box-shadow:inset 0 0 0 1px #23645f }
-.lane { width:100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px }
-.lane small { margin-left:auto }
-label { display:block; margin:14px 0; cursor:pointer }
-input { accent-color:#225758; width:16px; height:16px; vertical-align:middle }
-#sail { width:100%; background:#994321; color:#fff7e6; padding:12px; font-weight:bold }
-.log { margin-top:14px; border-top:3px double #ac9263 }
-.log p { margin-top:8px }
-@media(max-width:850px) {
-  .columns { grid-template-columns:1fr }
-  section,.stats { padding:10px }
-  .stats { gap:10px }
-  button, select { padding:6px }
-  h1 { font-size:1.25rem }
-  body { font-size:14px }
-  .build { gap:8px }
+*{box-sizing:border-box}
+:root{--gold:#e6bf78;--ink:#163136;--ivory:#fff3d5;--edge:#b68a49;--wood:linear-gradient(175deg,#22464bfa,#122b32fa 60%,#11262cfa)}
+body{margin:0;background:var(--ink);color:var(--ivory);font:16px/1.5 Georgia,"Songti SC",serif;font-variant-numeric:tabular-nums;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#game,header{position:absolute;inset:0;pointer-events:none}
+button,select{font:inherit;cursor:pointer;color:inherit;border:0;background:none;padding:7px 12px;min-height:40px}
+:is(button,select):focus-visible{outline:3px solid #fa9c46;outline-offset:2px}
+button:disabled{opacity:.52;cursor:default}
+svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle;flex:none}
+header{display:flex;bottom:auto;justify-content:space-between;align-items:start;padding:16px}
+.watch,.purse,aside,nav,section{pointer-events:auto;border:1px solid var(--edge);background:var(--wood);border-radius:5px;box-shadow:0 0 0 2px #182422,0 3px 12px #17110965,inset 0 0 0 3px #091d2299}
+.watch,.purse,.purse span,nav,nav button{display:flex;align-items:center}
+.watch,.purse{padding:3px 10px 3px 15px;gap:14px}
+.watch b{font-size:21px;letter-spacing:.08em;font-weight:500}
+.watch span,.purse svg,nav svg,aside svg{color:var(--gold)}
+.purse span{gap:7px;font-size:18px}
+#wait,#lang{border-left:1px solid #ac905d80;font-size:14px}
+option{color:var(--ink)}
+aside,nav,section,#fallback{position:absolute}
+aside{right:17px;bottom:21px;display:grid;padding:4px}
+aside button{padding:6px 10px}
+nav{bottom:22px;left:50%;transform:translateX(-50%);padding:4px 7px}
+nav button{min-width:100px;justify-content:center;gap:9px;white-space:nowrap;padding:10px 17px}
+nav button+button{border-left:1px solid #ad8c5494}
+nav button[aria-pressed=true],button:enabled:hover{background:#ebbf7629;color:#ffe7a9}
+#game.quiet :is(header,nav,section,aside button:not(#view)){display:none}
+.quiet aside{opacity:.45}
+section{top:94px;right:19px;max-height:calc(100dvh - 205px);width:min(430px,95vw);overflow:auto;color:#352c21;background:linear-gradient(120deg,#ecdbb8,#f9efd6 48%,#e6d1ab);padding:18px 19px;box-shadow:0 0 0 3px #392918,0 6px 22px #1a110c61,inset 0 0 0 4px #fff2ce,inset 0 0 0 5px var(--edge)}
+h2{font-size:21px;display:flex;align-items:center;gap:10px;margin:0 0 12px;border-bottom:3px double #967145;padding-bottom:7px}
+#close{margin-left:auto;background:none;border:none;padding:3px}
+section button{border:1px solid #9971409c;background:#fff6df80;border-radius:3px;padding:6px 9px}
+section button:enabled:hover,section button[aria-pressed=true]{background:#1e5050;color:var(--ivory)}
+section.build{right:auto;left:50%;transform:translateX(-50%);width:min(354px,93vw)}
+p{margin:.6em 0}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:center;padding:6px 2px;border-bottom:1px solid #ae8f625e}
+th:first-child{text-align:left}
+td button{width:100%}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.choices small{display:block}
+.lane{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}
+.lane small{margin-left:auto}
+label{display:block;margin:14px 0}
+input{accent-color:#286055}
+.order{width:100%;background:#8b3c20;color:#ffefce;font-weight:bold;padding:10px}
+#fallback{top:30%;left:10%;color:var(--ivory)}
+@media(max-width:720px),(max-height:590px){
+  body{font-size:14px}
+  header{padding:7px;flex-wrap:wrap;gap:5px}
+  .watch,.purse{padding:0 6px;gap:8px}
+  .watch b,.purse span{font-size:15px}
+  #lang,#wait{padding:3px 8px}
+  nav{bottom:8px;padding:3px;width:calc(100% - 16px);max-width:420px}
+  nav button{min-width:0;font-size:13px;flex:1;flex-direction:column;gap:2px;padding:5px 1px}
+  aside{right:8px;bottom:87px}
+  section,section.build{top:auto;bottom:84px;left:50%;transform:translateX(-50%);right:auto;width:95vw;max-width:426px;padding:13px;max-height:calc(100dvh - 186px)}
+  section button{padding:5px}
+  .quiet aside{bottom:12px}
 }

@@ -1,5 +1,18 @@
 export const languages = {'zh-Hans':'简体中文','zh-Hant':'繁體中文',en:'English',ja:'日本語',es:'Español'}
 const rows = {
+  market:"交易所|交易所|Market|取引所|Mercado",
+  build:"营建|營建|Works|建設|Obras",
+  voyage:"航行|航行|Voyage|航海|Viaje",
+  west:"西泊位|西泊位|West berth|西の桟橋|Muelle oeste",
+  east:"东泊位|東泊位|East berth|東の桟橋|Muelle este",
+  center:"回到港口|回到港口|Center harbor|港に戻る|Centrar puerto",
+  close:"关闭|關閉|Close|閉じる|Cerrar",
+  view:"观赏模式|觀賞模式|Watch|鑑賞|Observar",
+  help:"拖动平移，滚轮或双指缩放。点商船出航，点仓库交易。|拖動平移，滾輪或雙指縮放。點商船出航，點倉庫交易。|Drag to pan, scroll or pinch to zoom. Select the ship to sail or a storehouse to trade.|ドラッグで移動、ホイールかピンチで拡大縮小。船で出航、倉庫で取引。|Arrastra para mover, usa la rueda o pellizca para ampliar. Selecciona el barco para zarpar o un almacén para comerciar.",
+  site:"选择金色区域预览泊位|選擇金色區域預覽泊位|Choose a gold footprint|金色の区画を選択|Selecciona una zona dorada",
+  zoomIn:"放大|放大|Zoom in|拡大|Acercar",
+  zoomOut:"缩小|縮小|Zoom out|縮小|Alejar",
+  error:"无法启动 3D 港口，请打开交易控制台。|無法啟動 3D 港口，請開啟交易控制台。|3D harbor unavailable. Open trading console.|3D 表示不可。取引画面を開く|Puerto 3D no disponible. Abrir consola.",
   title:'潮汐商路|潮汐商路|Tidebound|潮の交易路|Rutas de marea',
   saltbay:'白盐湾|白鹽灣|Salt Bay|白塩湾|Bahía Salina',
   haven:'渔人港|漁人港|Haven|漁港|Abrigo',

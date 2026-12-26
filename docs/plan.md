@@ -84,3 +84,5 @@ After R1.9, run separate prototypes for a second seasonal sea, coastal warfare w
 ## Assignment checklist
 
 Every task brief specifies the parent decision, excluded features, owned paths, public input/output, invalid cases, deterministic example, saved-state impact, translation keys, scoped command and evidence. A task is ready when its dependencies or agreed fixtures exist. A task is complete only after integration evidence is recorded. Return incomplete jobs to the queue with the exact failed check.
+
+[Fixed-camera runtime experiment](harbor-runtime.md) follows the painting studies.

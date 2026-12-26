@@ -1,5 +1,7 @@
 # Simulation and client contracts | E1 baseline and E2 proposals
 
+[V0.4](harbor-runtime.md) supersedes the dependency-free build, interface, deployment allowlist and berth command sections for the current harbor client. E1 remains the baseline for the economy.
+
 ## Decision record
 
 Use dependency-free browser ES modules (.mjs) and Node built-in tests on Node 22+. This internal experiment values short iteration and deterministic replay. No server dependency, install or framework required. A synchronous command adapter is sufficient for three ports. Move it behind a worker before long catch-up. Future authority owns clock, visibility, validation and state. Never accept client-provided balances. Client sends intent and renders results. No DOM, system time, locale, network or random calls in simulation.
