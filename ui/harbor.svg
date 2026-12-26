@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#87bcc4"/><stop offset=".55" stop-color="#ffdfa4"/><stop offset="1" stop-color="#f29562"/></linearGradient>
+ <linearGradient id="sea" x2=".16" y2="1"><stop stop-color="#a5c8bc"/><stop offset=".4" stop-color="#408f95"/><stop offset="1" stop-color="#124a5b"/></linearGradient>
+ <linearGradient id="sail"><stop stop-color="#fff4ca"/><stop offset=".72" stop-color="#efd6a3"/><stop offset="1" stop-color="#ad7552"/></linearGradient>
+ <pattern id="wave" width="144" height="23" patternUnits="userSpaceOnUse"><path d="M3 5h33m17 3h20m17 9h38m-114 3h18" stroke="#fff3ca" stroke-width="1.5" opacity=".35"/></pattern>
+ <g id="house"><path fill="#ffdfa3" d="M0 0h27v29H0z"/><path fill="#9f6550" d="M27 0l9-8v31l-9 6z"/><path fill="#b95435" d="M-3 1l8-13h24l9 6-10 7z"/><path stroke="#66443a" stroke-width="4" d="M6 7v6m8-6v6m8-6v6m-10 5v11"/></g>
+ <g id="pine" fill="#244747"><path d="M0 0Q-11-7 0-52Q12-9 0 0"/></g>
+ <g id="town"><use href="#pine" x="30"/><use href="#house" y="-30"/><use href="#house" x="40" y="-23"/><use href="#pine" x="76" y="6"/><use href="#house" x="22" y="-14"/></g>
+ <g id="ship">
+  <path d="M-97 4L-68 12 45 10 91-8 71 23 49 30H-54Z" fill="#402b2a"/>
+  <path d="M-81 10Q5 32 81 5M-65 23H61" stroke="#d89256" fill="none" stroke-width="3"/>
+  <path d="M-8 12V-177M51 10V-123M-126-14L-62 15" stroke="#483538" stroke-width="4"/>
+  <path fill="none" stroke="#483538" stroke-width="1.5" d="M-113-9L-8-163 51-109 83 7M-8-152L-60 14M-8-134L41 14"/>
+  <path fill="#b43825" d="M-8-178q23-11 57 2l-16 3 9 9-50-3Z"/>
+  <g fill="url(#sail)" stroke="#ad7552">
+   <path d="M-12-136L-109-12Q-82-23-52-9Z"/>
+   <path d="M-41-147L15-152Q8-131 25-91Q-12-104-60-89Q-41-122-41-147"/>
+   <path d="M-55-82L25-89Q16-44 38-9Q-14-24-79-5Q-55-41-55-82"/>
+   <path d="M31-103L68-106Q63-80 76-64L30-59Z"/>
+   <path d="M32-54L78-58Q73-24 86-14L44-8Z"/>
+  </g>
+  <path d="M-90 30Q-16 35 89 28L60 34H-58Z" fill="#f9ead1"/>
+ </g>
+</defs>
+<rect width="800" height="230" fill="url(#sky)"/>
+<circle cx="294" cy="128" r="54" fill="#fff2bd"/>
+<path fill="#fff1d6" opacity=".65" d="M0 91Q48 56 89 71Q133 15 190 70Q253 58 284 86L0 97M445 52Q488 26 533 36Q587-9 652 34L800 48Z"/>
+<path fill="#97a6a0" d="M0 116L55 93 88 114 113 109 190 153 265 168 310 148 359 170 540 130 800 157V234H0Z"/>
+<path fill="#537d7e" d="M0 86L92 143 164 156 228 194 383 207 557 169 636 168 733 97 800 75V238H0Z"/>
+<path fill="#315e5e" d="M0 112L81 162 163 188 233 223H0M800 110L673 180 578 213 800 225Z"/>
+<rect y="215" width="800" height="145" fill="url(#sea)"/>
+<path d="M260 216h61l50 144H157Z" fill="#ffe2a0" opacity=".38"/>
+<rect y="215" width="800" height="145" fill="url(#wave)"/>
+<use href="#town" x="10" y="169"/><use href="#town" x="81" y="192"/>
+<use href="#town" x="130" y="201"/><use href="#town" x="38" y="210"/>
+<path d="M0 201l213 12-11 14-202 23Z" fill="#734e41"/>
+<path d="M0 201l213 12-213 6Z" fill="#efbe82"/>
+<path d="M174 210l5-62h12l6 62Z" fill="#ffe8be"/>
+<path d="M176 147v-13h18v13Z" fill="#5a3e35"/><path d="M172 134l13-14 13 14Z" fill="#a5422b"/>
+<use href="#town" x="687" y="188"/><use href="#town" x="745" y="171"/>
+<path d="M800 177L618 221 800 238Z" fill="#374c44"/>
+<use href="#ship" transform="translate(339 222) scale(.21)"/>
+<use href="#ship" transform="translate(687 252) scale(.38)"/>
+<use href="#ship" transform="translate(508 265) scale(1.21)"/>
+<path d="M217 77q8-4 14 3 6-9 14-8m14-19q6-4 12 3 5-8 12-7m52 32q7-2 11 5 7-7 14-5" stroke="#394447" stroke-width="2" fill="none"/>
+</svg>
