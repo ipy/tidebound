@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tidebound</title>
 <link rel="stylesheet" href="./ui/style.css">
+<meta name="theme-color" content="#163136">
+<link rel="preload" as="image" href="./paint.webp" type="image/webp">
 <link rel="icon" href="data:,">
+<script type="module" src="./ui/app.mjs"></script>
 </head>
 <body>
+<div id="boot"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="33"/><circle r="29"/><path d="M0-46 6-6 46 0 6 6 0 46-6 6-46 0-6-6Z"/><path d="M0-46V46M-46 0H46M21-21-21 21M-21-21 21 21"/></svg><p>Tidebound</p></div>
 <canvas id="view"></canvas>
 <div id="shade"></div>
 <main id="game">
@@ -23,5 +27,4 @@
 <div id="toast" role="status"></div>
 </main>
 <a id="fallback" hidden href="./console.html"></a>
-<script type="module" src="./ui/app.mjs"></script>
 </body></html>

@@ -4,7 +4,7 @@ import {idle} from '../sim/region/idle.mjs'
 import {PORTS,PORT_IDS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
-import {speaker,languages} from './text.mjs'
+import {fetchSpeaker,languages} from './languages.mjs'
 import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
@@ -32,7 +32,7 @@ const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style
   feed:[],heard:0,intro:true,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
   refit:false,models:false,find:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
-let t=speaker(ui.lang),dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
+let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
 for(const rival of Object.keys(COMPANIES)) { const key=sessionStorage.getItem('model-key-'+rival); if(key) ui.keys[rival]=key }
 
@@ -68,9 +68,21 @@ function catchUp(from) {
   ui.heard=world.serial
   if(hours>=6) ui.back=report
 }
-function language(lang) {
-  ui.lang=lang; t=speaker(lang); dates=P.dater(lang)
+async function language(lang) {
+  const before=ui.lang
+  ui.lang=lang
+  try {
+    const next=await fetchSpeaker(lang)
+    if(ui.lang!==lang) return
+    t=next; dates=P.dater(lang)
+  } catch(e) {
+    if(!t) throw e
+    ui.lang=before
+    return toast(t('saveFail',{why:e.message}),true)
+  }
+  if(shown) render()
   document.documentElement.lang=lang; document.title=t('title')
+  if(!/^(zh|ja)/.test(lang)) for(const face of ['16px Garamond','600 16px Garamond','16px Fell']) document.fonts.load(face).catch(()=>{})
 }
 
 // ---- views ----
@@ -182,7 +194,7 @@ function map(fresh) {
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
   const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale)]
-  const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily}
+  const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--title')}
   if(!fresh) return chart.update(model)
   chart.show(model,view())
 }
@@ -357,6 +369,8 @@ addEventListener('keydown',e=>{
   else return
   render()
 })
+// The chart is drawn on a canvas, so it is drawn again when its lettering arrives.
+document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart.resize() })
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
 
 // ---- time ----
@@ -414,19 +428,28 @@ addEventListener('visibilitychange',()=>{
   hiddenAt=0; clock=performance.now(); arrived(); render()
 })
 
-language(ui.lang)
+const painting=loadPaint()
+painting.catch(()=>{})
+let record=null,fault=null
 try {
   vault=await createVault()
   ui.readonly=!vault.writable
-  const record=await vault.load()
-  if(record) { adopt(record); ui.recovered=record.recovered; rotated=0; catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false }
-  if(ui.readonly) toast(t('readonly'),true)
-} catch(e) { toast(t('saveFail',{why:e.message}),true); vault=null }
+  record=await vault.load()
+} catch(e) { fault=e; vault=null }
+try { await language(languages[record?.settings.lang]?record.settings.lang:ui.lang) }
+catch(e) {
+  // Without a language file there is no text to show, so the title gives way to a plain reload button.
+  $('boot').innerHTML='<button onclick="location.reload()" aria-label="Reload">↻</button>'
+  throw e
+}
+if(record) try { adopt(record); ui.recovered=record.recovered; rotated=0; catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false } catch(e) { fault=e; vault=null }
+if(ui.readonly) toast(t('readonly'),true)
+if(fault) toast(t('saveFail',{why:fault.message}),true)
 try {
-  const atlases=await loadPaint()
+  const art=await painting
   stage=createStage($('view'),{onPick:picked})
-  harbor=createHarbor(stage,atlases)
-  sea=createSea(stage,atlases)
+  harbor=createHarbor(stage,art)
+  sea=createSea(stage,art)
 } catch(e) {
   console.error(e)
   stage=null
@@ -434,5 +457,6 @@ try {
 }
 $('view').setAttribute('aria-label',t('help'))
 arrived(); render()
+$('boot').remove()
 requestAnimationFrame(loop)
 if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,spot:id=>chart.spot(id)}

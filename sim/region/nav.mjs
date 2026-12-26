@@ -3,8 +3,7 @@ import {CELL,COLS,ROWS,LAND,WIDTH,HEIGHT} from './coast.mjs'
 import {X0,Y0,CW,CH,GCOLS,GROWS,GLAND} from './globe.mjs'
 import {HULLS,PORTS,RAIDER_WATERS} from './data.mjs'
 
-const land=new Uint8Array(COLS*ROWS)
-for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) land[r*COLS+c]=parseInt(LAND[r][c>>2],16)>>(3-c%4)&1
+const land=LAND.slice()
 const cellAt=(x,y)=>x<0||y<0||x>=COLS*CELL||y>=ROWS*CELL?-1:Math.floor(y/CELL)*COLS+Math.floor(x/CELL)
 const centre=i=>[(i%COLS+.5)*CELL,(Math.floor(i/COLS)+.5)*CELL]
 const NEAR=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]]
@@ -41,8 +40,7 @@ function garound(i,visit) {
   for(const [dx,dy,len] of GNEAR) if(c+dx>=0&&c+dx<GCOLS&&r+dy>=0&&r+dy<GROWS) visit(i+dx+dy*GCOLS,len,dx,dy)
 }
 {
-  const bits=atob(GLAND)
-  for(let i=0;i<GN;i++) dry[i]=bits.charCodeAt(i>>3)>>(7-(i&7))&1
+  for(let i=0;i<GN;i++) dry[i]=GLAND[i]
   // The fine atlas owns the Adriatic, so the coarse one treats that basin as closed.
   for(let i=0;i<GN;i++) { const j=cellAt(...gcentre(i)); if(j>=0&&(sea[j]||land[j])&&!dry[i]) dry[i]=2 }
   const stack=new Int32Array(GN)

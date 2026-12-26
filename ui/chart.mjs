@@ -9,7 +9,7 @@ const INK='#3d2c1c',SX=GCOLS*CW,SY=GROWS*CH,TOP=Y0
 const FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c',genoa:'#d8d2c0',spain:'#d3a02c',portugal:'#2f6f4a',england:'#c3473a',poland:'#b3455e',
   kongo:'#4a7fa8',hormuz:'#7a4a8c',calicut:'#d07a2a',bantam:'#5b8a3a',ternate:'#2f8a86',ming:'#b8482f',japan:'#4a4a6a'}
 const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16)]
-const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[28,-58],isles:[-14,110],cathay:[16,139]}
+const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[4,-36],isles:[-14,110],cathay:[16,139]}
 const outline=(rings,k)=>{ const p=new Path2D(); for(const r of rings) { for(let i=0;i<r.length;i+=2) p[i?'lineTo':'moveTo'](r[i]/k,r[i+1]/k); p.closePath() } return p }
 export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   const g=canvas.getContext('2d'),fine=outline(COAST,10),globe=outline(GLOBE,1)
@@ -36,33 +36,33 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   }
   function draw() {
     if(!model||!canvas.clientWidth) return
-    const {world:w,names,to,paths,style,flagship,seen,note,when,font,marks,seas}=model
+    const {world:w,names,to,paths,style,flagship,seen,note,when,font,title,marks,seas}=model
     const W=canvas.clientWidth,H=canvas.clientHeight,near=scale>.55,[left,top]=on(X0,TOP),phone=small()
     hits=[]
     g.setTransform(px(),0,0,px(),0,0)
     const paper=g.createPattern(skin,'repeat')
-    g.fillStyle='#1d130b'; g.fillRect(0,0,W,H)
+    g.fillStyle='#163136'; g.fillRect(0,0,W,H)
     g.save(); g.translate(ox%512,oy%512); g.fillStyle=paper; g.fillRect(left-ox%512-9,top-oy%512-9,SX*scale+18,SY*scale+18); g.restore()
     g.save(); g.beginPath(); g.rect(left,top,SX*scale,SY*scale); g.clip()
-    g.fillStyle='#4d7f8640'; g.fillRect(0,0,W,H)
+    g.fillStyle='#5b9aa338'; g.fillRect(0,0,W,H)
     const plot=(land,line)=>{
       for(const [width,alpha] of [[9,'18'],[5,'2a'],[2.2,'48']]) { g.strokeStyle='#2f6b75'+alpha; g.lineWidth=near?width:width*.8/scale; g.lineJoin='round'; g.stroke(land) }
-      g.fillStyle='#d8b87f'; g.fill(land)
+      g.fillStyle='#f3e0b4'; g.fill(land)
       // Land keeps the grain of the sheet, with a warm wash along the coast.
       g.save(); g.clip(land); g.save(); g.setTransform(px(),0,0,px(),0,0); g.translate(ox%512,oy%512); g.globalAlpha=.85; g.fillStyle=paper; g.fillRect(-512,-512,W+1024,H+1024); g.restore()
-      for(const [width,alpha] of [[16,'14'],[8,'1f']]) { g.strokeStyle='#8a4f1e'+alpha; g.lineWidth=width/scale*(near?1.5:.7); g.stroke(land) }
+      for(const [width,alpha] of [[16,'16'],[7,'24']]) { g.strokeStyle='#8a4f1e'+alpha; g.lineWidth=width/scale*(near?1.5:.7); g.stroke(land) }
       g.restore(); g.strokeStyle=INK; g.lineWidth=line/scale; g.stroke(land)
     }
     g.save(); g.translate(ox,oy); g.scale(scale,scale)
     // Rhumb lines from compass roses, as on a portolan chart.
-    g.strokeStyle='#8c7a5638'; g.lineWidth=.7/scale; g.beginPath()
+    g.strokeStyle='#8c7a5630'; g.lineWidth=.7/scale; g.beginPath()
     for(const [x,y] of ROSES) { const far=inAdriatic(x,y)?600:3400; if(near===inAdriatic(x,y)) for(let i=0;i<32;i++) { const a=i/16*Math.PI; g.moveTo(x,y); g.lineTo(x+Math.cos(a)*far,y+Math.sin(a)*far) } }
     g.stroke()
     plot(globe,near?1.15:.8)
     if(near) {
       // The surveyed Adriatic replaces the coarse outline inside its own frame.
       g.save(); g.beginPath(); g.rect(7,7,WIDTH-14,HEIGHT-14); g.clip()
-      g.save(); g.scale(1/scale,1/scale); g.fillStyle=paper; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.fillStyle='#4d7f8640'; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.restore()
+      g.save(); g.scale(1/scale,1/scale); g.fillStyle=paper; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.fillStyle='#5b9aa338'; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.restore()
       plot(fine,1.15); g.restore()
     }
     // Known raider waters are common talk, so everyone sees the hatching.
@@ -72,10 +72,6 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     for(let i=-H;i<W;i+=near?9:6) { g.moveTo(i,H); g.lineTo(i+H,0) }
     g.strokeStyle='#9c33246b'; g.lineWidth=.9; g.stroke(); g.restore()
     g.restore()
-    if(!near) {
-      g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#2f5a639c'
-      for(const [id,at] of Object.entries(SEAS)) { const [x,y]=on(...project(...at)); g.font=`italic ${phone?12:Math.round(Math.min(26,15+scale*70))}px ${font}`; g.fillText(seas(id),x,y) }
-    }
     // Wind arrows at even spacing on the page, so the great belts can be read at world scale.
     const gap=near?Math.max(44,30*scale):phone?42:54,x0=(ox%gap+gap)%gap,y0=(oy%gap+gap)%gap
     for(let sx=x0;sx<W;sx+=gap) for(let sy=y0;sy<H;sy+=gap) {
@@ -98,7 +94,8 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
       else if(FAR.includes(id)) { g.font=`italic 600 ${near?17:13}px ${font}`; g.fillStyle='#2b5f6dc0'; g.fillText('?',x,y) }
     }
     if(w.story.stage===1) { const [x,y]=on(...WRECK); g.strokeStyle='#a8351f'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x-6,y-6); g.lineTo(x+6,y+6); g.moveTo(x+6,y-6); g.lineTo(x-6,y+6); g.stroke() }
-    const taken=[],free=b=>b[0]>2&&b[2]<W-2&&!taken.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])
+    const right=Math.min(W,left+SX*scale),foot=Math.min(H-(phone?0:86),top+SY*scale),edge=Math.max(0,left)
+    const taken=[[edge,foot-64,edge+150,foot]],free=b=>b[0]>2&&b[2]<W-2&&!taken.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])
     const order=[...PORT_IDS].sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)
     const spots=order.map(id=>[id,...on(...MOUTH[id])]).filter(([,x,y])=>x>-20&&y>-20&&x<W+20&&y<H+20)
     const dot=near?6.5:phone?4.2:5
@@ -109,7 +106,9 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
       g.lineWidth=chosen?3:1.5; g.strokeStyle=chosen?'#fff2c6':INK; g.stroke()
       if(chosen) { g.beginPath(); g.arc(x,y,dot+6,0,7); g.lineWidth=2; g.strokeStyle='#a8351f'; g.stroke() }
       if(marks.includes(id)) { g.save(); g.translate(x,y-dot-9); g.rotate(Math.PI/4); g.fillStyle='#a8351f'; g.fillRect(-4,-4,8,8); g.strokeStyle='#fff2c6'; g.lineWidth=1.3; g.strokeRect(-4,-4,8,8); g.restore() }
-      const size=near?(phone?13:15):phone?11:13,label=names(id)
+      // At world scale the Adriatic is one cluster, so only the port in play is named there.
+      if(near||PORTS[id].sea!=='adriatic'||chosen||id===flagship?.port) {
+      const size=near?(phone?14:17):phone?12.5:15,label=names(id)
       g.font=`600 ${size}px ${font}`
       const wide=g.measureText(label).width,reach=dot+7,h=size*.62
       const tries=[['left',x+reach,y],['right',x-reach,y],['center',x,y+reach+h*.8],['center',x,y-reach-h*.8]]
@@ -118,11 +117,25 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
         const at=align==='left'?tx:align==='right'?tx-wide:tx-wide/2,box=[at-2,ty-h,at+wide+2,ty+h]
         if(!free(box)) continue
         taken.push(box)
-        g.textAlign=align; g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#e0c48ecc'; g.strokeText(label,tx,ty); g.fillStyle=known?INK:'#5a4022d0'; g.fillText(label,tx,ty)
+        g.textAlign=align; g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#f6e6c3d9'; g.strokeText(label,tx,ty); g.fillStyle=known?INK:'#5a4022d0'; g.fillText(label,tx,ty)
         break
+      }
       }
       if(mine) { g.beginPath(); g.arc(x-dot-2,y-dot-2,3.6,0,7); g.fillStyle='#a8351f'; g.fill() }
       hits.push({x,y,r:near?20:13,port:id})
+    }
+    // Names of the seas give way to ports, and are left off where nothing is free.
+    if(!near) {
+      const size=phone?14:Math.round(Math.min(32,18+scale*80))
+      g.font=`${size}px ${title}`; g.textAlign='center'; g.fillStyle='#2f5a63c8'
+      for(const [id,at] of Object.entries(SEAS)) {
+        const [x,y]=on(...project(...at)),wide=g.measureText(seas(id)).width/2+4,h=size*.55
+        for(const [dx,dy] of [[0,0],[0,1.3],[0,-1.3],[0,2.6],[0,-2.6],[3,0],[-3,0],[3,1.3],[-3,1.3]].map(d=>d.map(v=>v*size))) {
+          const box=[x+dx-wide,y+dy-h,x+dx+wide,y+dy+h]
+          if(!free(box)) continue
+          taken.push(box); g.fillText(seas(id),x+dx,y+dy); break
+        }
+      }
     }
     for(const s of w.ships) if(!s.port&&(s.owner==='you'||s.id===flagship?.id||seen(s))) {
       const [x,y]=on(s.x,s.y),mine=s.owner==='you'||s.id===flagship?.id
@@ -135,19 +148,18 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     }
     g.restore()
     g.strokeStyle=INK; g.lineWidth=1.5; g.strokeRect(left,top,SX*scale,SY*scale); g.lineWidth=.7; g.strokeRect(left-5,top-5,SX*scale+10,SY*scale+10)
-    const right=Math.min(W,left+SX*scale),foot=Math.min(H-(phone?0:86),top+SY*scale),edge=Math.max(0,left)
-    compass(right-(phone?34:64),Math.max(top,phone?100:84)+(phone?46:62),phone?22:36)
+    if(!phone) compass(right-64,Math.max(top,84)+62,36,title)
     // A round number of miles that fits the page.
     const miles=[20,50,100,200,500,1000,2000].find(m=>m*scale>70)??2000,bx=edge+18,by=foot-18
-    g.fillStyle='#d9ba83b8'; g.fillRect(bx-9,by-42,Math.max(miles*scale+20,118),54)
+    g.fillStyle='#f1deb5d0'; g.fillRect(bx-9,by-42,Math.max(miles*scale+20,118),54)
     g.strokeStyle=INK; g.fillStyle=INK; g.lineWidth=2; g.beginPath(); g.moveTo(bx,by); g.lineTo(bx+miles*scale,by); g.moveTo(bx,by-5); g.lineTo(bx,by+5); g.moveTo(bx+miles*scale,by-5); g.lineTo(bx+miles*scale,by+5); g.stroke()
-    g.font=`12px ${font}`; g.textAlign='left'; g.fillText(note(miles),bx+3,by-12); g.fillText(when,bx+3,by-28)
+    g.font=`14px ${font}`; g.textAlign='left'; g.fillText(note(miles),bx+3,by-12); g.fillText(when,bx+3,by-28)
   }
   function star(x,y,r,color) { g.fillStyle=color; g.beginPath(); for(let i=0;i<8;i++) { const a=i*Math.PI/4,k=i%2?r*.4:r; g.lineTo(x+Math.sin(a)*k,y-Math.cos(a)*k) } g.fill() }
-  function compass(x,y,r) {
+  function compass(x,y,r,title) {
     g.strokeStyle=INK; g.lineWidth=1; g.beginPath(); g.arc(x,y,r*.72,0,7); g.stroke()
     for(let i=0;i<8;i++) { const a=i*Math.PI/4,k=i%2?r*.62:r; for(const s of [-1,1]) { g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.sin(a)*k,y-Math.cos(a)*k); g.lineTo(x+Math.sin(a+s*.39)*r*.24,y-Math.cos(a+s*.39)*r*.24); g.closePath(); g.fillStyle=s>0?INK:'#f3e6c4'; g.fill(); g.stroke() } }
-    g.fillStyle='#a8351f'; g.font=`700 ${Math.round(r*.4)}px Georgia`; g.textAlign='center'; g.fillText('N',x,y-r-r*.25)
+    g.fillStyle='#a8351f'; g.font=`${Math.round(r*.55)}px ${title}`; g.textAlign='center'; g.fillText('N',x,y-r-r*.25)
   }
   const fingers=new Map()
   let moved=false

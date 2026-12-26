@@ -62,3 +62,14 @@ Built against the [wide world contract](wide-world.md) after the player reported
 - The harbor was still being drawn behind the full-screen chart. Skipping it took a chart frame from 510 to 17 milliseconds in software rendering. Harbor frames take about 470 milliseconds and open sea about 130 there, which says little about a real graphics processor.
 - Captures: [chart](art/world-chart.jpg), [Malabar coast](art/world-sea.jpg), [Quanzhou](art/world-quanzhou.jpg), [Constantinople](art/world-constantinople.jpg), [companions](art/world-company.jpg), [story](art/world-story.jpg). They use prepared states with a carrack.
 - Not verified: everything listed as unverified under R1, plus the balance of long voyages by a human player, the history of the new ports and the native quality of the new text.
+
+## R2-B consistent art and a lighter download
+
+Built against the [asset pipeline and surfaces](presentation.md#asset-pipeline-and-surfaces) after the player found the parchment too dark and some buildings out of line with the paving. Same container and software rendering as R1.
+
+- A first visit in English fell from about 9.0 MB to about 0.6 MB compressed. The painted sheets went from 8.3 MB of PNG to a 279 KB WebP atlas, and code and text from about 690 KB in some fifty files to about 270 KB in two. An English visit makes six requests after the page. Chinese and Japanese visits fetch no fonts. The earlier build was measured at commit 19fa667 with the same gzip settings.
+- Repacked coastlines were compared with the previous data and are identical.
+- `npm run check` passes: 84 tests, build, and distribution validation for 35 ports. All nine browser playtests passed, including the layout check in five languages at two widths.
+- The helm playtest failed once when run beside another browser. The short voyage had ended before the test changed the pace, which restarted time. The test no longer touches the pace there and still asserts that time stops at a waypoint.
+- Shearing the paintings, a shared parchment, one frame style, new portraits and plates, surface courses on built geometry, kerbed lots and softer beaches were reviewed at 1440×900 and 390×844, for a selection of ports, the chart, open sea, battle and every panel.
+- Not verified: everything listed as unverified under R1, including real graphics hardware and other browsers.

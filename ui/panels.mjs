@@ -5,7 +5,7 @@ import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airNa
 import {step,scene,tribute,feastCost,trekPlan} from '../sim/region/world.mjs'
 import {goalPort} from '../sim/region/story.mjs'
 import {portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome} from '../sim/region/core.mjs'
-import {languages} from './text.mjs'
+import {languages} from './languages.mjs'
 import {portrait,plate} from './faces.mjs'
 
 export const PANELS=['market','chart','fleet','works','guild','jobs','log','menu']
@@ -93,12 +93,13 @@ const views={
         if(!ship||!deals) return ''
         const top=most(w,p,ship,g,buying),n=ui.lot==='max'?top:Math.min(Number(ui.lot),Math.max(top,1)),fine=n>0&&n<=top
         const total=fine?sum(n,i=>buying?buyAt(p,g,p.stock[g]-i):sellAt(p,g,p.stock[g]+i)):buying?buyAt(p,g):sellAt(p,g)
+        if(!buying&&!ship.cargo[g]) return `<span class="rate">${total}</span>`
         const cmd={type:'trade',ship:ship.id,good:g,qty:buying?n:-n}
-        return `<button id="${buying?'buy':'sell'}-${g}" data-cmd='${JSON.stringify(cmd)}' aria-label="${t(buying?'buy':'sell')} ${t('good.'+g)} ${n}"${off(!fine||p.standing<=-40)}>${fine&&n>1?`<small>${n}</small> `:''}${buying?'−':'+'}${total}</button>`
+        return `<button id="${buying?'buy':'sell'}-${g}" data-cmd='${JSON.stringify(cmd)}' aria-label="${t(buying?'buy':'sell')} ${t('good.'+g)} ${n}"${off(!fine||p.standing<=-40)}>${fine&&n>1&&n!==Number(ui.lot)?`<small>${n} ·</small> `:''}${buying?'−':'+'}${total}</button>`
       }
       const held=ship?.cargo[g]||0
       return `<tr><th>${t('good.'+g)}<small class="${short?'short':''}">${p.stock[g]}${days===null?'':' · '+t('days',{n:Math.round(days)})}</small></th>
-        <td>${held||'·'}${held?`<small title="${t('paidEach')}">${Math.round(ship.basis[g]/held)}</small>`:''}</td><td>${deal(true)}</td><td>${deal(false)}</td>
+        <td>${held||''}${held?`<small title="${t('paidEach')}">${Math.round(ship.basis[g]/held)}</small>`:''}</td><td>${deal(true)}</td><td>${deal(false)}</td>
         <td class="${edge>0?'gain':'loss'}">${far||'·'}</td></tr>`
     }).join('')
     const stock=ship&&built(p,'warehouse')?`<h3>${t('inStore')} ${storeOf(p)} / 200</h3><table class="goods"><tbody>${GOOD_IDS.filter(g=>p.store[g]||ship.cargo[g]).map(g=>{
@@ -206,7 +207,7 @@ const views={
     const taken=w.contracts.filter(c=>c.taken),offers=here?w.contracts.filter(c=>!c.taken&&c.port===here):[]
     const scenes=scene(w)?`<button class="main" data-ui="story" id="open-story">${sceneTitle(t,scene(w))}</button>`:''
     const treks=here?Object.keys(TREKS).filter(id=>TREKS[id].port===here&&!w.found[id]):[]
-    const inland=w.trek?`<h3>${t('treks')}</h3><p>${t('trekOn',{date:dates.brief(w.trek.until)})}</p>`:treks.length?`<h3>${t('treks')}</h3><p class="hint">${t('trekNote')}</p>${treks.map(id=>{ const p=trekPlan(w,id); return `<article class="deal"><span class="wide">${t('trek.'+id)}</span>${k.act(t('trekGo',{n:p.days,cost:p.cost}),{type:'trek',site:id},{cls:'tell wide'})}</article>` }).join('')}`:''
+    const inland=w.trek?`<h3>${t('treks')}</h3><p>${t('trekOn',{date:dates.brief(w.trek.until)})}</p>`:treks.length?`<h3>${t('treks')}</h3><p class="hint">${t('trekNote')}</p>${treks.map(id=>{ const p=trekPlan(w,id); return `<article class="deal"><span>${t('trek.'+id)}</span>${k.act(t('trekGo',{n:p.days,cost:p.cost}),{type:'trek',site:id},{cls:'tell'})}</article>` }).join('')}`:''
     const rival=RIVALS.find(id=>COMPANIES[id].home===here)
     const finds=Object.entries(w.found)
     return `${scenes}${inland}${taken.length?`<h3>${t('accepted')}</h3>${taken.map(c=>`<article class="deal"><span>${text(c)}</span><b class="price">+${c.pay}</b><p class="hint">${t('dueOn',{date:dates.brief(c.due)})}</p>${c.kind==='supply'&&mine(w).some(s=>s.port===c.to)?k.act(t('deliver'),{type:'deliver',contract:c.id,ship:mine(w).filter(s=>s.port===c.to).sort((a,b)=>b.cargo[c.good]-a.cargo[c.good])[0].id}):''}</article>`).join('')}`:''}

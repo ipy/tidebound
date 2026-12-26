@@ -1,4 +1,4 @@
-import * as T from '../vendor/three.module.js'
+import * as T from 'three'
 import {paintedMeshes,walkers} from './paint.mjs'
 import {town} from './town.mjs'
 import {vessel,pier} from './ship.mjs'
@@ -69,7 +69,7 @@ const PIERS={west:-9,east:9}
 const ROADS=[[-15,9.5,.25],[13,11.5,-.2],[1,14,.1],[-24,13,.35],[24,15,-.3],[-8,20,.15],[11,22,0]]
 export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,almeida:0x2f7d4f,karim:0x7d3c98,lin:0xd4622a,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0}
 
-export function createHarbor({renderer,still},atlases) {
+export function createHarbor({renderer,still},art) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x9cc6c1)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,180)
@@ -125,8 +125,8 @@ export function createHarbor({renderer,still},atlases) {
       cityKey=nextCity
       drop([...city,...people])
       const {terrain,anchors}=town(port,{pop,works})
-      city=[...terrain,...paintedMeshes(anchors,atlases)]
-      people=walkers(atlases)
+      city=[...terrain,...paintedMeshes(anchors,art)]
+      people=walkers(art)
       scene.add(...city,...people)
       const lights=anchors.filter(a=>['home','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
       lamps.geometry.dispose()

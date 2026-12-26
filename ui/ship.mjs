@@ -1,4 +1,4 @@
-import * as T from '../vendor/three.module.js'
+import * as T from 'three'
 import {kit} from './kit.mjs'
 
 // Hull roles share one construction and differ in size, castles, masts and guns.
@@ -24,7 +24,7 @@ export function vessel(hull,pennant=0xcc3221) {
 }
 function build(hull,pennant) {
   const plan=PLANS[hull]
-  const {box,pole,post,quad,tri,finish}=kit()
+  const {box,pole,post,quad,tri,finish,as}=kit()
   const wood=0x653323, rope=0x3e2a21, gold=0xe6a744
   // Each station specifies longitudinal position, beam radius and sheer.
   const stations=[[-4.4,.72,.8],[-3,1.13,.38],[-1,1.26,.1],[1.6,1.22,0],[3.2,.89,.15],[4.6,.03,.53]]
@@ -34,7 +34,7 @@ function build(hull,pennant) {
     const a=stations[i-1],b=stations[i]
     const at=([x,w,s],j,side)=>[x,layers[j][0]*(plan.oars?.72:1)+s*j/5,w*layers[j][1]*side*plan.beam]
     for(const side of [-1,1]) {
-      for(let j=0;j<5;j++) quad(at(a,j,side),at(b,j,side),at(b,j+1,side),at(a,j+1,side),bands[j])
+      as('plank',()=>{ for(let j=0;j<5;j++) quad(at(a,j,side),at(b,j,side),at(b,j+1,side),at(a,j+1,side),bands[j]) })
       for(const f of [.25,.5,.75]) {
         const plank=station=>at(station,2,side).map((v,k)=>v+(at(station,3,side)[k]-v)*f)
         pole(plank(a),plank(b),.012,wood,.012,4)
@@ -48,10 +48,10 @@ function build(hull,pennant) {
         pole(point,raised(point),.028,wood)
       }
     }
-    quad(at(a,5,-1),at(a,5,1),at(b,5,1),at(b,5,-1),0xc98a4b)
+    as('plank',()=>quad(at(a,5,-1),at(a,5,1),at(b,5,1),at(b,5,-1),0xc98a4b))
   }
   const top=1.22+1.24*plan.castle,wide=1.69*Math.min(1.1,plan.beam)
-  box(-3.64,(1.22+top)/2,0,1.6,top-1.22,wide,wood)
+  as('plank',()=>box(-3.64,(1.22+top)/2,0,1.6,top-1.22,wide,wood))
   if(plan.fore) { box(3,1.95,0,1.25,.8,1.3*plan.beam,wood); box(3,2.4,0,1.4,.09,1.45*plan.beam,gold) }
   for(let i=0;i<4;i++) {
     box(-4.46,top-.34,(i*.36-.54)*plan.beam,.05,.32,.24,0x21373d)

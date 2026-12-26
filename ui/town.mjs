@@ -1,7 +1,7 @@
 import {kit} from './kit.mjs'
 import {footing} from './paint.mjs'
 import {PORTS} from '../sim/region/data.mjs'
-import {dwelling,monument,palm,STYLES} from './abroad.mjs'
+import {dwelling,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
 
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
@@ -35,7 +35,7 @@ function industry(k,trade,place) {
     for(let i=0;i<4;i++) for(let j=0;j<2;j++) {
       const u=x-4.2+2.8*i,v=z-1.35+2.7*j
       box(u,y,v,2.79,.28,2.69,0xdfb885)
-      box(u,y+.15,v,2.55,.04,2.42,[0x91c7bd,0xf4c0af,0xb2d9cc,0xe7af9c][(i+j)%4])
+      box(u,y+.15,v,2.55,.04,2.42,[0xa5c2b4,0xeadfcb,0xb9cdbd,0xe2d0ba][(i+j)%4])
     }
     for(const [u,v,w] of [[5.4,-14.1,2.35],[7.1,-14.26,1.41],[11.25,-10.13,1.8]]) {
       place('heaps',u,v,w,'market',1.4)
@@ -149,10 +149,17 @@ function landmark(k,port) {
 export const LOT_X=[-11.4,17.1,-17.1,22.8,-22.8,-28.5]
 function lotWork(port,work,i,place) {
   const k=kit(70+i),x=LOT_X[i],z=-4.3,y=.75,{box,post,pole,quad}=k,id='lot'+i
-  box(x,y,z,5.2,.06,4.6,0xc7a878)
+  box(x,y,z,5.2,.06,4.6,work?0xc7a878:0xa9a468)
   for(const [a,b] of [[-2.5,-2.2],[2.5,-2.2],[-2.5,2.2],[2.5,2.2]]) post(x+a,y,z+b,.75,.07,timber)
   if(!work) {
-    // A vacant lot is staked and roped.
+    // A vacant lot is a kerbed meadow, staked and roped.
+    for(const b of [-2.3,2.3]) for(let j=0;j<6;j++) box(x-2.25+j*.9,y+.05,z+b,.86,.14,.2,stone[(j+i)%4])
+    for(const a of [-2.6,2.6]) for(let j=0;j<5;j++) box(x+a,y+.05,z-1.8+j*.9,.2,.14,.86,stone[(j+i+1)%4])
+    for(let j=0;j<90;j++) {
+      const u=x+(k.random()-.5)*4.8,v=z+(k.random()-.5)*4.2,h=.12+k.random()*.24
+      post(u,y,v,h,.11,[0x7f9150,0x97a05a,0xb3aa64,0x6d8348][j%4],.01,4)
+      if(j%4===0) post(u,y+h*.8,v,.08,.07,[0xf0e6cf,0xe7bf4f,0xc95f6e,0xf0e6cf,0xb98ac0][j/4%5],.05,5)
+    }
     for(const b of [-2.2,2.2]) pole([x-2.5,y+.62,z+b],[x+2.5,y+.62,z+b],.022,0xead9ae)
     for(const a of [-2.5,2.5]) pole([x+a,y+.62,z-2.2],[x+a,y+.62,z+2.2],.022,0xead9ae)
   } else if(!work.done) {
@@ -176,7 +183,7 @@ function lotWork(port,work,i,place) {
         for(let j=0;j<8;j++) post(x-2+j*.32,y+.95,z-1.6+r*1.3,.85,.03,0x839f9c,.13) }
       break
     case 'saltpans':
-      for(let r=0;r<2;r++) for(let j=0;j<3;j++) { box(x-1.7+j*1.7,y+.1,z-1+r*2,1.6,.2,1.9,0xdfb885); box(x-1.7+j*1.7,y+.21,z-1+r*2,1.4,.03,1.7,[0x91c7bd,0xf4c0af,0xe9efe6][(r+j)%3]) }
+      for(let r=0;r<2;r++) for(let j=0;j<3;j++) { box(x-1.7+j*1.7,y+.1,z-1+r*2,1.6,.2,1.9,0xdfb885); box(x-1.7+j*1.7,y+.21,z-1+r*2,1.4,.03,1.7,[0xa5c2b4,0xe2d0ba,0xeadfcb][(r+j)%3]) }
       place('heaps',x+1.5,z+2,1.7,id)
       break
     case 'glassworks':
@@ -293,7 +300,6 @@ export function town(port,{pop=0,works=[]}={}) {
   place('cypress',2.54,-4.71,2.44)
   place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')
-  place('flowers',-3.3,-3.85,1.76)
   place('flowers',1.77,-8.55,2.05)
   place('horse',.14,-5.51,3.19,'market')
   place('porter',.23,-1.83,.58,'market')
@@ -310,7 +316,8 @@ export function town(port,{pop=0,works=[]}={}) {
   for(const side of [-1,1]) {
     for(let i=0;i<10;i++) {
       const x=side*(18.3+i*3.8)
-      if(side>0&&i<3&&(port==='ragusa'||port==='ancona')) continue
+      // A sea wall or lighthouse stands here in some ports.
+      if(side>0&&i<4&&SEAWARD.has(port)) continue
       const z=i===0?1.45:2+Math.sin(i*1.43)*1.46+random()*1.8
       place('rock',x,z,i===0?3.73:3.54+random()*3.13,'town',.08,tones[i%4])
       if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'town',.08,0xd4d8cd)

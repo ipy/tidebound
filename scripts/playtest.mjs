@@ -50,7 +50,7 @@ const parts={
     await page.mouse.click(250,300)
     await page.click('#do-mark')
     assert.ok(await world(page,'w.ships.find(s=>s.id===w.you.ship).voyage.points.length>1'))
-    await page.click('#speed-2')
+    // Setting the course starts time by itself. Touching the pace here could restart it after a quick arrival.
     await until(page,"w.notes.some(n=>n.kind==='waypoint')")
     assert.equal(await page.evaluate(()=>tidebound.ui.speed),0,'time pauses at a waypoint')
     return 'steered, reefed, followed a clicked waypoint'

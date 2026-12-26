@@ -85,3 +85,21 @@ Provide localizable exonyms and historical names where appropriate. Treat Tradit
 The player requested the lyrical quality of Uncharted Waters IV illustrations and strong architectural differentiation. See [regional arrival studies](harbor-study.md). For each port family define shoreline engineering, street and lot shapes, common dwelling, warehouse, civic landmark, local craft and cargo handling before ornament or palette. Document the period, source confidence and regional exceptions. Do not assign one roof kit to all East Asian ports. Allow foreign visiting hulls without changing local architecture.
 
 Review each pair without place names. Cover the largest landmark and flags. The working waterfront and ordinary buildings should still suggest different regions. Repeat at planning zoom and dusk. Verify that the player can find the same service in both ports by function, access path and interaction signal. Retain quieter light and painted atmosphere for arrivals, with stronger edge separation for buildings under the planning camera.
+
+## Asset pipeline and surfaces
+
+These rules keep the picture consistent and the first visit small.
+
+| Piece | Source | Shipped as |
+| --- | --- | --- |
+| Painted buildings, carts, people, trees | `art/paint/*.png`, original project paintings (see [V0.5](evidence.md#v05-painted-harbor-kit)) | `paint.webp`, one atlas packed by `scripts/paint.py` |
+| Other buildings, ships, landmarks | `ui/kit.mjs`, `ui/abroad.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, with tile, stone, thatch, plank and slate drawn in the shader |
+| Portraits and discovery plates | `ui/faces.mjs` | SVG drawn in code |
+| Parchment | `ui/parchment.mjs` | One tile generated at load, shared by panels, cards and chart |
+| Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
+| Lettering | `ui/fonts/`, subsets of EB Garamond and IM Fell English Italic, SIL Open Font License | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |
+
+- **Orientation.** Every building face is parallel to the quay or square to it, like the paving. The paintings were drawn at slightly different angles, so `scripts/paint.py` shears each one until its front wall follows the quay. It also records where the walls meet the ground, and the footing is drawn from that outline. A new painting needs its wall lines added there. Towns seen from the sea stand on rows for the same reason.
+- **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Vermilion is for the main order and for warnings. Teal fill marks a chosen option.
+- **Restraint.** One hairline frames a panel. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
+- **Budget.** `scripts/verify-dist.mjs` fails above 700 KB compressed for a first visit in any language. Languages are separate files and only the chosen one is fetched.

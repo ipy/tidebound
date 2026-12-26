@@ -20,27 +20,36 @@ export function palm({pole,tri},x,y,z,h,random) {
   }
 }
 // A hipped roof whose ridge runs along x. lift turns the eaves up at the corners.
-function hip({quad,tri,box},x,y,z,w,d,h,color,{ridge=.5,lift=0,edge=DARK}={}) {
+function hip({quad,tri,box,as},x,y,z,w,d,h,color,{ridge=.5,lift=0,edge=DARK,cover='tile'}={}) {
   const r=w*ridge/2,a=[x-w/2,y+lift,z+d/2],b=[x+w/2,y+lift,z+d/2],c=[x+w/2,y+lift,z-d/2],e=[x-w/2,y+lift,z-d/2],p=[x-r,y+h,z],q=[x+r,y+h,z]
+  as(cover,()=>{
   if(lift) {
     const m=[x,y,z+d/2],n=[x+w/2,y,z]
     tri(a,m,p,color); tri(m,q,p,color); tri(m,b,q,color); tri(b,n,q,color,.86); tri(n,c,q,color,.86)
   } else { quad(a,b,q,p,color); tri(b,c,q,color,.86) }
   quad(c,e,p,q,color,.7); tri(e,a,p,color,.8)
+  })
   if(ridge) box(x,y+h,z,2*r+.12,.12,.14,edge)
 }
-const windows=({box},x,y,z,w,d,n,floors,gap,color=DARK)=>{
-  for(let f=0;f<floors;f++) for(let i=0;i<n;i++) box(x-w/2+(i+.5)*w/n,y+.85+f*gap,z+d/2+.03,.3,.5,.05,color)
-  for(let f=0;f<floors;f++) box(x+w/2+.03,y+.85+f*gap,z,.05,.5,.3,color)
+// A framed opening on the front or right face of a wall, with a sill that catches the light.
+const opening=({quad,box},x,y,z,w,h,color,side)=>{
+  const pane=(m,out,c)=>side?quad([x+out,y-h/2-m,z+w/2+m],[x+out,y-h/2-m,z-w/2-m],[x+out,y+h/2+m,z-w/2-m],[x+out,y+h/2+m,z+w/2+m],c,.92)
+    :quad([x-w/2-m,y-h/2-m,z+out],[x+w/2+m,y-h/2-m,z+out],[x+w/2+m,y+h/2+m,z+out],[x-w/2-m,y+h/2+m,z+out],c)
+  pane(.07,.02,0xe6d3ac); pane(0,.035,color)
+  side?box(x+.05,y-h/2-.08,z,.12,.07,w+.22,0xd9c49b):box(x,y-h/2-.08,z+.05,w+.22,.07,.12,0xd9c49b)
+}
+const windows=(k,x,y,z,w,d,n,floors,gap,color=DARK)=>{
+  for(let f=0;f<floors;f++) for(let i=0;i<n;i++) opening(k,x-w/2+(i+.5)*w/n,y+.95+f*gap,z+d/2,.3,.52,color)
+  for(let f=0;f<floors;f++) for(const e of [-.7,.5]) opening(k,x+w/2,y+.95+f*gap,z+e,.3,.52,color,true)
 }
 const HOUSES={
   gable(k,x,y,z,r,v) {
     // Narrow brick fronts with stepped gables.
     for(let i=0;i<2;i++) {
       const w=2.05,h=3+r()*1.1,u=x-1.1+i*2.15,c=[0xb56a4c,0xa85a42,0xc98a62,0x9c5440,0xd2b088][(v+i)%5]
-      k.box(u,y+h/2,z,w,h,3,c); windows(k,u,y,z,w,3,2,Math.floor(h/1.15),1.1,0x33403f)
+      k.as('stone',()=>k.box(u,y+h/2,z,w,h,3,c)); windows(k,u,y,z,w,3,2,Math.floor(h/1.15),1.1,0x33403f)
       for(let s=0;s<4;s++) { const m=w-.1-s*.5; k.box(u,y+h+.22+s*.42,z+1.42,m,.44,.18,c); for(const e of [-1,1]) k.box(u+e*(m/2-.1),y+h+.47+s*.42,z+1.44,.26,.08,.24,PALE) }
-      k.quad([u-w/2,y+h,z+1.35],[u,y+h+1.75,z+1.35],[u,y+h+1.75,z-1.5],[u-w/2,y+h,z-1.5],0x6e4438); k.quad([u,y+h+1.75,z+1.35],[u+w/2,y+h,z+1.35],[u+w/2,y+h,z-1.5],[u,y+h+1.75,z-1.5],0x7d4d3d,.86)
+      k.as('tile',()=>{ k.quad([u-w/2,y+h,z+1.35],[u,y+h+1.75,z+1.35],[u,y+h+1.75,z-1.5],[u-w/2,y+h,z-1.5],0x6e4438); k.quad([u,y+h+1.75,z+1.35],[u+w/2,y+h,z+1.35],[u+w/2,y+h,z-1.5],[u,y+h+1.75,z-1.5],0x7d4d3d,.86) })
       k.box(u,y+.55,z+1.53,.5,1.1,.05,0x2d4a45)
     }
   },
@@ -52,14 +61,21 @@ const HOUSES={
     windows(k,x,y+.95,z,w,3.15,3,1,1,0x5d6b66)
     k.box(x-.6,y+.55,z+1.42,.6,1.1,.06,DARK)
     // The ridge runs toward the street, with a gable facing it.
-    k.quad([x-w/2-.15,y+h+.15,z+1.75],[x,y+h+2,z+1.75],[x,y+h+2,z-1.7],[x-w/2-.15,y+h+.15,z-1.7],0x7a5a40); k.quad([x,y+h+2,z+1.75],[x+w/2+.15,y+h+.15,z+1.75],[x+w/2+.15,y+h+.15,z-1.7],[x,y+h+2,z-1.7],0x8a6748,.86)
+    k.as('tile',()=>{ k.quad([x-w/2-.15,y+h+.15,z+1.75],[x,y+h+2,z+1.75],[x,y+h+2,z-1.7],[x-w/2-.15,y+h+.15,z-1.7],0x7a5a40); k.quad([x,y+h+2,z+1.75],[x+w/2+.15,y+h+.15,z+1.75],[x+w/2+.15,y+h+.15,z-1.7],[x,y+h+2,z-1.7],0x8a6748,.86) })
     k.tri([x-w/2,y+h+.15,z+1.6],[x+w/2,y+h+.15,z+1.6],[x,y+h+1.9,z+1.6],0xefe2c4); k.pole([x,y+h+.15,z+1.64],[x,y+h+1.8,z+1.64],.06,DARK); k.box(x+1.1,y+h+1.2,z-.4,.5,1.7,.5,0xa85a42)
   },
   flat(k,x,y,z,r,v) {
     const h=1.9+r()*1.5,w=3.7,c=[0xf3e7cc,0xe8d5b0,0xfaf2de,0xdcc396][v%4]
     k.box(x,y+h/2,z,w,h,3.1,c); k.box(x,y+h+.12,z+1.5,w,.35,.14,c); k.box(x+w/2-.07,y+h+.12,z,.14,.35,3.1,c); k.box(x-w/2+.07,y+h+.12,z,.14,.35,3.1,c)
-    windows(k,x,y,z,w,3.1,3,h>2.6?2:1,1.15,0x3f4f52); k.box(x-.9,y+.55,z+1.58,.62,1.1,.06,0x3c6a70)
-    k.box(x+.9,y+h*.62,z+1.75,1,.95,.42,WOOD)
+    // A carved door under its lintel, a latticed bay, and an awning, jars or a rug to say who lives here.
+    const door=x-.75,bay=x+.95,sill=y+h-1.25
+    if(h>2.6) for(const e of [-1.35,-.45]) opening(k,x+e,y+2.25,z+1.55,.28,.5,0x3a4a4c)
+    for(const e of [-.8,.35]) opening(k,x+w/2,y+h-.85,z+e,.28,.5,0x3a4a4c,true)
+    opening(k,door,y+.6,z+1.55,.66,1.1,[0x2f6a70,0x7a4a2c,0x3f6f58][v%3]); k.box(door,y+1.3,z+1.6,1,.12,.16,PALE)
+    k.box(bay,sill+.45,z+1.75,1.05,.95,.42,0x7d5133); for(let i=0;i<5;i++) k.box(bay-.42+i*.21,sill+.45,z+1.98,.05,.8,.04,0xb98a56); k.box(bay,sill+.98,z+1.78,1.2,.1,.55,0x5c3a24); k.box(bay,sill-.06,z+1.75,1.12,.09,.48,0x5c3a24)
+    if(v%2) for(let i=0;i<6;i++) k.quad([door-.75+i*.25,y+1.62,z+1.56],[door-.75+i*.25,y+1.3,z+2.35],[door-.5+i*.25,y+1.3,z+2.35],[door-.5+i*.25,y+1.62,z+1.56],i%2?0xf2e2bf:[0xb5482f,0x2f6f86][v>>1&1])
+    else for(let i=0;i<3;i++) { k.post(x+.35+i*.42,y,z+1.95,.34,.13,0xb56a42,.19,8); k.post(x+.35+i*.42,y+.34,z+1.95,.12,.19,0xc47a4e,.09,8) }
+    if(v%4===2) for(let i=0;i<5;i++) k.box(x-.9+i*.24,y+h+.02,z-.5,.24,.05,1.5,[0xa83f30,0xe0b45c,0x2f6078,0xe0b45c,0xa83f30][i])
     if(v%3===0) { k.box(x+1,y+h+.75,z-.6,1.1,1.5,1.1,c); for(let i=0;i<3;i++) k.box(x+.7+i*.3,y+h+1.05,z-.03,.12,.6,.04,DARK) }
     if(v%3===1) for(let i=0;i<4;i++) k.post(x-1.5,y+h+.3,z+1.2-i*.7,.3,.09,WOOD)
   },
@@ -75,25 +91,25 @@ const HOUSES={
     const h=2.6+r()*.5,w=3.8,c=[0xd99a72,0xe9d9b8,0xb9674e,0xcdb489][v%4]
     k.box(x,y+.6,z,w-.5,1.2,2.7,0xd9cbb0); k.box(x,y+1.2+(h-1.2)/2,z+.1,w,h-1.2,3.2,c); k.box(x-.1,y+1.2+(h-1.2)/2,z+1.85,1.6,h-1.3,.5,c)
     windows(k,x,y+.95,z+.12,w,3.2,4,1,1); for(const e of [-.5,.1,.7]) k.box(x-.2+e*.7,y+1.85,z+2.13,.28,.6,.05,DARK)
-    k.box(x+.6,y+.5,z+1.37,.55,1,.05,WOOD); hip(k,x,y+h,z+.15,w+.8,4.2,1.05,0xb0593d,{ridge:.45})
+    k.box(x+.6,y+.5,z+1.37,.55,1,.05,WOOD); hip(k,x,y+h,z+.15,w+.8,4.2,1.05,0xc4754c,{ridge:.45})
   },
   thatch(k,x,y,z,r,v) {
     for(let i=0;i<2;i++) {
       const u=x-1.2+i*2.5,q=z+(i?.5:-.3),s=1+r()*.2
       k.post(u,y,q,1.15,.98*s,[0xc48a5a,0xb57a4e,0xd3a070][(v+i)%3],.98*s,12)
-      k.post(u,y+1.05,q,1.75,1.5*s,0xc9a45c,.05,12); k.post(u,y+1.02,q,.14,1.54*s,0xa8823f,1.48*s,12)
+      k.as('thatch',()=>{ k.post(u,y+1.05,q,1.75,1.5*s,0xc9a45c,.05,16); k.post(u,y+1.02,q,.14,1.54*s,0xa8823f,1.48*s,16) })
       k.box(u+.1,y+.5,q+.97*s,.5,1,.08,DARK)
     }
     if(v%2) for(let i=0;i<5;i++) k.post(x+2.4,y,z-1+i*.5,.8,.05,WOOD)
   },
   steep(k,x,y,z,r,v) {
     // Raised timber houses under steep palm-leaf or tile roofs.
-    const w=3.8,c=[0xb98a5a,0xe8dcc0,0xa5744a][v%3],roof=v%2?0x7a5a38:0x9c4f34
+    const w=3.8,c=[0xb98a5a,0xe8dcc0,0xa5744a][v%3],roof=v%2?0x8c6a40:0xbd704a
     for(const a of [-1.6,0,1.6]) for(const b of [-1.2,1.2]) k.post(x+a,y,z+b,.6,.1,WOOD)
-    k.box(x,y+.62,z,w+.3,.14,3.1,WOOD); k.box(x,y+1.45,z-.15,w-.3,1.6,2.4,c)
+    k.box(x,y+.62,z,w+.3,.14,3.1,WOOD); k.as('plank',()=>k.box(x,y+1.45,z-.15,w-.3,1.6,2.4,c))
     for(let i=0;i<5;i++) k.box(x-1.5+i*.75,y+1.45,z+1.07,.09,1.6,.05,WOOD)
     k.box(x-.35,y+1.25,z+1.08,.5,1.15,.05,DARK); k.box(x+1.1,y+1.5,z+1.08,.55,.5,.05,DARK)
-    hip(k,x,y+2.15,z,w+1,4,2.1,roof,{ridge:.55}); for(let i=0;i<3;i++) k.box(x-.35,y+.12+i*.18,z+2.05-i*.2,.8,.14,.3,WOOD)
+    hip(k,x,y+2.15,z,w+1,4,2.1,roof,{ridge:.55,cover:v%2?'thatch':'tile'}); for(let i=0;i<3;i++) k.box(x-.35,y+.12+i*.18,z+2.05-i*.2,.8,.14,.3,WOOD)
   },
   tiled(k,x,y,z,r,v) {
     // White walls, dark posts and grey tile roofs with lifted corners.
@@ -117,7 +133,7 @@ function minaret({post},x,y,z,h,c=0xf4ead4,cap=0x6f8890) {
 }
 // Wall, corner towers and battlements, on the water beside the harbor.
 function fort(k,c,{x=22,z=2.2,w=9,h=3.4,round=false,keep=0}={}) {
-  k.box(x,h/2-.2,z,w,h,4.6,c); k.box(x,h-.12,z,w+.3,.22,4.9,PALE)
+  k.box(x,h/2-.2,z,w,h,4.6,c); k.as('stone',()=>k.box(x,h-.12,z,w+.3,.22,4.9,0xe3d3b0))
   for(let i=0;i<Math.floor(w/1.1);i++) k.box(x-w/2+.55+i*1.1,h+.3,z+2.3,.62,.62,.4,c)
   for(const a of [-1,1]) {
     const u=x+a*w/2
@@ -128,7 +144,7 @@ function fort(k,c,{x=22,z=2.2,w=9,h=3.4,round=false,keep=0}={}) {
   if(keep) { k.box(x,h+keep/2,z-.6,3.2,keep,2.6,c); windows(k,x,h-.2,z-.6,3.2,2.6,3,Math.floor(keep/1.3),1.2); k.box(x,h+keep+.1,z-.6,3.5,.22,2.9,PALE) }
 }
 function spire(k,x,z,h,wall,roof) {
-  k.box(x+3.1,3,z,5.6,4.6,3.6,wall); k.quad([x+.2,5.3,z+1.95],[x+6,5.3,z+1.95],[x+6,7.6,z],[x+.2,7.6,z],roof); k.quad([x+6,5.3,z-1.95],[x+.2,5.3,z-1.95],[x+.2,7.6,z],[x+6,7.6,z],roof,.7); k.tri([x+5.9,5.3,z+1.9],[x+5.9,5.3,z-1.9],[x+5.9,7.6,z],wall)
+  k.box(x+3.1,3,z,5.6,4.6,3.6,wall); k.as('slate',()=>{ k.quad([x+.2,5.3,z+1.95],[x+6,5.3,z+1.95],[x+6,7.6,z],[x+.2,7.6,z],roof); k.quad([x+6,5.3,z-1.95],[x+.2,5.3,z-1.95],[x+.2,7.6,z],[x+6,7.6,z],roof,.7) }); k.tri([x+5.9,5.3,z+1.9],[x+5.9,5.3,z-1.9],[x+5.9,7.6,z],wall)
   for(let i=0;i<5;i++) { k.box(x+1+i*1.05,3.2,z+1.84,.36,2.1,.06,0x3f5560); k.box(x+.5+i*1.05,2.6,z+2,.2,3.6,.4,wall) }
   k.box(x,h/2+.75,z,2.3,h,2.3,wall)
   for(let i=0;i<Math.floor(h/2);i++) { k.box(x,1.9+i*2,z+1.17,.42,1,.05,DARK); k.box(x+1.17,1.9+i*2,z,.05,1,.42,DARK); k.box(x,2.75+i*2,z,2.45,.12,2.45,PALE) }
@@ -140,7 +156,7 @@ function pagoda(k,x,z,floors,c=0xd9b48c,roof=0x5d6a6c) {
   for(let i=0;i<floors;i++) {
     const r=1.75-i*.2,y=1.25+i*1.75
     k.post(x,y,z,1.3,r,c,r,8); for(let j=0;j<8;j++) { const a=(j+.5)*Math.PI/4; k.box(x+Math.cos(a)*r*.93,y+.65,z+Math.sin(a)*r*.93,.3,.75,.3,DARK) }
-    k.post(x,y+1.28,z,.5,r+.85,roof,r-.1,8); k.post(x,y+1.24,z,.08,r+.9,0x8c3426,r+.85,8)
+    k.as('tile',()=>k.post(x,y+1.28,z,.5,r+.85,roof,r-.1,8)); k.post(x,y+1.24,z,.08,r+.9,0x8c3426,r+.85,8)
   }
   k.post(x,1.25+floors*1.75,z,1.6,.16,0xe6b44c,.02,8)
 }
@@ -148,7 +164,7 @@ const SIGHTS={
   constantinople(k) { const x=.4,z=-10.4; k.box(x,2.6,z,8,3.6,6,0xeadcc0); dome(k,x,4.4,z,2.9,0x7d949b); for(const a of [-2.9,2.9]) dome(k,x+a,4.2,z+1.4,1.25,0x7d949b); for(let i=0;i<7;i++) k.box(x-3.1+i*1.03,2.4,z+3.03,.5,1.5,.06,0x3f5a63); for(const [a,b] of [[-4.8,2.6],[4.8,2.6],[-4.8,-2.6],[4.8,-2.6]]) minaret(k,x+a,.8,z+b,9.4) },
   alexandria(k) { fort(k,0xe3cda0,{keep:3.4}); const x=.4,z=-10.4; k.box(x,2.4,z,6,3.2,5,0xf2e6cb); dome(k,x,4,z,1.9,0xd8c090); minaret(k,x+3.8,.8,z+1.6,8) },
   genoa(k) { const x=22,z=2; k.post(x,-.2,z,2.6,3.6,0xb7a78c,3,9); k.box(x,5,z,2.5,5.4,2.5,0xe9d9b8); k.box(x,7.8,z,3.1,.3,3.1,PALE); k.box(x,10,z,1.8,4.2,1.8,0xf2e6cb); k.box(x,12.2,z,2.3,.25,2.3,PALE); k.post(x,12.3,z,1.1,.7,0xffd27a,.7,8); k.post(x,13.4,z,.7,.85,0x8a4a34,.05,8) },
-  seville(k) { const x=22,z=2; k.post(x,-.2,z,6.2,2.4,0xe6cf9e,2.4,12); for(let i=0;i<12;i++) { const a=i*Math.PI/6; k.box(x+Math.cos(a)*2.2,6.4,z+Math.sin(a)*2.2,.6,.8,.6,0xe6cf9e) } k.post(x,6,z,2.4,1.3,0xf0dfb8,1.3,12); dome(k,x,8.4,z,1.1,0xd9a441); const u=-9.6,v=-8; k.box(u,5,v,2.4,8.4,2.4,0xd99a6a); for(let i=0;i<3;i++) k.box(u,2.6+i*2.4,v+1.22,.8,1.5,.06,PALE); k.box(u,9.4,v,2.8,.3,2.8,PALE); k.box(u,10.4,v,1.6,1.8,1.6,0xe3b184); k.post(u,11.3,v,1.6,.9,0xb0593d,.05,8) },
+  seville(k) { const x=22,z=2; k.post(x,-.2,z,6.2,2.4,0xe6cf9e,2.4,12); for(let i=0;i<12;i++) { const a=i*Math.PI/6; k.box(x+Math.cos(a)*2.2,6.4,z+Math.sin(a)*2.2,.6,.8,.6,0xe6cf9e) } k.post(x,6,z,2.4,1.3,0xf0dfb8,1.3,12); dome(k,x,8.4,z,1.1,0xd9a441); const u=-9.6,v=-8; k.box(u,5,v,2.4,8.4,2.4,0xd99a6a); for(let i=0;i<3;i++) k.box(u,2.6+i*2.4,v+1.22,.8,1.5,.06,PALE); k.box(u,9.4,v,2.8,.3,2.8,PALE); k.box(u,10.4,v,1.6,1.8,1.6,0xe3b184); k.post(u,11.3,v,1.6,.9,0xc4754c,.05,8) },
   lisbon(k) { const x=22,z=2.4; k.box(x+1,.9,z+.6,8,2.4,5,0xf0e3c8); for(let i=0;i<8;i++) k.box(x-2.6+i*1,2.4,z+3,.6,.6,.35,0xf0e3c8); k.box(x-.6,4.6,z-.6,3.4,7.4,3.2,0xf6ecd5); k.box(x-.6,5.4,z+1.1,2.6,.2,.6,PALE); windows(k,x-.6,3,z-.6,3.4,3.2,3,3,1.6); for(const [a,b] of [[-1.7,1.6],[1.7,1.6],[-1.7,-1.6],[1.7,-1.6]]) { k.post(x-.6+a,7.2,z-.6+b,1.4,.42,0xf6ecd5,.42,10); dome(k,x-.6+a,8.6,z-.6+b,.44,0xe3d2ae,4,10) } k.box(x-.6,8.5,z-.6,3.8,.3,3.6,PALE) },
   antwerp:k=>spire(k,-1.6,-10.6,9,0xd9ccb4,0x5f6f74),
   london(k) { spire(k,-1.6,-10.6,7.6,0xcfc6b2,0x6a7478); const x=22,z=1.8; k.box(x,3,z,6,6.4,4.6,0xe3dac6); windows(k,x,1.2,z,6,4.6,4,3,1.6); for(const [a,b] of [[-3,-2.3],[3,-2.3],[-3,2.3],[3,2.3]]) { k.box(x+a,3.6,z+b,1.5,7.8,1.5,0xe3dac6); dome(k,x+a,7.5,z+b,.8,0x5f7078,4,10) } },
@@ -160,21 +176,22 @@ const SIGHTS={
   aden(k) { for(const [x,z,r,h] of [[-24,-34,9,15],[-10,-39,11,20],[8,-40,10,17],[24,-35,9,14]]) k.post(x,2,z,h,r,0x8a6248,.8,7); const x=.4,z=-10.4; k.box(x,2.4,z,5.6,3.2,4.8,PALE); dome(k,x,4,z,1.8,0xf6f0e0); minaret(k,x-3.8,.8,z+1.2,7,PALE,0xe0d2b0) },
   hormuz(k) { const x=.4,z=-10.4; k.box(x,2.6,z,6.4,3.6,5,0xe9d3a0); dome(k,x,4.4,z,2.2,0x3f8f9c); k.box(x,3.4,z+2.6,2.8,5,.4,0x3f8f9c); k.box(x,2.6,z+2.83,1.5,3.2,.06,DARK); for(const a of [-4,4]) minaret(k,x+a,.8,z+1.8,7.6,0xe9d3a0,0x3f8f9c); fort(k,0xd9a878,{w:9}) },
   goa(k) { fort(k,0xf2e9d6,{w:8}); const x=-9.6,z=-8; k.box(x,4.4,z,2.6,7.2,2.6,0xfaf4e4); for(let i=0;i<3;i++) { k.box(x,2.4+i*2.2,z+1.32,.8,1.2,.06,0x4f6a78); k.box(x,3.5+i*2.2,z,2.9,.18,2.9,0xe3d2ae) } dome(k,x,8.1,z,1.15,0xe9dcc0) },
-  calicut(k) { const x=.4,z=-10.4; k.box(x,1.2,z,9,.8,7,0xb9a184); k.box(x,2.5,z,6.8,1.9,4.6,0xf0e6d0); for(let i=0;i<8;i++) k.post(x-3.6+i*1.03,1.6,z+2.9,1.9,.13,WOOD); hip(k,x,3.4,z,9.4,7.4,2,0xa8512f,{ridge:.5}); k.box(x,5.3,z,3.6,1.2,2.4,0xf0e6d0); hip(k,x,5.9,z,5.2,4,1.9,0xa8512f,{ridge:.4}); for(const a of [-.8,0,.8]) k.post(x+a,7.7,z,.55,.1,0xe6b44c,.03,8); k.post(x-6.2,.8,z+3,4.6,.14,0xd9a441,.1,8); for(let i=0;i<4;i++) k.post(x-6.2,1.6+i*1,z+3,.1,.45-i*.07,0xd9a441,.45-i*.07,10) },
+  calicut(k) { const x=.4,z=-10.4; k.box(x,1.2,z,9,.8,7,0xb9a184); k.box(x,2.5,z,6.8,1.9,4.6,0xf0e6d0); for(let i=0;i<8;i++) k.post(x-3.6+i*1.03,1.6,z+2.9,1.9,.13,WOOD); hip(k,x,3.4,z,9.4,7.4,2,0xbb6c43,{ridge:.5}); k.box(x,5.3,z,3.6,1.2,2.4,0xf0e6d0); hip(k,x,5.9,z,5.2,4,1.9,0xbb6c43,{ridge:.4}); for(const a of [-.8,0,.8]) k.post(x+a,7.7,z,.55,.1,0xe6b44c,.03,8); k.post(x-6.2,.8,z+3,4.6,.14,0xd9a441,.1,8); for(let i=0;i<4;i++) k.post(x-6.2,1.6+i*1,z+3,.1,.45-i*.07,0xd9a441,.45-i*.07,10) },
   malacca(k) { fort(k,0xb0705a,{w:10}); const x=.4,z=-10.4; k.box(x,1.1,z,10,.7,6,WOOD); k.box(x,2.5,z,8,2.2,3.8,0xa5744a); for(const a of [-2.7,0,2.7]) hip(k,x+a,3.6,z,3.6,6,2.8,0x6a4a30,{ridge:.1}); for(let i=0;i<6;i++) k.box(x-3.3+i*1.3,2.4,z+1.93,.6,1.3,.05,0xe0b44c) },
-  bantam(k) { const x=.4,z=-10.4; k.box(x,1.1,z,8.6,.7,7,0xd9cbb0); k.box(x,2.3,z,6.6,1.8,5,PALE); for(let i=0;i<4;i++) hip(k,x,3.2+i*1.5,z,9.4-i*2.1,7.8-i*1.8,1.5,0x9c4f34,{ridge:.15}); k.post(x+6,.8,z+2,8.4,.95,PALE,.7,8); k.post(x+6,9.2,z+2,1,.8,0xd9cbb0,.05,8) },
+  bantam(k) { const x=.4,z=-10.4; k.box(x,1.1,z,8.6,.7,7,0xd9cbb0); k.box(x,2.3,z,6.6,1.8,5,PALE); for(let i=0;i<4;i++) hip(k,x,3.2+i*1.5,z,9.4-i*2.1,7.8-i*1.8,1.5,0xb36a48,{ridge:.15}); k.post(x+6,.8,z+2,8.4,.95,PALE,.7,8); k.post(x+6,9.2,z+2,1,.8,0xd9cbb0,.05,8) },
   ternate(k) { k.post(6,2,-50,30,26,0x5a6e4a,2.6,18); k.post(6,20,-50,12.3,12,0x6e6252,2.4,18); for(let i=0;i<5;i++) k.post(6+i*.9,32+i*1.4,-50,2,1.5+i*.5,0xd8d0c4,1.8+i*.5,9); const x=.4,z=-10.4; k.box(x,2.2,z,6,2,4.6,PALE); for(let i=0;i<3;i++) hip(k,x,3.2+i*1.6,z,8.4-i*2.3,6.8-i*2,1.6,0x6a4a30,{ridge:.12}) },
   quanzhou(k) { pagoda(k,-3.4,-10.6,5); pagoda(k,4.6,-11.4,4); k.box(.6,1.9,-9.2,3.6,2.2,2,0xb0402e); hip(k,.6,3,-9.2,5.4,3.8,1.3,0x5d6a6c,{ridge:.6,lift:.32}) },
   hirado(k) { const x=.4,z=-10.4; for(let i=0;i<4;i++) k.box(x,1+i*.6,z,9-i*.5,.62,7-i*.5,i%2?0x9a9284:0xaaa294); for(let i=0;i<3;i++) { const w=6-i*1.5; k.box(x,4+i*2.1,z,w,1.7,w*.75,PALE); for(let j=0;j<4-i;j++) k.box(x-w/2+(j+.5)*w/(4-i),4.1+i*2.1,z+w*.375+.03,.4,.55,.05,DARK); hip(k,x,4.8+i*2.1,z,w+1.6,w*.75+1.6,1.15,0x4d5a60,{ridge:.5,lift:.25,edge:0x2f3a3e}) } }
 }
 // Stone abroad is warm, and tall walls show their courses.
 const tone=(c,k=1)=>{ const [r,g,b]=[c>>16,c>>8&255,c&255]; const pale=r+g+b>480&&r>=b; return Math.min(255,r*(pale?1.07:1)*k)<<16|Math.min(255,g*(pale?.95:1)*k)<<8|b*(pale?.86:1)*k }
-const mason=k=>({...k,tri:(a,b,c,color,s)=>k.tri(a,b,c,tone(color),s),quad:(a,b,c,d,color,s)=>k.quad(a,b,c,d,tone(color),s),
+const mason=k=>({...k,hewn:true,tri:(a,b,c,color,s)=>k.tri(a,b,c,tone(color),s),quad:(a,b,c,d,color,s)=>k.quad(a,b,c,d,tone(color),s),
   pole:(a,b,r,color,...rest)=>k.pole(a,b,r,tone(color),...rest),post:(x,y,z,h,r,color,...rest)=>k.post(x,y,z,h,r,tone(color),...rest),
   box(x,y,z,w,h,d,color) {
-    k.box(x,y,z,w,h,d,tone(color))
-    if(h<1.6||w<1.1||d<1.1) return
-    for(let i=1;i<h/.45;i++) k.box(x,y-h/2+i*.45,z,w+.025,.035,d+.025,tone(color,.8))
-    for(let i=0;i<h/.45-1;i++) for(const [a,b] of [[1,1],[-1,1],[1,-1]]) if(i%2) k.box(x+a*(w/2-.14),y-h/2+(i+.5)*.45,z+b*(d/2-.14),.34,.4,.34,tone(color,1.06))
+    // Large faces are laid in courses. Trim and small pieces stay smooth.
+    if(h<1.2||w<1.1||d<1.1) k.box(x,y,z,w,h,d,tone(color))
+    else k.as('stone',()=>k.box(x,y,z,w,h,d,tone(color)))
   }})
+// Ports whose landmark stands in the water east of the quay.
+export const SEAWARD=new Set(['ragusa','ancona',...Object.keys(SIGHTS).filter(p=>!['constantinople','antwerp','luanda','aden','calicut','bantam','ternate','quanzhou','hirado'].includes(p))])
 export const monument=(k,port)=>SIGHTS[port](mason(k))

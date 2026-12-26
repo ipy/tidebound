@@ -10,12 +10,13 @@ More captures: [Quanzhou](docs/art/world-quanzhou.jpg), [Constantinople](docs/ar
 
 ## Run locally
 
-Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `npm ci` once to install the pinned Three.js release.
+Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `npm ci` once to install the pinned Three.js and esbuild releases.
 
 - `npm run check` checks syntax, runs the tests, builds and validates `dist/`.
 - `npm start` serves [the game](http://127.0.0.1:4173/). Stop with Ctrl+C.
+- `python3 scripts/paint.py` rebuilds the painted atlas from `art/paint/`. It needs Pillow and NumPy.
 - `node scripts/playtest.mjs` plays the served build in Chromium. It needs Playwright on the machine.
-- For static hosting, publish only `dist/` after `npm run build` and serve `.mjs` as JavaScript.
+- For static hosting, publish only `dist/` after `npm run build`. Turn on gzip or Brotli so that a first visit stays near 0.6 MB.
 
 The main scene needs WebGL 2. The earlier [trading console](http://127.0.0.1:4173/console.html) works without it.
 
@@ -42,7 +43,7 @@ Every load you buy or sell moves the price. Ports you are not in show their last
 
 The game saves in this browser and keeps the previous snapshot. Export a file to move or back it up. Only one tab writes. One real minute away is one hour at sea, up to 30 days. By default the world stops at the first thing that needs you. Settings can also freeze it or let the mate decide.
 
-The game makes no network requests. If you enter an OpenAI-compatible address for a rival, only negotiations with that rival are sent there. The key stays in the tab's session storage.
+The game loads only its own files. If you enter an OpenAI-compatible address for a rival, only negotiations with that rival are sent there. The key stays in the tab's session storage.
 
 ## Not included
 

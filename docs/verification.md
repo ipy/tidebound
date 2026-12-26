@@ -1,6 +1,6 @@
 # Quality gates
 
-Use node --test test/<module>.test.mjs for scoped checks. Integration runs npm run check for syntax checks on every module, node --test and npm run build followed by geometry and distribution validation. Run npm ci first on a fresh checkout. Include the local vendor modules, MIT license and console.html in the allowlist. Confirm dist contains only allowlisted content. Inspect git status. Check documentation links and ownership manually.
+Use node --test test/<module>.test.mjs for scoped checks. Integration runs npm run check for syntax checks on every module, node --test and npm run build followed by geometry and distribution validation. Run npm ci first on a fresh checkout. The distribution check lists every file in dist, including the Three.js and font licenses, and fails when a first visit in any language would exceed 700 KB compressed. Inspect git status. Check documentation links and ownership manually.
 
 Long runs use the unattended test directly, for example `SEED=21 YEARS=10 node --test --test-name-pattern=unattended test/region.test.mjs`. Run several seeds in parallel. After building, serve dist and run `node scripts/playtest.mjs`. Name parts to run a subset. Set SHOTS to a folder for failure captures. The parts cover voyage, helm, battle, works, saves, story, sound and layout. Software rendering is slow, so run parts in small groups.
 

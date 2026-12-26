@@ -1,15 +1,27 @@
-import {district,sheets} from '../dist/ui/paint.mjs'
 import assert from 'node:assert/strict'
-import {existsSync, readdirSync, readFileSync} from 'node:fs'
-import {town} from '../dist/ui/town.mjs'
-import {vessel,pier} from '../dist/ui/ship.mjs'
-import {PORT_IDS,HULLS,BUILDINGS,LOTS} from '../dist/sim/region/data.mjs'
+import {readdirSync,readFileSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
+import {district} from '../ui/paint.mjs'
+import {town} from '../ui/town.mjs'
+import {vessel,pier} from '../ui/ship.mjs'
+import {languages} from '../ui/languages.mjs'
+import {PORT_IDS,HULLS,BUILDINGS,LOTS} from '../sim/region/data.mjs'
 
-assert.deepEqual(readdirSync('dist').sort(),['console.html','index.html','sim','ui','vendor'])
-assert.ok(existsSync('dist/vendor/THREE-LICENSE.txt'))
+const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
+assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp',
+  ...['garamond','garamond-bold','fell'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','three'].map(f=>`licenses/${f}-license.txt`),
+  ...Object.keys(languages).map(l=>`text/${l}.json`)].sort())
+const read=file=>readFileSync('dist/'+file)
+// Every address a page names must be a file of this build.
+for(const page of ['index.html','console.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)
 // The page must run offline from its own files. A model address is the owner's to add.
-for(const file of ['dist/index.html','dist/ui/style.css',...readdirSync('dist/ui').filter(f=>f.endsWith('.mjs')).map(f=>'dist/ui/'+f)]) {
-  assert.doesNotMatch(readFileSync(file,'utf8'),/https?:\/\//,file)
+for(const file of ['index.html','app.js']) for(const [url] of read(file).toString().matchAll(/https?:\/\/[\w.-]+/g)) assert.match(url,/^http:\/\/www\.w3\.org$/,`${file} names ${url}`)
+// What one player downloads before the first harbor appears, compressed the way a web server sends it.
+const weigh=list=>list.reduce((n,f)=>n+(/webp|woff2/.test(f)?read(f).length:gzipSync(read(f)).length),0)
+for(const lang of Object.keys(languages)) {
+  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp',`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
+  console.log(lang,Math.round(total/1024),'KB to first play')
+  assert.ok(total<700*1024,`${lang} download is ${total} bytes`)
 }
 const triangles = mesh => {
   const {position,color,normal} = mesh.geometry.attributes
@@ -31,8 +43,7 @@ for (const port of PORT_IDS) {
     const {batches}=district(anchors)
     const names=new Set([...terrain.map(mesh=>mesh.name),...batches.map(b=>b.action)])
     for(const name of ['town','market','log',...works.map(w=>'lot'+w.lot)]) assert.ok(names.has(name),`${port} lacks ${name}`)
-    for(const {uv,xyz,rgb,sheet} of batches) {
-      assert.ok(existsSync('dist/ui/art/'+sheets[sheet]+'.png'))
+    for(const {uv,xyz,rgb} of batches) {
       assert.ok(uv.length && uv.length%12===0 && uv.every(n=>n>0&&n<1))
       assert.equal(xyz.length,uv.length*1.5)
       assert.equal(rgb.length,xyz.length)

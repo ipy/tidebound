@@ -1,5 +1,5 @@
 // Open water: the passage view over the real coastline and the engagement view.
-import * as T from '../vendor/three.module.js'
+import * as T from 'three'
 import {COAST,WIDTH,HEIGHT} from '../sim/region/coast.mjs'
 import {PORTS,PORT_IDS,ADRIATIC} from '../sim/region/data.mjs'
 import {MOUTH,landShare,atlas} from '../sim/region/nav.mjs'
@@ -62,23 +62,25 @@ function relief(shore) {
 const soil=()=>{
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.95})
   material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 spot;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nspot=position;')
-    shader.fragmentShader=`varying vec3 spot;
+    shader.vertexShader='attribute float shore;varying float beach;varying vec3 spot;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nspot=position;beach=shore;')
+    shader.fragmentShader=`varying vec3 spot;varying float beach;
       float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
     `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float grain=.5*n2(spot.xz*2.3+spot.y)+.3*n2(spot.xz*7.)+.2*n2(spot.xz*21.);
+      // Sand follows the water line itself, so the beach has no corners.
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.65,.38),1.-smoothstep(.55,1.15,beach+(grain-.5)*.8));
       diffuseColor.rgb*=.66+.62*grain;`)
   }
   return material
 }
 function terrain(ground) {
   const group=new T.Group(),STEP=.8,CHUNK=40,material=soil()
-  const sand=new T.Color(0xe9d2a2),scrub=new T.Color(0x7d8c4a),wood=new T.Color(0x4f6e3d),rock=new T.Color(0xd3c6ac),field=new T.Color(0xc4ae62),tone=new T.Color()
+  const scrub=new T.Color(0x7d8c4a),wood=new T.Color(0x4f6e3d),rock=new T.Color(0xd3c6ac),field=new T.Color(0xc4ae62),tone=new T.Color()
   const n=Math.round(CHUNK/STEP)
   for(let cy=0;cy<HEIGHT;cy+=CHUNK) for(let cx=0;cx<WIDTH;cx+=CHUNK) {
     let useful=false
-    const pos=[],col=[],index=[]
+    const pos=[],col=[],shore=[],index=[]
     for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) {
       const x=cx+i*STEP,y=cy+j*STEP,h=ground.height(x,y),d=ground.signed(x,y)
       if(d>-.8&&d<70) useful=true
@@ -86,7 +88,7 @@ function terrain(ground) {
       const slope=Math.abs(ground.height(x+.6,y)-h)+Math.abs(ground.height(x,y+.6)-h)
       const lowland=Math.max(0,1-h/1.1),patch=noise(x*.33+9,y*.33)
       tone.copy(scrub).lerp(wood,patch).lerp(field,lowland*(noise(x*.8,y*.8)>.5?.75:.35)).lerp(rock,Math.min(1,slope*.55+Math.max(0,h-3)*.22))
-      if(d<.55) tone.lerp(sand,.85)
+      shore.push(d/.6)
       col.push(tone.r,tone.g,tone.b)
     }
     if(!useful) continue
@@ -98,13 +100,14 @@ function terrain(ground) {
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+    geo.setAttribute('shore',new T.Float32BufferAttribute(shore,1))
     geo.setIndex(index)
     geo.computeVertexNormals()
     group.add(new T.Mesh(geo,material))
   }
   return group
 }
-function towns(ground,atlases) {
+function towns(ground,art) {
   const anchors=[],random=randomSource(42),kinds=['home','shop','court','stairs','home']
   for(const id of ADRIATIC) {
     const [mx,my]=MOUTH[id]
@@ -118,7 +121,7 @@ function towns(ground,atlases) {
     let placed=0
     for(let i=0;i<400&&placed<n;i++) {
       const a=random()*2*Math.PI,r=Math.sqrt(random())*(1.4+n*.2)
-      const x=best[0]+Math.cos(a)*r*1.3,y=best[1]+Math.sin(a)*r
+      const row=Math.round(Math.sin(a)*r/1.25),x=best[0]+(Math.round(Math.cos(a)*r*1.3/1.6)+(row&1)*.35)*1.6,y=best[1]+row*1.25
       if(ground.signed(x,y)<.35||anchors.some(o=>Math.hypot(o.x-x,o.z-y)<.95)) continue
       const kind=placed===0&&id!=='valona'?'church':placed===1?'stores':kinds[placed%5]
       anchors.push({kind,x,y:ground.height(x,y)-.05,z:y,width:kind==='church'?2.3:1.5,action:'town:'+id,tint:0xffffff})
@@ -134,15 +137,15 @@ function towns(ground,atlases) {
     n++
   }
   anchors.sort((a,b)=>a.z-b.z)
-  return paintedMeshes(anchors,atlases)
+  return paintedMeshes(anchors,art)
 }
 // The wide world. Relief follows the same quarter-degree cells the ships steer by, so a coast on
 // screen is always a coast in the simulation. Chunks appear around the ship as it sails.
 const CLIMATES={
-  wet:{sand:0xecd9a4,low:0x8c9c55,high:0x547440,rock:0x99946f,tree:0xcfe0a0,chance:.75},
-  dry:{sand:0xf0dcae,low:0xd9b877,high:0xc09a5e,rock:0xb98d5e,tree:0xd8d494,chance:.08},
-  mild:{sand:0xe9d2a2,low:0x93984e,high:0x5c7a43,rock:0xc9bb9e,tree:0xe3ead0,chance:.45},
-  cold:{sand:0xd9ccaa,low:0x7f9a57,high:0x4b6d44,rock:0xaeb0a4,tree:0xb9cfae,chance:.55}
+  wet:{low:0x8c9c55,high:0x547440,rock:0x99946f,tree:0xcfe0a0,chance:.75},
+  dry:{low:0xd9b877,high:0xc09a5e,rock:0xb98d5e,tree:0xd8d494,chance:.08},
+  mild:{low:0x93984e,high:0x5c7a43,rock:0xc9bb9e,tree:0xe3ead0,chance:.45},
+  cold:{low:0x7f9a57,high:0x4b6d44,rock:0xaeb0a4,tree:0xb9cfae,chance:.55}
 }
 function climateAt(x,y) {
   const {lat,lon}=atlas(x,y)
@@ -179,7 +182,7 @@ function continents() {
   fleck.wrapS=fleck.wrapT=T.RepeatWrapping; fleck.minFilter=fleck.magFilter=T.LinearFilter; fleck.needsUpdate=true
   return {signed,height,map,fleck}
 }
-function realm(atlases) {
+function realm(art) {
   const ground=continents(),group=new T.Group(),painted=new T.Group(),bare=new T.Group(),chunks=new Map(),SIZE=20,STEP=.8,n=Math.round(SIZE/STEP),material=soil()
   group.add(bare,painted)
   const homes=new Map()
@@ -189,25 +192,25 @@ function realm(atlases) {
     for(let r=.4;r<9&&!best;r+=.3) for(let a=0;a<32&&!best;a++) { const x=mx+Math.cos(a/16*Math.PI)*r,z=mz+Math.sin(a/16*Math.PI)*r; if(ground.signed(x,z)>.35) best=[x,z] }
     if(best) homes.set(id,best)
   }
-  const tone=new T.Color(),paint=Object.fromEntries(Object.entries(CLIMATES).map(([k,c])=>[k,Object.fromEntries(['sand','low','high','rock'].map(p=>[p,new T.Color(c[p])]))]))
+  const tone=new T.Color(),paint=Object.fromEntries(Object.entries(CLIMATES).map(([k,c])=>[k,Object.fromEntries(['low','high','rock'].map(p=>[p,new T.Color(c[p])]))]))
   function build(cx,cz) {
     const x0=cx*SIZE,z0=cz*SIZE,out=[]
     let dry=false
     for(let j=0;j<=6&&!dry;j++) for(let i=0;i<=6&&!dry;i++) if(landShare((x0+i*SIZE/6)*OCEAN,(z0+j*SIZE/6)*OCEAN)>.3) dry=true
     if(!dry) return out
-    const pos=[],col=[],index=[]
+    const pos=[],col=[],shore=[],index=[]
     for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) {
       const x=x0+i*STEP,z=z0+j*STEP,h=ground.height(x,z),d=ground.signed(x,z)
       const kind=Object.keys(CLIMATES).find(k=>CLIMATES[k]===climateAt(x*OCEAN+noise(x*.2,z*.2)*160,z*OCEAN+noise(z*.2,x*.2)*260)),c=paint[kind]
       pos.push(x,h,z)
       tone.copy(c.low).lerp(c.high,Math.min(1,noise(x*.4+9,z*.4)*.9+Math.max(0,h-1)*.12)).lerp(c.rock,Math.max(0,Math.min(1,(h-2.2)*.4)))
-      if(d<.24) tone.lerp(c.sand,.85)
+      shore.push(d/.26)
       col.push(tone.r,tone.g,tone.b)
     }
     for(let j=0;j<n;j++) for(let i=0;i<n;i++) { const a=j*(n+1)+i,b=a+1,c=a+n+1,e=c+1; if(Math.max(pos[a*3+1],pos[b*3+1],pos[c*3+1],pos[e*3+1])>-.6) index.push(a,c,b,b,c,e) }
     if(!index.length) return out
     const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new T.Float32BufferAttribute(col,3)); geo.setIndex(index); geo.computeVertexNormals()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new T.Float32BufferAttribute(col,3)); geo.setAttribute('shore',new T.Float32BufferAttribute(shore,1)); geo.setIndex(index); geo.computeVertexNormals()
     const mesh=new T.Mesh(geo,material)
     bare.add(mesh); out.push(mesh)
     let homesteads=null
@@ -215,7 +218,7 @@ function realm(atlases) {
     for(const [id,[hx,hz]] of homes) if(Math.floor(hx/SIZE)===cx&&Math.floor(hz/SIZE)===cz) {
       const many=Math.min(16,Math.round(5+Math.sqrt(PORTS[id].pop)/34))
       for(let i=0,k=0;i<300&&k<many;i++) {
-        const a=random()*6.28,r=Math.sqrt(random())*(1+many*.16),x=hx+Math.cos(a)*r*1.3,z=hz+Math.sin(a)*r
+        const a=random()*6.28,r=Math.sqrt(random())*(1+many*.16),row=Math.round(Math.sin(a)*r/1.15),x=hx+(Math.round(Math.cos(a)*r*1.3/1.5)+(row&1)*.35)*1.5,z=hz+row*1.15
         if(ground.signed(x,z)<.16||anchors.some(o=>Math.hypot(o.x-x,o.z-z)<.8)) continue
         const style=STYLES[id][0]
         if(style!=='painted') { homesteads??=kit(cx*31+cz); dwelling(homesteads,style,x/TINY,(ground.height(x,z)-.03)/TINY,z/TINY,random,k); anchors.push({kind:'olive',x:x+.9,y:ground.height(x,z)-.04,z:z+.2,width:.7,action:'town:'+id,tint:0xffffff}); k++; continue }
@@ -228,7 +231,7 @@ function realm(atlases) {
       if(d<.24||random()>c.chance||noise(x*.33+9,z*.33)<.36||anchors.some(o=>o.width>1.2&&Math.hypot(o.x-x,o.z-z)<1)) continue
       anchors.push({kind:c===CLIMATES.cold||random()>.7?'cypress':'olive',x,y:ground.height(x,z)-.04,z,width:.55+random()*.55,action:'town',tint:c.tree})
     }
-    if(anchors.length) for(const m of paintedMeshes(anchors.sort((a,b)=>a.z-b.z),atlases)) { painted.add(m); out.push(m) }
+    if(anchors.length) for(const m of paintedMeshes(anchors.sort((a,b)=>a.z-b.z),art)) { painted.add(m); out.push(m) }
     return out
   }
   return {group,painted,map:ground.map,fleck:ground.fleck,
@@ -320,7 +323,7 @@ function puffs(scene) {
   geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('look',new T.BufferAttribute(look,4))
   const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{unit:{value:20},tint:{value:new T.Vector3(1,1,1)}},
     vertexShader:'attribute vec4 look;uniform float unit;varying vec4 l;void main(){l=look;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=look.x*unit;}',
-    fragmentShader:'uniform vec3 tint;varying vec4 l;void main(){float d=length(gl_PointCoord-.5)*2.;vec3 c=l.z>.5?vec3(.86,.95,.96):l.z<-.5?vec3(.12,.1,.1):mix(vec3(1.,.72,.35),vec3(.93,.91,.86),min(1.,l.w*4.));gl_FragColor=vec4(c*tint,l.y*(1.-smoothstep(.35,1.,d)));}'}))
+    fragmentShader:'uniform vec3 tint;varying vec4 l;void main(){float d=length(gl_PointCoord-.5)*2.;vec3 c=l.z>.5?vec3(.86,.95,.96):l.z<-.5?vec3(.12,.1,.1):mix(vec3(1.,.72,.35),vec3(.93,.91,.86),min(1.,l.w*4.));gl_FragColor=vec4(c*tint,l.y*(1.-smoothstep(.0,1.,d)));}'}))
   points.frustumCulled=false
   scene.add(points)
   return {points,clear:()=>{ items.length=0 },
@@ -341,7 +344,7 @@ function puffs(scene) {
     }}
 }
 
-export function createSea({renderer},atlases) {
+export function createSea({renderer},art) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x1d5872)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,900)
@@ -349,8 +352,8 @@ export function createSea({renderer},atlases) {
   sun.position.set(-19,24,10)
   scene.add(sun,sky)
   const ground=relief(survey())
-  const land=new T.Group(),world=realm(atlases)
-  land.add(terrain(ground),...towns(ground,atlases))
+  const land=new T.Group(),world=realm(art)
+  land.add(terrain(ground),...towns(ground,art))
   scene.add(land,world.group)
   const bytes=new Uint8Array(WIDTH*HEIGHT)
   for(let y=0;y<HEIGHT;y++) for(let x=0;x<WIDTH;x++) bytes[y*WIDTH+x]=Math.max(0,Math.min(255,(ground.signed(x+.5,y+.5)+16)*8))
@@ -362,7 +365,7 @@ export function createSea({renderer},atlases) {
   ocean.frustumCulled=false
   scene.add(ocean)
   const smoke=puffs(scene)
-  const ring=new T.Mesh(new T.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffd884,transparent:true,opacity:.8,depthWrite:false}))
+  const ring=new T.Mesh(new T.RingGeometry(.955,1,72).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffd884,transparent:true,opacity:.65,depthWrite:false}))
   const goal=new T.Mesh(new T.RingGeometry(.7,1,4).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xfff2c4,transparent:true,opacity:.85,depthTest:false}))
   const course=new T.Line(new T.BufferGeometry(),new T.LineDashedMaterial({color:0xfff0bd,dashSize:1.1,gapSize:.8,transparent:true,opacity:.75,depthTest:false}))
   course.frustumCulled=false
@@ -433,7 +436,7 @@ export function createSea({renderer},atlases) {
     for(let i=0;i<n;i++) {
       const along=(i/(Math.max(1,n-1))-.5)*6.4*reach(a.goal.hull),late=i*.06
       const x=a.x+dx*along+nx*1.4,z=a.z+dz*along+nz*1.4
-      for(let k=0;k<3;k++) smoke.add({x,y:1.3,z,vx:nx*(7-k*2),vz:nz*(7-k*2),vy:.3,size:.9,grow:1.5,life:2.4+k*.5,age:-late})
+      for(let k=0;k<3;k++) smoke.add({x,y:1.3,z,vx:nx*(7-k*2),vz:nz*(7-k*2),vy:.3,size:1.3,grow:1.8,life:2.4+k*.5,age:-late})
       const tx=b.x+(Math.random()-.5)*6-x,tz=b.z+(Math.random()-.5)*6-z,time=Math.max(.35,Math.hypot(tx,tz)/48)
       smoke.add({kind:-1,x,y:1.5,z,vx:tx/time,vz:tz/time,vy:4.5*time,size:.34,grow:0,life:time,age:-late})
       const hit=i<event.hits*n/event.pieces

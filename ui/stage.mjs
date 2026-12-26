@@ -1,5 +1,5 @@
 // One renderer and one set of gestures shared by the harbor and the open sea.
-import * as T from '../vendor/three.module.js'
+import * as T from 'three'
 
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 // Light for an hour of the day. tint multiplies painted cutouts and water.

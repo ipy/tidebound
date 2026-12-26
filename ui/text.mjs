@@ -1,6 +1,7 @@
 // Player text for the regional release. Columns: zh-Hans | zh-Hant | en | ja | es
 import {world} from './text-world.mjs'
-export const languages={'zh-Hans':'简体中文','zh-Hant':'繁體中文',en:'English',ja:'日本語',es:'Español'}
+import {languages,voice} from './languages.mjs'
+export {languages}
 const rows=`
 title|潮汐商路|潮汐商路|Tidebound|潮の交易路|Rutas de marea
 port.venice|威尼斯|威尼斯|Venice|ヴェネツィア|Venecia
@@ -378,11 +379,4 @@ e.other|现在做不到|現在做不到|That cannot be done now|今はできな�
 ${world}`.trim().split('\n').map(line=>line.split('|'))
 export const catalog=Object.fromEntries(Object.keys(languages).map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]))
 export const malformed=rows.filter(r=>r.length!==6).map(r=>r[0])
-export function speaker(lang) {
-  const table=catalog[lang]
-  return (key,args)=>{
-    const text=table[key]
-    if(text===undefined) throw Error('Missing text '+key)
-    return args?text.replace(/\{(\w+)\}/g,(_,k)=>args[k]??''):text
-  }
-}
+export const speaker=lang=>voice(catalog[lang])

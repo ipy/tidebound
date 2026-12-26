@@ -1,4 +1,4 @@
-// Aged vellum generated once at load: mottled skin, fibres, stains and foxing. The tile repeats seamlessly.
+// Pale calfskin generated once at load: soft mottling, fibres and a little foxing. The tile repeats seamlessly.
 export const SIZE=512
 const hash=(x,y,s)=>{ let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177); h=Math.imul(h^h>>>13,1274126177); return ((h^h>>>16)>>>0)/4294967296 }
 function noise(x,y,cols,rows,seed) {
@@ -9,7 +9,7 @@ function noise(x,y,cols,rows,seed) {
   return (at(i,j)*(1-f)+at(i+1,j)*f)*(1-g)+(at(i,j+1)*(1-f)+at(i+1,j+1)*f)*g
 }
 // Round foxing spots, placed so that each wraps across the tile edge.
-const SPOTS=Array.from({length:46},(_,i)=>[hash(i,1,9)*SIZE,hash(i,2,9)*SIZE,2+hash(i,3,9)**3*13,.25+hash(i,4,9)*.5])
+const SPOTS=Array.from({length:20},(_,i)=>[hash(i,1,9)*SIZE,hash(i,2,9)*SIZE,2+hash(i,3,9)**3*13,.15+hash(i,4,9)*.3])
 export function skin() {
   const blots=new Float32Array(SIZE*SIZE)
   for(const [cx,cy,r,deep] of SPOTS) for(let dy=-Math.ceil(r);dy<=r;dy++) for(let dx=-Math.ceil(r);dx<=r;dx++) {
@@ -23,8 +23,8 @@ export function skin() {
     const grain=hash(x,y,6)-.5
     const stain=Math.max(0,noise(x,y,5,4,7)-.63)*1.5
     const fox=blots[y*SIZE+x]
-    const tone=1+mottle*.24+fibre*.1+grain*.055-stain*.34-fox*.3
-    data[k]=216*tone; data[k+1]=184*(tone-stain*.06-fox*.06); data[k+2]=130*(tone-stain*.16-fox*.12); data[k+3]=255
+    const tone=1+mottle*.09+fibre*.055+grain*.03-stain*.11-fox*.2
+    data[k]=241*tone; data[k+1]=222*(tone+mottle*.03-stain*.04-fox*.06); data[k+2]=181*(tone+mottle*.09-stain*.12-fox*.12); data[k+3]=255
   }
   return data
 }
