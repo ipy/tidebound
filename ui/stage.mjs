@@ -1,0 +1,66 @@
+// One renderer and one set of gestures shared by the harbor and the open sea.
+import * as T from '../vendor/three.module.js'
+
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+// Light for an hour of the day. tint multiplies painted cutouts and water.
+export function daylight(hour) {
+  const h=((hour%24)+24)%24
+  const night=h<5||h>=21?1:h<7?(7-h)/2:h>=18.5?(h-18.5)/2.5:0
+  const low=Math.max(0,1-Math.abs(h-6.6)/1.5,1-Math.abs(h-18.9)/1.7)
+  let tint=mix([1,1,1],[.33,.41,.66],night)
+  tint=mix(tint,[tint[0]*1.12,tint[1]*.88,tint[2]*.74],low)
+  return {night,low,tint,sun:2.35*(1-.86*night),sky:1.6*(1-.55*night),sunColor:new T.Color().setRGB(...mix([1,.93,.8],[.45,.6,1],night)).lerp(new T.Color(0xff9a55),low*.6)}
+}
+export function createStage(canvas,{onPick,onHover}) {
+  const renderer=new T.WebGLRenderer({canvas,antialias:true})
+  renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio))
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
+  let view=null
+  const size=()=>[canvas.clientWidth,canvas.clientHeight]
+  function show(next) {
+    if(view===next) return
+    view=next
+    view.resize(...size())
+  }
+  window.addEventListener('resize',()=>{ renderer.setSize(...size(),false); view?.resize(...size()) })
+  renderer.setSize(...size(),false)
+  const at=e=>{
+    const b=canvas.getBoundingClientRect()
+    return [2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height]
+  }
+  canvas.addEventListener('wheel',e=>{ e.preventDefault(); view?.zoom(Math.exp(-.001*e.deltaY),...at(e)) },{passive:false})
+  const fingers=new Map()
+  let drag=false
+  const spread=()=>{ const [a,b]=[...fingers.values()]; return Math.hypot(a.x-b.x,a.y-b.y) }
+  canvas.onpointerdown=e=>{
+    if(e.button!==0) return
+    canvas.setPointerCapture(e.pointerId)
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,at:at(e)})
+    drag=fingers.size>1
+  }
+  canvas.onpointermove=e=>{
+    const f=fingers.get(e.pointerId)
+    if(!f) { if(view) { const id=view.pick(...at(e)); canvas.style.cursor=id?'pointer':'grab'; onHover?.(id) } return }
+    if(!drag&&Math.hypot(e.clientX-f.x,e.clientY-f.y)<6) return
+    drag=true
+    const before=fingers.size===2?spread():0,from=f.at
+    Object.assign(f,{x:e.clientX,y:e.clientY,at:at(e)})
+    if(fingers.size===2) view?.zoom(spread()/Math.max(1,before),...f.at)
+    else view?.pan(from,f.at)
+  }
+  canvas.onpointercancel=e=>fingers.delete(e.pointerId)
+  canvas.onpointerup=e=>{
+    const had=fingers.delete(e.pointerId)
+    if(had&&!drag&&view) onPick(view.pick(...at(e)),view.ground?.(...at(e)))
+  }
+  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  let last=0
+  renderer.setAnimationLoop(ms=>{
+    const dt=Math.min(.1,(ms-last)/1000)
+    last=ms
+    view?.frame(still.matches?0:ms/1000,dt)
+  })
+  return {renderer,show,zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still}
+}

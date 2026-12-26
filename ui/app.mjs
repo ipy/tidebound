@@ -1,156 +1,411 @@
-import {start,step,eligible} from '../sim/world.mjs'
-import {GOODS,price} from '../sim/market.mjs'
-import {forecast} from '../sim/passage.mjs'
-import {languages,catalog} from './catalog.mjs'
+// The primary owner's client: time, input, views, saving. Rules live in sim/region.
+import {start,step,advance,engage,scene,dealFloor} from '../sim/region/world.mjs'
+import {idle} from '../sim/region/idle.mjs'
+import {PORTS,PORT_IDS,COMPANIES} from '../sim/region/data.mjs'
+import {wind,bearing,MOUTH,TAU} from '../sim/region/nav.mjs'
+import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
+import {speaker,languages} from './text.mjs'
+import * as P from './panels.mjs'
+import {morph} from './morph.mjs'
+import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
+import {createSea} from './sea.mjs'
+import {loadPaint} from './paint.mjs'
+import {createChart} from './chart.mjs'
+import {createAudio} from './audio.mjs'
+import {createVault,seal,unseal,hoursAway} from './save.mjs'
+import {reply} from './parley.mjs'
 
-const game=document.querySelector('#game')
-const canvas=document.querySelector('#port')
-const paths={
-  market:'M3 11h18L18 4H6z M5 11v10h14V11 M10 21v-6h4v6 M10 4l-1 7m5-7 1 7',
-  route:'M2 16q10 3 20-1l-4 6H6z M11 2v14 M13 4l7 9h-7 M9 6l-6 8h6',
-  build:'M3 20h18M7 20V4l13 3-13 3 M20 7v7m-2 0h4v3h-4z M4 20l3-10 3 10',
-  log:'M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2z M12 6v15',
-  center:'M12 1v6m0 10v6M1 12h6m10 0h6 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
-  view:'M1 12Q12-4 23 12 12 28 1 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
-  zoomIn:'M4 12h16M12 4v16',zoomOut:'M4 12h16',close:'M5 5l14 14M19 5 5 19',
-  cash:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M9 9h6v6H9z',
-  hold:'M3 7l9-5 9 5v11l-9 4-9-4z M3 7l9 5 9-5M12 12v10'
-}
-const icon=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`
-const disabled=yes=>yes?'disabled':''
-const signed=n=>n>0?'+'+n:String(n)
-let world=start(),panel='',to='haven',route='coast',site='west',lang='zh-Hans',change=0
-let harbor
-function render(focus) {
-  const t=catalog[lang]
-  document.documentElement.lang=lang
-  document.title=t.title+' · '+t[world.player.port]
-  canvas.setAttribute('aria-label',t.help)
-  const {player:p,ports,trip,delivery,day,berthSites}=world
-  const here=ports.find(port=>port.id===p.port)
-  const others=ports.filter(port=>port!==here)
-  const funded=eligible(world)
-  const used=Object.values(p.cargo).reduce((a,b)=>a+b)
-  if(funded) route='coast'
-  if(to===p.port) to=others[0].id
-  const built=berthSites[p.port]
-  const label=id=>id==='route'?t.voyage:t[id]
-  const instrument=id=>`<button id="${id}" title="${t[id]}" aria-label="${t[id]}">${icon(id)}</button>`
-  function tradeButton(good,quantity) {
-    const name=quantity>0?'buy':'sell'
-    const preview=step(world,{type:'trade',good,quantity})
-    const adjusted={...here,stock:{...here.stock,[good]:here.stock[good]+1}}
-    const quote=quantity>0?price(here,good):price(adjusted,good)-1
-    return `<button id="${name}-${good}" data-trade="${good}" value="${quantity}"
-      aria-label="${t[name]} ${t[good]} ${quote}" ${disabled(!preview)}>${t[name]} ${quote}</button>`
+const $=id=>document.getElementById(id)
+const game=$('game')
+const RATES=[0,1,4,16],BATTLE_RATES=[0,2,5,12]
+const guess=()=>{
+  for(const l of navigator.languages||[]) {
+    if(/^zh-(Hant|TW|HK|MO)/i.test(l)) return 'zh-Hant'
+    const found=Object.keys(languages).find(id=>l.toLowerCase().startsWith(id.slice(0,2)))
+    if(found) return found
   }
-  function content() {
-    switch(panel) {
-      case 'market':return `
-        <table><thead><tr><th>${t.stock}</th><th>${t.hold}</th><th colspan="2">${t.cash}</th></tr></thead>
-        <tbody>${GOODS.map(g=>`<tr><th>${t[g]} · ${here.stock[g]}</th><td>${p.cargo[g]}</td>
-        <td>${tradeButton(g,1)}</td><td>${tradeButton(g,-1)}</td></tr>`).join('')}</tbody></table>
-        <p>${t.change} <b>${signed(change)}</b></p>${day===0?`<small>${t.hint}</small>`:''}`
-      case 'build':return `<p>${built?t[built]+' ✓':t.site}</p>
-        ${built?'':`<div class="choices">${['west','east'].map(id=>`<button id="${id}" data-site="${id}" aria-pressed="${site===id}">${t[id]}</button>`).join('')}</div>
-        <button id="build" class="order" ${disabled(p.cash<100)}>${t.berth} −100</button>`}
-        <p>${t.rebate}</p>`
-      case 'log':return `<p>${t.change} ${signed(change)}</p>
-        ${trip?`<p>${t.trip} · ${t[trip.from]} → ${trip.lost?t.rescued:t[trip.to]} · ${trip.days} ${t.days} · ${signed(-trip.fee)}</p>`:''}
-        ${delivery?`<p>${t.rival} · ${t.day} ${delivery.day} · ${t[delivery.to]} · ${t[delivery.good]} × ${delivery.quantity}</p>`:''}
-        <p>${t.help}</p><small>${t.session}</small> <button id="reset">${t.reset}</button>`
-      case 'route':return `<b>${t.route}</b> · <small>${t.remote}</small>
-        <div class="choices">${others.map(port=>`<button id="${port.id}" data-to="${port.id}" aria-pressed="${port.id===to}">
-        <b>${t[port.id]}</b><small>${GOODS.map(g=>t[g]+' '+price(port,g)).join(' · ')}</small></button>`).join('')}</div>
-        ${['coast','outer'].map(id=>{
-          const q=forecast(p.port,to,id,day)
-          return `<button class="lane" id="${id}" data-route="${id}" aria-pressed="${route===id}" ${disabled(funded&&id==='outer')}>
-          <b>${t[id]} · ${q.days} ${t.days}</b> ${funded?'':t.cash+' −'+q.fee}
-          <small>${t.risk} ${q.risk}%</small></button>`
-        }).join('')}
-        <label><input type="checkbox" id="auto" ${world.auto?'checked':''}> ${t.auto}</label>
-        <button class="order" id="sail" ${disabled(!funded&&p.cash<forecast(p.port,to,route,day).fee)}>${funded?t.funded:t.sail+' → '+t[to]}</button>`
-    }
-  }
-  game.innerHTML=`
-    <header><div class="watch"><b>${t[p.port]}</b><span>${t.day} ${day}</span><button id="wait">${t.wait}</button></div>
-    <div class="purse" aria-live="polite"><span title="${t.cash}">${icon('cash')}${p.cash}</span>
-    <span title="${t.hold}">${icon('hold')}${used} / ${p.capacity}</span>
-    <select id="lang" aria-label="Language">${Object.entries(languages).map(([id,name])=>`<option value="${id}" ${lang===id?'selected':''}>${name}</option>`).join('')}</select></div></header>
-    <aside>${['zoomIn','zoomOut','center','view'].map(instrument).join('')}</aside>
-    <nav>${['market','route','build','log'].map(id=>`<button id="tab-${id}" data-panel="${id}" aria-pressed="${panel===id}">${icon(id)}${label(id)}</button>`).join('')}</nav>
-    ${panel?`<section class="${panel}"><h2>${icon(panel)} ${label(panel)} ${instrument('close')}</h2>${content()}</section>`:''}`
-  harbor.update(p.port,built,panel==='build'?site:null,panel==='build'?'berth':panel,world.rescued)
-  if(focus) document.getElementById(focus)?.focus({preventScroll:true})
+  return 'en'
 }
-function pick(id) {
+const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,plans:{},
+  feed:[],heard:0,intro:true,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
+  refit:false,models:false,rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
+let t=speaker(ui.lang),dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
+const audio=createAudio(ui.settings)
+for(const rival of Object.keys(COMPANIES)) { const key=sessionStorage.getItem('model-key-'+rival); if(key) ui.keys[rival]=key }
+
+// ---- saving ----
+let vault=null,rotated=0,saving=Promise.resolve()
+const settings=()=>({...ui.settings,lang:ui.lang,speed:ui.speed||ui.resume,held:ui.speed===0,to:ui.to})
+function save() {
+  if(!vault?.writable||ui.intro) return saving
+  dirty=false
+  const rotate=Date.now()-rotated>300_000
+  if(rotate) rotated=Date.now()
+  const record=seal(world,Date.now(),settings())
+  saving=saving.then(()=>vault.store(record,rotate)).catch(e=>toast(t('saveFail',{why:e.message}),true))
+  return saving
+}
+function adopt(record) {
+  world=record.world
+  const {lang,speed,held:paused,to,...rest}=record.settings
+  Object.assign(ui.settings,rest)
+  if(languages[lang]) language(lang)
+  if(PORT_IDS.includes(to)) ui.to=to
+  ui.resume=speed||1
+  ui.speed=paused?0:ui.resume
+  Object.assign(ui,{intro:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
+  previous=new Map()
+  audio.levels(ui.settings)
+}
+function catchUp(from) {
+  const hours=ui.speed===0?0:hoursAway(from,Date.now())
+  if(hours<1||ui.settings.away==='paused') return
+  const report=idle(world,hours,ui.settings.away)
+  world=report.world
+  ui.heard=world.serial
+  if(hours>=6) ui.back=report
+}
+function language(lang) {
+  ui.lang=lang; t=speaker(lang); dates=P.dater(lang)
+  document.documentElement.lang=lang; document.title=t('title')
+}
+
+// ---- views ----
+let stage=null,harbor=null,sea=null,shown='',lit=-1
+const chart=createChart($('chart'),{onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
+function picked(id,at) {
+  if(ui.intro||$('card').childElementCount) return
   if(game.classList.contains('quiet')) return
-  if(id==='west'||id==='east') site=id
-  else panel=(id==='berth'?'build':id)||''
+  if(world.battle) {
+    if(at&&!world.battle.over) { const me=world.battle.ships.find(s=>s.id===world.battle.mine); command({type:'orders',course:bearing([me.x,me.z],at)}); ui.mate=false; mark=at }
+    return
+  }
+  if(shown==='sea') {
+    if(id&&id!==world.you.ship) { ui.target=id; ui.at=null }
+    else if(!id&&at&&flagship(world)?.owner==='you') { ui.at=step(world,{type:'sail',at,style:ui.style}).error?null:at; ui.target=null }
+    return render()
+  }
+  if(!id) return
+  if(/^lot\d$/.test(id)) { ui.panel='works'; ui.plot=id.slice(3); ui.site=null }
+  else if(id==='west'||id==='east') { ui.panel='works'; ui.plot=id; ui.site=null }
+  else if(id==='market') ui.panel='market'
+  else if(id==='log') ui.panel='jobs'
+  else if(shipOf(world,id)?.owner==='you') { ui.panel='fleet'; ui.ship=id }
+  else if(PORTS[world.you.port??flagship(world)?.port]&&COMPANIES[shipOf(world,id)?.owner]?.home===whereabouts(world)) ui.parley=talk(shipOf(world,id).owner)
   render()
 }
-function close() {
-  const previous=panel
-  panel=''
-  game.classList.remove('quiet')
-  render('tab-'+previous)
+let mark=null
+const blend=(a,b,k)=>a+(b-a)*k
+const turned=(a,b,k)=>a+(((b-a+3*Math.PI)%TAU+TAU)%TAU-Math.PI)*k
+// Positions between the last hour and the current one, so motion is steady at any pace.
+function drawn(s,k) {
+  const p=previous.get(s.id)
+  if(!p||Math.hypot(p[0]-s.x,p[1]-s.y)>25) return [s.x,s.y,s.heading]
+  return [blend(p[0],s.x,k),blend(p[1],s.y,k),turned(p[2],s.heading,k)]
 }
-game.onchange=e=>{
-  if(e.target.id==='lang') {
-    lang=e.target.value
-    render('lang')
+const heel=(s,air,h,sail)=>-Math.sin(air.from-h)*Math.min(.16,air.knots*.005)*sail/2
+function scenery() {
+  if(!stage) return
+  const flag=flagship(world),b=world.battle
+  const next=b||(flag&&!flag.port)?'sea':'harbor'
+  if(next!==shown||(b?1:0)!==scenery.battle) {
+    const first=!shown
+    shown=next; scenery.battle=b?1:0
+    if(!first) { const shade=$('shade'); shade.classList.remove('pass'); void shade.offsetWidth; shade.classList.add('pass') }
+    if(next==='harbor') { stage.show(harbor); harbor.enter() }
+    else stage.show(sea)
+    mark=null; lit=-1
   }
-}
-game.onclick=e=>{
-  const target=e.target.closest('button,input')
-  if(!target) return
-  const {id,dataset}=target
-  if(id==='close') return close()
-  if(id==='center') return harbor.home()
-  if(id==='view') return game.classList.toggle('quiet')
-  if(id==='zoomIn'||id==='zoomOut') return harbor.scale(id==='zoomIn'?1.2:1/1.2)
-  if(dataset.panel) {
-    panel=panel===dataset.panel?'':dataset.panel
-    if(panel==='build') {
-      harbor.home()
-      site=world.berthSites[world.player.port]||'west'
-      if(innerHeight>innerWidth) harbor.focusSite(site)
-    }
-  } else if(dataset.site) {
-    site=dataset.site
-    if(innerHeight>innerWidth) harbor.focusSite(site)
-  }
-  else if(dataset.to) to=dataset.to
-  else if(dataset.route) route=dataset.route
-  else if(id==='reset') {
-    if(!confirm(catalog[lang].confirm)) return
-    world=start()
-    to='haven';route='coast';site='west';change=0;panel=''
-    harbor.home()
+  const k=ui.speed&&!world.pending?Math.min(1,beat):1,hour=world.hour-(1-k)
+  if(b) {
+    const mine=b.ships.find(s=>s.id===b.mine)
+    const foe=b.ships.filter(s=>s.side&&s.state!=='away').sort((p,q)=>Math.hypot(p.x-mine.x,p.z-mine.z)-Math.hypot(q.x-mine.x,q.z-mine.z))[0]??mine
+    const gap=Math.min(110,Math.hypot(foe.x-mine.x,foe.z-mine.z)),fit={gap,x:(mine.x+foe.x)/2,z:(mine.z+foe.z)/2,span:Math.max(17,Math.min(60,11+gap*.46))}
+    sea.update({battle:true,fit,items:b.ships.filter(s=>s.state!=='away').map(s=>({id:s.id,hull:s.hull,owner:shipOf(world,s.id)?.owner??'raider',x:s.x,z:s.z,heading:s.heading,sail:s.state==='active'?s.sail:0,heel:heel(s,b.wind,s.heading,s.sail),sink:s.state==='sunk'})),
+      select:b.mine,target:ui.mate?null:mark,path:!ui.mate&&mark?[[mine.x,mine.z],mark]:null,air:b.wind,at:world.hour})
+  } else if(next==='sea') {
+    const pos=drawn(flag,k),air=wind(world,flag.x,flag.y)
+    sea.follow(flag.id)
+    const items=world.ships.filter(s=>!s.port&&P.seen(world,s)).map(s=>{
+      const [x,z,h]=drawn(s,k),local=wind(world,s.x,s.y),sail=s.helm?s.helm.sail:s.voyage?local.knots>24?1:2:s.owner==='guild'?2:0
+      return {id:s.id,hull:s.hull,owner:s.owner,x,z,heading:h,sail,heel:heel(s,local,h,sail)}
+    })
+    const v=flag.voyage,ahead=ui.at?[[pos[0],pos[1]],ui.at]:v?[[pos[0],pos[1]],...v.points.slice(v.i)]:null
+    sea.update({items,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
-    let command={type:id}
-    if(id==='auto') command.enabled=target.checked
-    if(id==='sail') command={type:id,to,route}
-    if(id==='build') command.site=site
-    if(dataset.trade) command={type:'trade',good:dataset.trade,quantity:Number(target.value)}
-    const next=step(world,command)
-    if(!next) throw Error('Unexpected rejected action '+id)
-    change=next.player.cash-world.player.cash
-    world=next
-    if(id==='sail') panel='log'
+    const at=whereabouts(world),p=portOf(world,at)
+    harbor.update({port:at,pop:p.pop,works:p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),
+      ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:s.owner,flag:s.id===world.you.ship})),
+      preview:ui.panel==='works',select:ui.panel==='works'&&ui.plot!==null?(/^\d$/.test(ui.plot)?'lot'+ui.plot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
+    harbor.work(ui.speed>0)
+    const q=Math.floor(hour*4)
+    if(q!==lit) { lit=q; harbor.light(hour) }
   }
-  render(id)
 }
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape') close()
-})
-try {
-  harbor=await createHarbor(canvas,pick)
+
+// ---- interface ----
+const last={}
+function put(id,html) {
+  if(last[id]===html) return
+  last[id]=html
+  morph($(id),html)
+}
+function render() {
+  stale=false
+  const k=P.kit(world,ui,t,dates)
+  const open=ui.panel&&!world.battle?ui.panel:''
+  put('top',P.header(k)); put('strip',P.strip(k)); put('nav',world.battle?'':P.nav(k)); put('tools',P.tools(k))
+  put('helm',open&&innerWidth<900?'':P.helm(k)); put('battle',P.battle(k))
+  $('panel').hidden=!open; $('panel').className=open
+  const switched=last.open!==open
+  last.open=open
+  put('panel',open?P.panel(open,k):'')
+  if(switched) { const body=$('panel').querySelector('.body'); if(body) body.scrollTop=0 }
+  game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle))
+  $('chartroom').hidden=open!=='chart'
+  if(open==='chart') map(switched)
+  const had=$('card').childElementCount
+  put('card',P.card(k))
+  if(!had&&$('card').childElementCount) ($('card').querySelector('button.main')??$('card').querySelector('button'))?.focus({preventScroll:true})
+}
+function map(fresh) {
+  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,goal=ui.at||(ui.to!==s?.port?ui.to:null),paths={}
+  if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
+  else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
+  const model={world,names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:t('miles',{n:50}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily}
+  fresh?chart.show(model,s?[s.x,s.y]:MOUTH[whereabouts(world)??'zara']):chart.update(model)
+}
+let toastTimer=0
+function toast(text,bad) {
+  const el=$('toast')
+  el.textContent=text; el.className='on'+(bad?' bad':'')
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ el.className='' },4200)
+}
+function command(cmd) {
+  const next=step(world,cmd)
+  if(next.error) { toast(P.refusal(t,next.error),true); return false }
+  const before=world.companies.you.cash
+  world=next
+  dirty=true
+  if(cmd.type==='trade'||world.companies.you.cash!==before) audio.sound('coin')
+  else if(['sail','dock','helm'].includes(cmd.type)) audio.sound('wood')
+  if(cmd.type==='build') audio.sound('wood')
+  if(['sail','passage','errand'].includes(cmd.type)) {
+    ui.at=null
+    const s=cmd.ship&&shipOf(world,cmd.ship)
+    if(!s||s.id===world.you.ship) { ui.panel=''; if(!ui.speed) ui.speed=ui.resume; audio.sound('bell') }
+  }
+  if(cmd.type==='helm') ui.at=null
+  if(cmd.type==='order') delete ui.plans[cmd.ship]
+  if(cmd.type==='story') ui.story=Boolean(scene(world))&&scene(world).id!=='wreck'
+  if(['encounter','attack'].includes(cmd.type)) { ui.mate=cmd.choice!=='fight'||ui.mate; ui.outcome=false; ui.panel=''; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
+  if(cmd.type==='settle') { ui.outcome=false; ui.mate=true }
+  arrived()
+  return true
+}
+let visit=''
+// Offer the local story scene once a visit. It stays available under contracts.
+function arrived() {
+  if(ui.intro) return
+  const now=scene(world),key=now&&now.id!=='wreck'?whereabouts(world)+now.id:''
+  if(key&&key!==visit) { ui.story=true; ui.panel='' }
+  if(!key) ui.story=false
+  visit=key||(whereabouts(world)?visit:'')
+}
+function news() {
+  const fresh=world.notes.filter(n=>n.id>ui.heard)
+  if(!fresh.length) return
+  ui.heard=fresh.at(-1).id
+  for(const n of fresh) {
+    if(n.kind==='raid') { audio.sound('alarm'); continue }
+    if(['arrived','built','paid','bounty','rescued'].includes(n.kind)) audio.sound('bell')
+    if(n.kind==='story'||n.kind==='battle') continue
+    ui.feed.push({...n,until:performance.now()+11_000})
+  }
+  ui.feed=ui.feed.slice(-4)
+}
+const talk=rival=>({rival,kind:'intel',good:'salt',price:40,reply:null,busy:false})
+async function propose() {
+  const p=ui.parley,floor=dealFloor(world,p.rival,p.kind,p.good),cmd={type:'deal',rival:p.rival,kind:p.kind,good:p.good}
+  p.busy=true; render()
+  const facts={speaker:t('head.'+p.rival),house:t('company.'+p.rival),request:p.kind==='intel'?'latest port prices':'stay out of trading '+p.good+' for 60 days',offer:p.price,standing:Math.round(portOf(world,COMPANIES[p.rival].home).standing),date:dates.full(world.hour)}
+  const answer=await reply({profile:ui.settings.models[p.rival],key:ui.keys[p.rival],facts,floor,price:p.price,language:languages[ui.lang]})
+  if(ui.parley!==p) return
+  p.busy=false; p.reply=answer
+  if(answer.answer==='yes') command({...cmd,price:p.price})
+  else if(answer.answer==='counter') p.price=answer.price
   render()
-} catch(error) {
-  console.error(error)
-  const link=document.querySelector('#fallback')
-  link.textContent=catalog[lang].error
-  link.hidden=false
 }
+const uiActions={
+  close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
+  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else ui.story=false; ui.recovered=false },
+  begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
+  yes() { const {run}=ui.ask; ui.ask=null; run() },
+  story() { ui.story=true },
+  goal() { const id=P.goalPort[world.story.stage]; ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
+  parley(value) { ui.parley=talk(value) },
+  propose() { propose() },
+  mate() { ui.mate=!ui.mate; mark=null },
+  zoomIn() { stage?.zoom(1.25) },zoomOut() { stage?.zoom(.8) },home() { stage?.home() },
+  watch() { game.classList.toggle('quiet') },
+  export() {
+    const url=URL.createObjectURL(new Blob([JSON.stringify(seal(world,Date.now(),settings()))],{type:'application/json'}))
+    Object.assign(document.createElement('a'),{href:url,download:`tidebound-${world.hour}.json`}).click()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+  },
+  restart() {
+    ui.ask={text:t('restartSure'),run() {
+      const keep=settings()
+      adopt({world:start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1),settings:{...keep,held:false,speed:1,to:'ancona'}})
+      ui.intro=true; ui.speed=0; visit=''
+    }}
+  }
+}
+game.addEventListener('click',e=>{
+  const el=e.target.closest('button,summary')
+  if(!el||el.disabled) return
+  audio.start()
+  const d=el.dataset
+  if(d.toggle) { e.preventDefault(); ui[d.toggle]=!ui[d.toggle] }
+  else if(d.cmd) {
+    const cmd=JSON.parse(d.cmd)
+    if(d.ask) ui.ask={text:d.ask,run:()=>command(cmd)}
+    else command(cmd)
+  } else if(d.order) { command({type:'orders',...JSON.parse(d.order)}); ui.mate=false }
+  else if(d.panel) {
+    ui.panel=ui.panel===d.panel?'':d.panel
+    if(ui.panel==='works') { ui.site=null; harbor?.home() }
+    if(ui.panel==='chart') ui.mover=null
+  } else if(d.set) {
+    if(d.set==='lang') language(d.value)
+    else if(d.set==='ship') { ui.ship=ui.ship===d.value?null:d.value }
+    else ui[d.set]=d.value
+    if(d.set==='plot'&&innerHeight>innerWidth) harbor?.focus({west:-9,east:9}[d.value]??0)
+  } else if(d.speed) pace(Number(d.speed))
+  else if(d.stop) {
+    const plan=planOf(d.ship)
+    plan.stops=plan.stops.includes(d.stop)?plan.stops.filter(id=>id!==d.stop):[...plan.stops,d.stop].slice(0,5)
+  } else if(d.way) planOf(d.ship).style=d.way
+  else if(d.parley) { ui.parley.kind=d.value; ui.parley.reply=null }
+  else if(d.ui) uiActions[d.ui](d.value)
+  render()
+})
+const planOf=id=>{ const o=shipOf(world,id).order; return ui.plans[id]??=o?{stops:[...o.stops],reserve:o.reserve,margin:o.margin,style:o.style}:{stops:[],reserve:100,margin:10,style:'direct'} }
+game.addEventListener('change',async e=>{
+  const el=e.target,d=el.dataset
+  if(el.id==='import') {
+    try { adopt(unseal(JSON.parse(await el.files[0].text()))); visit=''; arrived(); dirty=true; rotated=0; await save() }
+    catch(error) { toast(t('importFail',{why:error.message}),true) }
+  } else if(d.set==='lang') language(el.value)
+  else if(d.set==='away') ui.settings.away=el.value
+  else if(d.set) ui[d.set]=el.value
+  else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
+  else if(d.parley) { ui.parley[d.parley]=d.parley==='price'?Math.max(1,Math.round(Number(el.value)||1)):el.value; ui.parley.reply=null }
+  else if(d.model==='key') { ui.keys[ui.rival]=el.value; sessionStorage.setItem('model-key-'+ui.rival,el.value) }
+  else if(d.model) (ui.settings.models[ui.rival]??={limit:10})[d.model]=d.model==='limit'?Math.max(1,Number(el.value)||10):el.value.trim()
+  else return
+  dirty=true
+  render()
+})
+game.addEventListener('input',e=>{ const id=e.target.dataset.level; if(id) { ui.settings[id]=Number(e.target.value); audio.start(); audio.levels(ui.settings); dirty=true } })
+function pace(n) {
+  ui.speed=n
+  if(n) ui.resume=n
+  dirty=true
+}
+addEventListener('pointerdown',()=>audio.start(),true)
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey) return
+  audio.start()
+  if(e.key==='Escape') {
+    if(game.classList.contains('quiet')) uiActions.watch()
+    else if(ui.ask||ui.back||ui.parley||ui.story) uiActions.shut()
+    else if(ui.panel) return uiActions.close()
+    else if(ui.at||ui.target) ui.at=ui.target=null
+  } else if(ui.intro) return
+  else if(e.key===' ') { if(e.target.matches('button,summary')&&e.target.closest('#card,#panel')) return; e.preventDefault(); pace(ui.speed?0:ui.resume) }
+  else if('123'.includes(e.key)) pace(Number(e.key))
+  else if(e.key==='m'||e.key==='M') { if(world.battle) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null }
+  else return
+  render()
+})
+addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
+
+// ---- time ----
+const blocked=()=>ui.intro||ui.ask||ui.back||ui.story||ui.parley||(world.pending&&!world.battle)
+let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
+function loop(now) {
+  const dt=Math.min(.25,(now-clock)/1000)
+  clock=now
+  if(!blocked()) {
+    if(world.battle) {
+      const b=world.battle
+      if(!b.over) {
+        beat+=dt*BATTLE_RATES[ui.speed]*2
+        const ticks=Math.min(40,Math.floor(beat))
+        if(ticks) {
+          beat-=ticks
+          const from=b.t
+          engage(world,ticks,ui.mate)
+          for(const e of b.events) if(e.t>from) { if(e.type==='volley') { sea?.broadside(e); audio.sound('cannon') } else if(e.type==='board') audio.sound('wood') }
+          overAt=now; dirty=true
+        }
+      } else if(!ui.outcome&&now-overAt>1300) { ui.outcome=true; stale=true }
+    } else {
+      beat+=dt*RATES[ui.speed]
+      const hours=Math.floor(beat)
+      if(hours) {
+        beat-=hours
+        for(let i=0;i<hours&&!blocked();i++) {
+          previous=new Map(world.ships.map(s=>[s.id,[s.x,s.y,s.heading]]))
+          if(!advance(world,1)) break
+          news(); arrived()
+          if(ui.target&&(!shipOf(world,ui.target)||!P.seen(world,shipOf(world,ui.target)))) ui.target=null
+        }
+        dirty=true; stale=true
+      }
+    }
+  }
+  const feed=ui.feed.length
+  ui.feed=ui.feed.filter(n=>n.until>now)
+  if(ui.feed.length!==feed) stale=true
+  scenery()
+  if((stale||world.battle)&&now-drawnAt>(world.battle?160:240)) { drawnAt=now; render() }
+  const f=flagship(world)
+  audio.scene(world.battle||world.pending?.kind==='raid'?'danger':f&&!f.port?'passage':'harbor')
+  if(f) audio.weather(f.port?6:wind(world,f.x,f.y).knots,!f.port)
+  if(dirty&&now-savedAt>8000) { savedAt=now; save() }
+  requestAnimationFrame(loop)
+}
+let hiddenAt=0
+addEventListener('visibilitychange',()=>{
+  if(document.hidden) { hiddenAt=Date.now(); save(); audio.hush(true); return }
+  audio.hush(false)
+  if(hiddenAt&&!blocked()) catchUp(hiddenAt)
+  hiddenAt=0; clock=performance.now(); arrived(); render()
+})
+
+language(ui.lang)
+try {
+  vault=await createVault()
+  ui.readonly=!vault.writable
+  const record=await vault.load()
+  if(record) { adopt(record); ui.recovered=record.recovered; rotated=0; catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false }
+  if(ui.readonly) toast(t('readonly'),true)
+} catch(e) { toast(t('saveFail',{why:e.message}),true); vault=null }
+try {
+  const atlases=await loadPaint()
+  stage=createStage($('view'),{onPick:picked})
+  harbor=createHarbor(stage,atlases)
+  sea=createSea(stage,atlases)
+} catch(e) {
+  console.error(e)
+  stage=null
+  $('fallback').textContent=t('noWebgl'); $('fallback').hidden=false
+}
+$('view').setAttribute('aria-label',t('help'))
+arrived(); render()
+requestAnimationFrame(loop)
+if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save}

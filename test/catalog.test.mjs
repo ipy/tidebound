@@ -8,3 +8,18 @@ test('five complete player catalogs',()=>{
     for (const text of Object.values(entries)) assert.ok(text?.trim())
   }
 })
+
+import {catalog as region,malformed} from '../ui/text.mjs'
+import {GOOD_IDS,PORT_IDS,BUILDINGS,HULLS,SITES,RIVALS} from '../sim/region/data.mjs'
+test('regional catalogs are complete with matching parameters',()=>{
+  assert.deepEqual(malformed,[])
+  const keys=Object.keys(region.en)
+  assert.equal(new Set(keys).size,keys.length)
+  for(const [lang,entries] of Object.entries(region)) for(const key of keys) {
+    assert.ok(entries[key]?.trim(),lang+' '+key)
+    const slots=text=>[...text.matchAll(/\{\w+\}/g)].map(m=>m[0]).sort()
+    assert.deepEqual(slots(entries[key]),slots(region.en[key]),lang+' '+key)
+  }
+  for(const key of [...GOOD_IDS.map(g=>'good.'+g),...PORT_IDS.map(p=>'port.'+p),...Object.keys(BUILDINGS).flatMap(b=>['work.'+b,'workNote.'+b]),
+    ...Object.keys(HULLS).map(h=>'hull.'+h),...Object.keys(SITES).map(s=>'site.'+s),...RIVALS.flatMap(r=>['company.'+r,'head.'+r,'greet.'+r])]) assert.ok(region.en[key],key)
+})

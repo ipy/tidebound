@@ -1,0 +1,379 @@
+// Open water: the passage view over the real coastline and the engagement view.
+import * as T from '../vendor/three.module.js'
+import {COAST,WIDTH,HEIGHT} from '../sim/region/coast.mjs'
+import {PORTS,PORT_IDS} from '../sim/region/data.mjs'
+import {MOUTH} from '../sim/region/nav.mjs'
+import {vessel,reach} from './ship.mjs'
+import {paintedMeshes} from './paint.mjs'
+import {randomSource} from './kit.mjs'
+import {daylight} from './stage.mjs'
+import {PENNANTS} from './harbor.mjs'
+
+const RES=2 // raster samples a mile
+const W=WIDTH*RES,H=HEIGHT*RES
+// Signed distance to the shore in miles, positive on land.
+function survey() {
+  const c=document.createElement('canvas')
+  c.width=W; c.height=H
+  const g=c.getContext('2d',{willReadFrequently:true})
+  for(const ring of COAST) {
+    g.beginPath()
+    for(let i=0;i<ring.length;i+=2) g.lineTo(ring[i]*RES/10,ring[i+1]*RES/10)
+    g.fill()
+  }
+  const px=g.getImageData(0,0,W,H).data,D=Math.SQRT2
+  const field=inside=>{
+    const d=new Float32Array(W*H)
+    for(let i=0;i<d.length;i++) { const a=px[i*4+3]/255; d[i]=inside?(a>.99?1e3:a):(a<.01?1e3:1-a) }
+    for(let y=1;y<H;y++) for(let x=1;x<W-1;x++) { const i=y*W+x; d[i]=Math.min(d[i],d[i-1]+1,d[i-W]+1,d[i-W-1]+D,d[i-W+1]+D) }
+    for(let y=H-2;y>=0;y--) for(let x=W-2;x>0;x--) { const i=y*W+x; d[i]=Math.min(d[i],d[i+1]+1,d[i+W]+1,d[i+W+1]+D,d[i+W-1]+D) }
+    return d
+  }
+  const land=field(true),sea=field(false),out=new Float32Array(W*H)
+  for(let i=0;i<out.length;i++) out[i]=(land[i]-sea[i])/RES
+  return out
+}
+const hash=(x,y)=>{ const n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n) }
+function noise(x,y) {
+  const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g)
+  return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v
+}
+function relief(shore) {
+  const signed=(x,y)=>{
+    const u=Math.max(0,Math.min(W-1.001,x*RES-.5)),v=Math.max(0,Math.min(H-1.001,y*RES-.5)),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,k=j*W+i
+    return (shore[k]*(1-f)+shore[k+1]*f)*(1-g)+(shore[k+W]*(1-f)+shore[k+W+1]*f)*g
+  }
+  const height=(x,y)=>{
+    const d=signed(x,y)
+    if(d<0) return Math.max(-1.2,d*.55)
+    // Karst rises straight from the eastern shore. Italy starts as plain, then hills.
+    const east=Math.max(0,Math.min(1,(.797*(x-60)-.603*(y-10))/60))
+    const po=x<70&&y<115?.15:1
+    const rough=.35+.9*noise(x*.16,y*.16)+.45*noise(x*.5,y*.5)
+    const steep=east*Math.min(5.4,d*.62)+(1-east)*Math.min(3.4,Math.max(0,d-5)*.13+d*.05)*po
+    return .1+Math.min(.12,d*.2)+steep*rough
+  }
+  return {signed,height}
+}
+function terrain(ground) {
+  const group=new T.Group(),STEP=.8,CHUNK=40
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.95})
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 spot;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nspot=position;')
+    shader.fragmentShader=`varying vec3 spot;
+      float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+    `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float grain=.5*n2(spot.xz*2.3+spot.y)+.3*n2(spot.xz*7.)+.2*n2(spot.xz*21.);
+      diffuseColor.rgb*=.66+.62*grain;`)
+  }
+  const sand=new T.Color(0xe9d2a2),scrub=new T.Color(0x7d8c4a),wood=new T.Color(0x4f6e3d),rock=new T.Color(0xd3c6ac),field=new T.Color(0xc4ae62),tone=new T.Color()
+  const n=Math.round(CHUNK/STEP)
+  for(let cy=0;cy<HEIGHT;cy+=CHUNK) for(let cx=0;cx<WIDTH;cx+=CHUNK) {
+    let useful=false
+    const pos=[],col=[],index=[]
+    for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) {
+      const x=cx+i*STEP,y=cy+j*STEP,h=ground.height(x,y),d=ground.signed(x,y)
+      if(d>-.8&&d<70) useful=true
+      pos.push(x,h,y)
+      const slope=Math.abs(ground.height(x+.6,y)-h)+Math.abs(ground.height(x,y+.6)-h)
+      const lowland=Math.max(0,1-h/1.1),patch=noise(x*.33+9,y*.33)
+      tone.copy(scrub).lerp(wood,patch).lerp(field,lowland*(noise(x*.8,y*.8)>.5?.75:.35)).lerp(rock,Math.min(1,slope*.55+Math.max(0,h-3)*.22))
+      if(d<.55) tone.lerp(sand,.85)
+      col.push(tone.r,tone.g,tone.b)
+    }
+    if(!useful) continue
+    for(let j=0;j<n;j++) for(let i=0;i<n;i++) {
+      const a=j*(n+1)+i,b=a+1,c=a+n+1,e=c+1
+      if(Math.max(pos[a*3+1],pos[b*3+1],pos[c*3+1],pos[e*3+1])>-.45) index.push(a,c,b,b,c,e)
+    }
+    if(!index.length) continue
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+    geo.setIndex(index)
+    geo.computeVertexNormals()
+    group.add(new T.Mesh(geo,material))
+  }
+  return group
+}
+function towns(ground,atlases) {
+  const anchors=[],random=randomSource(42),kinds=['home','shop','court','stairs','home']
+  for(const id of PORT_IDS) {
+    const [mx,my]=MOUTH[id]
+    // Look inland for the first firm ground around the harbor mouth.
+    let best=null
+    for(let r=1;r<12&&!best;r+=.5) for(let a=0;a<24&&!best;a++) {
+      const x=mx+Math.cos(a/24*2*Math.PI)*r,y=my+Math.sin(a/24*2*Math.PI)*r
+      if(ground.signed(x,y)>.7) best=[x,y]
+    }
+    const n=id==='comisa'?4:Math.min(26,Math.round(7+Math.sqrt(PORTS[id].pop)/18))
+    let placed=0
+    for(let i=0;i<400&&placed<n;i++) {
+      const a=random()*2*Math.PI,r=Math.sqrt(random())*(1.4+n*.2)
+      const x=best[0]+Math.cos(a)*r*1.3,y=best[1]+Math.sin(a)*r
+      if(ground.signed(x,y)<.35||anchors.some(o=>Math.hypot(o.x-x,o.z-y)<.95)) continue
+      const kind=placed===0&&id!=='valona'?'church':placed===1?'stores':kinds[placed%5]
+      anchors.push({kind,x,y:ground.height(x,y)-.05,z:y,width:kind==='church'?2.3:1.5,action:'town:'+id,tint:0xffffff})
+      placed++
+    }
+  }
+  // Groves near the shore give the coast a readable scale.
+  for(let tries=0,n=0;n<9000&&tries<120000;tries++) {
+    const x=random()*WIDTH,y=random()*HEIGHT,d=ground.signed(x,y)
+    if(d<.45||d>17||noise(x*.33+9,y*.33)<.42) continue
+    if(anchors.some(o=>o.width>1.4&&Math.abs(o.x-x)<1&&Math.abs(o.z-y)<1)) continue
+    anchors.push({kind:random()>.4?'olive':'cypress',x,y:ground.height(x,y)-.04,z:y,width:.55+random()*.5,action:'town',tint:[0xffffff,0xe3ead0,0xd2dfc4][n%3]})
+    n++
+  }
+  anchors.sort((a,b)=>a.z-b.z)
+  return paintedMeshes(anchors,atlases)
+}
+function water(depth) {
+  const plane=new T.PlaneGeometry(1,1,150,110)
+  plane.rotateX(-Math.PI/2)
+  return new T.Mesh(plane,new T.ShaderMaterial({
+    uniforms:{time:{value:0},depth:{value:depth},tint:{value:new T.Vector3(1,1,1)},wind:{value:new T.Vector2(1,0)},force:{value:.4},scale:{value:1},coast:{value:1},
+      extent:{value:new T.Vector2(WIDTH,HEIGHT)}},
+    vertexShader:`uniform float time,force,scale; uniform vec2 wind; varying vec3 p;
+      void main(){ vec4 w=modelMatrix*vec4(position,1.); float a=dot(w.xz,wind)/scale;
+        w.y=scale*(.02+.09*force)*(sin(a*2.1-time*1.3)+.5*sin(a*3.7+w.x*.7/scale-time*1.9)); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform float time,force,scale,coast; uniform sampler2D depth; uniform vec3 tint; uniform vec2 wind,extent; varying vec3 p;
+      float hash(vec2 a){vec3 q=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float noise(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+      void main(){
+        vec2 q=p.xz/scale; vec2 side=vec2(-wind.y,wind.x);
+        vec2 r=vec2(dot(q,wind),dot(q,side));
+        float drift=time*.45;
+        float swell=noise(r*vec2(.62,.17)-vec2(drift*.6,0.));
+        float ripple=noise(r*vec2(3.1,.95)+vec2(-drift*2.2,swell*2.));
+        float fine=noise(r*vec2(7.7,2.6)+vec2(-drift*3.,1.));
+        float shore=coast>.5?-(texture2D(depth,p.xz/extent).r*32.-16.):40.;
+        float shoal=1.-smoothstep(.0,5.5,shore+1.2*(swell-.5));
+        vec3 c=mix(vec3(.075,.27,.42),vec3(.14,.40,.53),swell*.75+noise(q*.05)*.35);
+        c=mix(c,vec3(.33,.68,.66),shoal*.78);
+        c+=vec3(.07,.09,.09)*(ripple+fine-1.);
+        float crest=smoothstep(1.36-.42*force,1.62-.3*force,ripple+.52*fine+.22*swell);
+        c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force));
+        float surf=(1.-smoothstep(.0,.42,shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;
+        c=mix(c,vec3(.95,.96,.9),surf*(.35+.55*ripple));
+        c+=vec3(1.,.93,.72)*smoothstep(1.42,1.6,fine+.72*ripple)*.3*(1.-force*.6);
+        gl_FragColor=vec4(c*tint,1.);
+      }`
+  }))
+}
+// A wake is a ribbon through recent positions, so it bends with the turn.
+function wake() {
+  const N=26,pos=new Float32Array(N*2*3),age=new Float32Array(N*2),index=[]
+  for(let i=0;i<N-1;i++) index.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
+  for(let i=0;i<N;i++) age[i*2]=age[i*2+1]=i/(N-1)
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3))
+  geo.setAttribute('age',new T.BufferAttribute(age,1))
+  geo.setAttribute('edge',new T.BufferAttribute(new Float32Array(N*2).map((_,i)=>i%2?1:-1),1))
+  geo.setIndex(index)
+  const mesh=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{tint:{value:new T.Vector3(1,1,1)}},
+    vertexShader:'attribute float age,edge;varying float a,e;void main(){a=age;e=edge;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 tint;varying float a,e;void main(){float line=smoothstep(.35,.95,abs(e))+.35*(1.-a);gl_FragColor=vec4(vec3(.9,.97,.95)*tint,line*.5*(1.-a)*(1.-a));}'}))
+  mesh.frustumCulled=false
+  let trail=[]
+  mesh.userData.track=(x,z,size,gap)=>{
+    const head=trail[0]
+    if(head&&Math.hypot(head[0]-x,head[1]-z)>gap*30) trail=[]
+    if(!trail.length||Math.hypot(trail[0][0]-x,trail[0][1]-z)>gap) { trail.unshift([x,z]); trail.length=Math.min(trail.length,N-1) }
+    const points=[[x,z],...trail]
+    for(let i=0;i<N;i++) {
+      const p=points[Math.min(i,points.length-1)],q=points[Math.min(i+1,points.length-1)],o=points[Math.max(0,Math.min(i,points.length-1)-1)]
+      let dx=o[0]-q[0],dz=o[1]-q[1]
+      const l=Math.hypot(dx,dz)||1,wide=size*(.12+i/N*.62)
+      dx/=l; dz/=l
+      pos.set([p[0]-dz*wide,.09*size,p[1]+dx*wide,p[0]+dz*wide,.09*size,p[1]-dx*wide],i*6)
+    }
+    geo.attributes.position.needsUpdate=true
+  }
+  return mesh
+}
+function puffs(scene) {
+  const N=220,pos=new Float32Array(N*3),look=new Float32Array(N*4),items=[]
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('look',new T.BufferAttribute(look,4))
+  const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{unit:{value:20},tint:{value:new T.Vector3(1,1,1)}},
+    vertexShader:'attribute vec4 look;uniform float unit;varying vec4 l;void main(){l=look;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=look.x*unit;}',
+    fragmentShader:'uniform vec3 tint;varying vec4 l;void main(){float d=length(gl_PointCoord-.5)*2.;vec3 c=l.z>.5?vec3(.86,.95,.96):l.z<-.5?vec3(.12,.1,.1):mix(vec3(1.,.72,.35),vec3(.93,.91,.86),min(1.,l.w*4.));gl_FragColor=vec4(c*tint,l.y*(1.-smoothstep(.35,1.,d)));}'}))
+  points.frustumCulled=false
+  scene.add(points)
+  return {points,clear:()=>{ items.length=0 },
+    add:item=>{ if(items.length<N) items.push({age:0,vx:0,vy:0,vz:0,grow:1.5,kind:0,...item}) },
+    frame(dt,wx,wz) {
+      look.fill(0)
+      for(let i=items.length-1;i>=0;i--) if((items[i].age+=dt)>items[i].life) items.splice(i,1)
+      items.forEach((p,i)=>{
+        if(p.age<0) return
+        const drag=p.kind===0?1:0
+        p.x+=(p.vx+wx*drag)*dt; p.y+=p.vy*dt; p.z+=(p.vz+wz*drag)*dt
+        if(p.kind===0) { p.vx*=.95; p.vz*=.95 } else p.vy-=9*dt
+        const f=p.age/p.life
+        pos.set([p.x,Math.max(.1,p.y),p.z],i*3)
+        look.set([p.size+p.grow*p.age,p.kind===-1?1:.8*(1-f),p.kind,f],i*4)
+      })
+      geo.attributes.position.needsUpdate=geo.attributes.look.needsUpdate=true
+    }}
+}
+
+export function createSea({renderer},atlases) {
+  const scene=new T.Scene()
+  scene.background=new T.Color(0x1d5872)
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,900)
+  const sun=new T.DirectionalLight(0xffefcf,2.3),sky=new T.HemisphereLight(0xfff8ec,0x8fa0a8,1.5)
+  sun.position.set(-19,24,10)
+  scene.add(sun,sky)
+  const ground=relief(survey())
+  const land=new T.Group()
+  land.add(terrain(ground),...towns(ground,atlases))
+  scene.add(land)
+  const bytes=new Uint8Array(WIDTH*HEIGHT)
+  for(let y=0;y<HEIGHT;y++) for(let x=0;x<WIDTH;x++) bytes[y*WIDTH+x]=Math.max(0,Math.min(255,(ground.signed(x+.5,y+.5)+16)*8))
+  const depth=new T.DataTexture(bytes,WIDTH,HEIGHT,T.RedFormat)
+  depth.unpackAlignment=1
+  depth.minFilter=depth.magFilter=T.LinearFilter
+  depth.needsUpdate=true
+  const ocean=water(depth)
+  ocean.frustumCulled=false
+  scene.add(ocean)
+  const smoke=puffs(scene)
+  const ring=new T.Mesh(new T.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffd884,transparent:true,opacity:.8,depthWrite:false}))
+  const goal=new T.Mesh(new T.RingGeometry(.7,1,4).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xfff2c4,transparent:true,opacity:.85,depthTest:false}))
+  const course=new T.Line(new T.BufferGeometry(),new T.LineDashedMaterial({color:0xfff0bd,dashSize:1.1,gapSize:.8,transparent:true,opacity:.75,depthTest:false}))
+  course.frustumCulled=false
+  scene.add(ring,goal,course)
+  const ships=new Map()
+  let mode='passage',zoom=1,center=new T.Vector3(),offset=new T.Vector3(),half=1,ratio=1,picks=null,hour=12,scaleOf=1,fit=null,reachOf=30
+  const angleOf=h=>Math.PI/2-h
+  // items: {id,hull,owner,x,z,heading,sail,heel,sink}. Coordinates are miles, or plane units in battle.
+  function update({battle=false,items,fit:nextFit=null,select,target,path,air,at}) {
+    const nextMode=battle?'battle':'passage'
+    if(nextMode!==mode) {
+      mode=nextMode
+      for(const s of ships.values()) { scene.remove(s.body,s.wake) }
+      ships.clear(); smoke.clear(); offset.set(0,0,0); zoom=1; center.set(0,0,0)
+    }
+    land.visible=!battle
+    scaleOf=battle?1:.3
+    const seen=new Set()
+    for(const it of items) {
+      seen.add(it.id)
+      let s=ships.get(it.id)
+      if(s&&s.hull!==it.hull+it.owner) { scene.remove(s.body,s.wake); ships.delete(it.id); s=null }
+      if(!s) {
+        s={hull:it.hull+it.owner,body:vessel(it.hull,PENNANTS[it.owner]),wake:wake(),fresh:true,sunk:0}
+        s.body.name=it.id
+        s.body.rotation.order='YXZ'
+        s.body.scale.setScalar(reach(it.hull)*scaleOf)
+        scene.add(s.body,s.wake)
+        ships.set(it.id,s)
+      }
+      s.goal=it
+      if(s.fresh) { s.x=it.x; s.z=it.z; s.h=it.heading; s.fresh=false }
+      s.body.userData.canvas(it.sail??2)
+    }
+    for(const [id,s] of ships) if(!seen.has(id)) { scene.remove(s.body,s.wake); ships.delete(id) }
+    fit=nextFit
+    const mark=ships.get(select)
+    ring.visible=Boolean(mark)
+    ring.userData.on=select
+    goal.visible=Boolean(target)
+    if(target) { goal.position.set(target[0],.3,target[1]); goal.scale.setScalar(battle?1.6:.8) }
+    course.visible=Boolean(path&&path.length>1)
+    if(course.visible) { course.geometry.dispose(); course.geometry=new T.BufferGeometry().setFromPoints(path.map(p=>new T.Vector3(p[0],.25,p[1]))); course.computeLineDistances() }
+    const u=ocean.material.uniforms
+    u.scale.value=battle?3.2:1
+    u.coast.value=battle?0:1
+    u.force.value+=(Math.max(.05,Math.min(1,(air.knots-6)/30))-u.force.value)*.08
+    u.wind.value.set(-Math.sin(air.from),Math.cos(air.from))
+    hour=at
+    const d=daylight(hour)
+    sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
+    const gloom=air.knots>27?.8:1
+    for(const uniform of [u.tint,smoke.points.material.uniforms.tint]) uniform.value.set(...d.tint.map(v=>v*gloom))
+    for(const mesh of land.children) if(mesh.material?.color) mesh.material.color.setRGB(...d.tint)
+    // Repaint tints only touch painted towns. Terrain and hulls follow the lights.
+  }
+  function broadside(event) {
+    const a=ships.get(event.from),b=ships.get(event.to)
+    if(!a||!b) return
+    const side=event.side==='port'?-1:1,h=a.h,dx=Math.sin(h),dz=-Math.cos(h),nx=-dz*side,nz=dx*side
+    const n=Math.min(12,event.pieces)
+    for(let i=0;i<n;i++) {
+      const along=(i/(Math.max(1,n-1))-.5)*6.4*reach(a.goal.hull),late=i*.06
+      const x=a.x+dx*along+nx*1.4,z=a.z+dz*along+nz*1.4
+      for(let k=0;k<3;k++) smoke.add({x,y:1.3,z,vx:nx*(7-k*2),vz:nz*(7-k*2),vy:.3,size:.9,grow:1.5,life:2.4+k*.5,age:-late})
+      const tx=b.x+(Math.random()-.5)*6-x,tz=b.z+(Math.random()-.5)*6-z,time=Math.max(.35,Math.hypot(tx,tz)/48)
+      smoke.add({kind:-1,x,y:1.5,z,vx:tx/time,vz:tz/time,vy:4.5*time,size:.34,grow:0,life:time,age:-late})
+      const hit=i<event.hits*n/event.pieces
+      for(let k=0;k<(hit?2:3);k++) smoke.add({kind:hit?0:1,x:x+tx,y:hit?1.6:.2,z:z+tz,vy:hit?1:4+k*2,vx:(Math.random()-.5)*2,vz:(Math.random()-.5)*2,size:.7,grow:hit?1.4:.5,life:hit?1.3:.9,age:-late-time})
+    }
+  }
+  const ray=new T.Raycaster(),flat=new T.Plane(new T.Vector3(0,1,0),0)
+  const eye=new T.Vector3()
+  function aim() {
+    eye.copy(center).add(offset)
+    camera.position.copy(eye).add(new T.Vector3(120,215,260))
+    camera.lookAt(eye)
+    const span=(mode==='battle'?reachOf:11.5)/zoom
+    camera.top=span; camera.bottom=-span; camera.left=-span*ratio; camera.right=span*ratio
+    if(mode==='battle'&&fit) {
+      const tall=Math.max(span,(fit.gap*.5+9)/ratio/zoom)
+      camera.top=tall; camera.bottom=-tall; camera.left=-tall*ratio; camera.right=tall*ratio
+    } else if(ratio<1) { camera.top/=ratio**.6; camera.bottom/=ratio**.6; camera.left/=ratio**.6; camera.right/=ratio**.6 }
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+    const wide=(camera.right-camera.left)
+    ocean.position.set(eye.x,0,eye.z)
+    ocean.scale.set(wide*1.9+6,1,(camera.top-camera.bottom)*2.6+wide*.9)
+    smoke.points.material.uniforms.unit.value=half/(camera.top-camera.bottom)
+  }
+  const point=(x,y)=>{ ray.setFromCamera(new T.Vector2(x,y),camera); return ray.ray.intersectPlane(flat,new T.Vector3()) }
+  let clock=0
+  function frame(t,dt) {
+    clock+=dt
+    const pull=1-Math.exp(-dt*(mode==='battle'?5:7))
+    for(const [id,s] of ships) {
+      const g=s.goal
+      s.x+=(g.x-s.x)*pull; s.z+=(g.z-s.z)*pull
+      s.h+=(((g.heading-s.h+3*Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI)*pull
+      if(g.sink) s.sunk=Math.min(1,s.sunk+dt*.16)
+      s.body.position.set(s.x,(.06*Math.sin(clock*1.5+s.x)-s.sunk*4)*(mode==='battle'?1:.3),s.z)
+      s.body.rotation.set((g.heel||0)+.03*Math.sin(clock*1.1+s.z)+s.sunk*.7,angleOf(s.h),.025*Math.sin(clock*1.6+s.x)+s.sunk*.25)
+      const size=reach(g.hull)*scaleOf*4
+      s.wake.userData.track(s.x-Math.sin(s.h)*size*.5,s.z+Math.cos(s.h)*size*.5,size,size*.34)
+      s.wake.visible=!g.sink
+      s.wake.material.uniforms.tint.value.copy(ocean.material.uniforms.tint.value)
+      if(id===ring.userData.on&&ring.visible) { ring.position.set(s.x,mode==='battle'?.55:.12,s.z); ring.scale.setScalar(size*1.35) }
+      if(id===select0&&!fit) center.set(s.x,0,s.z)
+    }
+    if(fit) {
+      const ease=center.lengthSq()?1-Math.exp(-dt*2.2):1
+      center.lerp(new T.Vector3(fit.x,0,fit.z),ease)
+      reachOf+=(fit.span-reachOf)*ease
+    }
+    aim()
+    ocean.material.uniforms.time.value=t
+    const w=ocean.material.uniforms.wind.value
+    smoke.frame(dt,w.x*2.2,w.y*2.2)
+    renderer.render(scene,camera)
+  }
+  let select0=null
+  return {update,broadside,frame,follow:id=>{ select0=id },
+    resize(w,h) { ratio=w/h; half=h*renderer.getPixelRatio(); aim() },
+    home() { offset.set(0,0,0); zoom=1 },
+    zoom(f,x,y) { const a=point(x,y); zoom=T.MathUtils.clamp(zoom*f,mode==='battle'?.5:.28,3); aim(); offset.add(a.sub(point(x,y))) },
+    pan(a,b) { offset.add(point(...a).sub(point(...b))); aim() },
+    ground:(x,y)=>{ const p=point(x,y); return p&&[p.x,p.z] },
+    pick(x,y) {
+      point(x,y)
+      const p=ray.ray.intersectPlane(flat,new T.Vector3())
+      let best=null,near=Math.max(mode==='battle'?4.5:1.5,(camera.top-camera.bottom)*.03)
+      for(const [id,s] of ships) { const d=Math.hypot(p.x-s.x,p.z-s.z); if(d<near) { near=d; best=id } }
+      return best
+    },
+    screen(x,y,h=0) { const v=new T.Vector3(x,h,y).project(camera); return [(v.x+1)/2,(1-v.y)/2] }}
+}

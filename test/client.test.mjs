@@ -1,0 +1,98 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {start,step,advance,engage} from '../sim/region/world.mjs'
+import {idle} from '../sim/region/idle.mjs'
+import {seal,unseal,hoursAway,MIGRATIONS} from '../ui/save.mjs'
+import {houseReply,readReply,reply} from '../ui/parley.mjs'
+import {speaker,languages} from '../ui/text.mjs'
+import * as P from '../ui/panels.mjs'
+
+const face=(extra={})=>({lang:'en',panel:'',speed:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,plot:null,plans:{},feed:[],rival:'bellaver',keys:{},mate:true,
+  settings:{volume:1,music:1,effects:1,away:'guarded',models:{}},...extra})
+const ok=w=>{ assert.equal(w.error,undefined); return w }
+
+test('a save round trips and continues identically',()=>{
+  const w=start(4); advance(w,500)
+  const back=unseal(JSON.parse(JSON.stringify(seal(w,99,{lang:'ja'}))))
+  assert.deepEqual(back.world,w); assert.equal(back.settings.lang,'ja')
+  while(w.pending) w.pending=back.world.pending=null
+  advance(w,200); advance(back.world,200)
+  assert.deepEqual(back.world,w)
+})
+test('damaged, foreign and future saves are refused, and old ones need a known migration',()=>{
+  const good=seal(start(4),0)
+  assert.throws(()=>unseal({...good,body:good.body.replace('zara','bari')}),/checksum/)
+  assert.throws(()=>unseal({hello:1}),/format/)
+  assert.throws(()=>unseal(null),/format/)
+  assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
+  assert.throws(()=>unseal(good,MIGRATIONS,2),/version/)
+  assert.equal(unseal(good,{1:w=>({...w,v:2})},2).world.v,2)
+  assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/)
+})
+test('elapsed time is bounded and a clock set back gives nothing',()=>{
+  assert.equal(hoursAway(1000,0),0)
+  assert.equal(hoursAway(0,60_000*5.5),5)
+  assert.equal(hoursAway(0,1e13),720)
+})
+test('guarded time stops at a decision, delegated time answers it, paused time does not move',()=>{
+  const build=()=>{ let w=start(4); w.story.stage=1; w=ok(step(w,{type:'sail',at:[...[w.ships[0].x-8],w.ships[0].y+10],style:'direct'})); return w }
+  let w=start(4)
+  assert.equal(idle(w,100,'paused').done,0)
+  w=build(); w.pending={kind:'wreck'}
+  const held=idle(structuredClone(w),50,'guarded')
+  assert.equal(held.done,0); assert.equal(held.left,50)
+  const free=idle(structuredClone(w),50,'delegated')
+  assert.equal(free.done,50); assert.equal(free.world.pending,null)
+})
+test('a model can only choose inside the house rules, and every failure falls back',async()=>{
+  assert.equal(houseReply(50,50).answer,'yes'); assert.equal(houseReply(50,30).price,50); assert.equal(houseReply(50,5).answer,'no')
+  assert.throws(()=>readReply('{"answer":"yes"}',50,20),/authority/)
+  assert.equal(readReply('sure {"answer":"counter","price":1,"say":"<b>no"}',50,20).price,50)
+  assert.equal(readReply('{"answer":"counter","price":9999}',50,20).price,100)
+  const ask=(fetcher,limit=99)=>reply({profile:{url:'http://x/v1/',model:'m',limit},key:'k',facts:{speaker:'n'+limit},floor:50,price:20,language:'en',fetcher})
+  const text=content=>async()=>({ok:true,json:async()=>({choices:[{message:{content}}]})})
+  assert.equal((await ask(text('{"answer":"counter","price":60}'))).by,'model')
+  for(const bad of [text('hello'),text('{"answer":"yes"}'),async()=>({ok:false,status:500}),async()=>{ throw Error('offline') }]) {
+    const r=await ask(bad)
+    assert.equal(r.by,'house'); assert.ok(r.why); assert.equal(r.answer,'no')
+  }
+  await ask(text('{"answer":"no"}'),1)
+  assert.equal((await ask(text('{"answer":"no"}'),1)).why,'limit')
+})
+test('every panel and card renders in every language from many states',()=>{
+  const states=[]
+  let w=start(6); states.push(w)
+  w=structuredClone(w); w.companies.you.cash=60000; for(const p of w.ports) p.standing=20
+  w=ok(step(w,{type:'buyShip',hull:'brigantine'}))
+  const second=w.ships.at(-1).id
+  w=ok(step(w,{type:'hire',ship:second}))
+  w=ok(step(w,{type:'order',ship:second,stops:['zara','ancona']}))
+  w=ok(step(w,{type:'build',port:'zara',work:'warehouse',lot:0})); w=ok(step(w,{type:'build',port:'zara',work:'berth',lot:'west'}))
+  for(const c of w.contracts.filter(c=>c.port==='zara')) { const n=step(w,{type:'accept',contract:c.id}); if(!n.error) w=n }
+  w.found={pola:{hour:1,sold:false}}
+  states.push(w)
+  const far=structuredClone(w)
+  advance(far,24*200)
+  if(far.pending) far.pending=null
+  states.push(far)
+  let sea=ok(step(w,{type:'sail',to:'ancona'})); advance(sea,3); states.push(sea)
+  const raider=sea.ships.find(s=>s.owner==='raider'),me=sea.ships.find(s=>s.id===sea.you.ship)
+  Object.assign(raider,{x:me.x,y:me.y,quiet:0,prey:me.id})
+  const raid=structuredClone(sea); raid.pending={kind:'raid',foes:[raider.id]}; states.push(raid)
+  const fight=ok(step(raid,{type:'encounter',choice:'fight'})); states.push(fight)
+  const done=structuredClone(fight); engage(done,2000,true); states.push(done)
+  const poor=structuredClone(start(6)); poor.ships=poor.ships.filter(s=>s.owner!=='you'); poor.you={ship:null,port:'zara'}; states.push(poor)
+  const wreck=structuredClone(sea); wreck.story.stage=1; wreck.pending={kind:'wreck'}; states.push(wreck)
+  for(const lang of Object.keys(languages)) for(const w of states) {
+    const t=speaker(lang),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
+    for(const ui of [face(),face({ship:mine[0],plot:'0',refit:true,models:true,lot:'max'}),face({ship:mine[1],plot:'west',to:null,at:[150,150],target:raider.id,story:true,outcome:true}),face({plot:'3',intro:true}),
+      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
+      const k=P.kit(w,{...ui,lang},t,P.dater(lang))
+      const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')
+      assert.doesNotMatch(html,/undefined|NaN|\[object|Infinity/)
+      const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
+      for(const m of html.matchAll(/data-(?:cmd|order)='([^']*)'/g)) JSON.parse(m[1].replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c)))
+      assert.ok(ids.length>5)
+    }
+  }
+})

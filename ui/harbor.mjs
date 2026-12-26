@@ -1,14 +1,15 @@
-import {loadPaint,paintedMeshes} from './paint.mjs'
 import * as T from '../vendor/three.module.js'
+import {paintedMeshes,walkers} from './paint.mjs'
 import {town} from './town.mjs'
-import {ship,pier} from './ship.mjs'
+import {vessel,pier} from './ship.mjs'
+import {daylight} from './stage.mjs'
 
 function water(reflection) {
   const plane=new T.PlaneGeometry(130,72,260,144)
   plane.rotateX(-Math.PI/2)
   plane.translate(0,0,34)
   const material=new T.ShaderMaterial({
-    uniforms:{moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()}},
+    uniforms:{moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},tint:{value:new T.Vector3(1,1,1)}},
     vertexShader:`
       uniform float time;
       varying vec3 p;
@@ -23,6 +24,7 @@ function water(reflection) {
       uniform bool moored;
       uniform sampler2D reflection;
       uniform vec2 resolution;
+      uniform vec3 tint;
       float hash(vec2 a){
         vec3 q=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));
         q+=dot(q,q.yzx+33.33);
@@ -55,206 +57,190 @@ function water(reflection) {
         float surf=min(p.z,abs(hull-1.)*2.);
         c+=vec3(.25,.27,.23)*(1.-smoothstep(.05,.39,surf))*(.24+.76*r);
         c+=vec3(1.,.96,.73)*smoothstep(1.24,1.52,r+.54*sparkle)*(.2+light);
-        gl_FragColor=vec4(c,1.);
+        gl_FragColor=vec4(c*tint,1.);
       }`
   })
   return new T.Mesh(plane,material)
 }
 
-const sites={west:-10,east:9}
-export async function createHarbor(canvas,onPick) {
-  const atlases=await loadPaint()
-  const renderer=new T.WebGLRenderer({canvas,antialias:true})
-  renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio))
-  renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=T.PCFSoftShadowMap
-  renderer.shadowMap.autoUpdate=false
+
+const PIERS={west:-9,east:9}
+// Roadstead positions for everyone else's ships, nearest first.
+const ROADS=[[-15,9.5,.25],[13,11.5,-.2],[1,14,.1],[-24,13,.35],[24,15,-.3],[-8,20,.15],[11,22,0]]
+export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0}
+
+export function createHarbor({renderer,still},atlases) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x9cc6c1)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,180)
   const sun=new T.DirectionalLight(0xffefcf,2.35)
   sun.position.set(-19,30,14)
-  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,far:94})
+  Object.assign(sun.shadow.camera,{left:-38,right:38,top:34,bottom:-34,far:100})
   sun.shadow.mapSize.set(2048,2048)
   sun.shadow.normalBias=.025
   sun.shadow.bias=-.00018
   sun.castShadow=true
-  scene.add(sun,new T.HemisphereLight(0xfff8ec,0xa5abb9,1.6))
+  const sky=new T.HemisphereLight(0xfff8ec,0xa5abb9,1.6)
+  scene.add(sun,sky)
   const reflection=new T.WebGLRenderTarget(1,1)
   reflection.texture.colorSpace=T.SRGBColorSpace
   const mirror=camera.clone()
+  const sea=water(reflection)
+  scene.add(sea)
   let dirty=true
-  const sea=water(reflection), flagship=ship(), dock=pier()
-  flagship.position.set(-1.6,0,2)
-  scene.add(sea,flagship,dock)
-  const markers=Object.entries(sites).map(([name,x])=>{
-    const pad=new T.Mesh(new T.BoxGeometry(2.8,.14,6),
-      new T.MeshBasicMaterial({color:0xffce72,transparent:true,opacity:.56}))
+  const docks={}
+  for(const [name,x] of Object.entries(PIERS)) {
+    docks[name]=pier()
+    docks[name].name=name
+    docks[name].position.x=x
+    scene.add(docks[name])
+  }
+  const markers=Object.entries(PIERS).map(([name,x])=>{
+    const pad=new T.Mesh(new T.BoxGeometry(2.8,.14,6),new T.MeshBasicMaterial({color:0xffce72,transparent:true,opacity:.56}))
     pad.name=name
     pad.position.set(x,.6,3)
-    const outline=new T.LineSegments(new T.EdgesGeometry(pad.geometry),new T.LineBasicMaterial({color:0xfff4b2}))
-    pad.add(outline)
+    pad.add(new T.LineSegments(new T.EdgesGeometry(pad.geometry),new T.LineBasicMaterial({color:0xfff4b2})))
     scene.add(pad)
     return pad
   })
-  let city=[], current, focused, key
-  function highlight(mesh) {
-    if(focused?.material.emissive) focused.material.emissive.set(0)
-    else if(focused) focused.material.color.setRGB(1,1,1)
-    focused=mesh
-    if(focused?.material.emissive) focused.material.emissive.set(0x422b08)
-    else if(focused) focused.material.color.setRGB(1.18,1.1,.82)
+  const lamps=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{night:{value:0},size:{value:1}},
+    vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
+    fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night,1.);}'}))
+  scene.add(lamps)
+  let fleet=[], city=[], people=[], cityKey='', fleetKey='', focused, selection='', hour=12, busy=true
+  function drop(items) {
+    for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose() }
   }
-  function update(port,site,preview,selection,rescued) {
-    const next=[port,site,preview,selection,rescued].join('|')
-    if(next===key) return
-    key=next
-    if(port!==current) {
-      for(const item of city) {
-        scene.remove(item)
-        item.geometry.dispose()
-        item.material.dispose()
-      }
-      const {terrain,anchors}=town(port)
+  const shaded=()=>{ dirty=true; renderer.shadowMap.needsUpdate=true }
+  function tone(mesh) {
+    const lit=mesh.name===selection
+    if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
+    else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
+  }
+  function update({port,pop,works,ships,preview,select}) {
+    const nextCity=JSON.stringify([port,port==='comisa'?Math.floor(pop/420):0,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+    if(nextCity!==cityKey) {
+      const moved=!cityKey.startsWith('["'+port+'"')
+      cityKey=nextCity
+      drop([...city,...people])
+      const {terrain,anchors}=town(port,{pop,works})
       city=[...terrain,...paintedMeshes(anchors,atlases)]
-      scene.add(...city)
-      current=port
-      home()
+      people=walkers(atlases)
+      scene.add(...city,...people)
+      const lights=anchors.filter(a=>['home','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
+      lamps.geometry.dispose()
+      lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
+      if(moved) home()
+      shaded()
     }
-    flagship.visible=!rescued
-    sea.material.uniforms.moored.value=!rescued
-    dock.visible=Boolean(site)
-    if(site) dock.position.x=sites[site]
+    const nextFleet=JSON.stringify(ships)
+    if(nextFleet!==fleetKey) {
+      fleetKey=nextFleet
+      for(const s of fleet) scene.remove(s)
+      let slot=0
+      fleet=ships.slice(0,ROADS.length+1).map(({id,hull,owner,flag})=>{
+        const s=vessel(hull,PENNANTS[owner])
+        const [x,z,turn]=flag?[-1.6,2.1,0]:ROADS[slot++]
+        s.position.set(x,0,z); s.rotation.y=turn
+        s.userData.canvas(flag?1:0)
+        s.name=id
+        s.userData.turn=turn
+        scene.add(s)
+        return s
+      })
+      sea.material.uniforms.moored.value=ships.some(s=>s.flag)
+      shaded()
+    }
+    for(const [name,dock] of Object.entries(docks)) dock.visible=works.some(b=>b.lot===name&&b.done)
     for(const pad of markers) {
-      pad.visible=Boolean(preview&&!site)
-      pad.material.opacity=pad.name===preview ? .68 : .2
+      const work=works.find(b=>b.lot===pad.name)
+      pad.visible=!work?.done&&(Boolean(work)||preview)
+      pad.material.opacity=pad.name===select?.toString()?.7:.24
     }
-    highlight([flagship,dock,...city].find(item=>item.name===selection))
+    selection=select??''
+    for(const mesh of [...city,...Object.values(docks)]) tone(mesh)
     dirty=true
-    renderer.shadowMap.needsUpdate=true
+  }
+  function light(next) {
+    hour=next
+    const d=daylight(hour)
+    sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
+    sea.material.uniforms.tint.value.set(...d.tint)
+    scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
+    lamps.material.uniforms.night.value=d.night
+    for(const mesh of [...city,...people]) if(mesh.name!=='shadows') tone(mesh)
+    dirty=true
   }
 
   // A constant view vector makes free orbit impossible, including on touch.
-  const ray=new T.Raycaster()
-  const waterline=new T.Plane(new T.Vector3(0,1,0),0)
-  const center=new T.Vector3()
-  let zoom=1
+  const ray=new T.Raycaster(),flat=new T.Plane(new T.Vector3(0,1,0),0),center=new T.Vector3()
+  let zoom=1,high=1
   function aim() {
     dirty=true
-    center.x=T.MathUtils.clamp(center.x,-11,11)
-    center.z=T.MathUtils.clamp(center.z,-9,6)
+    center.x=T.MathUtils.clamp(center.x,-19,17)
+    center.z=T.MathUtils.clamp(center.z,-9,10)
     camera.position.copy(center).add(new T.Vector3(24,43,52))
     camera.lookAt(center)
     camera.zoom=zoom
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
+    lamps.material.uniforms.size.value=high/(camera.top-camera.bottom)*zoom*1.9
   }
-  function home() {
-    center.set(0,0,-2.85)
-    zoom=1
-    aim()
-  }
-  function resize() {
-    const w=canvas.clientWidth,h=canvas.clientHeight
-    renderer.setSize(w,h,false)
+  function home() { center.set(0,0,-1.6); zoom=1; aim() }
+  function resize(w,h) {
+    high=h*renderer.getPixelRatio()
     renderer.getDrawingBufferSize(sea.material.uniforms.resolution.value)
     reflection.setSize(Math.ceil(w*.66),Math.ceil(h*.66))
-    const half=Math.max(20,Math.min(36,14.2*w/h))
-    camera.left=-half
-    camera.right=half
-    camera.top=half*h/w
-    camera.bottom=-camera.top
-    if(h>w) {
-      camera.top=18
-      camera.bottom=-18
-      camera.left=-18*w/h
-      camera.right=-camera.left
-    }
+    const half=h>w?18*w/h:Math.max(20,Math.min(36,14.2*w/h))
+    camera.left=-half; camera.right=half
+    camera.top=half*h/w; camera.bottom=-camera.top
     aim()
   }
-  window.addEventListener('resize',resize)
-  resize()
-  function point(x,y) {
-    const bounds=canvas.getBoundingClientRect()
-    ray.setFromCamera(new T.Vector2(2*(x-bounds.left)/bounds.width-1,1-2*(y-bounds.top)/bounds.height),camera)
-    return ray.ray.intersectPlane(waterline,new T.Vector3())
-  }
-  function scale(factor,x=innerWidth/2,y=innerHeight/2) {
+  const point=(x,y)=>{ ray.setFromCamera(new T.Vector2(x,y),camera); return ray.ray.intersectPlane(flat,new T.Vector3()) }
+  function zoomBy(factor,x,y) {
     const before=point(x,y)
-    zoom=T.MathUtils.clamp(zoom*factor,.81,2.5)
+    zoom=T.MathUtils.clamp(zoom*factor,.72,2.6)
     aim()
     center.add(before.sub(point(x,y)))
     aim()
   }
+  function pan(a,b) { center.add(point(...a).sub(point(...b))); aim() }
   function pick(x,y) {
     point(x,y)
-    const objects=[flagship,dock,...city,...markers].filter(m=>m.visible&&m.name!=='shadows')
-    const hit=ray.intersectObjects(objects,false).find(({object,uv})=>!object.userData.opaque||object.userData.opaque(uv))?.object
-    return hit?.name==='town'?null:hit?.name
+    const objects=[...fleet,...Object.values(docks),...city,...markers].filter(m=>m.visible&&m.name!=='shadows')
+    const hit=ray.intersectObjects(objects,true).find(({object:o,uv})=>o.visible&&(!o.userData.opaque||o.userData.opaque(uv)))?.object
+    if(!hit) return null
+    const name=hit.parent?.isGroup?hit.parent.name:hit.name
+    return name==='town'||name===''?null:name
   }
-  canvas.onwheel=e=>{
-    e.preventDefault()
-    scale(Math.exp(-.001*e.deltaY),e.clientX,e.clientY)
-  }
-  const fingers=new Map()
-  let drag=false
-  const distance=()=>[...fingers.values()][0].distanceTo([...fingers.values()][1])
-  canvas.onpointerdown=e=>{
-    if(e.button!==0) return
-    canvas.setPointerCapture(e.pointerId)
-    fingers.set(e.pointerId,new T.Vector2(e.clientX,e.clientY))
-    drag=fingers.size>1
-  }
-  canvas.onpointermove=e=>{
-    const finger=fingers.get(e.pointerId)
-    if(!finger) {
-      canvas.style.cursor=pick(e.clientX,e.clientY)?'pointer':'grab'
-      return
-    }
-    const next=new T.Vector2(e.clientX,e.clientY)
-    if(!drag&&finger.distanceTo(next)<5) return
-    drag=true
-    if(fingers.size===2) {
-      const prev=distance()
-      finger.copy(next)
-      scale(distance()/Math.max(prev,1),e.clientX,e.clientY)
-    } else {
-      center.add(point(finger.x,finger.y).sub(point(next.x,next.y)))
-      finger.copy(next)
-      aim()
-    }
-  }
-  canvas.onpointercancel=e=>fingers.delete(e.pointerId)
-  canvas.onpointerup=e=>{
-    if(fingers.delete(e.pointerId)&&!drag) onPick(pick(e.clientX,e.clientY))
-  }
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  renderer.setAnimationLoop(ms=>{
-    const t=reduced.matches?0:ms*.001
+  function frame(t,dt) {
     sea.material.uniforms.time.value=t
-    flagship.position.y=.041*Math.sin(1.4*t)
-    flagship.rotation.x=.018*Math.sin(t)
+    for(const [i,s] of fleet.entries()) {
+      s.position.y=.041*Math.sin(1.4*t+i)
+      s.rotation.x=.018*Math.sin(t+i*2)
+      if(s.position.z>5) s.rotation.y=s.userData.turn+.07*Math.sin(t*.21+i)
+    }
+    for(const p of people) p.userData.walk(busy?dt:0)
     if(dirty) {
       // Reflect the eye below sea level. Flip vertical sampling in the shader.
       mirror.copy(camera)
-      mirror.position.y *= -1
+      mirror.position.y*=-1
       mirror.lookAt(center)
-      sea.visible=false
+      sea.visible=lamps.visible=false
       const bg=scene.background
       scene.background=null
       renderer.setClearColor(0,0)
       renderer.setRenderTarget(reflection)
+      renderer.clear()
       renderer.render(scene,mirror)
       renderer.setRenderTarget(null)
       scene.background=bg
-      sea.visible=true
+      sea.visible=lamps.visible=true
       dirty=false
     }
     renderer.render(scene,camera)
-  })
-  function focusSite(site) {
-    center.set(sites[site],0,innerHeight>innerWidth?10:1)
-    aim()
   }
-  return {update,home,scale,focusSite}
+  function focus(x) { center.set(x,0,innerHeight>innerWidth?6:-1); aim() }
+  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,enter:shaded,work:on=>{ busy=on&&!still.matches }}
 }

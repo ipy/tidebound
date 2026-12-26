@@ -1,0 +1,167 @@
+// Plays the built game in Chromium. Needs Playwright on the machine and dist served at BASE.
+// Run one part by name (node scripts/playtest.mjs voyage) or all of them in parallel.
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {execSync} from 'node:child_process'
+const require=createRequire(import.meta.url)
+const load=()=>{ try { return require('playwright') } catch { return require(execSync('npm root -g').toString().trim()+'/playwright') } }
+const {chromium}=load()
+const BASE=process.env.BASE||'http://127.0.0.1:4173/'
+const LANGS=['zh-Hans','zh-Hant','en','ja','es']
+
+const edit=(page,body)=>page.evaluate(`(()=>{ const w=structuredClone(tidebound.world); (${body})(w); tidebound.world=w })()`)
+const world=(page,expression)=>page.evaluate(`(w=>${expression})(tidebound.world)`)
+const until=(page,expression,ms=25000)=>page.waitForFunction(`(w=>${expression})(tidebound.world)`,null,{timeout:ms,polling:100})
+async function begin(page) {
+  await page.goto(BASE+'?debug')
+  await page.click('#begin')
+  await page.click('#do-story-promise')
+}
+const calm=page=>edit(page,"w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9 }")
+
+const parts={
+  async voyage(page) {
+    await begin(page); await calm(page)
+    const cash=await world(page,'w.companies.you.cash')
+    await page.click('#tab-market'); await page.click('#set-lot-20'); await page.click('#buy-fish')
+    assert.equal(await world(page,'w.ships.find(s=>s.id===w.you.ship).cargo.fish'),20)
+    await page.click('#speed-3')
+    await until(page,'w.ships.find(s=>s.id===w.you.ship).free<=w.hour')
+    await page.click('#tab-chart'); await page.click('#do-sail')
+    await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='ancona'")
+    await page.click('#tab-market'); await page.click('#sell-fish')
+    const after=await world(page,'w.companies.you.cash')
+    assert.ok(after>cash,`profit expected, had ${cash}, now ${after}`)
+    return `fish to Ancona, ${cash} to ${after} ducats`
+  },
+  async helm(page) {
+    await begin(page); await calm(page)
+    await page.click('#tab-chart'); await page.click('#do-sail')
+    await until(page,'!w.ships.find(s=>s.id===w.you.ship).port')
+    await page.click('#speed-0')
+    await page.click('#turn-starboard')
+    const h=await world(page,'w.ships.find(s=>s.id===w.you.ship).helm.heading')
+    await page.click('#turn-starboard')
+    assert.ok(Math.cos(await world(page,'w.ships.find(s=>s.id===w.you.ship).helm.heading')-h-Math.PI/12)>1-1e-9)
+    await page.click('#canvas-1')
+    assert.equal(await world(page,'w.ships.find(s=>s.id===w.you.ship).helm.sail'),1)
+    // Open water west of the islands accepts a waypoint from the scene itself.
+    await edit(page,'w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.x-=22; s.helm=null; s.voyage=null }')
+    await page.mouse.click(250,300)
+    await page.click('#do-mark')
+    assert.ok(await world(page,'w.ships.find(s=>s.id===w.you.ship).voyage.points.length>1'))
+    await page.click('#speed-2')
+    const x=await world(page,'w.ships.find(s=>s.id===w.you.ship).x')
+    await until(page,`Math.abs(w.ships.find(s=>s.id===w.you.ship).x-${x})>1`)
+    return 'steered, reefed, followed a clicked waypoint'
+  },
+  async battle(page) {
+    await begin(page); await page.click('#tab-chart'); await page.click('#do-sail')
+    await until(page,'!w.ships.find(s=>s.id===w.you.ship).port')
+    await edit(page,"w=>{ const me=w.ships.find(s=>s.id===w.you.ship); Object.assign(me,{hull:'galleon',hp:230,crew:92}); const r=w.ships.find(s=>s.owner==='raider'); Object.assign(r,{x:me.x+.4,y:me.y+.4,port:null,quiet:0,prey:me.id}); w.pending={kind:'raid',foes:[r.id]} }")
+    await page.click('#raid-fight')
+    await page.click('#speed-0'); await page.click('#b-aim-crew'); await page.click('#b-sail1')
+    assert.equal(await page.getAttribute('#mate','aria-pressed'),'false')
+    await page.mouse.click(500,300)
+    await page.click('#mate'); await page.click('#speed-3')
+    await page.click('#settle',{timeout:40000})
+    assert.equal(await world(page,'w.battle===null&&w.pending===null'),true)
+    assert.equal(await world(page,"w.journal.filter(e=>e.kind==='battle').length"),1)
+    return 'took the helm in action, handed over, settled once'
+  },
+  async works(page) {
+    await begin(page); await calm(page)
+    await edit(page,'w=>{ w.companies.you.cash=9000; for(const p of w.ports) p.standing=20 }')
+    await page.click('#tab-works'); await page.click('#set-plot-west'); await page.click('#do-build-zara-berth-west')
+    await page.click('#tab-fleet'); await page.click('#do-buyShip-brigantine')
+    const id=await world(page,'w.ships.at(-1).id')
+    await page.click('#set-ship-'+id); await page.click('#do-hire-'+id); await page.click(`#stop-${id}-zara`); await page.click(`#stop-${id}-ancona`)
+    await page.fill('#reserve-'+id,'500'); await page.keyboard.press('Tab')
+    await page.click('#do-order-'+id)
+    assert.deepEqual(await world(page,`w.ships.find(s=>s.id==='${id}').order.stops`),['zara','ancona'])
+    assert.equal(await world(page,`w.ships.find(s=>s.id==='${id}').order.reserve`),500)
+    await page.click('#speed-3')
+    await until(page,"w.ports.find(p=>p.id==='zara').berths.length===2&&w.ledger.length>=1",45000)
+    return `berth built and ${await world(page,'w.ledger.length')} delegated voyage(s) booked`
+  },
+  async saves(page,context) {
+    await begin(page); await calm(page)
+    await page.click('#tab-market'); await page.click('#buy-salt'); await page.click('#speed-0')
+    await page.evaluate(()=>tidebound.save())
+    const before=await world(page,'JSON.stringify([w.hour,w.companies.you.cash,w.serial])')
+    const other=await context.newPage()
+    await other.goto(BASE+'?debug')
+    await other.waitForFunction(()=>window.tidebound)
+    assert.equal(await other.evaluate(()=>tidebound.ui.readonly),true,'second tab must not write')
+    await other.close()
+    await page.reload(); await page.waitForFunction(()=>window.tidebound)
+    assert.equal(await world(page,'JSON.stringify([w.hour,w.companies.you.cash,w.serial])'),before)
+    // Damage the current record. The previous one must come back.
+    await page.evaluate(()=>new Promise((ok,no)=>{ const r=indexedDB.open('tidebound',1); r.onsuccess=()=>{ const tx=r.result.transaction('saves','readwrite'),s=tx.objectStore('saves'); const g=s.get('current'); g.onsuccess=()=>{ s.put(g.result,'previous'); s.put({...g.result,sum:'bad'},'current') }; tx.oncomplete=ok; tx.onerror=no } }))
+    await page.reload(); await page.waitForFunction(()=>window.tidebound)
+    assert.equal(await world(page,'w.hour'),JSON.parse(before)[0])
+    // Twelve hours away under the guarded default.
+    await page.click('#speed-1'); await page.evaluate(()=>tidebound.save())
+    await page.evaluate(()=>new Promise(ok=>{ const r=indexedDB.open('tidebound',1); r.onsuccess=()=>{ const tx=r.result.transaction('saves','readwrite'),s=tx.objectStore('saves'); const g=s.get('current'); g.onsuccess=()=>s.put({...g.result,at:Date.now()-12*60000},'current'); tx.oncomplete=ok } }))
+    const page2=await context.newPage(); await page.close(); await page2.goto(BASE+'?debug'); await page2.waitForSelector('#card-close')
+    const hour=await page2.evaluate(()=>tidebound.world.hour)
+    assert.ok(hour>=JSON.parse(before)[0]+12,'twelve minutes away should pass twelve hours')
+    return 'reload, second tab, damaged save and twelve minutes away'
+  },
+  async story(page) {
+    await begin(page); await calm(page)
+    await edit(page,"w=>{ w.companies.you.cash=3000; const s=w.ships.find(s=>s.id===w.you.ship); s.port=null; s.x-=8; s.y+=14; w.pending={kind:'wreck'} }")
+    await page.click('#do-story-rescue')
+    const land=async port=>{ await edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port=null; s.voyage=null }`); await edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.voyage=null; s.helm=null }`) }
+    await land('zara'); await page.click('#do-story-follow')
+    await land('spalato'); await page.click('#do-story-ledger')
+    await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.cargo.timber=16; s.cargo.iron=4 }")
+    await land('zara'); await page.click('#do-story-light')
+    await page.click('#tab-log')
+    assert.match(await page.textContent('#panel'),/lantern burns/)
+    return 'rescued the crew and raised the light'
+  },
+  async layout(page) {
+    await begin(page); await page.click('#speed-0')
+    await edit(page,'w=>{ w.companies.you.cash=123456; for(const p of w.ports) p.standing=20 }')
+    const problems=[]
+    for(const [width,height] of [[1366,768],[360,740]]) {
+      await page.setViewportSize({width,height})
+      for(const lang of LANGS) {
+        for(const panel of ['menu','market','chart','fleet','works','jobs','log']) {
+          await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,{panel,plot:'3'}); tidebound.render() },[lang,panel])
+          problems.push(...await page.evaluate(([where])=>{
+            const bad=[]
+            for(const el of document.querySelectorAll('#top *,#nav *,#panel *,#helm *')) {
+              const b=el.getBoundingClientRect()
+              if(!b.width||el.closest('svg')) continue
+              if(b.right>innerWidth+1||b.left<-1) bad.push(`${where} ${el.tagName}#${el.id} leaves the screen`)
+              if(el.scrollWidth>el.clientWidth+2&&getComputedStyle(el).display!=='inline'&&!el.matches('select,input')) bad.push(`${where} ${el.tagName}#${el.id}.${el.className} clips "${el.textContent.trim().slice(0,30)}"`)
+            }
+            return bad
+          },[`${width} ${lang} ${panel}`]))
+        }
+      }
+    }
+    assert.deepEqual([...new Set(problems)],[])
+    return 'seven panels, two widths, five languages'
+  }
+}
+const chosen=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts)
+const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']})
+let failed=0
+async function play(name) {
+  const context=await browser.newContext({viewport:{width:760,height:600},locale:'en-US'})
+  const page=await context.newPage(),errors=[]
+  page.setDefaultTimeout(15000)
+  context.on('weberror',e=>errors.push(e.error().message))
+  page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()) })
+  try { const said=await parts[name](page,context); assert.deepEqual(errors,[]); console.log('ok  ',name,'-',said) }
+  catch(e) { failed++; console.log('FAIL',name,e.message.slice(0,1500),errors); if(process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/${name}.png`}).catch(()=>{}) }
+  await context.close().catch(()=>{})
+}
+// Two at a time keeps software rendering responsive.
+const queue=[...chosen]
+await Promise.all([0,1].map(async()=>{ while(queue.length) await play(queue.shift()) }))
+await browser.close()
+process.exitCode=failed?1:0

@@ -14,7 +14,7 @@ export function createBattle(entries,wind,seed) {
   const ships=entries.map(({ship:s,side,goal,load=0})=>{
     const lane=count[side]++
     return {id:s.id,name:s.name,hull:s.hull,refit:s.refit,side,goal,load,
-      x:side?34+lane*7:-14*lane,z:side?-26-lane*18:lane*20,heading:side?1.25*Math.PI:Math.PI/2,v:2,
+      x:side?84+lane*10:-14*lane,z:side?-62-lane*22:lane*20,heading:side?1.25*Math.PI:Math.PI/2,v:2,
       sail:2,course:side?1.25*Math.PI:Math.PI/2,aim:'hull',fire:true,board:false,
       hp:s.hp,rig:s.rig,crew:s.crew,crew0:Math.max(1,s.crew),water:0,port:0,starboard:0,state:'active',shots:0}
   })
@@ -45,18 +45,20 @@ export function command(b,s) {
     return
   }
   const strong=s.crew>foe.crew*1.25
+  // Against a crowded boarder, cut its rigging and keep the water open.
+  const wary=s.goal==='fight'&&foe.crew>s.crew*1.2
   if(s.goal==='seize') {
     s.aim=d>16?'rig':'crew'
     if(strong||s.shots>6) { s.course=to; s.board=true; if(d<12) s.sail=foe.v<1?1:2; return }
-  } else s.aim=foe.goal==='seize'&&d<18?'crew':'hull'
+  } else s.aim=wary?(foe.rig>45?'rig':d<18?'crew':'hull'):foe.goal==='seize'&&d<18?'crew':'hull'
   // Close, then hold the foe on whichever beam needs the smaller turn.
-  if(d>RANGE*.72) s.course=to
+  if(d>RANGE*.72&&!wary) s.course=to
   else {
     const left=(to+Math.PI/2)%TAU,right=(to-Math.PI/2+TAU)%TAU
-    const bias=d<17?.35:d>30?-.4:0
+    const bias=wary?(d<30?.6:0):d<17?.35:d>30?-.4:0
     const l=(left+bias+TAU)%TAU,r=(right-bias+TAU)%TAU
     s.course=Math.abs(turnBetween(s.heading,l))<Math.abs(turnBetween(s.heading,r))?l:r
-    if(d<30) s.sail=1
+    if(d<30&&!wary) s.sail=1
   }
 }
 function volley(b,s,side) {
@@ -66,23 +68,23 @@ function volley(b,s,side) {
   const d=gap(s,foe),line=towards(s,foe)
   const blocked=b.ships.some(o=>o!==s&&o.side===s.side&&active(o)&&gap(s,o)<d&&Math.abs(turnBetween(line,towards(s,o)))<.16)
   if(blocked) return
-  const pieces=Math.max(1,Math.round(gunsOf(s)/2*Math.min(1,s.crew/HULLS[s.hull].crew+.15)))
-  const chance=(s.aim==='hull'?.68:.52)*(1-.62*d/RANGE)
+  const pieces=Math.max(1,Math.round((1.5+gunsOf(s)/2)*Math.min(1,s.crew/HULLS[s.hull].crew+.15)))
+  const chance=(s.aim==='hull'?.86:.72)*(1-.45*d/RANGE)
   let hits=0
   for(let i=0;i<pieces;i++) if(roll(b)<chance) {
     hits++
     const power=.7+.6*roll(b)
-    if(s.aim==='hull') { foe.hp-=4.6*power; if(roll(b)<.24) foe.crew-=1 }
-    else if(s.aim==='rig') { foe.rig-=5.4*power*110/(60+maxHull(foe)); foe.hp-=.8*power }
-    else { foe.crew-=1+Math.round(power*(d<20?1.3:.4)); foe.hp-=.6*power }
+    if(s.aim==='hull') { foe.hp-=7*power; if(roll(b)<.3) foe.crew-=1 }
+    else if(s.aim==='rig') { foe.rig-=9*power*110/(60+maxHull(foe)); foe.hp-=.8*power }
+    else { foe.crew-=1+Math.round(power*(d<20?2:.6)); foe.hp-=.6*power }
   }
-  s[side]=15/Math.max(.35,Math.min(1.1,s.crew/HULLS[s.hull].crew))
+  s[side]=11/Math.max(.35,Math.min(1.1,s.crew/HULLS[s.hull].crew))
   s.shots++
   b.events.push({t:b.t,type:'volley',from:s.id,to:foe.id,side,hits,pieces})
 }
 function melee(b,s,foe) {
-  // Each side loses hands according to the hands it faces.
-  const press=(a,o)=>TICK*.055*o.crew*(.75+.5*roll(b))*(a.side===s.side?.9:1)
+  // Each side loses hands according to the hands it faces. Defenders hold their own rails.
+  const press=(a,o)=>TICK*.010*o.crew*(.75+.5*roll(b))*(a===s?1.45:1)
   const mine=press(s,foe),theirs=press(foe,s)
   s.crew-=mine; foe.crew-=theirs
   s.v=foe.v=0

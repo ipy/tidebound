@@ -24,10 +24,11 @@ function crane(k,x,z) {
   for(const dx of [-.25,.25]) box(x-1.66+dx,2.68,z+3.1,.06,.7,.77,timber)
 }
 
-function industry(k,port,place) {
+// Working yards that identify a port from the water without a label.
+function industry(k,trade,place) {
   const {box,post,pole}=k
   const x=8.7,z=-12.53,y=1.24
-  if(port==='saltbay') {
+  if(trade==='salt') {
     for(let i=0;i<4;i++) for(let j=0;j<2;j++) {
       const u=x-4.2+2.8*i,v=z-1.35+2.7*j
       box(u,y,v,2.79,.28,2.69,0xdfb885)
@@ -38,7 +39,7 @@ function industry(k,port,place) {
     }
     place('porter',8.84,-12.73,.53,'town',1.43)
     place('porter',12.01,-13.33,.52,'town',1.43)
-  } else if(port==='reed') {
+  } else if(trade==='grain') {
     post(x,y,z,5.3,1.68,pale,1.16,14)
     post(x,y+5.3,z,1.75,1.49,0x834b35,.15,14)
     box(x,y+1,z+1.51,.81,2,.26,timber)
@@ -51,6 +52,23 @@ function industry(k,port,place) {
     }
     for(const dir of [-1,1]) for(let j=0;j<12;j++)
       box(x+dir*(2.2+j*.28),1.54,z,.22,.65,4.7,j%2?0xd69a33:0xe1b344)
+  } else if(trade==='timber') {
+    for(const [u,v,rows] of [[5.6,-13.6,5],[9.3,-13.9,6],[12.6,-12.7,4]]) for(let r=0;r<rows;r++) for(let j=0;j<rows-r;j++)
+      pole([u-1.6,y+.24+r*.42,v+(j+r/2)*.5],[u+1.5,y+.24+r*.42,v+(j+r/2)*.5],.24,[0xa8703f,0x94603a,0xb98350][(r+j)%3],.22,8)
+    place('team',8.6,-11.3,2.6,'market',y)
+  } else if(trade==='cloth') {
+    for(let i=0;i<5;i++) {
+      const u=x-4+i*2.1
+      for(const dz of [-1.7,1.7]) post(u,y,z+dz,2.5,.07,timber)
+      pole([u,y+2.45,z-1.7],[u,y+2.45,z+1.7],.05,timber)
+      k.quad([u,y+2.4,z-1.55],[u,y+2.4,z+1.55],[u+.16,y+.5,z+1.5],[u+.16,y+.5,z-1.5],[0xb8413a,0x2f5f86,0xd9a441,0x6b7d3f,0x8c3b5e][i])
+    }
+  } else if(trade==='pitch') {
+    for(const u of [5.4,8.7,12]) {
+      post(u,y,z-.6,2,1.35,0x8a5a44,.75,12)
+      post(u,y+2,z-.6,.9,.36,shade,.3,8)
+      for(let i=0;i<5;i++) post(u-1+i*.5,y,z+1.5,.62,.23,0x54382a,.25,9)
+    }
   } else {
     place('stores',x+2.67,z+1.8,5,'market',y)
     for(let i=0;i<3;i++) {
@@ -66,8 +84,114 @@ function industry(k,port,place) {
   }
 }
 
-export function town(port) {
-  const seed={saltbay:7,haven:504,reed:948}[port]
+
+// Civic silhouettes. These are period-inspired inventions, not surveys of real buildings.
+function landmark(k,port) {
+  const {box,post,pole}=k
+  const merlons=(x,y,z,r,n)=>{ for(let i=0;i<n;i++) { const a=i/n*2*Math.PI; box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.55,.7,.55,0xd9bf97) } }
+  if(port==='venice') {
+    const x=-9.6,z=-8.4
+    box(x,6.2,z,2.5,11,2.5,0xb7654a)
+    for(const d of [-1,0,1]) box(x+d*.72,6.2,z+1.27,.28,10.6,.06,0x9b5140)
+    box(x,12.1,z,2.9,.35,2.9,pale)
+    for(const dx of [-1,1]) for(const dz of [-1,1]) post(x+dx,12.2,z+dz,1.9,.2,pale)
+    box(x,14.2,z,2.9,.35,2.9,pale)
+    post(x,14.3,z,3.6,2,0x5f9384,.05,4)
+    for(let i=0;i<9;i++) { const u=-31+i*7.4; post(u,-.4,2.4,3,.09,i%2?0xc6452f:0x2f6a86,.07); post(u+.6,-.4,2.9,2.7,.09,0xe9d9b0,.07) }
+  } else if(port==='ragusa') {
+    post(22,-.2,2.2,5.4,4,0xd8bd92,3.5,18); post(22,5.2,2.2,.5,3.8,0xe6cfa6,3.8,18); merlons(22,6,2.2,3.5,16)
+    post(22,5.4,2.2,3.2,1.5,0xd2b68b,1.4,14); merlons(22,8.9,2.2,1.25,8)
+    box(36,2.4,-1.2,22,4.8,1.6,0xd6bb90)
+    for(let i=0;i<14;i++) box(26+i*1.6,5.1,-.6,.8,.7,.5,0xe0c79c)
+  } else if(port==='valona') {
+    const x=.4,z=-10.4
+    box(x,3,z,5.6,4.2,5.2,0xf2e6cb); box(x,5.2,z,6,.35,5.6,0xdccaa4)
+    for(let i=0;i<6;i++) post(x,5.35+i*.36,z,.37,2.45*Math.sqrt(1-(i/6)**2),0x6f8f96,2.45*Math.sqrt(1-((i+1)/6)**2)+.02,18)
+    post(x,7.5,z,.9,.06,0xe6b44c)
+    for(let i=-1;i<2;i++) box(x+i*1.7,2.3,z+2.65,.8,1.8,.08,0x3f5a63)
+    post(x+4,.8,z+1.2,9.6,.62,0xf6ecd5,.5,12); post(x+4,8.2,z+1.2,.35,.95,0xe4d4b2,.95,12); post(x+4,10.4,z+1.2,2.2,.62,0x5f7f88,.03,12)
+  } else if(port==='ancona') {
+    const x=22,z=2
+    post(x,-.2,z,2,3.4,0xcdb48e,3,8); post(x,1.8,z,6.4,1.35,0xf0dfbd,1.05,8)
+    post(x,8.2,z,.3,1.7,0xd8c39c,1.7,8); post(x,8.5,z,1.3,.75,0xffd27a,.75,8); post(x,9.8,z,1.1,1.2,0x9b4b34,.05,8)
+    for(const d of [-1.5,1.5]) box(-9.6+d,3,-7.6,1.3,4.6,1.7,0xe8dcc4)
+    box(-9.6,5.9,-7.6,4.7,1.5,1.9,0xefe4cd)
+  } else if(port==='fiume') {
+    box(-9.5,4.4,-8,2.8,7.4,2.8,0xd8cfbb); post(-9.5,8.1,-8,3.2,2.1,0x5c6a60,.05,4)
+    box(-9.5,6.6,-6.55,1.1,1.1,.08,0xf6f0dc)
+  }
+}
+
+// Player works on the six lots. Painted pieces where one exists, geometry otherwise.
+export const LOT_X=[-11.4,17.1,-17.1,22.8,-22.8,-28.5]
+function lotWork(port,work,i,place) {
+  const k=kit(70+i),x=LOT_X[i],z=-4.3,y=.75,{box,post,pole,quad}=k,id='lot'+i
+  box(x,y,z,5.2,.06,4.6,0xc7a878)
+  for(const [a,b] of [[-2.5,-2.2],[2.5,-2.2],[-2.5,2.2],[2.5,2.2]]) post(x+a,y,z+b,.75,.07,timber)
+  if(!work) {
+    // A vacant lot is staked and roped.
+    for(const b of [-2.2,2.2]) pole([x-2.5,y+.62,z+b],[x+2.5,y+.62,z+b],.022,0xead9ae)
+    for(const a of [-2.5,2.5]) pole([x+a,y+.62,z-2.2],[x+a,y+.62,z+2.2],.022,0xead9ae)
+  } else if(!work.done) {
+    const share=work.share
+    box(x,y+.2,z,4.2,.35,3.4,0xb79a72)
+    for(const a of [-2,0,2]) for(const b of [-1.6,1.6]) post(x+a,y,z+b,3.6,.08,timber)
+    for(const h of [1.2,2.4,3.5]) for(const b of [-1.6,1.6]) pole([x-2.2,y+h,z+b],[x+2.2,y+h,z+b],.055,0x9c6b41)
+    if(share>.25) box(x,y+.4+share*1.3,z,3.7,share*2.6,2.8,0xdcc49c)
+    for(let j=0;j<4;j++) box(x+1.4,y+.2+j*.16,z+2.5,1.9,.13,.7-j*.1,0xb98350)
+  } else switch(work.type) {
+    case 'warehouse': place('stores',x,z+1.4,6.1,id); break
+    case 'homes': place(i%2?'home':'stairs',x,z+1.4,5.2,id); break
+    case 'press': place('court',x,z+1.2,5.6,id); for(let j=0;j<4;j++) post(x-1.6+j*.6,y,z+2.2,.7,.27,0x8d4b34,.29,9); break
+    case 'weaving':
+      place('shop',x-.6,z+.7,4.5,id)
+      for(let j=0;j<3;j++) quad([x+1.6+j*.5,y+2.2,z+1],[x+1.6+j*.5,y+2.2,z+2.2],[x+1.7+j*.5,y+.4,z+2.2],[x+1.7+j*.5,y+.4,z+1],[0xb8413a,0x2f5f86,0xd9a441][j])
+      break
+    case 'curing':
+      place('stand',x+1.2,z+1.9,2.9,id)
+      for(let r=0;r<3;r++) { for(const a of [-2.2,.4]) post(x+a,y,z-1.6+r*1.3,1.9,.06,timber); pole([x-2.2,y+1.85,z-1.6+r*1.3],[x+.4,y+1.85,z-1.6+r*1.3],.05,timber)
+        for(let j=0;j<8;j++) post(x-2+j*.32,y+.95,z-1.6+r*1.3,.85,.03,0x839f9c,.13) }
+      break
+    case 'saltpans':
+      for(let r=0;r<2;r++) for(let j=0;j<3;j++) { box(x-1.7+j*1.7,y+.1,z-1+r*2,1.6,.2,1.9,0xdfb885); box(x-1.7+j*1.7,y+.21,z-1+r*2,1.4,.03,1.7,[0x91c7bd,0xf4c0af,0xe9efe6][(r+j)%3]) }
+      place('heaps',x+1.5,z+2,1.7,id)
+      break
+    case 'glassworks':
+      box(x-.4,y+1.5,z,3.6,3,3,0xdcb792); box(x-.4,y+3.1,z,4,.3,3.4,0xa9583b)
+      post(x+1.9,y,z+.2,4.6,.85,0xa8543c,.45,10); post(x+1.9,y+4.6,z+.2,.3,.6,shade,.6,10)
+      box(x-.4,y+.9,z+1.53,1.1,1.6,.08,0xffb64f)
+      break
+    case 'ropeyard':
+      for(let j=0;j<7;j++) for(const s of [-1,1]) { const q=x-2+j*.66; pole([q,y+.35,z],[q,y+1.9,z+s*(1.25-Math.abs(j-3)*.12)],.07,0xb98350) }
+      pole([x-2.4,y+.35,z],[x+2.5,y+.45,z],.13,timber)
+      for(let j=0;j<3;j++) post(x-1.8+j*.9,y,z+2.1,.34,.36,0xcdb27a,.36,10)
+      break
+    case 'beacon':
+      post(x,y,z,.8,2,0xcdb48e,1.8,10); post(x,y+.8,z,5.6,1.1,0xf0dfbd,.8,10); post(x,y+6.4,z,.25,1.3,0xd8c39c,1.3,10)
+      post(x,y+6.65,z,1,.55,0xffcf6b,.55,8); post(x,y+7.65,z,.9,.95,0x9b4b34,.04,8)
+      break
+    case 'battery':
+      box(x,y+.9,z+1.1,5,1.8,1.3,0xcfb68d); box(x,y+.6,z-.6,5,1.2,2.2,0xbfa57c)
+      for(let j=0;j<4;j++) { box(x-1.95+j*1.3,y+2.05,z+1.5,.75,.5,.5,0xdcc49c); if(j<3) pole([x-1.3+j*1.3,y+1.6,z-.2],[x-1.3+j*1.3,y+1.85,z+2.2],.17,0x3a3632,.13,8) }
+      break
+  }
+  return k.finish(id)
+}
+
+// Industry, rows of streets, wall tints and ground for each port family.
+const LOOK={
+  venice:['cloth',6,[0xf7c4ae,0xeeb79c,0xffd9c2,0xe5b3a1]],fiume:['timber',4,[0xdde3e2,0xe8e4d8,0xcfd8d8,0xf0eadd]],
+  zara:['salt',5,[0xffefdc,0xf0e9d9,0xffffff,0xedd9c6]],spalato:['fish',4,[0xfff1d5,0xf1e4c8,0xfffaf0,0xe6d6bb]],
+  ragusa:['cloth',6,[0xfffaf0,0xf4ecdc,0xffffff,0xeae0cb]],valona:['pitch',3,[0xffffff,0xf4f1e4,0xf9efd8,0xe9ecec]],
+  bari:['grain',5,[0xffffff,0xfff6e2,0xf6efe0,0xffeccf]],ancona:['grain',6,[0xf5d5b4,0xefc9a6,0xffe5c8,0xe7c8ab]],
+  comisa:['fish',1,[0xfff0da,0xf3e6d2,0xffffff,0xe9dbc4]]
+}
+
+// pop shapes Comisa, which starts as a landing. works is the list on the player's lots.
+export function town(port,{pop=0,works=[]}={}) {
+  const [trade,streets,tones]=LOOK[port]
+  const rows=port==='comisa'?Math.min(4,Math.floor(pop/420)):streets
+  const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
   const k=kit(seed), market=kit(seed+1)
   const anchors=[]
   const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>{
@@ -86,14 +210,19 @@ export function town(port) {
     post(x,1.07,-.33,.09,.15,timber)
   }
   const types=['stairs','home','court','shop']
-  const tones=[0xffefdc,0xf0e9d9,0xffffff,0xedd9c6]
   for(let row=0;row<6;row++) {
     const y=.75+row*.46,z=-12.5-row*6
-    box(0,y-.23,z,108,.45,6,0xe2c89d)
+    const settled=row<rows
+    box(0,y-.23,z,108,.45,6,settled?0xe2c89d:0xa8a068)
     for(let col=-7;col<=7;col++) {
       const x=col*5.85+(row%2)*2.4
-      if(row===0 && (col===1 || col===2)) continue
-      if(row===0 && col===0) {
+      if(row===0 && (col===1 || col===2 || (port==='valona'&&!col))) continue
+      if(!settled) {
+        // Terraces of olives and scrub where no street has reached.
+        if(random()<.8) place(random()>.3?'olive':'cypress',x+random()*3,z+random()*3-1,2.2+random()*1.8,'town',y+.02,0xe6ecd2)
+        continue
+      }
+      if(row===0 && col===0 && port!=='valona') {
         place('church',x-.5,z+2.3,7.95,'log',y+.02)
         continue
       }
@@ -103,37 +232,39 @@ export function town(port) {
       place(random()>.48?'cypress':'olive',x-2.9,spot+.31,1.8+random()*1.65,'town',y+.05)
     }
   }
-  industry(k,port,place)
+  industry(k,trade,place)
+  // Valona has no painted church, so its landmark is where work is posted.
+  const civic=port==='valona'?kit(seed+2):k
+  landmark(civic,port)
   for(let i=-6;i<=6;i++) {
     const x=i*5.7
-    if(i===0 || i===1 || i===2) continue
-    place(types[(i+7)%4],x,-4.5+random()*.8,5.5+random()*.65,'market')
+    if(Math.abs(i)<3 || i===3 || i===4 || i===-3 || i===-4 || i===-5) continue
+    if(rows) place(types[(i+7)%4],x,-4.5+random()*.8,5.5+random()*.65,'market')
     place(i%2?'olive':'cypress',x-2.7,-4.14,2.7+random()*.45)
   }
   place('stores',5.96,-4.42,6.81,'market')
   place('stores',11.96,-4.45,6.45,'market',.78,0xeee4d6)
   place('cypress',2.54,-4.71,2.44)
-  place('olive',15.04,-3.65,3.64)
   place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')
   place('flowers',-3.3,-3.85,1.76)
-  place('flowers',14.43,-3.22,1.38)
   place('flowers',1.77,-8.55,2.05)
   place('horse',.14,-5.51,3.19,'market')
   place('porter',.23,-1.83,.58,'market')
   place('porter',6.51,-.57,.57,'market')
   place('porter',9.92,-1.94,.55,'market')
   place('merchants',9.65,-.67,1.02,'market')
-  place('cart',-11.46,-2.41,1.76,'market')
+  place('cart',-13.6,-1.5,1.76,'market')
   place('cart',-1.62,-2.18,1.63,'market')
   place('team',7.52,-1.3,2.65,'market')
   place('cart',12.46,-3.04,1.8,'market')
-  place('team',-13.34,-.75,2.51,'market')
+  place('team',-20,-1,2.51,'market')
   for(const [x,z,w] of [[-14,3.4,2.73],[5.76,6.54,2.65]])
     place('skiff',x,z,w,'market',.12)
   for(const side of [-1,1]) {
     for(let i=0;i<10;i++) {
       const x=side*(18.3+i*3.8)
+      if(side>0&&i<3&&(port==='ragusa'||port==='ancona')) continue
       const z=i===0?1.45:2+Math.sin(i*1.43)*1.46+random()*1.8
       place('rock',x,z,i===0?3.73:3.54+random()*3.13,'town',.08,tones[i%4])
       if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'town',.08,0xd4d8cd)
@@ -156,5 +287,6 @@ export function town(port) {
     post(x,.75,z,.64,.23,0xaa6e3b,.25,9)
     for(const y of [.87,1.26]) post(x,y,z,.048,.255,shade,.255,9)
   }
-  return {terrain:[k.finish('town'),market.finish('market')],anchors}
+  const lots=LOT_X.map((_,i)=>lotWork(port,works.find(w=>w.lot===i),i,place))
+  return {terrain:[k.finish('town'),market.finish('market'),...(civic===k?[]:[civic.finish('log')]),...lots],anchors}
 }
