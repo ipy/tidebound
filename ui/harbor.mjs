@@ -1,12 +1,12 @@
 import * as T from 'three'
 import {reef} from './relief.mjs'
-import {regional as tiles} from './minnan.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {KIT,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
+import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
 import {createField,laneOf} from './field.mjs'
+import {dusk} from './skin.mjs'
 
 // Eight mask samples per world unit, independent of pan and zoom.
 function shoreline() {
@@ -156,7 +156,10 @@ export function createHarbor({renderer,still},art) {
   }
   // While a building is in hand the town steps back, so the ground shows through it. What the captain owns stays solid.
   function fade() {
-    for(const m of city) if(m.userData.opaque) {
+    for(const m of city) if(m.userData.house) {
+      const see=fighting?.62:plan.visible?.5:1
+      Object.assign(m.material,{transparent:see<1,opacity:see}); m.material.needsUpdate=true; m.renderOrder=plan.visible?1:0
+    } else if(m.userData.opaque) {
       const own=m.name!=='town'
       Object.assign(m.material,{transparent:plan.visible||fighting,opacity:fighting?.62:plan.visible&&!own?.55:1,alphaTest:fighting?.26:plan.visible&&!own?.23:.42,alphaToCoverage:!plan.visible&&!fighting}); m.material.needsUpdate=true
       m.renderOrder=plan.visible?/^cell/.test(m.name)?5:1:0
@@ -169,17 +172,12 @@ export function createHarbor({renderer,still},art) {
     ring.geometry.dispose(); ring.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(xyz,3)); ring.visible=i!==null
   }
   let ghost=[]
-  function buildings(anchors,minnan) {
-    const local=anchors.filter(a=>tiles[a.kind]),common=anchors.filter(a=>!tiles[a.kind])
-    return [...(common.length?paintedMeshes(common,art):[]),...(local.length?paintedMeshes(local,minnan):[])]
-  }
-  function carry(port,type,i,minnan) {
+  function carry(port,type,i) {
     drop(ghost); ghost=[]
     if(i===null) return
-    const {mesh,anchors}=sketch(port,type,i,!!minnan)
-    ghost=[mesh,...buildings(anchors,minnan)]
-    for(const m of ghost) { m.renderOrder=4; m.castShadow=false; if(m.material.map) { m.renderOrder=5; m.material.transparent=true; m.material.alphaToCoverage=false }; tone(m) }
-    scene.add(...ghost)
+    const mesh=sketch(port,type,i)
+    mesh.renderOrder=4; mesh.castShadow=false; mesh.material.transparent=true
+    tone(mesh); ghost=[mesh]; scene.add(mesh)
   }
   const lamps=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{night:{value:0},size:{value:1}},
@@ -188,7 +186,7 @@ export function createHarbor({renderer,still},art) {
   scene.add(lamps)
   let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
-    for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose() }
+    for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
   }
   const shaded=()=>{ dirty=true; renderer.shadowMap.needsUpdate=true }
   function tone(mesh) {
@@ -196,20 +194,20 @@ export function createHarbor({renderer,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,minnan,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
-    const nextCity=JSON.stringify([port,!!minnan,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
+    const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,anchors}=town(port,{minnan:!!minnan,houses,steps,bustle,works})
+      const {terrain,houses:built,homes,anchors}=town(port,{houses,steps,bustle,works})
       coast.draw(anchors)
-      city=[...terrain,...buildings(anchors,minnan)]
-      if(minnan&&KIT[port].homes) city.push(minnan.landmark(lamps.material.uniforms.night,port))
+      city=[...terrain,...built,...paintedMeshes(anchors,art)]
+      if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
-      const lights=anchors.filter(a=>['home','minnan','depot','manor','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
-      if(minnan&&KIT[port].homes) lights.push(precinct.x+minnan.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
+      const lights=[...homes.map(h=>[h.x-.4,h.y+1.5,h.z+2]),...works.filter(b=>b.done&&typeof b.lot==='number').map(b=>{ const {x,y,z}=spotOf(b.lot); return [x-.4,y+1.4,z+2.1] }),[5.4,2.1,-4],[11.4,2.1,-4],[-1,2,-8.7]].flat()
+      if(towers&&TOWERS.has(port)) lights.push(precinct.x+towers.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
       if(moved) home()
@@ -242,8 +240,8 @@ export function createHarbor({renderer,still},art) {
     }
     const nextPlan=tint?JSON.stringify([tint,chosen]):''
     if(nextPlan!==planKey) { planKey=nextPlan; if(nextPlan) mark(tint,chosen); kerbs.visible=plan.visible=Boolean(nextPlan); fade() }
-    const nextGhost=JSON.stringify([port,carried,hover,chosen,!!minnan])
-    if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null,minnan) }
+    const nextGhost=JSON.stringify([port,carried,hover,chosen])
+    if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null) }
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
     if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
     field.update(fight,{steps,works},squad)
@@ -260,7 +258,7 @@ export function createHarbor({renderer,still},art) {
     sky.groundColor.set(0xa5abb9).lerp(new T.Color(0x889cc9),d.night)
     sea.material.uniforms.tint.value.set(...d.tint)
     scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
-    lamps.material.uniforms.night.value=d.night
+    lamps.material.uniforms.night.value=dusk.value=d.night
     for(const mesh of [...city,...people]) if(mesh.name!=='shadows') tone(mesh)
     dirty=true
   }
@@ -345,7 +343,7 @@ export function createHarbor({renderer,still},art) {
     const hit=found.object
     // A house or a piece of ground stands for its cell.
     if(hit.name==='town') {
-      const i=hit.userData.cells?.[found.faceIndex]??cellAt(found.point.x,found.point.z-(found.point.y>1.6?1.6:0))
+      const i=hit.userData.cells?.[found.instanceId??found.faceIndex]??cellAt(found.point.x,found.point.z-(found.point.y>1.6?1.6:0))
       return i===null?null:'cell'+i
     }
     const name=hit.parent?.isGroup?hit.parent.name:hit.name

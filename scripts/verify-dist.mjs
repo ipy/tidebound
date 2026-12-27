@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {painted,portraitIds} from '../ui/faces.mjs'
-import {regional,regionWidth,regionHeight} from '../ui/minnan.mjs'
-import {district,footing} from '../ui/paint.mjs'
-import {KIT,town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
+import {district} from '../ui/paint.mjs'
+import {town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
+import {designs,house} from '../ui/dwellings.mjs'
+import {kit} from '../ui/kit.mjs'
+import {sculptor} from '../ui/sculpt.mjs'
+import {SIDE,NEAR,LAYER} from '../ui/skins.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
 import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
@@ -13,7 +16,7 @@ import {OPENING,RESERVED,CELLS,cell} from '../sim/region/ground.mjs'
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
-assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','minnan.webp','tower.webp','paint.webp','pictures.webp','hulls.webp',
+assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','skins.webp','skins-far.webp','tower.webp','paint.webp','pictures.webp','hulls.webp',
   ...painted.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
@@ -39,7 +42,7 @@ const weigh=list=>list.reduce((n,f)=>n+(/webp|woff2/.test(f)?read(f).length:gzip
 for(const lang of Object.keys(languages)) {
   // Code the page needs at once. The sea and its chart lettering follow after the first harbor.
   const code=['app.js',...parts.filter(f=>new RegExp(`(from|import)\\s*"\\./${f}"`).test(read('app.js').toString()))]
-  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html',...code,'paint.webp','pictures.webp','portraits/ante.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')&&!f.includes('fell')):[]])
+  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html',...code,'paint.webp','skins.webp','pictures.webp','portraits/ante.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')&&!f.includes('fell')):[]])
   console.log(lang,Math.round(total/1024),'KB to first play')
   assert.ok(total<790*1024,`${lang} download is ${total} bytes`)
 }
@@ -77,35 +80,41 @@ const skin=read('tower.webp')
 assert.equal(skin.toString('ascii',8,16),'WEBPVP8 ')
 for(const offset of [26,28]) assert.equal(skin.readUInt16LE(offset)&0x3fff,384)
 const layouts=new Set()
+let most=0
 await reachAbroad()
-for(const port of ['quanzhou','nanjing','hirado','zara']) {
-  const houses=town(port,{minnan:true}).anchors.filter(a=>regional[a.kind])
-  assert.deepEqual([...new Set(houses.map(a=>a.kind))].sort(),KIT[port]?[...new Set([...KIT[port].homes??[],'depot'])].sort():[])
-  for(const a of houses) {
-    if(a.kind==='depot') assert.ok(footing(a,1+.62/a.width).every(([,z])=>z>terrace.z+3.12))
-    const [left,front,right]=footing(a)
-    assert.ok(Math.abs(left[1]-front[1])<.001&&Math.abs(front[0]-right[0])<.001,a.kind)
-  }
-  for(const batch of district(houses,regionWidth,regionHeight).batches) {
-    assert.ok(batch.xyz.every(Number.isFinite))
-    assert.ok(batch.uv.every(v=>v>0&&v<1))
-    if(batch.action==='town') assert.ok(batch.cells.some(i=>OPENING[port].houses.includes(i)))
-  }
+// The swatches every building is painted with.
+const depth=Object.keys(LAYER).length
+for(const [file,layers] of [['skins.webp',NEAR],['skins-far.webp',depth-NEAR]]) {
+  const bytes=read(file)
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',file)
+  assert.deepEqual([bytes.readUInt16LE(26)&0x3fff,bytes.readUInt16LE(28)&0x3fff],[SIDE,SIDE*layers],file)
+  assert.ok(bytes.length<=120*1024,file)
 }
-for(const port of ['quanzhou','nanjing']) for(const type of ['homes','warehouse']) {
-  const lot=OPENING[port].houses[0]
-  const preview=sketch(port,type,lot,true).anchors[0]
-  assert.ok(regional[preview.kind])
-  const built=town(port,{minnan:true,works:[{type,lot,done:true}]}).anchors
-  assert.deepEqual(built.find(a=>a.action==='cell'+lot),preview)
+// Every design fits its plot, names real swatches, and keeps to its share of triangles.
+const {HOMES}=await import('../ui/homes.mjs'),skins=mesh=>{ const {array}=mesh.geometry.attributes.skin; for(let i=2;i<array.length;i+=4) if(!(array[i]>=0&&array[i]<depth)) assert.fail('missing swatch') }
+const sizes=[]
+for(const style of ['painted',...Object.keys(HOMES)]) for(let v=0;v<designs(style);v++) {
+  const s=sculptor(kit(5,{still:true})); house(s,style,v,0,0,0)
+  const mesh=s.finish('home'),n=triangles(mesh); skins(mesh); mesh.geometry.computeBoundingBox()
+  const {min,max}=mesh.geometry.boundingBox
+  assert.ok(n<=3000,`${style} ${v} has ${n} triangles`); sizes.push(n)
+  assert.ok(max.x-min.x<=6&&max.z-min.z<=5.4&&min.y>-.6&&max.y<9,`${style} ${v} spans ${[max.x-min.x,max.y,max.z-min.z].map(q=>q.toFixed(1))}`)
+}
+console.log(sizes.length,'house designs of',Math.min(...sizes),'to',Math.max(...sizes),'triangles')
+// What a captain carries over the ground is what stands there afterwards.
+for(const port of ['quanzhou','zara','hirado']) for(const type of ['homes','warehouse','press']) {
+  const lot=OPENING[port].houses[0],built=town(port,{works:[{type,lot,done:true}]}).terrain.find(m=>m.name==='cell'+lot)
+  assert.deepEqual(sketch(port,type,lot).geometry.attributes.position.array,built.geometry.attributes.position.array)
 }
 for (const port of PORT_IDS) {
   const kinds=Object.keys(BUILDINGS).filter(b=>b!=='berth')
   const cells=[...Array(CELLS).keys()].filter(i=>!RESERVED.has(i)&&!OPENING[port].steps.includes(i))
   for(const done of [true,false]) {
     const works=kinds.map((type,n)=>({type,lot:cells[n*5%cells.length],done,share:.5}))
-    const {terrain,anchors}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
+    const {terrain,houses,anchors}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
     const {batches}=district(anchors)
+    terrain.forEach(skins)
+    if(OPENING[port].houses.length) assert.ok(houses.some(m=>m.userData.cells.some(i=>OPENING[port].houses.includes(i))),port+' lacks houses')
     const names=new Set([...terrain.map(mesh=>mesh.name),...batches.map(b=>b.action)])
     for(const name of ['town','market','log',...works.map(w=>'cell'+w.lot)]) assert.ok(names.has(name),`${port} lacks ${name}`)
     for(const {uv,xyz,rgb,cells,rock} of batches) {
@@ -129,9 +138,13 @@ for (const port of PORT_IDS) {
     }
     if(done) {
       layouts.add(JSON.stringify(anchors.map(a=>[a.kind,Math.round(a.x),Math.round(a.z)])))
-      console.log(port,terrain.reduce((n,m)=>n+count(m),precincts[port]??0),'solid triangles and',anchors.length,'painted instances')
+      const solid=terrain.reduce((n,m)=>n+count(m),precincts[port]??0),lived=houses.reduce((n,m)=>n+triangles(m)*m.count,0)
+      most=Math.max(most,solid+lived)
+      console.log(port,solid,'+',lived,'solid triangles and',anchors.length,'painted instances')
     }
   }
 }
+console.log('fullest port',most,'triangles')
+assert.ok(most<=265000,'too many triangles in a port')
 assert.equal(layouts.size,PORT_IDS.length,'each port has its own layout')
 console.log(Object.keys(HULLS).map(h=>`${h} ${count(vessel(h,0xffffff))}`).join(', '),'triangles, pier',count(pier()))

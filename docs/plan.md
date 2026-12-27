@@ -29,7 +29,6 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 
 | Work | State | Needs |
 | --- | --- | --- |
-| [Sculpted buildings](sculpted-buildings.md) | In progress. Every dwelling, store, work and monument in one method | The lead, no outside help |
 | Play through by an agent that knows nothing of the project | Running on a frozen build. Findings are checked, fixed and logged | Its report |
 | Five-year runs of the wider world | Open. Four seeds, all four rivalry settings, balance of 14 houses | Machine time |
 | Founding a town in a browser test, with phone pictures | Open | The lead |

@@ -6,12 +6,15 @@ import {MOUTH,landShare,atlas,X0,Y0,CW,CH,GCOLS,GROWS} from '../sim/region/nav.m
 import {vessel,reach} from './ship.mjs'
 import {paintedMeshes} from './paint.mjs'
 import {randomSource,kit} from './kit.mjs'
-import {dwelling,STYLES} from './abroad.mjs'
+import {STYLES,HOMES,DESIGNS,barn} from './abroad.mjs'
+import {learn,designs,house,storehouse,church} from './dwellings.mjs'
+import {sculptor} from './sculpt.mjs'
 import {daylight} from './stage.mjs'
 import {puffs} from './smoke.mjs'
 import {PENNANTS} from './harbor.mjs'
 
 export const OCEAN=5 // miles to a scene unit on the wide world
+learn({HOMES,DESIGNS,barn})
 const TINY=.3 // towns abroad, against the harbor scale
 const RES=2 // raster samples a mile
 const W=WIDTH*RES,H=HEIGHT*RES
@@ -107,8 +110,10 @@ function terrain(ground) {
   }
   return group
 }
+// A town as one mesh, drawn at the scale of the sea.
+function settlement(k,name) { const m=k.finish(name); m.scale.setScalar(TINY); m.castShadow=m.receiveShadow=false; return m }
 function towns(ground,art,ids=ADRIATIC) {
-  const anchors=[],random=randomSource(42),kinds=['home','shop','court','stairs','home']
+  const anchors=[],taken=[],built=[],random=randomSource(42)
   for(const id of ids) {
     const [mx,my]=MOUTH[id]
     // Look inland for the first firm ground around the harbor mouth.
@@ -119,25 +124,27 @@ function towns(ground,art,ids=ADRIATIC) {
     }
     const n=id==='comisa'?4:Math.min(26,Math.round(7+Math.sqrt(PORTS[id].pop)/18))
     let placed=0
+    const k=kit(placed+7),s=sculptor(k,{coarse:true})
     for(let i=0;i<400&&placed<n;i++) {
       const a=random()*2*Math.PI,r=Math.sqrt(random())*(1.4+n*.2)
       const row=Math.round(Math.sin(a)*r/1.25),x=best[0]+(Math.round(Math.cos(a)*r*1.3/1.6)+(row&1)*.35)*1.6,y=best[1]+row*1.25
-      if(ground.signed(x,y)<.35||anchors.some(o=>Math.hypot(o.x-x,o.z-y)<.95)) continue
-      const kind=placed===0&&id!=='valona'?'church':placed===1?'stores':kinds[placed%5]
-      anchors.push({kind,x,y:ground.height(x,y)-.05,z:y,width:kind==='church'?2.3:1.5,action:'town:'+id,tint:0xffffff})
-      placed++
+      if(ground.signed(x,y)<.35||taken.some(([u,v])=>Math.hypot(u-x,v-y)<.95)) continue
+      const at=[x/TINY,(ground.height(x,y)-.03)/TINY,y/TINY]
+      if(placed===0&&id!=='valona') church(s,...at); else if(placed===1) storehouse(s,'painted',...at); else house(s,'painted',placed%4,...at)
+      taken.push([x,y]); placed++
     }
+    built.push(settlement(k,'town:'+id))
   }
   // Groves near the shore give the coast a readable scale.
   for(let tries=0,n=0;n<9000&&tries<120000;tries++) {
     const x=random()*WIDTH,y=random()*HEIGHT,d=ground.signed(x,y)
     if(d<.45||d>17||noise(x*.33+9,y*.33)<.42) continue
-    if(anchors.some(o=>o.width>1.4&&Math.abs(o.x-x)<1&&Math.abs(o.z-y)<1)) continue
+    if(taken.some(([u,v])=>Math.abs(u-x)<1&&Math.abs(v-y)<1)) continue
     anchors.push({kind:random()>.4?'olive':'cypress',x,y:ground.height(x,y)-.04,z:y,width:.55+random()*.5,action:'town',tint:[0xffffff,0xe3ead0,0xd2dfc4][n%3]})
     n++
   }
   anchors.sort((a,b)=>a.z-b.z)
-  return paintedMeshes(anchors,art)
+  return [...built,...paintedMeshes(anchors,art)]
 }
 // The wide world. Relief follows the same quarter-degree cells the ships steer by, so a coast on
 // screen is always a coast in the simulation. Chunks appear around the ship as it sails.
@@ -216,22 +223,22 @@ function realm(art) {
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new T.Float32BufferAttribute(col,3)); geo.setAttribute('shore',new T.Float32BufferAttribute(shore,1)); geo.setIndex(index); geo.computeVertexNormals()
     const mesh=new T.Mesh(geo,material)
     bare.add(mesh); out.push(mesh)
-    let homesteads=null
-    const random=randomSource((cx*7919+cz*104729)>>>0),anchors=[]
+    const random=randomSource((cx*7919+cz*104729)>>>0),anchors=[],taken=[]
     for(const [id,[hx,hz]] of homes) if(Math.floor(hx/SIZE)===cx&&Math.floor(hz/SIZE)===cz) {
-      const many=Math.min(16,Math.round(5+Math.sqrt(PORTS[id].pop)/34))
-      for(let i=0,k=0;i<300&&k<many;i++) {
+      const many=Math.min(16,Math.round(5+Math.sqrt(PORTS[id].pop)/34)),[style,holy]=STYLES[id],k=kit(cx*31+cz),s=sculptor(k,{coarse:true})
+      for(let i=0,placed=0;i<300&&placed<many;i++) {
         const a=random()*6.28,r=Math.sqrt(random())*(1+many*.16),row=Math.round(Math.sin(a)*r/1.15),x=hx+(Math.round(Math.cos(a)*r*1.3/1.5)+(row&1)*.35)*1.5,z=hz+row*1.15
-        if(ground.signed(x,z)<.16||anchors.some(o=>Math.hypot(o.x-x,o.z-z)<.8)) continue
-        const style=STYLES[id][0]
-        if(style!=='painted') { homesteads??=kit(cx*31+cz); dwelling(homesteads,style,x/TINY,(ground.height(x,z)-.03)/TINY,z/TINY,random,k); anchors.push({kind:'olive',x:x+.9,y:ground.height(x,z)-.04,z:z+.2,width:.7,action:'town:'+id,tint:0xffffff}); k++; continue }
-        anchors.push({kind:['home','stores','shop','court','stairs'][k%5],x,y:ground.height(x,z)-.05,z,width:1.4,action:'town:'+id,tint:0xffffff}); k++
+        if(ground.signed(x,z)<.16||taken.some(([u,v])=>Math.hypot(u-x,v-z)<.8)) continue
+        const at=[x/TINY,(ground.height(x,z)-.03)/TINY,z/TINY]
+        if(!placed&&holy==='church') church(s,...at); else if(placed===1) storehouse(s,style,...at); else house(s,style,placed%designs(style),...at)
+        if(placed%2) anchors.push({kind:'olive',x:x+.9,y:ground.height(x,z)-.04,z:z+.2,width:.7,action:'town:'+id,tint:0xffffff})
+        taken.push([x,z]); placed++
       }
+      if(taken.length) { const m=settlement(k,'town:'+id); bare.add(m); out.push(m) }
     }
-    if(homesteads) { const m=homesteads.finish('town'); m.scale.setScalar(TINY); m.castShadow=m.receiveShadow=false; bare.add(m); out.push(m) }
     for(let i=0;i<150;i++) {
       const x=x0+random()*SIZE,z=z0+random()*SIZE,d=ground.signed(x,z),c=climateAt(x*OCEAN,z*OCEAN)
-      if(d<.24||random()>c.chance||noise(x*.33+9,z*.33)<.36||anchors.some(o=>o.width>1.2&&Math.hypot(o.x-x,o.z-z)<1)) continue
+      if(d<.24||random()>c.chance||noise(x*.33+9,z*.33)<.36||taken.some(([u,v])=>Math.hypot(u-x,v-z)<1)) continue
       anchors.push({kind:c===CLIMATES.cold||random()>.7?'cypress':'olive',x,y:ground.height(x,z)-.04,z,width:.55+random()*.55,action:'town',tint:c.tree})
     }
     if(anchors.length) for(const m of paintedMeshes(anchors.sort((a,b)=>a.z-b.z),art)) { painted.add(m); out.push(m) }

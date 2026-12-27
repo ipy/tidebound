@@ -278,3 +278,14 @@ Contract: [peoples and shores](peoples-and-shores.md).
 - **Fixed on the way.** A message in a bottle could mark a cell of land, because the mark was rounded after it was checked. The charter of Comisa was kept in two places and is now kept in one.
 - **Size.** First play is 723 KB in Chinese and Japanese, 760 KB in English and 761 KB in Spanish, under the limit of 790 KB. Stories and port lines arrive after the first harbor. A world left alone for a year saves as about 535 KB.
 - **Open.** 27 of the 38 companions and heads of house have no painting. They are shown by the sign of their calling, and their scenes without a picture. No real graphics card was measured.
+
+## Every building sculpted and painted
+
+Contract: [sculpted buildings](sculpted-buildings.md).
+
+- **One method.** Twenty manners of house in 72 designs, their stores, the works, and the church, temple or fort of every port share one kit and one set of painted swatches. The flat house paintings and the shader patterns are gone. Towns seen from the sea are the same models with less detail.
+- **Seen.** All 127 ports were looked at on contact sheets at noon, 24 of them again close up. Finished harbors were inspected in the browser at noon and at dusk, on a desktop and a phone, with works half built, finished and in hand.
+- **Corrected on the way.** Beams pierced sagging roofs, courtyard roofs had open seams, and pale thatch and stone roofs took red tile.
+- **Size.** First play fell from 760 to 657 KB in English and from 723 to 620 KB in Chinese and Japanese.
+- **Triangles.** The fullest port has 259,000, above the first target of 160,000. Leaving out faces that neither the eye nor the sun can reach changed fewer than one pixel in two thousand in 24 compared views.
+- **Open.** No real graphics card or phone was measured.

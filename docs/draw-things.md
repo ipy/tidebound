@@ -57,7 +57,7 @@ To export the selected cutout, set DIR to the printed output directory and run f
 magick "$DIR/z_image_turbo_1.0_q8p.png" -alpha set -fuzz 5% -fill none -draw 'alpha 0,0 floodfill' -trim +repage -resize 360x -strip -quality 91 art/buildings/minnan.webp
 ```
 
-The original trial used a separate 360 × 298 texture. The left, front and right ground corners are (9,194), (240,297) and (350,229). Update these measurements in art/buildings/feet.json if the silhouette changes. The harbor requests it on the first Quanzhou visit. Other ports and the loading state retain their existing architecture. The trial initially covered a subset of ambient houses. The projection pass below replaces this layout.
+The original trial used a separate 360 × 298 texture. The left, front and right ground corners are (9,194), (240,297) and (350,229). The harbor requests it on the first Quanzhou visit. Other ports and the loading state retain their existing architecture. The trial initially covered a subset of ambient houses. The projection pass below replaces this layout.
 
 ## Quanzhou projection pass
 
@@ -69,7 +69,7 @@ The same regional warehouse and residence sprites must appear when carrying a bu
 
 With s = 43 / hypot(24,43,52), the two screen slopes are F = s × 24/52 and −D = −s × 52/24. The original merchant house had slopes 103/231 and −68/110. A rotation would tilt the doors and cannot correct both angles. For measured slopes a and −b use y′ = t y + k x with t = (F + D)/(a + b) and k = F − t a. Translation accounts for trimming. Vertical edges remain vertical. The transformed feet drive both shadows and paving. The octagonal tower retains its native silhouette and receives a contact shadow.
 
-Run `node scripts/quanzhou.mjs depot manor tower` only to commission new candidates. It shares the portrait lock. The earlier trial source is preserved in art/buildings/minnan.webp. For new cutouts flood-fill the outer white background to transparent at 6% tolerance, trim and resize to 360 pixels wide or 440 pixels tall for the tower. Inspect enclosed white gaps, especially near the finial. Save the reviewed sources under art/buildings and measure masonry corners in feet.json. Run `node scripts/pack-minnan.mjs` to rebuild the regional atlas without inference. The distribution check tests both axis residuals below 0.001 world units and compares completed buildings with the placement preview.
+Run `node scripts/quanzhou.mjs depot manor tower` only to commission new candidates. It shares the portrait lock. The earlier trial source is preserved in art/buildings/minnan.webp. For new cutouts flood-fill the outer white background to transparent at 6% tolerance, trim and resize to 360 pixels wide or 440 pixels tall for the tower. Inspect enclosed white gaps, especially near the finial. Save the reviewed sources under art/buildings.
 
 ## Tower pilot supersedes the octagonal cutout
 
@@ -83,16 +83,6 @@ The roof strips follow the curved eaves. The base, parapets, arcades, piers, fin
 
 The module and material load with the Quanzhou residences, in a separate request from the initial harbor. Regenerate the atlas twice and compare the files on the same toolchain. Run npm run check and inspect both towers after zooming, at noon, dusk and night.
 
-## The regional kit in Nanjing and Hirado
+## What became of the cutouts
 
-Both ports still stored goods under orange Adriatic roofs. Reuse the reviewed cutouts, with no new inference. `KIT` in `ui/town.mjs` names the ports and the houses each one uses.
-
-- **Nanjing** takes the manor for homes, tinted cooler, and the grey-roofed storehouse. The red brick merchant house belongs to Fujian and stays there.
-- **Hirado** takes the storehouse only. Chinese merchants traded there, and its homes keep their own Japanese shapes.
-- **The porcelain tower** of Nanjing had nine storeys, white walls and green glaze. It uses the same mesh builder and material atlas as the Quanzhou towers, with more tiers and two tints. The gate stands beside it.
-
-The preview, the building in hand and the finished work use the same kit. Tests check the footings, the reserved ground and the bounds in all three ports.
-
-## Storehouses elsewhere
-
-Ports outside the painted Mediterranean style build their stores like their houses: brick gables with hoists, timber frames, arcaded courts, domed cloth halls, raised timber and thatch. `storehouse` in `ui/abroad.mjs` makes them from the same solid kit as the homes, 5.2 wide and 3.4 deep. The quay and a captain's own warehouse use the same building. No new image is downloaded.
+Every building is now a [sculpted model](sculpted-buildings.md). The house, store and tower paintings under art/buildings are no longer shown. `scripts/swatches.py` takes roof tile, brick, doors and windows from them, so they stay as sources. The sections above record how they were made. The regional atlas, its packer and the measured footings are gone. The porcelain tower of Nanjing uses the mesh builder and material atlas of the Quanzhou towers, with more tiers and two tints.

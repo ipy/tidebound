@@ -68,7 +68,7 @@ Open commitments from our own chapters: control of ports by sea power, and sever
 | Quanzhou | The Ming ban on private sea trade is not modelled. Trade there stands for tolerated and smuggled commerce | Simplified |
 | Traffic in people | Part of several of these ports in 1550. It is not a cargo and the game does not present those ports as innocent of it | Deliberate omission from trade |
 | Portraits | [Local model and character briefs](draw-things.md) | Invented |
-| Buildings and discovery plates | Original work drawn by project code in `ui/abroad.mjs` and `ui/faces.mjs`. Inspired by the period, not surveys | Invented |
+| Buildings and discovery plates | Original work drawn by project code in `ui/homes.mjs`, `ui/abroad.mjs` and `ui/faces.mjs`. Inspired by the period, not surveys | Invented |
 | Companions, rival heads, keepers and the map | Invented for play | Fiction |
 
 ## Acceptance

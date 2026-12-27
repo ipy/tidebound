@@ -1,13 +1,19 @@
 import {kit} from './kit.mjs'
-import {footing} from './paint.mjs'
+import {sculptor} from './sculpt.mjs'
+import {mason} from './mason.mjs'
+import {WORKS,trimOf} from './works.mjs'
+import {learn,designs,house,storehouse,church,rows} from './dwellings.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
 
 // The first nine towns are drawn from this file. The architecture of every other coast follows once it is needed.
 let far=null,coming=null
 export const drawable=port=>port in LOOK||far!==null
-export const reachAbroad=()=>coming??=import('./abroad.mjs').then(m=>{ far=m },e=>{ coming=null; throw e })
+export const reachAbroad=()=>coming??=import('./abroad.mjs').then(m=>{ far=m; learn(m) },e=>{ coming=null; throw e })
 const manner=port=>port in LOOK?['painted','church','med']:far.STYLES[port]
-const palm=(...a)=>far.palm(...a),dwelling=(...a)=>far.dwelling(...a),storehouse=(...a)=>far.storehouse(...a)
+const palm=(...a)=>far.palm(...a)
+// Ports where only some of a manner's designs are at home.
+const LOCAL={quanzhou:[0,1],nanjing:[2,0,2]}
+const design=(port,style,n)=>{ const own=LOCAL[port]; return own?own[Math.floor(n*own.length)]:Math.floor(n*designs(style)) }
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
 
@@ -93,8 +99,7 @@ function industry(k,trade,place,quayCloth,port,market) {
       for(let i=0;i<5;i++) post(u-1+i*.5,y,z+1.5,.62,.23,0x54382a,.25,9)
     }
   } else {
-    if(manner(port)[0]!=='painted') storehouse(market,manner(port)[0],x+2.67,y,z)
-    else place('stores',x+2.67,z+1.8,5,'market',y)
+    storehouse(sculptor(market),manner(port)[0],x+2.67,y,z)
     for(let i=0;i<3;i++) {
       const v=z-2+i*1.75
       for(const u of [x-5.1,x-.7]) post(u,y,v,2.15,.083,timber)
@@ -110,7 +115,8 @@ function industry(k,trade,place,quayCloth,port,market) {
 
 
 // Civic silhouettes. These are period-inspired inventions, not surveys of real buildings.
-function landmark(k,port) {
+function landmark(plain,port) {
+  const k=mason(plain)
   const {box,post,pole}=k
   const merlons=(x,y,z,r,n)=>{ for(let i=0;i<n;i++) { const a=i/n*2*Math.PI; box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.55,.7,.55,0xd9bf97) } }
   if(port==='venice') {
@@ -205,80 +211,33 @@ function flight(k,i) {
   for(const side of [-1.85,1.85]) { box(x+side,y+.22,z-.1,.26,.44,5.3,0xd4b792); box(x+side,y+.46,z-.1,.36,.08,5.4,0xeadcb8) }
   for(const side of [-1.85,1.85]) { post(x+side,y+.5,z+2.4,.5,.22,0xc77b58,.28,8); post(x+side,y+.95,z+2.4,.42,.3,0x6f8a4a,.1,7) }
 }
-// Player works. Painted pieces where one exists, geometry otherwise.
-// Ports with painted buildings of their own: homes by kind, and one tint for all of them. All use the grey storehouse.
-export const KIT={quanzhou:{homes:['minnan','manor'],tint:0xffffff},nanjing:{homes:['manor','manor'],tint:0xe4eef2},hirado:{tint:0xffffff}}
-function cellWork(work,place,style,kin=null) {
-  const i=work.lot,k=kit(70+i),{x,y,z}=spotOf(i),{box,post,pole,quad}=k,id='cell'+i
+// What the captain owns, in the manner of the coast.
+function cellWork(work,port) {
+  const i=work.lot,k=kit(70+i,{still:true}),{x,y,z}=spotOf(i),{box,post,pole}=k,id='cell'+i,style=manner(port)[0]
   if(work.type==='steps'&&work.done) { flight(k,i); return k.finish(id) }
   box(x,y,z,5.2,.06,4.6,0xc7a878)
-  if(!work.done) {
-    const share=work.share
-    box(x,y+.2,z,4.2,.35,3.4,0xb79a72)
-    for(const a of [-2,0,2]) for(const b of [-1.6,1.6]) post(x+a,y,z+b,3.6,.08,timber)
-    for(const h of [1.2,2.4,3.5]) for(const b of [-1.6,1.6]) pole([x-2.2,y+h,z+b],[x+2.2,y+h,z+b],.055,0x9c6b41)
-    if(share>.25) box(x,y+.4+share*1.3,z,3.7,share*2.6,2.8,0xdcc49c)
-    for(let j=0;j<4;j++) box(x+1.4,y+.2+j*.16,z+2.5,1.9,.13,.7-j*.1,0xb98350)
-  } else switch(work.type) {
-    case 'warehouse':
-      if(kin) place('depot',x,z+1.8,5.6,id,y,kin.tint,i)
-      else if(style==='painted') place('stores',x,z+1.4,6.1,id)
-      else storehouse(k,style,x,y,z-.1)
-      break
-    case 'homes':
-      if(kin?.homes) place(kin.homes[1-i%2],x,z+2.1,5,id,y,kin.tint,i)
-      else if(style==='painted') place(i%2?'home':'stairs',x,z+1.4,5.4,id)
-      else dwelling(k,style,x,y,z-.1,k.random,i%7)
-      break
-    case 'press': place('court',x,z+1.2,5.6,id); for(let j=0;j<4;j++) post(x-1.6+j*.6,y,z+2.2,.7,.27,0x8d4b34,.29,9); break
-    case 'weaving':
-      place('shop',x-.6,z+.7,4.5,id)
-      for(let j=0;j<3;j++) quad([x+1.6+j*.5,y+2.2,z+1],[x+1.6+j*.5,y+2.2,z+2.2],[x+1.7+j*.5,y+.4,z+2.2],[x+1.7+j*.5,y+.4,z+1],[0xb8413a,0x2f5f86,0xd9a441][j])
-      break
-    case 'curing':
-      place('stand',x+1.2,z+1.9,2.9,id)
-      for(let r=0;r<3;r++) { for(const a of [-2.2,.4]) post(x+a,y,z-1.5+r*1.2,1.9,.06,timber); pole([x-2.2,y+1.85,z-1.5+r*1.2],[x+.4,y+1.85,z-1.5+r*1.2],.05,timber)
-        for(let j=0;j<8;j++) post(x-2+j*.32,y+.95,z-1.5+r*1.2,.85,.03,0x839f9c,.13) }
-      break
-    case 'saltpans':
-      for(let r=0;r<2;r++) for(let j=0;j<3;j++) { box(x-1.7+j*1.7,y+.1,z-1+r*2,1.6,.2,1.9,0xdfb885); box(x-1.7+j*1.7,y+.21,z-1+r*2,1.4,.03,1.7,[0xa5c2b4,0xe2d0ba,0xeadfcb][(r+j)%3]) }
-      place('heaps',x+1.5,z+2,1.7,id)
-      break
-    case 'well':
-      for(let j=0;j<5;j++) for(let n=0;n<5;n++) box(x-2+j*1.02,y+.05,z-1.9+n*.95,.98,.05,.9,stone[(j*2+n)%4])
-      post(x,y,z,.3,1.7,0xd4b792,1.7,8); post(x,y+.3,z,.75,1.05,0xe6d3ac,1.05,8); post(x,y+1.06,z,.06,1.16,0xf4ead3,1.16,8); post(x,y+1.1,z,.04,.78,0x5b8f97,.78,8)
-      for(const a of [-1,1]) post(x+a,y+1.1,z,1.5,.1,timber)
-      pole([x-1.15,y+2.55,z],[x+1.15,y+2.55,z],.09,timber); pole([x,y+2.5,z],[x,y+1.7,z],.025,0xead9ae); post(x,y+1.45,z,.32,.17,0x8a5a34,.2,8)
-      k.as('tile',()=>{ quad([x-1.4,y+2.6,z+.95],[x+1.4,y+2.6,z+.95],[x+1.4,y+3.3,z],[x-1.4,y+3.3,z],0xc9704a); quad([x+1.4,y+2.6,z-.95],[x-1.4,y+2.6,z-.95],[x-1.4,y+3.3,z],[x+1.4,y+3.3,z],0xb9623f) })
-      place('flowers',x+1.95,z+1.6,1.3,id); place('cypress',x-2.1,z-.7,1.7,id)
-      break
-    case 'market':
-      for(let j=0;j<6;j++) for(let n=0;n<5;n++) box(x-2.1+j*.85,y+.05,z-1.9+n*.95,.81,.05,.9,stone[(j+n*3)%4])
-      place('stand',x-1.35,z+.9,2.8,id); place('stand',x+1.5,z-.3,2.5,id); place('merchants',x+.35,z+2.1,.9,id); place('cart',x+1.9,z+2,1.4,id)
-      break
-    case 'glassworks':
-      box(x-.4,y+1.5,z,3.6,3,3,0xdcb792); box(x-.4,y+3.1,z,4,.3,3.4,0xa9583b)
-      post(x+1.9,y,z+.2,4.6,.85,0xa8543c,.45,10); post(x+1.9,y+4.6,z+.2,.3,.6,shade,.6,10)
-      box(x-.4,y+.9,z+1.53,1.1,1.6,.08,0xffb64f)
-      break
-    case 'ropeyard':
-      for(let j=0;j<7;j++) for(const s of [-1,1]) { const q=x-2+j*.66; pole([q,y+.35,z],[q,y+1.9,z+s*(1.25-Math.abs(j-3)*.12)],.07,0xb98350) }
-      pole([x-2.4,y+.35,z],[x+2.5,y+.45,z],.13,timber)
-      for(let j=0;j<3;j++) post(x-1.8+j*.9,y,z+2.1,.34,.36,0xcdb27a,.36,10)
-      break
-    case 'beacon':
-      post(x,y,z,.8,2,0xcdb48e,1.8,10); post(x,y+.8,z,5.6,1.1,0xf0dfbd,.8,10); post(x,y+6.4,z,.25,1.3,0xd8c39c,1.3,10)
-      post(x,y+6.65,z,1,.55,0xffcf6b,.55,8); post(x,y+7.65,z,.9,.95,0x9b4b34,.04,8)
-      break
-    case 'battery':
-      box(x,y+.9,z+1.1,5,1.8,1.3,0xcfb68d); box(x,y+.6,z-.6,5,1.2,2.2,0xbfa57c)
-      for(let j=0;j<4;j++) { box(x-1.95+j*1.3,y+2.05,z+1.5,.75,.5,.5,0xdcc49c); if(j<3) pole([x-1.3+j*1.3,y+1.6,z-.2],[x-1.3+j*1.3,y+1.85,z+2.2],.17,0x3a3632,.13,8) }
-      break
+  if(work.done) {
+    const s=sculptor(k)
+    if(work.type==='warehouse') storehouse(s,style,x,y,z-.1)
+    else if(work.type==='homes') house(s,style,design(port,style,hash(port,i+200)),x,y,z-.1)
+    else WORKS[work.type](s,trimOf(style),x,y,z)
+    return k.finish(id)
   }
+  // Going up: a floor, walls in courses as far as the work has come, and poles tied around them.
+  const share=work.share,high=.4+share*2.6
+  k.as('block',()=>box(x,y+.17,z,4.2,.3,3.4,0xcdb48e))
+  for(const a of [-2.2,-.75,.75,2.2]) for(const b of [-1.8,1.8]) post(x+a,y,z+b,3.7,.06,timber,.05,6)
+  for(const h of [1.25,2.45,3.5]) { for(const b of [-1.8,1.8]) pole([x-2.45,y+h,z+b],[x+2.45,y+h,z+b],.045,0x9c6b41,.045,5); for(const a of [-2.2,2.2]) pole([x+a,y+h,z-2],[x+a,y+h,z+2],.045,0x9c6b41,.045,5) }
+  k.as('plank',()=>{ for(const b of [1.62]) box(x,y+1.3,z+b,4.5,.06,.42,0xb98350); if(share>.5) box(x,y+2.5,z+1.62,4.5,.06,.42,0xb98350) })
+  if(share>.1) k.as('block',()=>{ for(const [a,b,w,d] of [[0,1.2,3.7,.28],[0,-1.2,3.7,.28],[1.71,0,.28,2.4],[-1.71,0,.28,2.4]]) box(x+a,y+.3+high/2,z+b,w,high,d,0xe0c9a0); for(let j=0;j<4;j++) box(x-1.4+j*.95,y+.42+high,z+1.2,.44,.24,.28,0xd4bb90) })
+  pole([x+.6,y,z+2.35],[x+.6,y+2.6,z+1.75],.04,timber,.04,5); pole([x+.95,y,z+2.35],[x+.95,y+2.6,z+1.75],.04,timber,.04,5); for(let j=1;j<9;j++) pole([x+.6,y+j*.28,z+2.35-j*.065],[x+.95,y+j*.28,z+2.35-j*.065],.025,timber,.025,4)
+  k.as('block',()=>{ for(let j=0;j<7;j++) box(x-1.7+j%4*.42+(j>3?.2:0),y+.16+(j>3?.26:0),z+2.15,.38,.25,.3,[0xe0c9a0,0xd4bb90][j%2]) })
   return k.finish(id)
 }
 
-// Industry, rows of streets, wall tints and ground for each port family.
+// Ports with a painted stone precinct of their own, in towers.mjs.
+export const TOWERS=new Set(['quanzhou','nanjing'])
+// Quayside trade and wall tints of the first nine ports.
 const LOOK={
   venice:['cloth',[0xf7c4ae,0xeeb79c,0xffd9c2,0xe5b3a1]],fiume:['timber',[0xdde3e2,0xe8e4d8,0xcfd8d8,0xf0eadd]],
   zara:['salt',[0xffefdc,0xf0e9d9,0xffffff,0xedd9c6]],spalato:['fish',[0xfff1d5,0xf1e4c8,0xfffaf0,0xe6d6bb]],
@@ -289,26 +248,21 @@ const LOOK={
 
 // How busy the quay looks, from 0 to 3, by loads handled in a week.
 export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
-// houses and steps are cells of the townspeople. works is what the player owns, piers left out.
 // One building alone, to carry over the ground while a captain chooses.
-export function sketch(port,type,lot,minnan=false) {
-  const anchors=[]
-  const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),manner(port)[0],minnan?KIT[port]:null)
-  return {mesh,anchors}
-}
-export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
+export const sketch=(port,type,lot)=>cellWork({type,lot,done:true,share:1},port)
+// houses and steps are cells of the townspeople. works is what the player owns, piers left out.
+// Solid ground and works, houses as rows of one design each, and the painted cards for trees, carts and people.
+export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
   const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const top=reach({steps,works}),lived=houses.length>12
   const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
-  const k=kit(seed), market=kit(seed+1)
-  const anchors=[]
+  const k=kit(seed,{still:true}),market=kit(seed+1,{still:true})
+  const anchors=[],homes=[]
   const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff,at=null)=>{
     anchors.push({kind,x,y,z,width,action,tint,cell:at})
   }
   const {box,random,post}=k,[style,holy,green]=manner(port)
-  const kin=minnan?KIT[port]:null
-  const native=style!=='painted'
   box(0,.04,-36,140,1.32,72,0xc3a179)
   for(let j=0;j<24;j++) for(let i=-33;i<33;i++) {
     const x=i*1.08+j%2*.54
@@ -320,7 +274,6 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     post(x,.74,-.33,.41,.1,0x574234)
     post(x,1.07,-.33,.09,.15,timber)
   }
-  const types=['stairs','home','court','shop']
   // Terraces hold a lane where one leads. Beyond them the hill is olives and scrub.
   for(let row=1;row<=ROWS;row++) {
     const y=.75+(row-1)*.46,z=-12.5-(row-1)*6,open=row<=Math.min(top,ROWS-1)
@@ -335,36 +288,29 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     if(green==='palm'&&hash('palm',i)<.5) palm(k,x,y,z,2.4+hash('ph',i)*1.4,random)
     else place(green!=='palm'&&hash('tree',i)>.48?'cypress':'olive',x,z,1.8+hash('tw',i)*1.65,'town',y,green==='palm'?0xc6e59a:0xffffff)
   }
-  const house=(i,x,y,z)=>{
-    const h=hash(port,i+200)
-    if(kin?.homes) place(kin.homes[h<.55?0:1],x,z+2.1,4.8+h*.6,'town',y,kin.tint===0xffffff?[0xffffff,0xf4eada,0xf3f2ee][i%3]:kin.tint,i)
-    else if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
-    else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,'town',y,tones[i%4],i) }
+  const settle=(i,x,y,z)=>{
+    homes.push({style,v:design(port,style,hash(port,i+200)),x,y,z:z-.1,tint:tones[i%tones.length],tall:.95+hash(port,i+400)*.12,cell:i<CELLS?i:null})
     if(rowOf(i)) plant(x-2.9,y+.03,z+2.45,i)
   }
   for(let i=0;i<CELLS;i++) if(!RESERVED.has(i)&&!works.some(w=>w.lot===i)) {
     const {x,y,z}=spotOf(i)
     if(steps.includes(i)) flight(k,i)
-    else if(houses.includes(i)) house(i,x,y,z)
+    else if(houses.includes(i)) settle(i,x,y,z)
     else meadow(k,i,place)
   }
   // Beyond the plan the town, or the hill, goes on.
   for(let row=1;row<=ROWS;row++) for(const c of row===ROWS?[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6]:[-8,-7,7,8]) {
     const i=row*17+c+300,x=c*5.7+(row%2?1.2:0),y=.77+(row-1)*.46,z=-12.5-(row-1)*6
-    if(TERRACES[port]>=row&&hash(port,i)>.12) house(cell(1,0)+i,x,y,z)
+    if(TERRACES[port]>=row&&hash(port,i)>.12) settle(cell(1,0)+i,x,y,z)
     else if(hash(port,i)<.75) place(hash('kind',i)<.7?'olive':'cypress',x+hash('x',i)*2,z+hash('z',i)*2,2.2+hash('w',i)*1.6,'town',y,0xe6ecd2)
   }
-  if(port!=='valona'&&holy==='church') place('church',-.5,-10.2,7.95,'log',.77)
-  industry(k,trade,place,Boolean(KIT[port]?.homes),port,market)
-  // Valona has no painted church, so its landmark is where work is posted.
-  const civic=port==='valona'||holy!=='church'?kit(seed+2):k
+  // Work is posted at the church, or at the landmark where there is none.
+  const civic=kit(seed+2,{still:true})
+  if(port!=='valona'&&holy==='church') church(sculptor(civic),-.1,.77,-11.6)
+  industry(k,trade,place,TOWERS.has(port),port,market)
   landmark(civic,port)
   if(!(port in LOOK)) far.monument(civic,port,precinct)
-  if(native&&!kin) for(const x of [5.96,11.96]) storehouse(market,style,x,.75,-6)
-  else {
-    place(kin?'depot':'stores',5.96,kin?-3.92:-4.42,6.81,'market')
-    place(kin?'depot':'stores',11.96,kin?-3.95:-4.45,6.45,'market',.78,0xeee4d6)
-  }
+  for(const x of [5.96,11.96]) storehouse(sculptor(market),style,x,.75,-6)
   place('cypress',2.54,-4.71,2.44)
   place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')
@@ -391,12 +337,7 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
       if(i%2===0) place('olive',x,-.44,3.07)
     }
   }
-  const lots=works.map(w=>cellWork(w,place,style,kin))
-  // Every painted building stands on its own flagged footing.
-  for(const a of anchors) {
-    const lay=(grow,h,c)=>{ const p=footing(a,grow); if(p) k.quad(...p.map(([u,v])=>[u,a.y+h,v]),c) }
-    lay(1+.62/a.width,.012,0xa58a66); lay(1+.42/a.width,.02,0xe6d3ac)
-  }
+  const lots=works.map(w=>cellWork(w,port))
   for(const x of [8.02,8.64,9.26]) {
     for(let i=0;i<2;i++) {
       const y=1.04+i*.59
@@ -413,5 +354,5 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     post(x,.75,z,.64,.23,0xaa6e3b,.25,9)
     for(const y of [.87,1.26]) post(x,y,z,.048,.255,shade,.255,9)
   }
-  return {terrain:[k.finish('town'),market.finish('market'),...(civic===k?[]:[civic.finish('log')]),...lots],anchors}
+  return {terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),...lots],houses:rows(homes,'town'),homes,anchors}
 }

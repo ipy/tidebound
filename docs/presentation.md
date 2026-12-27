@@ -104,8 +104,9 @@ These rules keep the picture consistent and the first visit small.
 
 | Piece | Source | Shipped as |
 | --- | --- | --- |
-| Painted buildings, carts, people, trees | `art/paint/*.png`, original project paintings (see [V0.5](evidence.md#v05-painted-harbor-kit)) | `paint.webp`, one atlas packed by `scripts/paint.py` |
-| Other buildings, ships, landmarks | `ui/kit.mjs`, `ui/abroad.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, with tile, stone, thatch, plank and slate drawn in the shader |
+| Carts, goods, people, trees | `art/paint/*.png`, original project paintings (see [V0.5](evidence.md#v05-painted-harbor-kit)) | `paint.webp`, one atlas packed by `scripts/paint.py` |
+| Buildings | Shapes in `ui/sculpt.mjs`, `ui/adriatic.mjs`, `ui/homes.mjs`, `ui/works.mjs` and `ui/abroad.mjs`. Paint from the project's own pictures through `scripts/swatches.py`, see [sculpted buildings](sculpted-buildings.md) | Geometry built at load, with `skins.webp` for the first harbor and `skins-far.webp` for the wide world |
+| Ships, quays | `ui/kit.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, painted with the same swatches |
 | Frames, boards, rail, medallions, keys | `scripts/relief.mjs` lights height fields that `scripts/fittings.mjs` sculpts | `ui/fittings/*.webp`, 35 KB together, stretched as border images |
 | Goods, tools and hulls in the interface | `art/pictures.mjs`, drawn in code | `ui/pictures.webp`, one sheet of 43 made by `scripts/pictures.mjs` |
 | Character portraits | [Draw Things production notes](draw-things.md) | Individual WebP textures in `ui/portraits`, requested on display |
@@ -114,7 +115,7 @@ These rules keep the picture consistent and the first visit small.
 | Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
 | Lettering | `ui/fonts/`, subsets of EB Garamond, Cinzel for titles and IM Fell English Italic for sea names, SIL Open Font License. The Fell subset holds only the letters of the sea names, so a new name may need it cut again | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |
 
-- **Orientation.** Every building face is parallel to the quay or square to it, like the paving. The paintings were drawn at slightly different angles, so `scripts/paint.py` shears each one until its front wall follows the quay. It also records where the walls meet the ground, and the footing is drawn from that outline. A new painting needs its wall lines added there. Towns seen from the sea stand on rows for the same reason.
+- **Orientation.** Every building face is parallel to the quay or square to it, like the paving. Towns seen from the sea stand on rows for the same reason.
 - **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Red lacquer is for the main order, vermilion ink for warnings. Teal fill marks a chosen option.
 - **Restraint.** One carved frame holds a panel and nothing inside it is framed again. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
 - **Budget.** `scripts/verify-dist.mjs` fails above 790 KB compressed for a first visit in any language. The sea battle scene and the Fell letters load after the first harbor is on screen and are not part of that first visit. Languages are separate files and only the chosen one is fetched.
@@ -123,7 +124,7 @@ These rules keep the picture consistent and the first visit small.
 
 Keep the fixed orthographic harbor camera. Use the Quanzhou twin pagodas as a pilot for geometry that can be relit. Preserve their shared Contracts interaction. Bake the octagonal masonry, corner piers, tapered roof tiers, curved eaves and finials into the civic mesh. Separate material color from illumination. Paint stone courses, pigment variation, dark contact seams and pale edges in object space. Restrict fixed dark tones to recesses and undersides. Use the harbor sun and hemisphere for directional and diffuse light. Compare the same view at noon and 01:00, including shadows, roof silhouettes, draw cost and compatibility with neighboring sprites.
 
-Keep the other regional textures during evaluation. Reuse modular walls and roof profiles for future buildings only after art review. Full conversion needs separate regional silhouettes, interactive construction previews, distance detail control and frame timing on mobile hardware.
+The pilot was accepted and its method now covers [every building](sculpted-buildings.md). Frame timing on mobile hardware is still open.
 
 ### Twin tower refinement
 
@@ -145,7 +146,7 @@ Keep Quanzhou's dye racks on the reserved quay west of the stores. Check the war
 
 ## Harbor surfaces and waterline
 
-Migrate the existing painted home, shop, courtyard, storehouse, church, stair house and Minnan housing and warehouse variants to folded surfaces. Keep the painted projection and alpha edges at the fixed eye, align both walls to the registered footing and return the upper surface toward the ridge. Keep interaction IDs for every face pair, including previews. Use the same geometry builder across ports. Small props with no reliable footing can keep cutouts.
+Buildings are [sculpted models](sculpted-buildings.md). Small props with no reliable footing are cutouts.
 
 Replace the hovering reef cards with irregular volumes whose bases extend below the lowest wave. Use local stone pigments, underwater contact shading and a narrow broken surf band. No flat elliptical shadow floating above the water. Keep the shore action and clearance for seaward monuments. Inspect harbor and sailing views, daytime and night, and validate geometry, alpha picking, submersion and the existing first-play limit. Preserve simulation data.
 

@@ -5,7 +5,7 @@ import {withFounded} from '../sim/region/founded.mjs'
 const DARK=0x3a2a22,PALE=0xf4ead4,WOOD=0x6f4630,GOLD=0xe6b44c,ROOF=0xc4754c,GREY=0xa9a498,LEAD=0x7d949b
 const M=[.4,-10.4],L=[-9.6,-8],S=[22,2] // the square, the corner beside a painted church, the water east of the quay
 
-// house style, 'church' where the painted church fits, planting, quayside trade, wall tints, landmarks as [builder, options]
+// house style, 'church' where the parish church fits, planting, quayside trade, wall tints, landmarks as [builder, options]
 const WARM=[0xffffff,0xfff1d5,0xffe2c4,0xf6efdc],PLAIN=[0xffffff]
 // A town a captain founds is built in the manner of its coast, with one landmark of its own.
 const YOUNG={
@@ -107,10 +107,10 @@ export const SHORES=withFounded({
 const AFLOAT=new Set(['fort','drum','light','mole','mills','sheds','rock','gate','bridge','ringfort','palace','pillars','cross','nets','stilts','palisade','torii','lantern','wheel','ribs','split','reeds','vihara','islet'])
 export const afloat=port=>SHORES[port]?.slice(5).some(([name])=>AFLOAT.has(name))
 
-// tools come from abroad.mjs: hip, windows, dome, minaret, fort and spire.
+// tools come from abroad.mjs: hip, gable, windows, dome, minaret, fort and spire.
 export function raise(k,port,tools) {
   const {box,post,pole,quad,tri,as}=k,{hip,windows,dome,minaret,fort,spire}=tools
-  const gable=(x,y,z,w,d,h,c,wall)=>{ as('tile',()=>{ quad([x-w/2,y,z+d/2],[x+w/2,y,z+d/2],[x+w/2,y+h,z],[x-w/2,y+h,z],c); quad([x+w/2,y,z-d/2],[x-w/2,y,z-d/2],[x-w/2,y+h,z],[x+w/2,y+h,z],c,.7) }); if(wall) { tri([x+w/2-.1,y,z+d/2],[x+w/2-.1,y,z-d/2],[x+w/2-.1,y+h,z],wall,.85); tri([x-w/2+.1,y,z+d/2],[x-w/2+.1,y+h,z],[x-w/2+.1,y,z-d/2],wall,.8) } }
+  const gable=(...a)=>tools.gable(k,...a)
   const merlons=(x,y,z,r,n,c)=>{ for(let i=0;i<n;i++) { const a=i/n*2*Math.PI; box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.5,.6,.5,c) } }
   const mill=(x,z,s,c)=>{ post(x,-.3,z,1.2,1.8*s,GREY,1.7*s,10); post(x,.8,z,3.4*s,1.25*s,c,.95*s,12); post(x,.8+3.4*s,z,1.3*s,1.15*s,0x8a6a48,.1,12); const y=.8+3.3*s; for(let i=0;i<6;i++) { const a=i*Math.PI/3+.3,p=[x+Math.cos(a)*2.3*s,y+Math.sin(a)*2.3*s,z+1.25*s],q=[x+Math.cos(a+.42)*1.9*s,y+Math.sin(a+.42)*1.9*s,z+1.25*s]; pole([x,y,z+1.2*s],p,.05,WOOD); tri([x,y,z+1.25*s],p,q,0xf6ead0) } }
   const works={
@@ -147,7 +147,7 @@ export function raise(k,port,tools) {
     needle() { post(-12,1,-52,14,17,0x4f7044,6,11); post(-12,15,-52,18,4,0x7a7a6a,1.4,9); post(18,1,-56,16,20,0x4f7044,3,11) },
     cham() { for(const [x,h] of [[-14,11],[-6,8]]) for(let i=0;i<4;i++) { const w=(5.4-i*1.15)*h/10; box(x,5+i*h*.27,-36,w,h*.28,w,0xa85a42); box(x,5+h*.14+i*h*.27,-36,w+.5,.3,w+.5,0xc07a5a); if(!i) box(x,4.6,-36+w/2+.04,1.2,2.4,.1,DARK) } },
     pyramid() { for(let i=0;i<8;i++) box(-13,4+i*1.5,-40,17-i*1.9,1.5,13-i*1.4,i%2?0xc9b48a:0xb8a27a); box(-13,16.8,-40,3.8,3,3,0xd8c49c); box(-13,16.4,-38.4,1.1,2,.1,DARK); for(let i=0;i<16;i++) box(-13,3.6+i*.76,-33.2-i*.36,2.8,.4,.6,0xe0d0a8) },
-    // On the square, or beside the painted church.
+    // On the square, or beside the parish church.
     mosque({domes=1,mins=[],c=PALE,dome:lid=LEAD,square,row,grid,cone,wide=.8,arcade,round,rings}) { const [x,z]=M; box(x,2.4,z,7,3.2,5,c); box(x,4.05,z,7.3,.2,5.3,PALE); for(let i=0;i<5;i++) { box(x-2.7+i*1.35,2.2,z+2.53,.66,1.8,.06,DARK); box(x-2.7+i*1.35,3.2,z+2.55,.9,.14,.08,PALE) } if(arcade) { for(let i=0;i<8;i++) post(x-3.4+i*.97,.8,z+3.8,2,.13,PALE); box(x,2.9,z+3.4,7.2,.24,1.4,c) }
       if(grid) for(let i=0;i<4;i++) for(let j=0;j<3;j++) dome(k,x-2.6+i*1.72,4.1,z-1.7+j*1.7,.78,lid,4,10)
       else if(row) for(let i=0;i<domes;i++) dome(k,x+(i-(domes-1)/2)*6.4/domes,4.1,z+.2,3/domes+.3,lid)
@@ -182,77 +182,3 @@ export function raise(k,port,tools) {
   }
   for(const [name,options] of SHORES[port].slice(5)) works[name](options)
 }
-
-// Houses the older styles do not cover. Same footprint: about 4 wide, 3 deep, door to the front.
-export const homesteads=({hip,windows,opening})=>({
-  kasbah(k,x,y,z,r,v) {
-    for(let i=0;i<2;i++) { const h=2.1+r()*1.5-i*.3,u=x-1+i*2.1,c=[0xffffff,0xf6f2e6,0xeef2f0][(v+i)%3],b=[0x2f6f9c,0x3f8a7c,0x2f5f86][(v+i)%3]; k.box(u,y+h/2,z-i*.3,2.05,h,2.9,c); k.box(u,y+h+.14,z-i*.3+1.38,2.05,.3,.13,c); k.box(u-.3,y+.6,z-i*.3+1.47,.62,1.2,.05,b); k.box(u-.3,y+1.28,z-i*.3+1.48,.84,.16,.06,0xe6d3ac); k.box(u+.55,y+h-.7,z-i*.3+1.47,.3,.4,.05,b); if((v+i)%3===0) { k.box(u+.3,y+h+.6,z-.5,1.1,1.1,1.1,c); for(let j=0;j<4;j++) k.post(u-.7+j*.45,y+h+.3,z+1.36,.24,.12,c,.02,4) } }
-    if(v%2) for(let i=0;i<3;i++) k.post(x+1+i*.4,y,z+1.75,.34,.14,0xb56a42,.2,8)
-  },
-  crow(k,x,y,z,r,v) {
-    // Rubble walls, slate, and gables stepped like a stair.
-    const h=2.5+r()*.8,w=3.7,c=[0xaaa496,0xb8ae9c,0x9d988c,0xc2b69e][v%4]
-    k.as('stone',()=>k.box(x,y+h/2,z,w,h,2.9,c)); windows(k,x,y-.05,z,w,2.9,3,2,1.05,0x33403f); k.box(x-.6,y+.55,z+1.48,.55,1.1,.06,[0x6a2f2a,0x2f4a5a,0x4a5a3a][v%3])
-    k.as('slate',()=>{ k.quad([x-w/2,y+h,z+1.55],[x+w/2,y+h,z+1.55],[x+w/2,y+h+1.7,z],[x-w/2,y+h+1.7,z],0x5f686c); k.quad([x+w/2,y+h,z-1.55],[x-w/2,y+h,z-1.55],[x-w/2,y+h+1.7,z],[x+w/2,y+h+1.7,z],0x5f686c,.7) })
-    for(const e of [-1,1]) { for(let s=0;s<4;s++) k.box(x+e*w/2,y+h+.2+s*.42,z,.3,.44,2.9-s*.74,c); k.box(x+e*w/2,y+h+2.1,z,.5,1,.7,c) }
-  },
-  bryggen(k,x,y,z,r,v) {
-    for(let i=0;i<2;i++) { const h=2.6+r()*.7,w=2,u=x-1.05+i*2.1,c=[0xa8382a,0xd0a040,0xc8713a,0xe9dcc0,0x8f3427][(v+i*2)%5]; k.as('plank',()=>k.box(u,y+h/2,z,w,h,3.2,c)); k.quad([u-w/2-.1,y+h,z+1.62],[u,y+h+1.6,z+1.62],[u,y+h+1.6,z+1.62],[u+w/2+.1,y+h,z+1.62],c); for(const a of [-.5,.5]) for(let f=0;f<2;f++) { k.box(u+a,y+.9+f*1.15,z+1.62,.34,.5,.05,PALE); k.box(u+a,y+.9+f*1.15,z+1.65,.24,.4,.04,DARK) } k.box(u,y+h+.5,z+1.65,.5,.7,.05,0x5a3a28); k.pole([u,y+h+1.2,z+1.5],[u,y+h+1.2,z+2.3],.05,WOOD)
-      k.as('slate',()=>{ k.quad([u-w/2-.15,y+h-.1,z+1.75],[u,y+h+1.65,z+1.75],[u,y+h+1.65,z-1.6],[u-w/2-.15,y+h-.1,z-1.6],0x7a5a48); k.quad([u,y+h+1.65,z+1.75],[u+w/2+.15,y+h-.1,z+1.75],[u+w/2+.15,y+h-.1,z-1.6],[u,y+h+1.65,z-1.6],0x8a6a54,.88) }) }
-  },
-  coral(k,x,y,z,r,v) {
-    // Lime-washed coral stone, a carved door between two benches, and a palm-leaf roof.
-    const h=2.3+r()*.7,w=3.9,c=[0xfaf6ea,0xf0e8d2,0xe9dfc6][v%3]
-    k.box(x,y+h/2,z,w,h,3,c); k.box(x,y+.72,z+1.54,1,1.45,.1,0xd9ccae); k.box(x,y+.66,z+1.6,.72,1.3,.06,0x6a3f26); for(let i=0;i<3;i++) for(const e of [-.18,.18]) k.box(x+e,y+.3+i*.38,z+1.65,.09,.09,.05,GOLD); for(const e of [-1.3,1.3]) { k.box(x+e,y+.18,z+1.8,1.1,.36,.5,c); opening(k,x+e,y+h-.7,z+1.5,.3,.44,0x5a4a3a) }
-    if(v%2) { k.as('thatch',()=>hip(k,x,y+h,z,w+.9,4,1.6,0xb8934e,{ridge:.6,cover:'thatch'})) } else { k.box(x,y+h+.14,z+1.45,w,.3,.12,c); for(let i=0;i<5;i++) k.post(x-1.6+i*.8,y+h+.28,z+1.45,.26,.13,c,.02,6); k.box(x+.9,y+h+.5,z-.4,1.5,1,1.4,c) }
-  },
-  clay(k,x,y,z,r,v) {
-    const h=1.8+r()*.3,w=4,c=[0xa85a3a,0xb5684a,0x9a4f34][v%3]
-    k.box(x,y+h/2,z,w,h,3,c); for(let i=0;i<11;i++) k.box(x-1.9+i*.38,y+h/2,z+1.53,.14,h,.05,[0x8f4a30,0xbd7050][i%2]); k.box(x-.4,y+.65,z+1.56,.6,1.25,.05,DARK); for(const e of [-1.7,.6,1.7]) k.post(x+e,y,z+2.1,1.9,.11,WOOD); hip(k,x,y+h,z+.2,w+1,4.8,1.3,0xc09a54,{ridge:.6,cover:'thatch'})
-  },
-  haveli(k,x,y,z,r,v) {
-    // Carved timber fronts over a plinth where the merchant sits.
-    const h=3+r()*.8,w=3.8,c=[0xefdcb4,0xe0c08c,0xf6ead0][v%3]
-    k.box(x,y+.25,z+.2,w+.2,.5,3.4,0xc9b48a); k.box(x,y+.5+h/2,z,w,h,2.9,c); for(let i=0;i<4;i++) { k.post(x-1.6+i*1.07,y+.5,z+1.75,1.2,.1,0x7a4a2c); k.box(x-1.6+i*1.07,y+1.62,z+1.75,.34,.14,.24,0x7a4a2c) } k.box(x,y+1.78,z+1.65,w+.1,.14,.7,0x7a4a2c)
-    for(let i=0;i<3;i++) { k.box(x-1.2+i*1.2,y+2.4,z+1.62,.86,1,.34,0x8a5632); for(let j=0;j<3;j++) k.box(x-1.42+i*1.2+j*.22,y+2.4,z+1.8,.05,.8,.04,0xd0a060) } k.box(x,y+3,z+1.7,w+.3,.1,.8,0x5c3a24); k.box(x-.2,y+1.05,z+1.47,.6,1.1,.05,DARK); k.box(x,y+h+.62,z,w+.3,.24,3.2,0xc4754c); if(v%2) hip(k,x,y+h+.7,z,w+.5,3.5,.9,ROOF,{ridge:.6})
-  },
-  bangla(k,x,y,z,r,v) {
-    // Thatch with the bent ridge and drooping eaves of the delta.
-    const w=3.9,h=1.55,c=[0xd3a86e,0xc49660,0xe0bc84][v%3]
-    k.box(x,y+.18,z,w+.5,.36,3.4,0xa8784a); k.box(x,y+.36+h/2,z,w,h,2.6,c); for(let i=0;i<7;i++) k.box(x-1.85+i*.62,y+.36+h/2,z+1.32,.07,h,.04,WOOD); k.box(x-.5,y+1,z+1.33,.55,1.2,.05,DARK)
-    const top=i=>{ const t=(i-4)/4; return [x+t*2.2,y+3.4-t*t*.75,z] },low=(i,s)=>{ const t=(i-4)/4; return [x+t*2.7,y+1.95-t*t*.55,z+s*2] }
-    k.as('thatch',()=>{ for(let i=0;i<8;i++) for(const s of [-1,1]) k.quad(low(i,s),low(i+1,s),top(i+1),top(i),v%2?0xb8934e:0xc9a45c,s<0?.7:1) }); for(const e of [0,8]) k.tri(low(e,1),low(e,-1),top(e),0xa8803f,.85)
-  },
-  siam(k,x,y,z,r,v) {
-    // Teak on tall posts, walls leaning in, steep gables with curved boards.
-    const w=3.6,c=[0xa0603a,0x8a4f30,0xb5764a][v%3]
-    for(const a of [-1.5,0,1.5]) for(const b of [-1.1,1.1]) k.post(x+a,y,z+b,1.2,.11,WOOD); k.box(x,y+1.22,z+.1,w+.6,.14,3.3,WOOD); k.as('plank',()=>k.box(x,y+2.05,z-.1,w-.3,1.55,2.3,c)); for(let i=0;i<4;i++) k.box(x-1.2+i*.8,y+2.05,z+1.07,.07,1.5,.04,0x5c3a24); k.box(x-.4,y+1.95,z+1.08,.5,1.2,.05,DARK)
-    for(let i=0;i<2;i++) { const l=w+.8-i*1.1,b=y+2.75+i*.5,d=1.9-i*.25; k.as('tile',()=>{ k.quad([x-l/2,b,z+d],[x+l/2,b,z+d],[x+l/2,b+1.75,z],[x-l/2,b+1.75,z],i?0xc96a3a:0xb5523a); k.quad([x+l/2,b,z-d],[x-l/2,b,z-d],[x-l/2,b+1.75,z],[x+l/2,b+1.75,z],0xa84a34,.7) }); for(const e of [-1,1]) { k.tri([x+e*(l/2-.1),b,z+d],[x+e*(l/2-.1),b,z-d],[x+e*(l/2-.1),b+1.75,z],c,.9); for(const s of [-1,1]) k.pole([x+e*l/2,b-.05,z+s*(d+.1)],[x+e*l/2,b+1.85,z],.06,GOLD); k.pole([x+e*l/2,b+1.75,z],[x+e*(l/2+.25),b+2.25,z],.05,GOLD,.02,4) } }
-    for(let i=0;i<5;i++) k.box(x+1.2,y+.15+i*.23,z+2.4-i*.18,.7,.09,.24,WOOD)
-  },
-  saddle(k,x,y,z,r,v) {
-    const w=3.8,c=[0x9a6a40,0xb5804e,0x7a4a2c][v%3]
-    for(const a of [-1.5,0,1.5]) for(const b of [-1.1,1.1]) k.post(x+a,y,z+b,1.1,.11,WOOD); k.box(x,y+1.12,z,w+.3,.14,3,WOOD); k.as('plank',()=>k.box(x,y+1.85,z-.1,w-.3,1.4,2.4,c)); k.box(x-.4,y+1.75,z+1.13,.5,1.1,.05,DARK); k.box(x+1,y+2,z+1.13,.5,.45,.05,DARK)
-    const p=i=>{ const t=(i-4)/4; return [x+t*2.9,y+4+t*t*.8,z] },q=(i,s)=>[x+(i-4)/4*2.3,y+2.5+((i-4)/4)**2*.25,z+s*1.9]
-    k.as('thatch',()=>{ for(let i=0;i<8;i++) for(const s of [-1,1]) k.quad(q(i,s),q(i+1,s),p(i+1),p(i),0x8c6a40,s<0?.7:1) }); for(const e of [0,8]) { k.tri(q(e,1),q(e,-1),p(e),c,.9); k.pole(p(e),[p(e)[0]+(e?.3:-.3),p(e)[1]+.6,z],.05,GOLD,.02,4) }
-  },
-  machiya(k,x,y,z,r,v) {
-    // Dark lattice fronts under low tiled eaves, with a dyed curtain in the doorway.
-    const w=4,h=2.5+r()*.3,cloth=[0x2f4a7a,0x7a2f3a,0x3f5f4a,0xc07a2f][v%4]
-    k.box(x,y+h/2,z,w,h,2.9,v%2?0xefe6d2:0xc9a878); for(let i=0;i<13;i++) k.box(x-1.9+i*.32,y+.85,z+1.47,.08,1.5,.05,0x4a3226); for(const e of [.1,1.62,h-.1]) k.box(x,y+e,z+1.48,w,.12,.08,0x4a3226); k.box(x+.9,y+.75,z+1.5,1,1.4,.05,DARK); for(let i=0;i<3;i++) k.box(x+.57+i*.33,y+1.2,z+1.55,.3,.55,.03,cloth)
-    k.as('tile',()=>k.quad([x-w/2-.25,y+1.62,z+2.15],[x+w/2+.25,y+1.62,z+2.15],[x+w/2+.25,y+2,z+1.45],[x-w/2-.25,y+2,z+1.45],0x4d5a60)); for(let i=0;i<9;i++) k.box(x-1.6+i*.4,y+2.2,z+1.48,.1,.35,.05,0x4a3226)
-    hip(k,x,y+h,z,w+.7,3.9,1.15,0x4d5a60,{ridge:.86,edge:0x2f3a3e})
-  },
-  redtile(k,x,y,z,r,v) {
-    const w=3.9,c=v%2?0xefe2c4:0xc99a6a
-    k.box(x,y+.12,z,w+.3,.24,3.2,0xc9bda4); k.box(x,y+.95,z,w,1.5,2.7,c); for(let i=0;i<5;i++) k.post(x-1.8+i*.9,y+.2,z+1.75,1.4,.09,WOOD); for(let i=0;i<4;i++) k.box(x-1.35+i*.9,y+.85,z+1.38,.62,1.1,.04,i===1?DARK:0xe9dcb8); hip(k,x,y+1.65,z,w+1.2,4.4,1.3,0xb5523a,{ridge:.5,lift:.12,edge:0xf4ead4}); k.box(x+.6,y+2.7,z+1,.24,.3,.24,0xc4754c)
-    if(v%3===0) for(let i=0;i<6;i++) k.box(x-2+i*.8,y+.35,z+2.45,.78,.7,.35,0xd0c4a8)
-  },
-  hanok(k,x,y,z,r,v) {
-    const w=4,c=0xefe6d2
-    k.box(x,y+.2,z,w+.5,.4,3.3,0xa8a294); k.box(x,y+1.1,z,w,1.45,2.6,c); for(let i=0;i<5;i++) k.box(x-1.95+i*.975,y+1.1,z+1.33,.14,1.45,.07,0x5c3a24); for(const e of [.5,1.78]) k.box(x,y+e,z+1.33,w,.12,.07,0x5c3a24); for(let i=0;i<4;i++) if((i+v)%4) { k.box(x-1.46+i*.975,y+1.05,z+1.33,.6,.95,.04,0xf9f2de); k.box(x-1.46+i*.975,y+1.05,z+1.36,.04,.95,.03,0x7a5a3c); k.box(x-1.46+i*.975,y+1.05,z+1.36,.6,.04,.03,0x7a5a3c) } else k.box(x-1.46+i*.975,y+1.05,z+1.34,.62,1,.04,DARK)
-    hip(k,x,y+1.85,z,w+1.4,4.6,1.25,v%3===2?0xb8934e:0x59666a,{ridge:.62,lift:.38,edge:0xe6dcc4,cover:v%3===2?'thatch':'tile'}); k.post(x+2.4,y,z+1.6,.5,.28,0x5a3f30,.34,9); k.post(x+2.4,y,z+.9,.42,.24,0x6a4a38,.3,9)
-  }
-})
-// Which older storehouse stands among these houses.
-export const BARNS={kasbah:'flat',crow:'timbered',bryggen:'gable',coral:'flat',clay:'thatch',haveli:'flat',bangla:'thatch',siam:'steep',saddle:'steep',machiya:'tiled',redtile:'tiled',hanok:'tiled'}

@@ -15,8 +15,9 @@ import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
-import {KIT,bustle,precinct,drawable,reachAbroad} from './town.mjs'
-import {loadPaint,loadKit} from './paint.mjs'
+import {TOWERS,bustle,precinct,drawable,reachAbroad} from './town.mjs'
+import {loadPaint,loadTowers} from './paint.mjs'
+import {loadSkins,loadFarSkins} from './skin.mjs'
 import {parchment} from './parchment.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
@@ -145,7 +146,7 @@ async function language(lang) {
 let stage=null,harbor=null,sea=null,art=null,shown='',lit=-1
 // The open sea is fetched once the first harbor is up, or at once when the ship is already out there.
 let fetching=null,retry=0
-const openSea=()=>fetching??=import('./sea.mjs').then(m=>{ sea=m.createSea(stage,art) }).catch(e=>{ fetching=null; retry=performance.now()+4000; toast(t('saveFail',{why:e.message}),true) })
+const openSea=()=>fetching??=Promise.all([import('./sea.mjs'),loadFarSkins()]).then(([m])=>{ sea=m.createSea(stage,art) }).catch(e=>{ fetching=null; retry=performance.now()+4000; toast(t('saveFail',{why:e.message}),true) })
 let wide=false
 // The chart carries every coastline of the world, so it follows the first harbor as well.
 let chart=null,charting=null
@@ -236,7 +237,7 @@ function shades(p) {
   return shaded.list
 }
 const colors=s=>s?.owner==='crown'?s.colors:s?.owner??'raider'
-let minnan,requestedMinnan=false
+let towers,requestedTowers=false
 function scenery() {
   if(!stage) return
   const flag=flagship(world),b=world.battle,ashore=world.assault
@@ -273,16 +274,16 @@ function scenery() {
     sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
     const at=visit??whereabouts(world)
-    if(!drawable(at)) return void reachAbroad().then(scenery,()=>{ stale=true })
+    if(!drawable(at)) return void Promise.all([reachAbroad(),loadFarSkins()]).then(scenery,()=>{ stale=true })
     const p=portOf(world,at),laying=P.placing(world,ui),berth=laying&&Boolean(BUILDINGS[ui.work].berth)
     const lot=!ashore&&ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
-    if(KIT[at]&&!requestedMinnan) {
-      requestedMinnan=true
-      loadKit(precinct).then(texture=>{ minnan=texture; scenery() }).catch(error=>console.error('Regional buildings',error))
+    if(TOWERS.has(at)&&!requestedTowers) {
+      requestedTowers=true
+      loadTowers(precinct).then(kit=>{ towers=kit; scenery() }).catch(error=>console.error('Regional buildings',error))
     }
-    harbor.update({port:at,minnan:KIT[at]?minnan:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
+    harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
       fight:ashore,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
@@ -675,7 +676,7 @@ addEventListener('visibilitychange',()=>{
   hiddenAt=0; clock=performance.now(); arrived(); render()
 })
 
-const painting=loadPaint()
+const painting=Promise.all([loadPaint(),loadSkins()]).then(([cards])=>cards)
 painting.catch(()=>{})
 let record=null,fault=null
 try {

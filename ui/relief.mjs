@@ -1,8 +1,7 @@
 // Camera-space elevation profiles. Each depth displacement is parallel to
 // the viewing ray, so that painted edges and registered feet stay together.
-const slope={home:.32,shop:.27,court:.63,stores:.54,church:.39,stairs:.37,minnan:.55,manor:.4,depot:.53,
-  stand:.28,cart:.49,team:.58,heaps:.61,skiff:.57}
-// Left, near and right contact points for props without a masonry foundation.
+const slope={stand:.28,cart:.49,team:.58,heaps:.61,skiff:.57}
+// Left, near and right contact points of things that stand on the ground.
 export const contacts={
   stand:[[17,175],[162,202],[197,157]],cart:[[3,96],[99,108],[122,74]],
   team:[[8,129],[92,137],[168,101]],heaps:[[4,93],[106,119],[154,95]],

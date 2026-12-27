@@ -1,17 +1,13 @@
 import {surfaces,reef,contacts} from './relief.mjs'
 import * as T from 'three'
 
-import {ATLAS as base,WIDTH,HEIGHT} from './atlas.mjs'
+import {ATLAS,WIDTH,HEIGHT} from './atlas.mjs'
 
-import {regional,regionWidth,regionHeight} from './minnan.mjs'
-
-const ATLAS={...base,...regional}
 const elevation=Math.hypot(24,43,52),sin=43/elevation,cos=Math.hypot(24,52)/elevation
-export async function loadKit(site) {
-  const [homes,stone,{towers,gateOf,illuminate}]=await Promise.all([
-    loadPaint('minnan',regionWidth,regionHeight),loadPaint('tower',384,384),import('./towers.mjs')
-  ])
-  return {...homes,gate:gateOf,landmark(night,port) {
+// The stone precincts of Quanzhou and Nanjing, with a painted sheet of their own.
+export async function loadTowers(site) {
+  const [stone,{towers,gateOf,illuminate}]=await Promise.all([loadPaint('tower',384,384),import('./towers.mjs')])
+  return {gate:gateOf,landmark(night,port) {
     const {xyz,uv,rgb}=towers(site,port)
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
@@ -28,19 +24,6 @@ export async function loadKit(site) {
   }}
 }
 
-// The outline a painted building really covers on level ground. The view is fixed, so each
-// pixel above the baseline is a known step away from the eye.
-export function footing({kind,x,z,width},grow=1) {
-  const [,,w,b,corners]=ATLAS[kind]
-  if(!corners) return null
-  const unit=width/w,norm=Math.hypot(24,52)
-  const [a,f,c]=corners.map(([px,py])=>{
-    const side=(px-w/2)*unit,away=(b-py)*unit/sin
-    return [x+(side*52-away*24)/norm,z-(side*24+away*52)/norm]
-  })
-  const back=[a[0]+c[0]-f[0],a[1]+c[1]-f[1]],mid=[(a[0]+c[0])/2,(a[1]+c[1])/2]
-  return [a,f,c,back].map(([u,v])=>[mid[0]+(u-mid[0])*grow,mid[1]+(v-mid[1])*grow])
-}
 export async function loadPaint(name='paint',w=WIDTH,h=HEIGHT) {
   const image=new Image()
   image.src=new URL(`./${name}.webp`,import.meta.url).href
@@ -64,7 +47,7 @@ export function district(anchors,sw=WIDTH,sh=HEIGHT) {
   const batches=new Map(),shadows=[],norm=Math.hypot(24,52)
   for(const anchor of anchors) {
     const {kind,x,y,z,width,action='town',tint=0xffffff,cell=null}=anchor
-    const [left,top,w,h,feet=contacts[kind]]=ATLAS[kind],height=width*h/w/cos
+    const [left,top,w,h]=ATLAS[kind],feet=contacts[kind],height=width*h/w/cos
     const rock=kind==='rock',lit=rock||!!feet,key=action+(rock?':reef':lit?':lit':':flat')
     if(!batches.has(key)) batches.set(key,{action,lit,rock,xyz:[],uv:[],rgb:[],cells:[]})
     const {xyz,uv,rgb,cells}=batches.get(key),tone=new T.Color(tint)
@@ -87,7 +70,7 @@ export function district(anchors,sw=WIDTH,sh=HEIGHT) {
       }
       emit(point(a,bottom),point(b,bottom),point(b,upper),point(a,upper))
     })
-    if(kind!=='skiff') shadows.push({x,y,z,width,kind,height})
+    if(kind!=='skiff') shadows.push({x,y,z,width,kind})
   }
   return {batches:[...batches.values()],shadows}
 }
@@ -111,19 +94,9 @@ export function paintedMeshes(anchors,{map,alpha}) {
     return mesh
   })
   const pos=[],uv=[],dark=[]
-  const corner=(p,y,d)=>{ pos.push(p[0],y,p[1]); uv.push(0,0); dark.push(d) }
-  const band=(a,b,c,d,y,near,far)=>{ for(const [p,s] of [[a,near],[b,near],[c,far],[a,near],[c,far],[d,far]]) corner(p,y,s) }
   for(const item of shadows) {
-    const {x,y,z,width,kind,height}=item,base=footing(item)
-    if(base) {
-      // Contact line around the walls, then the wall's own shadow falling away from the sun.
-      const skirt=footing(item,1+.9/width)
-      for(let i=0;i<4;i++) { const j=(i+1)%4; band(base[i],base[j],skirt[j],skirt[i],y+.034,.62,0) }
-      const reach=height*.42,lean=p=>[p[0]+reach*.8,p[1]-reach*.58]
-      for(const [i,j] of [[1,2],[2,3]]) band(base[i],base[j],lean(base[j]),lean(base[i]),y+.03,.42,.2)
-      continue
-    }
-    const water=kind==='skiff',tree=kind==='olive'||kind==='cypress'
+    const {x,y,z,width,kind}=item
+    const tree=kind==='olive'||kind==='cypress'
     const half=width*(tree?.34:.46),depth=width*.17
     for(const [a,b] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]) {
       pos.push(x+a*half+width*.05,y+.022,z+depth*b-width*.07)

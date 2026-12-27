@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {district} from '../ui/paint.mjs'
 import {ATLAS,WIDTH,HEIGHT} from '../ui/atlas.mjs'
-import {regional,regionWidth,regionHeight} from '../ui/minnan.mjs'
 import {contacts,reef} from '../ui/relief.mjs'
 import {PORT_IDS} from '../sim/region/data.mjs'
 import {town,reachAbroad} from '../ui/town.mjs'
@@ -11,9 +10,9 @@ await reachAbroad()
 
 test('solid surfaces preserve the painted orthographic projection and every pick target',()=>{
   const norm=Math.hypot(24,52),length=Math.hypot(24,43,52)
-  for(const [kind,[left,top,w,h,feet]] of Object.entries({...ATLAS,...regional})) {
-    if(!feet&&!contacts[kind]) continue
-    const width=4,sw=regional[kind]?regionWidth:WIDTH,sh=regional[kind]?regionHeight:HEIGHT
+  for(const [kind,[left,top,w,h]] of Object.entries(ATLAS)) {
+    if(!contacts[kind]) continue
+    const width=4,sw=WIDTH,sh=HEIGHT
     const anchors=[12,27].map(cell=>({kind,width,x:cell,y:0,z:0,cell}))
     const [{xyz,uv,cells,lit}]=district(anchors,sw,sh).batches
     assert.ok(lit,kind)

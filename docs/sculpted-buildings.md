@@ -13,11 +13,11 @@ Purpose: one method for every building in the game. The earlier harbor mixed thr
 
 | Group | Count | Where |
 | --- | --- | --- |
-| Dwellings | 20 manners, each in several designs | `STYLES` names the manner of each port |
-| Storehouses | One for each manner or its neighbor | `BARNS` |
-| Works of the captain | 13, including steps, well and beacon | `BUILDINGS` |
+| Dwellings | 20 manners in 72 designs | `ui/homes.mjs` and `ui/adriatic.mjs`. `STYLES` names the manner of each port |
+| Storehouses | One for each manner or its neighbor | `barn` in `ui/homes.mjs` |
+| Works of the captain | 13, including steps, well and beacon | `ui/works.mjs`, dressed by `trimOf` in the manner of the port |
 | Trades of a town | Salt, grain, timber, cloth, pitch, fish | `industry` |
-| Churches, mosques, temples and monuments | Every port | `landmark`, `SIGHTS`, `raise` |
+| Churches, mosques, temples and monuments | Every port | `monument` in `ui/abroad.mjs`, finished by `ui/mason.mjs` |
 
 ## Rules
 
@@ -30,10 +30,12 @@ Purpose: one method for every building in the game. The earlier harbor mixed thr
 
 | Measure | Limit |
 | --- | --- |
-| First visit in any language | 790 KB, unchanged |
-| Swatches for one culture family, loaded when first needed | 120 KB |
-| Triangles in a port at its opening | 160,000 |
+| First visit in any language | 790 KB. Now 620 to 657 KB |
+| Each of the two sheets of swatches. The second loads after the first harbor | 120 KB |
+| Triangles in a port at its opening | 265,000. The first target of 160,000 was missed: Lisbon, the fullest, has 259,000 |
 | One dwelling | 3,000 triangles |
+
+The camera never turns. Faces turned away from both the eye and the sun are left out when a building is made, which saves about a seventh. Houses of one design are drawn as instances, and shadows are drawn again only when something is built or the light changes.
 
 ## Checks
 
