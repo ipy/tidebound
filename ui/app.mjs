@@ -533,7 +533,7 @@ const uiActions={
   goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } else if(world.story.stage===1) { ui.at=[...WRECK]; ui.to=null } unhurried() },
   parley(value) { ui.parley=talk(value) },
   shore(value) { ui.shore={id:value,name:null,good:null} },
-  bound(value) { ui.to=value===whereabouts(world)?ui.to:value; ui.at=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },
+  bound(value) { const [waits]=P.scenes(world); if(waits&&value===whereabouts(world)) { ui.story=waits.id; ui.panel=''; return } ui.to=value===whereabouts(world)?ui.to:value; ui.at=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()); unhurried() },
   toShore() { ui.at=[...MOUTH[ui.shore.id]]; ui.to=null; ui.shore=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },
   propose() { propose() },
   mate() { ui.mate=!ui.mate; mark=null },

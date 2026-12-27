@@ -505,7 +505,11 @@ export function strip(k) {
   if(ui.shared&&(w.battle||w.assault)) return patience(k)
   if(w.battle||w.assault||ui.panel==='chart') return ''
   const notes=ui.feed.map(n=>`<p>${pic(NEWS[n.kind]??'log')}<span>${newsline(t,n)}</span></p>`).join('')
-  const goal=ui.panel?'':w.cache?`<button id="goal" data-ui="cache">${pic('star')}<span>${t('goal.cache')}</span></button>`:w.story.stage<5?`<button id="goal" data-ui="goal">${pic('star')}<span>${t('goal.'+w.story.stage)}</span></button>`:w.atlas.stage<2?`<button id="goal" data-ui="quest">${pic('star')}<span>${atlasGoal(w,t)}</span></button>`:''
+  // The first two matters in hand. The journal keeps the whole list.
+  const aims=[w.cache&&['cache','',t('goal.cache')],w.story.stage<5&&['goal','',t('goal.'+w.story.stage)],
+    ...affairs(w).filter(id=>w.houses[id].stage===1||answered(w,id)).map(id=>['bound',w.houses[id].stage===1?HOUSES[id].at:COMPANIES[id].home,matter(w,t,id)]),
+    w.atlas.stage<2&&['quest','',atlasGoal(w,t)]].filter(Boolean).slice(0,2)
+  const goal=ui.panel?'':aims.map(([act,value,text],i)=>`<button class="aim" id="goal${i||''}" data-ui="${act}" data-value="${value}">${pic('star')}<span>${text}</span></button>`).join('')
   return patience(k)+goal+notes
 }
 export const nav=({ui,t})=>PANELS.slice(0,-1).map(id=>`<button id="tab-${id}" data-panel="${id}"${press(ui.panel===id)}><span class="medal">${pic(id)}</span><span class="name">${t('nav.'+id)}</span></button>`).join('')

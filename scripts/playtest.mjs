@@ -149,7 +149,8 @@ const parts={
     const before=await world(page,'JSON.stringify([w.hour,w.companies.you.cash,w.serial])')
     const other=await context.newPage()
     await other.goto(BASE+'?debug')
-    await other.waitForFunction(()=>window.tidebound)
+    // Software drawing serves both tabs in turn, so the second can wait half a minute for its first picture.
+    await other.waitForFunction(()=>window.tidebound,null,{timeout:120000})
     assert.equal(await other.evaluate(()=>tidebound.ui.readonly),true,'second tab must not write')
     await other.close()
     await page.reload(); await page.waitForFunction(()=>window.tidebound)
