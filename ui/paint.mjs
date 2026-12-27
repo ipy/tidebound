@@ -93,6 +93,10 @@ export function paintedMeshes(anchors,{map,alpha}) {
     if(!rock) mesh.userData.opaque=({x,y})=>alpha[Math.min(height-1,Math.floor((1-y)*height))*width+Math.min(width-1,Math.floor(x*width))]>=107
     return mesh
   })
+  return [...objects,contactShadows(shadows)]
+}
+
+export function contactShadows(shadows) {
   const pos=[],uv=[],dark=[]
   for(const item of shadows) {
     const {x,y,z,width,kind}=item
@@ -113,5 +117,5 @@ export function paintedMeshes(anchors,{map,alpha}) {
     fragmentShader:'varying float depth;varying vec2 local;void main(){gl_FragColor=vec4(.17,.11,.09,depth*(1.-smoothstep(.3,1.,length(local))));}'
   }))
   shade.name='shadows'
-  return [...objects,shade]
+  return shade
 }
