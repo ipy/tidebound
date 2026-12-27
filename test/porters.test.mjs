@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {handle} from '../sim/region/core.mjs'
-import {porters,stride,shift,task} from '../ui/porters.mjs'
+import {start} from '../sim/region/world.mjs'
+import {porters,stride,shift,task,stockBook,harborEye} from '../ui/porters.mjs'
 
 test('one boot stays on the same stone as the other foot swings through',()=>{
   for(const steps of [6,13,20]) {
@@ -74,5 +75,46 @@ test('painted crews stay on the quay and retain poses through a rebuild',()=>{
     const [rebuilt]=porters(null,3,camp,work)
     rebuilt.userData.pose(479/24)
     assert.deepEqual(poses.array,rebuilt.geometry.attributes.position.array)
+  }
+})
+
+test('a fresh Zara market stages its goods even with no berth reservation',()=>{
+  const world=start(),p=world.ports.find(p=>p.id==='zara')
+  const visit=stockBook(),work=shift(),initial=structuredClone(p)
+  const observe=()=>work.observe(p.berths,world.hour,0,visit(p.id,world.hour,p.stock))
+  assert.ok(p.berths.every(end=>end<=world.hour))
+  observe()
+  work.advance(3)
+  const hand=work.jobs[0]
+  assert.ok(task(0,hand,3).x>task(0,{elapsed:0},0).x)
+  assert.equal(visit('empty',world.hour,{fish:0}),false)
+  for(let i=0;i<300;i++) { observe(); work.advance(.1) }
+  assert.equal(hand.pending,0)
+  assert.deepEqual(p,initial)
+  assert.equal(visit(p.id,24,p.stock),false)
+  p.stock.fish++
+  p.stock.salt--
+  assert.equal(visit(p.id,48,p.stock),true)
+  assert.equal(visit(p.id,49,p.stock),false)
+  work.observe([50],49,0,true)
+  assert.equal(hand.pending,1,'one active berth takes precedence over staging')
+})
+
+test('overlapping painted pieces occupy distinct depth planes during a stride',()=>{
+  const work=shift(),[mesh]=porters(null,0,false,work)
+  const pos=mesh.geometry.attributes.position
+  const norm=Math.hypot(harborEye.x,harborEye.z)
+  work.observe([1],0,0)
+  for(let frame=0;frame<150;frame++) {
+    work.advance(.1)
+    mesh.userData.pose(frame*.1)
+    // Project onto the horizontal normal of the vertical cutouts. Different
+    // heights within a coplanar card must not be mistaken for separate layers.
+    const planes=[]
+    for(let j=0;j<pos.count;j++) {
+      const d=(pos.getX(j)*harborEye.x+pos.getZ(j)*harborEye.z)/norm
+      if(!planes.some(z=>Math.abs(z-d)<.0003)) planes.push(d)
+    }
+    assert.ok(planes.length>=12,'separate front and back limbs, shirt and head')
   }
 })

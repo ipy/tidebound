@@ -2,7 +2,7 @@ import * as T from 'three'
 import {STROKES} from './ink.mjs'
 import {lightPositions} from './kit.mjs'
 import {reef} from './relief.mjs'
-import {porters,shift} from './porters.mjs'
+import {porters,shift,stockBook,harborEye} from './porters.mjs'
 import {paintedMeshes} from './paint.mjs'
 import {quarter} from './center.mjs'
 import {TOWERS,town,precinct,sketch,cellAt,spotOf,ageOf} from './town.mjs'
@@ -191,6 +191,7 @@ export function createHarbor({renderer,ink,still},art) {
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night*.52,1.);}'}))
   scene.add(lamps)
   const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
+  const stageStock=stockBook()
   let fleet=[], city=[], people=[], crew, quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
@@ -201,7 +202,7 @@ export function createHarbor({renderer,ink,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,now,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
+  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
     const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
@@ -255,7 +256,7 @@ export function createHarbor({renderer,ink,still},art) {
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
     if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
     field.update(fight,{steps,works},squad)
-    crew.observe(berths,now,bustle)
+    crew.observe(berths,now,bustle,stageStock(port,now,stock))
     for(const p of people) p.visible=!fighting
     selection=select??''
     for(const mesh of [...city,...Object.values(docks)]) tone(mesh)
@@ -281,7 +282,7 @@ export function createHarbor({renderer,ink,still},art) {
     dirty=true
     center.x=T.MathUtils.clamp(center.x,-27,placing&&tall()?46:27)
     center.z=T.MathUtils.clamp(center.z,-33,placing&&tall()?46:12)
-    camera.position.copy(center).add(new T.Vector3(24,43,52))
+    camera.position.copy(center).add(harborEye)
     camera.lookAt(center)
     camera.zoom=zoom
     camera.updateProjectionMatrix()

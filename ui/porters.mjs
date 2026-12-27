@@ -21,18 +21,31 @@ export function stride(steps,phase) {
   return {travel,feet,lift,swing:feet[1]-feet[0]}
 }
 
-// Only increases in the simulation's loading queue commission work. The
-// visual backlog is deliberately bounded when a fast day passes in seconds.
+// The market settles once a day, independently of ships using the berths.
+// A visit to another square must not restart today's staging run.
+export function stockBook() {
+  const visits=new Map()
+  return (port,hour,stock)=>{
+    const day=Math.floor(hour/24),previous=visits.get(port)
+    if(previous?.day===day) return false
+    visits.set(port,{day,stock:{...stock}})
+    const goods=Object.keys(stock)
+    return goods.some(id=>stock[id]>0)&&goods.some(id=>stock[id]!==previous?.stock[id])
+  }
+}
+
+// Bound the visual backlog when a fast day passes in seconds.
 export function shift() {
   let last=[]
   const jobs=lanes.map(()=>({elapsed:0,pending:0,delivered:false}))
-  function observe(berths,hour,bustle) {
+  function observe(berths,hour,bustle,stage=false) {
     let loads=0
     for(const [i,end] of berths.entries()) {
       const before=last[i]??hour
       if(end>before) loads+=Math.max(1,Math.ceil((end-Math.max(before,hour))/2))
     }
     if(last.length!==berths.length||berths.some((end,i)=>end!==last[i])) last=berths.slice()
+    if(!loads&&stage) loads=1
     if(!loads) return
     const hands=jobs.slice(0,bustle+1)
     for(let n=0;n<Math.min(loads,2*hands.length);n++) {
@@ -97,7 +110,9 @@ const shin=piece('porter',[[89,294],[126,310],[81,393],[58,386],[72,352]])
 const boot=piece('porter',[[0,380],[57,381],[74,390],[86,392],[79,425],[0,425]])
 const sack=piece('team',[[278,177],[294,158],[324,145],[354,149],[384,165],[396,194],[376,219],[348,232],[307,228],[284,212]])
 const parts=[thigh,shin,boot,sleeve,wrist,thigh,shin,boot,shirt,head,sack,sack,sleeve,wrist]
-const norm=Math.hypot(24,52),right=52/norm,away=24/norm,cos=norm/Math.hypot(norm,43)
+export const harborEye=new T.Vector3(24,43,52)
+const toward=harborEye.clone().normalize()
+const norm=Math.hypot(harborEye.x,harborEye.z),right=harborEye.z/norm,away=harborEye.x/norm,cos=norm/harborEye.length()
 const unit=.003
 
 export function porters(map,bustle,camp,work) {
@@ -128,13 +143,15 @@ export function porters(map,bustle,camp,work) {
       const ground=paving(p.z)
       const hip=-122+31*p.bend+6*p.turn-68*Math.max(...p.lift)
       // Project planted feet along the quay, keeping the vertical depth
-      // component of each step. Tiny depth offsets order overlapping layers.
+      // component of each step. Separate layers along the viewing ray so
+      // the depth buffer can order them without shifting the painted joints.
       let layer=0
       function place(x,y,u,v,angle=0,scale=1,flip=mirror,origin=p.x) {
         const part=parts[layer++],c=Math.cos(angle)*scale,s=Math.sin(angle)*scale
+        const depth=layer*.001
         for(const [a,b] of part.points) {
           const dx=(x+flip*((a-u)*c-(b-v)*s))*unit,dy=y+(a-u)*s+(b-v)*c
-          position.setXYZ(vertex++,origin+right*dx,ground-dy*unit/cos+layer*.0009,p.z-away*dx)
+          position.setXYZ(vertex++,origin+right*dx+toward.x*depth,ground-dy*unit/cos+toward.y*depth,p.z-away*dx+toward.z*depth)
         }
       }
       function leg(j) {
