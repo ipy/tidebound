@@ -50,7 +50,19 @@ Run `node scripts/building-trial.mjs` to produce two raw candidates in a new tem
 To export the selected cutout, set DIR to the printed output directory and run from the project root.
 
 ```sh
-magick "$DIR/z_image_turbo_1.0_q8p.png" -alpha set -fuzz 5% -fill none -draw 'alpha 0,0 floodfill' -trim +repage -resize 360x -strip -quality 91 ui/minnan.webp
+magick "$DIR/z_image_turbo_1.0_q8p.png" -alpha set -fuzz 5% -fill none -draw 'alpha 0,0 floodfill' -trim +repage -resize 360x -strip -quality 91 art/buildings/minnan.webp
 ```
 
-The image is a separate 360 × 298 texture. The left, front and right ground corners are (9,194), (240,297) and (350,229). Update these measurements in ui/paint.mjs if the silhouette changes. The harbor requests it on the first Quanzhou visit. Other ports and the loading state retain their existing architecture. A deterministic subset of ambient houses uses the new sprite with modest size and tint variation. The waterfront stores, pagodas and player-built houses remain unchanged.
+The original trial used a separate 360 × 298 texture. The left, front and right ground corners are (9,194), (240,297) and (350,229). Update these measurements in art/buildings/feet.json if the silhouette changes. The harbor requests it on the first Quanzhou visit. Other ports and the loading state retain their existing architecture. The trial initially covered a subset of ambient houses. The projection pass below replaces this layout.
+
+## Quanzhou projection pass
+
+Use the actual orthographic eye (24,43,52). Project the quay and inland axes separately. For each cutout measure left, nearest and right masonry feet, excluding stairs and roof overhang. Preserve verticals and solve a vertical scale and shear for both ground slopes. Apply the same transform to the art and footing coordinates. Validate in world coordinates and in a browser. Preserve the existing merchant house source. Generate new warehouse, residential and landmark candidates sequentially with Z Image Turbo only, seed per subject, CFG 1 and eight steps. Reject silhouettes that cannot fit the lots.
+
+The same regional warehouse and residence sprites must appear when carrying a building, previewing the chosen lot and viewing completed construction. Preserve the lot ID and elevation. Use the regular construction scaffold until the work is finished.
+
+### Calibration and reproduction
+
+With s = 43 / hypot(24,43,52), the two screen slopes are F = s × 24/52 and −D = −s × 52/24. The original merchant house had slopes 103/231 and −68/110. A rotation would tilt the doors and cannot correct both angles. For measured slopes a and −b use y′ = t y + k x with t = (F + D)/(a + b) and k = F − t a. Translation accounts for trimming. Vertical edges remain vertical. The transformed feet drive both shadows and paving. The octagonal tower retains its native silhouette and receives a contact shadow.
+
+Run `node scripts/quanzhou.mjs depot manor tower` only to commission new candidates. It shares the portrait lock. The earlier trial source is preserved in art/buildings/minnan.webp. For new cutouts flood-fill the outer white background to transparent at 6% tolerance, trim and resize to 360 pixels wide or 440 pixels tall for the tower. Inspect enclosed white gaps, especially near the finial. Save the reviewed sources under art/buildings and measure masonry corners in feet.json. Run `node scripts/pack-minnan.mjs` to rebuild the regional atlas without inference. The distribution check tests both axis residuals below 0.001 world units and compares completed buildings with the placement preview.

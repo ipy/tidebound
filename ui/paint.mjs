@@ -2,8 +2,11 @@ import * as T from 'three'
 
 import {ATLAS as base,WIDTH,HEIGHT} from './atlas.mjs'
 
-const ATLAS={...base,minnan:[0,0,360,298,[[9,194],[240,297],[350,229]]]}
-export const loadMinnan=()=>loadPaint('minnan',360,298)
+import {regional,regionWidth,regionHeight} from './minnan.mjs'
+
+const ATLAS={...base,...regional}
+const elevation=Math.hypot(24,43,52),sin=43/elevation,cos=Math.hypot(24,52)/elevation
+export const loadMinnan=()=>loadPaint('minnan',regionWidth,regionHeight)
 
 // The outline a painted building really covers on level ground. The view is fixed, so each
 // pixel above the baseline is a known step away from the eye.
@@ -12,7 +15,7 @@ export function footing({kind,x,z,width},grow=1) {
   if(!corners) return null
   const unit=width/w,norm=Math.hypot(24,52)
   const [a,f,c]=corners.map(([px,py])=>{
-    const side=(px-w/2)*unit,away=(b-py)*unit/.6
+    const side=(px-w/2)*unit,away=(b-py)*unit/sin
     return [x+(side*52-away*24)/norm,z-(side*24+away*52)/norm]
   })
   const back=[a[0]+c[0]-f[0],a[1]+c[1]-f[1]],mid=[(a[0]+c[0])/2,(a[1]+c[1])/2]
@@ -44,7 +47,7 @@ export function district(anchors,sw=WIDTH,sh=HEIGHT) {
   const norm=Math.hypot(24,52)
   for(const {kind,x,y,z,width,action='town',tint=0xffffff,cell=null} of anchors) {
     const [left,top,w,h]=ATLAS[kind]
-    const height=width*h/w/.8
+    const height=width*h/w/cos
     if(!batches.has(action)) batches.set(action,{action,xyz:[],uv:[],rgb:[],cells:[]})
     batches.get(action).cells.push(cell)
     const {xyz,uv,rgb}=batches.get(action)

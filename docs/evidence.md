@@ -148,3 +148,7 @@ A separate replay of Ante with the final production script produced a byte-ident
 ## Quanzhou merchant house
 
 [Browser capture](art/quanzhou-trial.jpg) at 1366 × 768 using a debug relocation, with the new regional texture requested once. The quest still points to Zara because the fixture skips travel. [Model trial and export](draw-things.md#regional-building-trial). All 103 tests passed. Distribution checks cover the new texture coordinates and restrict placement to Quanzhou across the Quanzhou, Hirado and Zara fixtures. First play stayed at 701–750 KiB.
+
+## Quanzhou projection and regional kit
+
+[Daylight browser capture](art/quanzhou-aligned.jpg) from a 1366 × 768 debug visit. The initial Zara quest remains visible because the test moved the ship directly. Compared with the [trial](art/quanzhou-trial.jpg), the merchant houses, new residences and warehouses now follow both paving axes. The two pagodas share one new texture at different scales. The central gate and ships retain their geometry. The full check passed 103 tests and the regional placement and projection checks. First play measured 701–751 KiB. The 161,848-byte regional atlas is loaded separately and rebuilt byte-for-byte from the approved cutouts.

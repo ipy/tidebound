@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {regional as tiles} from './minnan.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
 import {town,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
@@ -138,11 +139,15 @@ export function createHarbor({renderer,still},art) {
     ring.geometry.dispose(); ring.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(xyz,3)); ring.visible=i!==null
   }
   let ghost=[]
-  function carry(port,type,i) {
+  function buildings(anchors,minnan) {
+    const local=anchors.filter(a=>tiles[a.kind]),common=anchors.filter(a=>!tiles[a.kind])
+    return [...(common.length?paintedMeshes(common,art):[]),...(local.length?paintedMeshes(local,minnan):[])]
+  }
+  function carry(port,type,i,minnan) {
     drop(ghost); ghost=[]
     if(i===null) return
-    const {mesh,anchors}=sketch(port,type,i)
-    ghost=[mesh,...paintedMeshes(anchors,art)]
+    const {mesh,anchors}=sketch(port,type,i,!!minnan)
+    ghost=[mesh,...buildings(anchors,minnan)]
     for(const m of ghost) { m.renderOrder=4; m.castShadow=false; if(m.material.map) { m.renderOrder=5; m.material.transparent=true; m.material.alphaToCoverage=false }; tone(m) }
     scene.add(...ghost)
   }
@@ -168,12 +173,10 @@ export function createHarbor({renderer,still},art) {
       cityKey=nextCity
       drop([...city,...people])
       const {terrain,anchors}=town(port,{minnan:!!minnan,houses,steps,bustle,works})
-      const regional=anchors.filter(a=>a.kind==='minnan')
-      city=[...terrain,...paintedMeshes(anchors.filter(a=>a.kind!=='minnan'),art)]
-      if(regional.length) city.push(...paintedMeshes(regional,minnan))
+      city=[...terrain,...buildings(anchors,minnan)]
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
-      const lights=anchors.filter(a=>['home','minnan','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
+      const lights=anchors.filter(a=>['home','minnan','depot','manor','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
       if(moved) home()
@@ -206,8 +209,8 @@ export function createHarbor({renderer,still},art) {
     }
     const nextPlan=tint?JSON.stringify([tint,chosen]):''
     if(nextPlan!==planKey) { planKey=nextPlan; if(nextPlan) mark(tint,chosen); kerbs.visible=plan.visible=Boolean(nextPlan); fade() }
-    const nextGhost=JSON.stringify([port,carried,hover,chosen])
-    if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null) }
+    const nextGhost=JSON.stringify([port,carried,hover,chosen,!!minnan])
+    if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null,minnan) }
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
     selection=select??''
     for(const mesh of [...city,...Object.values(docks)]) tone(mesh)

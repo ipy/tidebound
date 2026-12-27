@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {portraitIds} from '../ui/faces.mjs'
-import {district} from '../ui/paint.mjs'
-import {town} from '../ui/town.mjs'
+import {regional,regionWidth,regionHeight} from '../ui/minnan.mjs'
+import {district,footing} from '../ui/paint.mjs'
+import {town,sketch} from '../ui/town.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
 import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
@@ -52,13 +53,25 @@ const triangles = mesh => {
 const count=object=>{ let n=0; object.traverse(o=>{ if(o.isMesh) n+=triangles(o) }); return n }
 const layouts=new Set()
 for(const port of ['quanzhou','hirado','zara']) {
-  const houses=town(port,{minnan:true}).anchors.filter(a=>a.kind==='minnan')
-  assert.equal(houses.length>0,port==='quanzhou')
-  for(const batch of district(houses,360,298).batches) {
-    assert.ok(batch.xyz.every(Number.isFinite))
-    assert.deepEqual([...new Set(batch.uv)].sort(),[0,1])
-    assert.ok(batch.cells.some(i=>OPENING[port].houses.includes(i)))
+  const houses=town(port,{minnan:true}).anchors.filter(a=>regional[a.kind])
+  assert.deepEqual([...new Set(houses.map(a=>a.kind))].sort(),port==='quanzhou'?Object.keys(regional).sort():[])
+  for(const a of houses) {
+    if(a.kind==='stoneTower') continue
+    const [left,front,right]=footing(a)
+    assert.ok(Math.abs(left[1]-front[1])<.001&&Math.abs(front[0]-right[0])<.001,a.kind)
   }
+  for(const batch of district(houses,regionWidth,regionHeight).batches) {
+    assert.ok(batch.xyz.every(Number.isFinite))
+    assert.ok(batch.uv.every(v=>v>0&&v<1))
+    if(batch.action==='town') assert.ok(batch.cells.some(i=>OPENING[port].houses.includes(i)))
+  }
+}
+for(const type of ['homes','warehouse']) {
+  const port='quanzhou',lot=OPENING[port].houses[0]
+  const preview=sketch(port,type,lot,true).anchors[0]
+  assert.ok(regional[preview.kind])
+  const built=town(port,{minnan:true,works:[{type,lot,done:true}]}).anchors
+  assert.deepEqual(built.find(a=>a.action==='cell'+lot),preview)
 }
 for (const port of PORT_IDS) {
   const kinds=Object.keys(BUILDINGS).filter(b=>b!=='berth')
