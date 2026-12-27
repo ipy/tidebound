@@ -336,6 +336,7 @@ test('attacking a neutral costs standing under its flag',()=>{
 })
 test('unattended years keep towns fed, rivals trading and state bounded',()=>{
   const w=start(+(process.env.SEED||77)),opening=ledger(w)
+  w.rivalry=+(process.env.RIVALRY||1)
   let thin=0,days=0
   const size=[]
   for(let q=0;q<+(process.env.YEARS||2)*4;q++) {

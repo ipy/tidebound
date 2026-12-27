@@ -181,3 +181,13 @@ Contract: [partners and hands](company.md). Same container and software renderin
 - The browser run found that house stories opened ahead of the map quest and one after another in the same port. The quest now comes first, and only one scene opens by itself on each visit.
 - Rents, premiums and share prices are chosen for play. Sea loans of this shape are historical, the rates here are not from an archive.
 - Open: whether a player finds these offers without being shown.
+
+## R2-I | Contenders
+
+Contract: [contenders](contenders.md). Same container and software rendering as R1.
+
+- `test/contenders.test.mjs` holds five tests, two more are in the client suite. The `contenders` playtest starts a game on Expert with two model addresses, one answering and one down, and wins a market.
+- Total rival income over 120 days on seeds 1 to 4, with raiders at sea: 138,000 ducats on Relaxed, 162,000 on Standard, 170,000 on Hard, 184,000 on Expert. Single houses vary more than this from seed to seed.
+- Measuring this showed that one cargo of silver from Hirado to Quanzhou earned 15,000 ducats. Regional prices for silver, silk and porcelain around the China Sea were brought closer together, and the same cargo now earns 4,700.
+- Five unattended years stayed bounded on seeds 1 and 2 of the wide world and of the Adriatic alone on Standard, and on seed 3 on Relaxed and on Expert.
+- Open: the settings are judged by rival income, not by how hard a person finds them. No real model has been connected here, only a stand-in with the same interface.

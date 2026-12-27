@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {start,step,advance,engage,storm} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {seal,unseal,hoursAway} from '../ui/save.mjs'
-import {houseReply,readReply,reply} from '../ui/parley.mjs'
+import {houseReply,readReply,reply,advise} from '../ui/parley.mjs'
 import {bestLoads} from '../ui/panels.mjs'
 import {total} from '../sim/region/market.mjs'
 import {speaker,languages} from '../ui/text.mjs'
@@ -187,5 +187,28 @@ test('carriers, shares, rooms to let, sea loans and pumps read well in every lan
     assert.match(clean(P.panel('chart',kit({panel:'chart',to:'ancona'}))),/id="do-loan-/)
     s.bond={amount:200,owed:220,to:'ancona',by:999}; assert.doesNotMatch(clean(P.panel('chart',kit({panel:'chart',to:'bari'}))),/id="do-loan-/)
     for(const kind of ['carried','bondPaid','bondLost','bondLate']) clean(P.newsline(speaker(lang),{kind,ship:'Santa Fosca',n:20,port:'zara',good:'timber'}))
+  }
+})
+
+test('a model may choose a house plan only from the list, and every failure leaves the house its own',async()=>{
+  const calls=[],text=content=>async(url,o)=>{ calls.push([url,o]); return {ok:true,json:async()=>({choices:[{message:{content}}]})} }
+  const ask=(fetcher,more={},speaker='s'+Math.random())=>advise({profile:{url:'http://a/v1',model:'m',limit:9,steer:true,...more},key:'secret',facts:{speaker},plans:['steady','court.bari'],language:'en',fetcher})
+  assert.deepEqual(await ask(text('Well: {"plan":"court.bari","say":"Bread sells."}')),{plan:'court.bari',said:'Bread sells.'})
+  assert.equal(calls[0][0],'http://a/v1/chat/completions'); assert.doesNotMatch(calls[0][1].body,/secret/)
+  for(const bad of [text('{"plan":"court.venice"}'),text('hm'),async()=>({ok:false,status:500}),async()=>{ throw Error('offline') }]) assert.equal(await ask(bad),null)
+  calls.length=0; assert.equal(await ask(text('{}'),{steer:false}),null); assert.equal(await ask(text('{}'),{url:''}),null); assert.equal(calls.length,0)
+  await ask(text('{"plan":"steady"}'),{limit:1},'one'); assert.equal(await ask(text('{"plan":"steady"}'),{limit:1},'one'),null); assert.equal(calls.length,1)
+})
+test('plans, first suppliers and difficulty read well in every language',()=>{
+  for(const lang of Object.keys(languages)) {
+    const w=start(3),p=w.ports.find(p=>p.id==='venice'),kit=ui=>P.kit(w,face({lang,...ui}),speaker(lang),P.dater(lang)),clean=html=>{ assert.doesNotMatch(html,/undefined|NaN|\{\w+\}/); return html }
+    w.ships.find(s=>s.id===w.you.ship).port='venice'; w.regard.bellaver={n:20}
+    for(const [name,kind,port] of [['steady','steady'],['save','save'],['guard','guard'],['grow','grow'],['court.bari','court','bari']]) {
+      w.plans.bellaver={name,kind,port:port??null,by:'model',since:0,said:'“<i>'}
+      const card=clean(P.card(kit({parley:{rival:'bellaver',kind:'intel',good:'salt',price:9,reply:null}}))); assert.ok(card.includes(speaker(lang)('plan.'+kind,{port:speaker(lang)('port.bari')}))); assert.doesNotMatch(card,/<i>[^<]*”/)
+      clean(P.panel('guild',kit())); clean(P.panel('menu',kit({panel:'menu',models:true})))
+    }
+    for(const brought of [{},{you:50},{bellaver:50,you:30},{you:9,karim:9,lin:9}]) { p.brought=brought; clean(P.panel('works',kit({panel:'works'}))) }
+    assert.equal((clean(P.card(kit({intro:true}))).match(/id="rivalry-/g)??[]).length,4)
   }
 })

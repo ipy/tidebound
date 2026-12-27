@@ -52,7 +52,7 @@ const iberia={pepper:1.3,cloves:1.45,silk:1.4,porcelain:1.7,ivory:1.3,sugar:1.1}
 const west={cloth:1.6,wine:1.8,oil:1.7,iron:1.7,glass:1.7,sugar:.4,hides:.45,silver:.5}
 const india={pepper:.3,cotton:.5,silver:1.6,cloves:.75,ivory:1.5,glass:1.7,wax:1.5,cloth:1.35}
 const isles={cloves:.25,pepper:.4,cotton:1.5,silver:1.6,iron:1.6,cloth:1.5,porcelain:.7,silk:.8}
-const cathay={silk:.35,porcelain:.25,silver:2,pepper:1.5,cloves:1.5,ivory:1.7,glass:2,cotton:.9}
+const cathay={silk:.5,porcelain:.4,silver:1.35,pepper:1.5,cloves:1.5,ivory:1.7,glass:2,cotton:.9}
 Object.assign(PORTS,{
   constantinople:port(41,28.97,'ottoman',400000,3,{grain:9,salt:2,fish:3,wine:1,oil:3,timber:2,iron:1.5,cloth:1.2,glass:.4,wax:.6,silver:.3,sugar:.8,cotton:.8,porcelain:.35,pepper:.5},[['silk',1,{}],['wool',3,{}],['hides',2.5,{}],['powder',1.8,{}]],['weaving','curing'],CARRY,'levant',{silk:.8}),
   alexandria:port(31.2,29.9,'ottoman',35000,2,{timber:4,iron:2,cloth:1.6,glass:.5,oil:1.2,silver:.5,wax:.4,wine:.4,pitch:.7},[['grain',7,{}],['pepper',1.3,{}],['cotton',3,{}],['sugar',2.2,{}],['ivory',.25,{}],['cloves',.3,{}]],['weaving'],CARRY,'levant',{pepper:.85,cloves:.85,cotton:.7,sugar:.7,timber:1.6}),
@@ -79,7 +79,7 @@ Object.assign(PORTS,{
   bantam:port(-6,106.1,'bantam',45000,1,{cotton:1.6,iron:.8,silver:.4,salt:1.2,porcelain:.5,silk:.3,glass:.3},[['pepper',3.6,{}],['grain',4,{}],['sugar',1.2,{}]],['press'],CARRY,'isles',{...isles,porcelain:.9}),
   ternate:port(.8,127.35,'ternate',7000,1,{powder:0.2,grain:1.4,cotton:1.4,iron:.9,porcelain:.4,silk:.2,salt:.6,cloth:.3,silver:.2},[['cloves',2,{}],['timber',1,{}],['fish',.8,{salt:.3}]],['curing'],[],'isles',{...isles,porcelain:1,silk:1}),
   quanzhou:port(24.8,118.7,'ming',180000,3,{grain:8,salt:3,silver:1.6,pepper:1.6,cloves:.4,ivory:.6,cotton:2,wax:.5,timber:2,glass:.4,hides:1},[['silk',2.6,{}],['porcelain',3.6,{}],['sugar',2,{}],['iron',2,{}],['powder',1.6,{}]],['weaving','ropeyard','curing'],DEEP,'cathay',cathay),
-  hirado:port(33.35,129.5,'japan',8000,1,{powder:0.4,silk:1.1,cotton:1,porcelain:.4,hides:.8,sugar:.5,pepper:.2,wine:.2,ivory:.1,glass:.2,grain:1.4},[['silver',1.9,{}],['iron',1.2,{}],['fish',1.6,{salt:.3}],['timber',1.6,{}]],['curing'],CARRY,'cathay',{...cathay,silver:.6,silk:1.3,porcelain:.9,sugar:1.4,hides:1.6})
+  hirado:port(33.35,129.5,'japan',8000,1,{powder:0.4,silk:1.1,cotton:1,porcelain:.4,hides:.8,sugar:.5,pepper:.2,wine:.2,ivory:.1,glass:.2,grain:1.4},[['silver',1.9,{}],['iron',1.2,{}],['fish',1.6,{salt:.3}],['timber',1.6,{}]],['curing'],CARRY,'cathay',{...cathay,silver:.95,silk:1.05,porcelain:.8,sugar:1.4,hides:1.6})
 })
 // New waters: the Pacific, the Coromandel coast behind the shoals of Ceylon, the White Sea and two rivers. up names the river.
 const cold={cloth:1.5,wine:2,sugar:1.9,pepper:1.9,silk:1.7,glass:1.6,silver:1.5,salt:1.7,furs:.35,wax:.6},peru={...west,silver:.35,silk:1.9,porcelain:2.2,cotton:.6}
@@ -88,7 +88,7 @@ Object.assign(PORTS,{
   cairo:{...port(30.05,31.25,'ottoman',260000,2,{timber:3,iron:1.6,cloth:1.6,wine:.5,oil:1.2,silver:.5,silk:.5,furs:.2,wool:.8,salt:1.2,wax:.5},[['grain',11,{}],['sugar',3,{}],['cotton',3.4,{}],['hides',2,{}],['pepper',.8,{}]],['weaving','press'],[],'levant',{pepper:.8,cotton:.55,sugar:.5,timber:1.7,furs:1.4}),up:'nile'},
   masulipatam:port(16.2,81.15,'golconda',28000,1,{grain:2.4,pepper:.7,iron:.7,silver:.5,silk:.3,cloves:.2,ivory:.3,porcelain:.2,salt:.6,timber:1},[['cotton',5.2,{}],['cloth',1.8,{cotton:.9}],['powder',1,{}],['wax',.5,{}]],['weaving','ropeyard'],CARRY,'india',{...india,cotton:.35,cloth:.7,pepper:.7}),
   nanjing:{...port(32.05,118.75,'ming',320000,3,{grain:8,salt:2.6,silver:1.8,pepper:1.4,cloves:.4,ivory:.6,furs:.5,timber:2.4,hides:1.4,wax:.6,glass:.4},[['silk',4.2,{}],['porcelain',3,{}],['cotton',3.4,{}],['cloth',1.6,{cotton:.9}],['iron',1.6,{}]],['weaving','ropeyard'],DEEP,'cathay',{...cathay,silk:.28,cotton:.7,furs:1.8}),up:'yangtze'},
-  manila:port(14.6,120.75,'tondo',6000,1,{grain:1,silk:.4,porcelain:.4,iron:.7,cotton:.7,silver:.3,salt:.5,cloth:.3},[['wax',1.2,{}],['timber',2.4,{}],['sugar',1,{}],['hides',1,{}],['cotton',.7,{}]],['curing','ropeyard'],CARRY,'cathay',{...isles,cloves:.7,silk:.6,porcelain:.5,silver:1.7}),
+  manila:port(14.6,120.75,'tondo',6000,1,{grain:1,silk:.4,porcelain:.4,iron:.7,cotton:.7,silver:.3,salt:.5,cloth:.3},[['wax',1.2,{}],['timber',2.4,{}],['sugar',1,{}],['hides',1,{}],['cotton',.7,{}]],['curing','ropeyard'],CARRY,'cathay',{...isles,cloves:.7,silk:.6,porcelain:.5,silver:1.4}),
   acapulco:port(16.85,-99.9+360,'spain',1200,1,{cloth:.6,wine:.7,iron:.6,silk:.5,porcelain:.4,pepper:.3,cloves:.15,grain:.5,oil:.3,wax:.3},[['silver',1.2,{}],['cotton',.8,{}],['hides',.8,{}],['timber',1.2,{}]],['curing'],CARRY,'pacific',{...peru,cotton:.7}),
   callao:port(-12.05,-77.25+360,'spain',9000,1,{cloth:1,wine:1,iron:.8,oil:.6,silk:.5,porcelain:.4,wax:.4,timber:1.2,glass:.3,powder:.3,sugar:.4},[['silver',2.6,{}],['wool',1.6,{}],['cotton',1.2,{}],['fish',1.6,{salt:.3}],['salt',1.2,{}],['grain',1.2,{}]],['saltpans','curing'],CARRY,'pacific',peru)
 })
@@ -222,6 +222,6 @@ export const OFFICE={price:800,standing:30},FEAST={price:180,grain:12,wine:8,sta
 export const WRECK=project(43.74,15.24)
 export const SHIP_NAMES=['Santa Fosca','Stella','San Nicolò','Fortuna','Aquila','Speranza','San Biagio','Tramontana','Colomba','Santa Lucia','Leona','Perla','San Marco','Marta','Gabbiano','Sirena']
 export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','Bianca','Matteo','Jela','Antonio','Stipan','Orsola']
-export const SCHEMA=7
+export const SCHEMA=8
 // Renown needed for each rank and the gift that comes with it.
 export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]

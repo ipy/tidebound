@@ -17,7 +17,8 @@ import {loadPaint} from './paint.mjs'
 import {parchment} from './parchment.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
-import {reply} from './parley.mjs'
+import {reply,advise} from './parley.mjs'
+import {plansFor} from '../sim/region/plans.mjs'
 
 const $=id=>document.getElementById(id)
 const game=$('game')
@@ -50,8 +51,10 @@ function save() {
   saving=saving.then(()=>vault.store(record,rotate)).catch(e=>toast(t('saveFail',{why:e.message}),true))
   return saving
 }
+let session=0,asked={},advice=[]
 function adopt(record) {
   world=record.world
+  session++; asked={}; advice=[]
   const {lang,speed,held:paused,to,...rest}=record.settings
   Object.assign(ui.settings,rest)
   if(languages[lang]) language(lang)
@@ -376,6 +379,22 @@ async function propose() {
   else if(answer.answer==='counter') p.price=answer.price
   render()
 }
+// After a house has reviewed its plan, a model the player set up may name another one from the same list.
+function counsels() {
+  if(advice.length&&!world.pending&&!world.battle&&!world.assault) {
+    for(const cmd of advice) { const next=step(world,cmd); if(!next.error) { world=next; dirty=true } }
+    advice=[]
+  }
+  for(const rival in ui.settings.models) {
+    const now=world.plans[rival],profile=ui.settings.models[rival]
+    if(!profile.steer||!now||now.by!=='house'||asked[rival]===now.since) continue
+    asked[rival]=now.since
+    const book=world.reports[rival],ships=world.ships.filter(s=>s.owner===rival),game=session
+    const facts={speaker:t('head.'+rival),house:t('company.'+rival),date:dates.full(world.hour),cash:world.companies[rival].cash,owed:world.companies[rival].arrears,ships:ships.map(s=>({hull:s.hull,at:s.port??'at sea'})),
+      opinionOfCaptain:mood(world,rival),ownChoice:now.name,reports:Object.fromEntries(Object.entries(book).map(([port,r])=>[port,{daysOld:Math.round((world.hour-r.hour)/24),stock:Object.fromEntries(Object.entries(r.stock).filter(([,n])=>n))}]))}
+    advise({profile,key:ui.keys[rival],facts,plans:plansFor(world,rival),language:languages[ui.lang]}).then(a=>{ if(a&&game===session) advice.push({type:'counsel',rival,since:now.since,...a}) })
+  }
+}
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
   shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
@@ -457,7 +476,7 @@ game.addEventListener('change',async e=>{
   else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
   else if(d.parley) { ui.parley[d.parley]=d.parley==='price'?Math.max(1,Math.round(Number(el.value)||1)):el.value; ui.parley.reply=null }
   else if(d.model==='key') { ui.keys[ui.rival]=el.value; sessionStorage.setItem('model-key-'+ui.rival,el.value) }
-  else if(d.model) (ui.settings.models[ui.rival]??={limit:10})[d.model]=d.model==='limit'?Math.max(1,Number(el.value)||10):el.value.trim()
+  else if(d.model) (ui.settings.models[ui.rival]??={limit:10})[d.model]=d.model==='limit'?Math.max(1,Number(el.value)||10):d.model==='steer'?el.checked:el.value.trim()
   else return
   dirty=true
   render()
@@ -540,7 +559,7 @@ function loop(now) {
           const walls=world.siege?.walls
           if(!advance(world,1)) break
           if(world.siege?.fire&&world.siege.walls<walls&&world.hour%3===0) { const f=flagship(world); sea?.salvo([f.x,f.y],MOUTH[world.siege.port]); audio.sound('cannon') }
-          news(); arrived()
+          news(); arrived(); if(world.hour%24===1) counsels()
           if(ui.target&&(!shipOf(world,ui.target)||!P.seen(world,shipOf(world,ui.target)))) ui.target=null
         }
         dirty=true; stale=true

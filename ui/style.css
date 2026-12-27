@@ -380,6 +380,8 @@ details .seg{margin:6px 0}
 .menu{display:grid;gap:8px;width:min(330px,84vw)}
 #opening .menu button:not(.main){font:700 17px/1.1 var(--title);min-height:46px}
 .langs{display:flex;flex-wrap:wrap;justify-content:center;margin-top:20px}
+#opening .rivalry{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;margin-top:6px;color:#ffeec6;font-size:16px;text-shadow:0 2px 6px #000}
+#opening .rivalry button{font-size:15.5px;min-height:34px;border-width:10px}
 #opening .langs button{font-size:15.5px;min-height:34px;border-width:10px;opacity:.92}
 .titled :is(#top,#strip,#nav,#helm,#tools,#panel,#battle){visibility:hidden}
 #toast{left:50%;bottom:190px;transform:translate(-50%,8px);padding:9px 20px;opacity:0;transition:.25s;max-width:92vw;z-index:4;color:var(--brown);background:var(--paper);box-shadow:0 5px 14px #0009,inset 0 0 0 1px #fff3d0,inset 0 0 16px #a9732a66;border-radius:3px 14px;font-weight:600}

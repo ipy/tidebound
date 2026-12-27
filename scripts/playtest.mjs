@@ -17,8 +17,9 @@ async function choose(page,choice) {
   await page.click('#do-story-'+choice)
   await page.waitForSelector('#card-close'); await page.click('#card-close')
 }
-async function begin(page) {
+async function begin(page,first) {
   await page.goto(BASE+'?debug')
+  if(first) await page.click(first)
   await page.click('#begin')
   await choose(page,'promise')
 }
@@ -352,6 +353,28 @@ const parts={
     await page.click('#speed-3')
     await until(page,"!w.carts.length&&w.ports.find(p=>p.id==='zara').let.held>0",60000)
     return `timber carried, half a works sold, ${await world(page,"w.ports.find(p=>p.id==='zara').let.held")} loads of room let, a sea loan repaid`
+  },
+  async contenders(page) {
+    // Two houses, two addresses. One answers, the other is down.
+    const seen=[]
+    await page.route('http://good.test/**',r=>{ seen.push(r.request().postDataJSON()); return r.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},json:{choices:[{message:{content:'{"plan":"save","say":"We keep our powder dry."}'}}]}}) })
+    await page.route('http://down.test/**',r=>r.abort())
+    await begin(page,'#rivalry-3'); await calm(page); await page.click('#speed-0')
+    assert.equal(await world(page,'w.rivalry'),3)
+    await page.click('#tab-menu'); await page.click('#set-models')
+    for(const [rival,host] of [['bellaver','good'],['marojevic','down']]) {
+      await page.click('#set-rival-'+rival)
+      for(const [key,value] of [['url',`http://${host}.test/v1`],['model','m']]) { await page.fill('#model-'+key,value); await page.keyboard.press('Tab') }
+      await page.check('#model-steer')
+    }
+    await page.click('#close'); await page.click('#speed-2')
+    await until(page,"w.plans.bellaver?.by==='model'",60000); await page.click('#speed-0')
+    assert.equal(await world(page,'w.plans.bellaver.kind'),'save'); assert.equal(await world(page,'w.plans.marojevic.by'),'house')
+    assert.equal(seen.length,1); assert.ok(JSON.parse(seen[0].messages[1].content).plans.includes('steady'))
+    await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='venice'; w.story.stage=5; w.atlas.stage=2; w.rank=0; w.ports.find(p=>p.id==='venice').brought={you:60,bellaver:20} }")
+    await page.click('#tab-jobs'); await page.click('#open-parley'); assert.match(await page.textContent('#card'),/keep our powder dry/); await page.keyboard.press('Escape')
+    await page.click('#tab-works'); assert.match(await page.textContent('#panel'),/You are first supplier/)
+    return 'expert houses, one advised by a model, one falling back, and a market won'
   },
   async layout(page) {
     await begin(page); await page.click('#speed-0')

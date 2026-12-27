@@ -9,10 +9,11 @@ import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,gap,esteem} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,gap,esteem,landed} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf,lull} from './agents.mjs'
 import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
+import {plansDay,counsel,supplyWeek,skillOf,LEVELS} from './plans.mjs'
 import {scene,choose,storyHour} from './story.mjs'
 import {fight} from './assault.mjs'
 import * as coast from './coastal.mjs'
@@ -25,9 +26,9 @@ export function start(seed=1550) {
     story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
-    mates:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[]}
+    mates:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}
   w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,berths:Array(PORTS[id].berths).fill(0),
-    houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},let:{want:0,held:0},news:{},flag:PORTS[id].flag,treaty:false,held:null,levied:0,guard:{men:0,full:0}}))
+    houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},let:{want:0,held:0},brought:{},news:{},flag:PORTS[id].flag,treaty:false,held:null,levied:0,guard:{men:0,full:0}}))
   for(const p of w.ports) p.guard.men=p.guard.full=coast.garrison(p)
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
     const net=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]||0)-(PORTS[p.id].uses[g]||0)
@@ -366,7 +367,7 @@ function factor(w,p) {
     if(mode==='sell') while(p.store[g]>keep) {
       const gain=sellAt(p,g),basis=Math.round(p.storeCost[g]/p.store[g])
       if(gain<price) break
-      c.cash+=gain; p.storeCost[g]-=basis; p.store[g]--; p.stock[g]++; store.run=(store.run||0)+gain-basis
+      c.cash+=gain; p.storeCost[g]-=basis; p.store[g]--; p.stock[g]++; landed(p,'you',1); store.run=(store.run||0)+gain-basis
     }
   }
 }
@@ -383,7 +384,7 @@ function midnight(w) {
     if(id==='you'&&!c.arrears&&due>paid) note(w,'arrears',{owed:due-paid})
     c.arrears=due-paid
   }
-  overdue(w); housesDay(w); bondsDay(w)
+  overdue(w); housesDay(w); bondsDay(w); plansDay(w)
   if(w.trek&&w.trek.until<=w.hour) {
     const {site}=w.trek
     w.trek=null; w.found[site]={hour:w.hour,sold:false}
@@ -397,7 +398,7 @@ function midnight(w) {
     if(built(p,'warehouse')) observe(w,'you',p)
   }
   if(day(w)%7===0) {
-    for(const p of w.ports) { weekly(w,p); partnersWeek(w,p) }
+    for(const p of w.ports) { weekly(w,p); partnersWeek(w,p); supplyWeek(w,p) }
     // A printed map is written on by everyone who sails with it.
     if(w.atlas.end==='publish') for(const id of Object.keys(w.landed)) observe(w,'you',portOf(w,id))
     rivalWeek(w)
@@ -671,6 +672,8 @@ const commands={
     need(Number.isSafeInteger(keep)&&keep>=0&&keep<=400&&Number.isSafeInteger(price)&&price>0&&price<=9999,'input')
     p.terms[good]={mode,keep,price}
   },
+  rivalry(w,{level}) { need(LEVELS[level],'input'); w.rivalry=level },
+  counsel(w,cmd) { counsel(w,cmd) },
   supply(w,{port,lot}) { supply(w,port,lot) },
   share(w,{port,lot,on}) { share(w,port,lot,on) },
   letRooms(w,{port,n}) { letRooms(w,port,n) },
@@ -898,7 +901,7 @@ export const trekPlan=(w,site)=>{ const {days,cost}=TREKS[site],eased=w.mates.we
 export const tribute=w=>{ const s=flagship(w); return Math.max(60,Math.round(valueOf(s)*.3+Math.min(300,w.companies.you.cash*.06))) }
 // The least a conventional head of house will take. A model cannot go below it.
 export function dealFloor(w,rival,kind,good) {
-  const {skill,home}=COMPANIES[rival],mood=(1-Math.max(-40,Math.min(40,portOf(w,home).standing))/160)*(1-regardOf(w,rival)/200)
+  const skill=skillOf(w,rival),{home}=COMPANIES[rival],mood=(1-Math.max(-40,Math.min(40,portOf(w,home).standing))/160)*(1-regardOf(w,rival)/200)
   if(kind==='intel') return Math.round((22+16*skill)*mood)
   return Math.round((70+(GOODS[good]?.base??20)*5)*(1+w.ships.filter(s=>s.owner===rival).length*.3)*mood)
 }

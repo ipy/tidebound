@@ -48,6 +48,11 @@ export function esteem(w,rival,amount,why,data={}) {
   const n=Math.max(-100,Math.min(100,(w.regard[rival]?.n??0)+amount))
   w.regard[rival]={...w.regard[rival],n,why,hour:w.hour,data}
 }
+// Who landed goods on this market lately, and who does so most.
+export const part=(p,id)=>{ const all=Object.values(p.brought).reduce((n,v)=>n+v,0); return all?(p.brought[id]||0)/all:0 }
+export const leader=p=>Object.keys(p.brought).find(id=>p.brought[id]>=20&&part(p,id)>=.4&&Object.values(p.brought).every(v=>v<=p.brought[id]))??null
+export const leads=(p,id)=>leader(p)===id
+export const landed=(p,id,n)=>{ p.brought[id]=(p.brought[id]||0)+n }
 // Whether a house's matter ended in one of these ways.
 export const ended=(w,house,...ways)=>w.houses[house]?.stage===2&&ways.includes(w.houses[house].way)
 export function newShip(w,owner,hull,name,at,portId=null) {
@@ -106,7 +111,7 @@ export function sell(w,s,good,qty) {
   const share=qty===s.cargo[good]?s.basis[good]:Math.round(s.basis[good]*qty/s.cargo[good])
   p.stock[good]+=qty; c.cash+=gain
   s.cargo[good]-=qty; s.basis[good]-=share
-  handle(w,p,s,qty)
+  handle(w,p,s,qty); landed(p,s.owner,qty)
   if(s.trip) { s.trip.sales+=gain; s.trip.cost+=share }
   c.earned=(c.earned||0)+gain-share
   const key=p.id+'.'+good
@@ -173,7 +178,7 @@ export function quote(w,s,to,style='direct') {
   const want=Math.min(most,Math.ceil(hours*1.5+48))
   const add=s.port?Math.max(0,want-s.stores):0
   const stores=Math.ceil(add/24*HULLS[s.hull].crew/11)
-  const dues=!s.port||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14))
+  const dues=!s.port||leads(portOf(w,s.port),s.owner)||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14))
   const typical=length/(HULLS[s.hull].speed*.66)
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
     stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),iced,uses:open.filter(id=>path.points.some((p,i)=>i&&!jump(p,path.points[i-1])&&crosses(path.points[i-1],p,id))),short:!s.port&&s.stores<hours}
@@ -229,7 +234,8 @@ export function repair(w,s) {
 }
 export const shipValue=s=>Math.round(HULLS[s.hull].price*.62*(.35+.65*s.hp/maxHull(s))*(.7+.3*s.rig/100))+s.refit.length*70
 export function removeShip(w,s) {
-  const near=consorts(w,s)[0]
+  const near=consorts(w,s)[0],house=s.owner!=='you'&&w.companies[s.owner]
+  if(house) house.lost=w.hour
   if(s.bond) note(w,'bondLost',{ship:s.name,n:s.bond.owed})
   w.ships=w.ships.filter(o=>o!==s)
   for(const c of w.contracts) if(c.taken&&(c.ship===s.id||c.ward===s.id)) c.broken=true
