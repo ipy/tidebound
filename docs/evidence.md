@@ -161,3 +161,23 @@ Contract: [far waters](far-waters.md). Same container and software rendering as 
 - Coastlines are Natural Earth 1:50m, public domain. The new monuments, the fur icon and four journal plates are drawn by this project's code. Manila in 1550 was a Tagalog town, and its harbor shows a palisade and thatch, not the later Spanish walls. No historian has reviewed any of it.
 - All fourteen browser playtests passed on the final build. `saves` first timed out while three simulations shared the machine, and passed when run alone.
 - Open: no person has played it, and native readers have not seen the texts.
+
+## R2-G | Six houses
+
+Contract: [six houses](houses.md). Same container and software rendering as R1.
+
+- `test/houses.test.mjs` holds eight tests over all twenty ways, the measured effect of each lasting change, regard and its range, the monthly letter and the false oath. A client test renders every scene, answer, ending and opinion in five languages.
+- The `houses` playtest puts a matter off, takes it up, is refused for want of wine, settles it, and finds it remembered on the parley card and in the company panel. The first screenshots showed uneven answer buttons and, on a phone, a portrait over the purse. Both were corrected.
+- Six portraits are drawn by this project's code. The people, their affairs and the pillar at Mozambique are invented. The Ottoman ban on grain exports, quarantine at Ragusa and the rubbed-out history of pilots rest on general knowledge, with no archival check.
+- Open: no person has played it. The stories were written by one author in five languages and have not been read by native readers.
+
+## R2-H | Partners and hands
+
+Contract: [partners and hands](company.md). Same container and software rendering as R1.
+
+- `test/company.test.mjs` holds six tests, one per mechanism and acceptance rule. Goods balance with loads in carriers' hands.
+- The `company` playtest orders timber, sells half of the salt pans, lets rooms, borrows on a crossing to Ancona and repays it on arrival.
+- All rule tests pass. Five unattended years stayed supplied and balanced on seed 1 with the six houses and on seed 2 with the partners as well. Sixty paced days on seeds 1 to 3 ended with 1,972 to 4,988 ducats at rank 4.
+- The browser run found that house stories opened ahead of the map quest and one after another in the same port. The quest now comes first, and only one scene opens by itself on each visit.
+- Rents, premiums and share prices are chosen for play. Sea loans of this shape are historical, the rates here are not from an archive.
+- Open: whether a player finds these offers without being shown.

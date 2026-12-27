@@ -4,7 +4,7 @@ import {MOUTH,route,wind,distance,bearing,isSea,maxHull,shelter} from './nav.mjs
 import {buyAt,sellAt} from './market.mjs'
 import {roll,pick,between} from './random.mjs'
 import {cordoned} from './coastal.mjs'
-import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow,consorts,flagship} from './core.mjs'
+import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow,consorts,flagship,ended} from './core.mjs'
 
 // Best cargo from here to one destination. Mixed holds are filled greedily.
 export function bestCargo(w,s,to,{reserve=0,margin=0}={}) {
@@ -132,7 +132,8 @@ export function rivalHour(w,s) {
   let options=rangeOf(s.owner).filter(id=>id!==s.port&&!cordoned(w,id)).map(id=>bestCargo(w,s,id,{reserve:60+(w.companies[s.owner].arrears||0)})).filter(Boolean)
   // Skilled houses discount markets their own ships already head for, and compare by the day.
   const bound=id=>w.ships.filter(o=>o!==s&&o.owner===s.owner&&o.voyage?.to===id).length
-  const score=o=>(skill>1?o.gain/(o.hours+30):o.gain)*(skill>2?1/(1+bound(o.to)):1)*(1+(roll(w)-.5)*(4-skill)*.12)
+  const spite=id=>(w.regard[s.owner]?.n??0)<=-40&&built(portOf(w,id),'warehouse')?1.3:1
+  const score=o=>spite(o.to)*(skill>1?o.gain/(o.hours+30):o.gain)*(skill>2?1/(1+bound(o.to)):1)*(1+(roll(w)-.5)*(4-skill)*.12)
   options=options.filter(o=>o.gain>8).map(o=>({...o,score:score(o)})).sort((a,b)=>b.score-a.score)
   if(options[0]&&!cargoOf(s)) {
     takeCargo(w,s,options[0])
@@ -200,15 +201,16 @@ export function raiderHour(w,s) {
   if(s.quiet>w.hour) { s.prey=null; s.voyage=null; return }
   if(s.crew<20||s.hp<20) {
     // Refit in a home cove, out of play for ten days.
-    s.quiet=w.hour+240; s.crew=HULLS.fusta.crew; s.hp=HULLS.fusta.hp; s.rig=100
+    s.quiet=w.hour+240*lull(w,s.base); s.crew=HULLS.fusta.crew; s.hp=HULLS.fusta.hp; s.rig=100
     ;[s.x,s.y]=s.cove
     return
   }
   // Out on the wide sea a pack stirs only when some ship could possibly cross its path.
   if(water.wide&&!w.ships.some(o=>!o.port&&!['raider','crown'].includes(o.owner)&&distance([o.x,o.y],water.at)<water.r+260)) { s.prey=null; s.voyage=null; return }
-  const sight=(dark?6:13)*(air.knots>26?.6:1)*(water.wide?2:1)
+  const sight=(dark?6:13)*(air.knots>26?.6:1)*(water.wide?2:ended(w,'bellaver','tell','haas')?.75:1)
+  const truce=s.base==='wokou'&&ended(w,'lin','seal','wei')
   const safe=o=>w.ports.some(p=>distance([o.x,o.y],MOUTH[p.id])<(built(p,'battery')?20:p.id==='comisa'?2:6))
-  const prey=w.ships.filter(o=>!o.port&&!['raider','client','crown'].includes(o.owner)&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
+  const prey=w.ships.filter(o=>!o.port&&!(truce&&o.owner==='you')&&!['raider','client','crown'].includes(o.owner)&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
     .filter(o=>distance([o.x,o.y],water.at)<water.r+16&&strength(w,o)<20)
     .sort((a,b)=>distance([s.x,s.y],[a.x,a.y])-distance([s.x,s.y],[b.x,b.y]))[0]
   s.prey=prey?.id??null
@@ -225,6 +227,8 @@ export function raiderHour(w,s) {
     }
   }
 }
+// How much longer a beaten pack stays away once its anchorage is known.
+export const lull=(w,base)=>base==='wokou'&&ended(w,'lin','sell')?3:1
 // A squadron counts as one target.
 const strength=(w,o)=>{ const lead=o.join?flagship(w):o; return lead?[lead,...consorts(w,lead)].reduce((n,s)=>n+HULLS[s.hull].guns,0):HULLS[o.hull].guns }
 export const facing=(s)=>s.voyage?bearing([s.x,s.y],s.voyage.points[s.voyage.i]):s.heading

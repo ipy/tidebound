@@ -53,5 +53,4 @@ trek.cuzco|登上安第斯山，去库斯科|登上安地斯山，去庫斯科|O
 site.cuzco|库斯科。巨石严丝合缝，刀尖也插不进去。|庫斯科。巨石嚴絲合縫，刀尖也插不進去。|Cuzco, its great stones set so close that no knife goes between.|クスコ。巨石は刃も入らぬほど隙なく組まれている。|El Cuzco, con piedras tan ajustadas que no entra un cuchillo.
 site.northcape|北角。午夜时分，太阳仍在海上。|北角。午夜時分，太陽仍在海上。|The North Cape, with the sun still on the sea at midnight.|北岬。真夜中にも太陽が海の上にある。|El Cabo Norte, con el sol sobre el mar a medianoche.
 site.horn|合恩角。黑色的岩石，后面再没有陆地。|合恩角。黑色的岩石，後面再沒有陸地。|Cape Horn, black rock with no land behind it.|ホーン岬。黒い岩の先に、もう陸はない。|El cabo de Hornos, roca negra y detrás ninguna tierra.
-site.galapagos|科隆群岛。大龟从不怕人，淡水却难找。|科隆群島。大龜從不怕人，淡水卻難找。|The Galápagos, where the great tortoises fear nobody and fresh water is hard to find.|ガラパゴス。大亀は人を恐れず、真水は見つけにくい。|Las Galápagos: las grandes tortugas no temen a nadie y el agua dulce escasea.
-`
+site.galapagos|科隆群岛。大龟从不怕人，淡水却难找。|科隆群島。大龜從不怕人，淡水卻難找。|The Galápagos, where the great tortoises fear nobody and fresh water is hard to find.|ガラパゴス。大亀は人を恐れず、真水は見つけにくい。|Las Galápagos: las grandes tortugas no temen a nadie y el agua dulce escasea.`

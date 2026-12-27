@@ -197,6 +197,6 @@ e.credit|超出信贷额度|超出信貸額度|Beyond your credit limit|信用�
 e.rooted|需要在此有一处完工产业|需要在此有一處完工產業|You need one finished work here|ここに完成した施設が必要|Necesita una obra acabada aquí
 e.recent|离上次宴会不足六十天|離上次宴會不足六十天|The last feast was under sixty days ago|前の宴から六十日たっていない|El último banquete fue hace menos de sesenta días
 e.unseen|你还没有亲眼见过那里|你還沒有親眼見過那裡|You have not seen the place yourself|まだ自分の目で見ていない|Aún no ha visto ese lugar
-e.alone|需要连伟同行|需要連偉同行|You need Lian Wei with you|連偉の同行が必要|Necesita a Lian Wei
+e.alone|需要这位同伴在船上|需要這位同伴在船上|That companion must be sailing with you|その仲間の同行が必要|Ese compañero debe ir contigo
 e.gift|旗舰上没有足够的货物|旗艦上沒有足夠的貨物|The flagship does not carry enough|旗艦の積荷が足りない|El insignia no lleva suficiente
 `.trim()

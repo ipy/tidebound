@@ -1,7 +1,8 @@
 // The primary owner's client: time, input, views, saving. Rules live in sim/region.
 import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
-import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
+import {mood} from '../sim/region/houses.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,HOUSES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
@@ -31,7 +32,7 @@ const guess=()=>{
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,work:null,hover:null,ruled:'',plans:{},
   feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,squad:[],
-  refit:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+  refit:false,loan:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
@@ -267,7 +268,7 @@ function map(fresh) {
   const s=mine(world).length||flagship(world)?P.mover(world,ui):null,goal=ui.at||(ui.to!==s?.port?ui.to:null),paths={}
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
-  const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale)]
+  const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale),...Object.keys(world.houses).filter(id=>world.houses[id].stage===1).map(id=>HOUSES[id].at)]
   const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--script')}
   if(!fresh) return chart.update(model)
   chart.show(model,view())
@@ -320,7 +321,7 @@ function command(cmd) {
   }
   if(cmd.type==='helm') ui.at=null
   if(cmd.type==='order') delete ui.plans[cmd.ship]
-  if(cmd.type==='story') ui.story=Boolean(scene(world))&&scene(world).id!=='wreck'
+  if(cmd.type==='story') ui.story=false
   if(cmd.type==='land') { audio.sound('alarm'); ui.panel='' }
   if(world.assault&&cmd.type!=='march'&&cmd.type!=='officer') { ui.squad=[]; ui.outcome=false; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
   if(cmd.type==='landed') ui.outcome=false
@@ -333,10 +334,10 @@ let visit=''
 // Offer the local story scene once a visit. It stays available under contracts.
 function arrived() {
   if(ui.intro) return
-  const now=scene(world),key=now&&now.id!=='wreck'?whereabouts(world)+now.id:''
-  if(key&&key!==visit) { ui.story=true; ui.panel='' }
-  if(!key) ui.story=false
-  visit=key||(whereabouts(world)?visit:'')
+  // One a visit. Whatever else can be heard here waits under contracts.
+  const here=whereabouts(world),now=scene(world)
+  if(!here||!now||now.id==='wreck') { ui.story=false; if(here!==visit) visit=''; return }
+  if(here!==visit) { visit=here; ui.story=now.id; ui.panel='' }
 }
 function news() {
   const fresh=world.notes.filter(n=>n.id>ui.heard)
@@ -367,7 +368,7 @@ const talk=rival=>({rival,kind:'intel',good:'salt',price:40,reply:null,busy:fals
 async function propose() {
   const p=ui.parley,floor=dealFloor(world,p.rival,p.kind,p.good),cmd={type:'deal',rival:p.rival,kind:p.kind,good:p.good}
   p.busy=true; render()
-  const facts={speaker:t('head.'+p.rival),house:t('company.'+p.rival),request:p.kind==='intel'?'latest port prices':'stay out of trading '+p.good+' for 60 days',offer:p.price,standing:Math.round(portOf(world,COMPANIES[p.rival].home).standing),date:dates.full(world.hour)}
+  const facts={speaker:t('head.'+p.rival),house:t('company.'+p.rival),request:p.kind==='intel'?'latest port prices':'stay out of trading '+p.good+' for 60 days',offer:p.price,standing:Math.round(portOf(world,COMPANIES[p.rival].home).standing),opinion:mood(world,p.rival),date:dates.full(world.hour)}
   const answer=await reply({profile:ui.settings.models[p.rival],key:ui.keys[p.rival],facts,floor,price:p.price,language:languages[ui.lang]})
   if(ui.parley!==p) return
   p.busy=false; p.reply=answer
@@ -385,7 +386,7 @@ const uiActions={
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
   resume() { ui.resumed=false; arrived() },
   yes() { const {run}=ui.ask; ui.ask=null; run() },
-  story() { ui.story=true },
+  story(value) { ui.story=value||true },
   goal() { const id=P.goalPort[world.story.stage]; ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
   parley(value) { ui.parley=talk(value) },
   propose() { propose() },

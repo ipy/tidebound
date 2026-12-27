@@ -15,6 +15,8 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | R2-D | Integrated, human playtest open | [A harbor that answers](living-harbor.md). Existing systems act on each other |
 | R2-E | Integrated, human playtest open | [Open ground and a working network](open-ground.md). Free placement with consequences, supply between own ports |
 | R2-F | Integrated, human playtest open | [Far waters](far-waters.md). A crossing of the Pacific, ice, rivers, and soundings a captain keeps or sells |
+| R2-G | Integrated, human playtest open | [Six houses](houses.md). Rivals with an opinion, and one matter each that changes a rule |
+| R2-H | Integrated, human playtest open | [Partners and hands](company.md). Other people's coin, holds and labor in what the captain already owns |
 | E3.1, T2 | Planned | Separate multiplayer validation |
 
 ## R1 open checks

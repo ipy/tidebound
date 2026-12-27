@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance,engage,dealFloor,scene} from '../sim/region/world.mjs'
+import {scenes} from '../sim/region/story.mjs'
 import {GOOD_IDS,PORT_IDS,ADRIATIC,PORTS,HULLS,WRECK,RIVALS,SITES,SHEETS,TREKS,MATES,trades,rangeOf} from '../sim/region/data.mjs'
 import {MOUTH,route,isSea,distance,capacity,knotsFor,climate,TURN,jump} from '../sim/region/nav.mjs'
 import {buyAt,sellAt,total} from '../sim/region/market.mjs'
@@ -15,7 +16,7 @@ const calm=w=>{ w.ships=w.ships.filter(s=>s.owner!=='raider'); w.lairs=[]; w.ome
 const arrive=(w,limit=900)=>{ for(let i=0;i<limit&&!flagship(w)?.port&&w.you.ship&&!w.pending;i++) advance(w,1); return w }
 function ledger(w) {
   return Object.fromEntries(GOOD_IDS.map(g=>[g,
-    w.ports.reduce((n,p)=>n+p.stock[g]+p.store[g],0)+w.ships.reduce((n,s)=>n+s.cargo[g],0)
+    w.ports.reduce((n,p)=>n+p.stock[g]+p.store[g],0)+w.ships.reduce((n,s)=>n+s.cargo[g],0)+w.carts.reduce((n,c)=>n+(c.good===g?c.qty:0),0)
     -w.flow.made[g]+w.flow.used[g]-w.flow.land[g]+w.flow.lost[g]-w.flow.found[g]]))
 }
 function sound(w) {
@@ -413,7 +414,7 @@ test('the unfinished map can be gathered in any order and ends three ways',()=>{
   at(w,'venice'); w=ok(w,{type:'story',choice:'atlas.take'})
   assert.equal(scene(w),null,'nothing to settle until the sheets are found')
   for(const [id,{port,ways}] of Object.entries(SHEETS).reverse()) {
-    at(w,port); assert.equal(scene(w).id,'atlas.'+id)
+    at(w,port); assert.ok(scenes(w).some(s=>s.id==='atlas.'+id))
     const [way,ask]=Object.entries(ways)[0]
     if(ask.good) { assert.equal(step(w,{type:'story',choice:`atlas.${id}.${way}`}).error,'gift'); flagship(w).cargo[ask.good]=ask.qty }
     if(ask.site) { assert.equal(step(w,{type:'story',choice:`atlas.${id}.${way}`}).error,'unseen'); w.found[ask.site]={hour:1,sold:false} }

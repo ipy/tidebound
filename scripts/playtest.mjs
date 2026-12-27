@@ -299,6 +299,7 @@ const parts={
     assert.ok(!/Land \d+ loads/.test(await page.textContent('.leg')))
     // A mapmaker buys the figure once, and everyone may use it.
     await edit(page,"w=>{ w.ships.find(s=>s.id===w.you.ship).port='venice' }")
+    await page.waitForSelector('#do-story-house_bellaver_take'); await page.keyboard.press('Escape')
     await page.click('#tab-jobs'); const cash=await world(page,'w.companies.you.cash')
     await page.click('#do-sellChart-pasman'); assert.ok(await world(page,'w.companies.you.cash')>cash)
     assert.deepEqual(await world(page,'w.published'),['pasman'])
@@ -309,6 +310,48 @@ const parts={
     await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship),p=s.voyage.points,[x,y]=p.at(-1); s.x=x-150; s.y=y; s.voyage={...s.voyage,points:[[s.x,s.y],[x,y]],i:1} }")
     await page.click('#speed-3'); await until(page,`${flag}.port==='acapulco'`)
     return `sounded a channel (${before.split(' ')[0]} to ${after.split(' ')[0]} miles), lightened a hull, sold the chart, crossed the Pacific`
+  },
+  async houses(page) {
+    await begin(page); await calm(page); await page.click('#speed-0')
+    const put=(port,more='')=>edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.free=w.hour; s.voyage=null; ${more} }`)
+    await put('ragusa',"w.rank=3; w.story.stage=5; w.atlas.stage=2; w.companies.you.cash=3000; Object.assign(s,{hull:'marciliana',hp:140,crew:24}); s.cargo.grain=12; s.basis.grain=60")
+    // A head of house speaks up when the captain ties up, and the matter can be put off and found again.
+    await page.waitForSelector('#do-story-house_marojevic_take'); await page.keyboard.press('Escape')
+    await page.click('#tab-jobs'); await page.click('#open-story'); await choose(page,'house_marojevic_take')
+    await page.click('#tab-log'); assert.match(await page.textContent('#panel .goal'),/Comisa/)
+    // Without the wine the kind way is shut and says why. The next day it is open.
+    await put('comisa'); await page.waitForSelector('#do-story-house_marojevic_feed')
+    assert.equal(await page.isDisabled('#do-story-house_marojevic_feed'),true)
+    await put('comisa','s.cargo.wine=4; s.basis.wine=40'); await page.click('#do-story-house_marojevic_feed')
+    assert.match(await page.textContent('#card .effect'),/Ragusa/); await page.click('#card-close')
+    assert.equal(await world(page,'w.houses.marojevic.way'),'feed')
+    await put('ragusa'); await page.click('#tab-jobs'); await page.click('#open-parley')
+    assert.match(await page.textContent('#card'),/well disposed/); await page.keyboard.press('Escape')
+    await page.click('#tab-guild'); assert.match(await page.textContent('#panel'),/They remember how you settled/)
+    return 'a matter put off, taken up, refused for want of wine, settled and remembered'
+  },
+  async company(page) {
+    await begin(page); await calm(page); await page.click('#speed-0')
+    await edit(page,`w=>{ const p=w.ports.find(p=>p.id==='zara'),b=(type,lot,more)=>p.works.push({type,lot,done:true,left:0,mats:{},spent:540,why:null,...more})
+      w.companies.you.cash=4000; p.standing=20; p.stock.timber=0; p.trade=120
+      b('homes',30,{done:false,left:12,mats:{timber:22,iron:3}}); b('saltpans',31,{net:30,book:[30,30,30,30]}); b('warehouse',32) }`)
+    await page.click('#tab-works'); await page.click('#set-plot-30'); await page.click('#do-supply')
+    assert.equal(await world(page,'w.carts.length'),1)
+    await page.click('#set-plot-30'); await page.click('#set-plot-31'); await page.click('#do-share')
+    assert.match(await page.textContent('#panel'),/The townspeople own half/)
+    await page.click('#set-plot-31'); await page.click('#set-plot-32'); await page.click('#let-more'); await page.click('#let-more')
+    assert.equal(await world(page,"w.ports.find(p=>p.id==='zara').let.want"),100)
+    // A loan on the crossing to Ancona, repaid on arrival with the rooms let and the timber landed on the way.
+    await page.click('#tab-chart'); await page.click('#set-loan')
+    const lend=page.locator('[id^="do-loan-"]').first(),before=await world(page,'w.companies.you.cash'); await lend.click()
+    assert.ok(await world(page,'w.companies.you.cash')>before); assert.match(await page.textContent('#panel'),/due at Ancona/)
+    await page.click('#do-sail'); await page.click('#speed-3')
+    await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='ancona'",60000)
+    assert.equal(await world(page,'w.debt===0&&!w.ships.find(s=>s.id===w.you.ship).bond'),true)
+    // The clock stops when the flagship ties up.
+    await page.click('#speed-3')
+    await until(page,"!w.carts.length&&w.ports.find(p=>p.id==='zara').let.held>0",60000)
+    return `timber carried, half a works sold, ${await world(page,"w.ports.find(p=>p.id==='zara').let.held")} loads of room let, a sea loan repaid`
   },
   async layout(page) {
     await begin(page); await page.click('#speed-0')

@@ -362,6 +362,10 @@ details .seg{margin:6px 0}
 .talk .card h2::before{display:none}
 .talk .body{font-size:20.5px}
 .talk .stack{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.talk .many .stack{grid-template-columns:1fr 1fr;align-items:start}
+.many .choice .main{min-height:56px}
+.many .stack>#card-close,.many .stack>#later{min-height:56px}
+.many .choice:nth-child(even)+:is(#card-close,#later){grid-column:1/-1;min-height:44px}
 .choice .why{display:block;text-align:center;margin-top:2px}
 .choice .main:disabled{opacity:.75}
 .talk .stack .stack{margin:0;grid-column:1/-1}
@@ -447,6 +451,11 @@ details .seg{margin:6px 0}
   .talk{padding:20px 15px 24px}
   .talk .card{padding:20px 20px 20px;min-height:0}
   .bust{width:112px;left:16px;bottom:calc(100% + 24px)}
+  .talk .many .stack{grid-template-columns:1fr;gap:3px}
+  .talk .many .body{font-size:17.5px;line-height:1.38}
+  .many .choice button.main:not(.stud){min-height:44px;border-width:15px;border-image-width:15px;font-size:15px;letter-spacing:0}
+  .many .stack>:is(#card-close,#later){min-height:42px;font-size:15.5px}
+  .many .bust{width:84px;left:22px;bottom:calc(100% - 64px)} .many h2{padding-left:112px;min-height:58px}
   .talk .card h2{font-size:21px} .talk .card h2::after{display:none}
   .plates{top:138px;left:4px;right:4px;gap:3px}
   .plate{width:calc(50% - 2px);border-width:14px;border-image-width:14px;font-size:12.5px}

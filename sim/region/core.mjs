@@ -24,7 +24,7 @@ export const roomIn=s=>capacity(s)-loadOf(s)
 export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
 export const built=(p,type)=>p.works.some(b=>b.type===type&&b.done)
 export const storeCap=p=>STORE*p.works.filter(b=>b.done&&b.type==='warehouse').length
-export const storeRoom=p=>storeCap(p)-storeOf(p)
+export const storeRoom=p=>storeCap(p)-storeOf(p)-p.let.held
 // What a warehouse rule keeps back from captains and the market.
 export const kept=(p,good)=>p.terms[good]?.keep??0
 // Loads still wanted by a stocking rule.
@@ -43,6 +43,13 @@ export const stand=(w,id,amount)=>{
   const p=portOf(w,id)
   p.standing=Math.max(-100,Math.min(100,Math.round((p.standing+amount)*100)/100))
 }
+// A house remembers what was done to it, with the latest cause.
+export function esteem(w,rival,amount,why,data={}) {
+  const n=Math.max(-100,Math.min(100,(w.regard[rival]?.n??0)+amount))
+  w.regard[rival]={...w.regard[rival],n,why,hour:w.hour,data}
+}
+// Whether a house's matter ended in one of these ways.
+export const ended=(w,house,...ways)=>w.houses[house]?.stage===2&&ways.includes(w.houses[house].way)
 export function newShip(w,owner,hull,name,at,portId=null) {
   const s={id:'s'+ ++w.serial,name,owner,hull,x:at[0],y:at[1],heading:Math.PI,port:portId,cargo:zero(),basis:zero(),freight:[],
     hp:HULLS[hull].hp,rig:100,crew:HULLS[hull].crew,stores:72,refit:[],free:w.hour,voyage:null,helm:null,captain:null,order:null,trip:null,quiet:0,berth:null}
@@ -102,6 +109,9 @@ export function sell(w,s,good,qty) {
   handle(w,p,s,qty)
   if(s.trip) { s.trip.sales+=gain; s.trip.cost+=share }
   c.earned=(c.earned||0)+gain-share
+  const key=p.id+'.'+good
+  if(s.owner==='you') w.sold[key]=w.hour
+  else if(w.regard[s.owner]&&gain<share&&w.sold[key]>w.hour-240&&!(w.regard[s.owner].sore>w.hour-168)) { esteem(w,s.owner,-2,'undersold',{port:p.id,good}); w.regard[s.owner].sore=w.hour }
   return gain
 }
 export function closeTrip(w,s) {
@@ -150,7 +160,7 @@ export function estimate(w,s,points) {
 }
 // Ports that ask no dues, after what was done with the finished map.
 const KEEPERS=Object.values(SHEETS).map(s=>s.port)
-export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))
+export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))||id==='ragusa'&&ended(w,'marojevic','feed','rahel')||['mozambique','luanda','elmina'].includes(id)&&ended(w,'almeida','truth','ines')
 export function quote(w,s,to,style='direct') {
   const goal=typeof to==='string'?MOUTH[to]:to
   const from=s.port?MOUTH[s.port]:[s.x,s.y],keelDeep=HULLS[s.hull].deep&&!w.pilot,open=passable(w,s)
@@ -220,6 +230,7 @@ export function repair(w,s) {
 export const shipValue=s=>Math.round(HULLS[s.hull].price*.62*(.35+.65*s.hp/maxHull(s))*(.7+.3*s.rig/100))+s.refit.length*70
 export function removeShip(w,s) {
   const near=consorts(w,s)[0]
+  if(s.bond) note(w,'bondLost',{ship:s.name,n:s.bond.owed})
   w.ships=w.ships.filter(o=>o!==s)
   for(const c of w.contracts) if(c.taken&&(c.ship===s.id||c.ward===s.id)) c.broken=true
   if(w.you.ship===s.id) {
@@ -238,7 +249,7 @@ export const beaconNear=(w,x,y)=>w.ports.some(p=>(built(p,'beacon')||(p.id==='za
 export const inLee=(x,y)=>shelter(x,y)<9
 // Lenders look at hulls and finished works, never at promises.
 export const creditLimit=w=>{
-  const hulls=mine(w).reduce((n,s)=>n+shipValue(s),0),works=w.ports.reduce((n,p)=>n+p.works.reduce((k,b)=>k+(b.done?b.spent:0),0),0)
+  const hulls=mine(w).reduce((n,s)=>n+Math.max(0,shipValue(s)-(s.bond?.amount??0)),0),works=w.ports.reduce((n,p)=>n+p.works.reduce((k,b)=>k+(b.done?b.spent:0),0),0)
   return Math.floor((200+w.rank*150+hulls*.6+works*.4)/50)*50
 }
 export const officeIncome=(w,id)=>Math.round(portOf(w,id).pop**.45*({low:0,even:1,high:2})[w.offices[id]])

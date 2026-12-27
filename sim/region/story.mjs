@@ -1,23 +1,32 @@
 // The missing salt convoy. Text lives in the player catalogs under story.<stage>.
 import {WRECK,SHEETS,SHEET_IDS,MATES,MATE_IDS} from './data.mjs'
 import {distance} from './nav.mjs'
+import {houseScenes,settleHouse} from './houses.mjs'
 import {portOf,need,flagship,whereabouts,stand,chronicle,note,roomIn} from './core.mjs'
 
 // Each stage lists where it is heard and which choices it offers.
-export function scene(w) {
-  const s=w.story,here=whereabouts(w)
+export const scene=w=>scenes(w)[0]??null
+// Everything that can be heard here. The first one speaks up by itself.
+export function scenes(w) {
+  const here=whereabouts(w),main=salt(w,here)
+  return [main,...here?[affair(w,here),sheets(w,here),...houseScenes(w,here)]:[]].filter(Boolean)
+}
+function salt(w,here) {
+  const s=w.story
   if(s.stage===0&&here==='zara') return {id:'pilot',choices:['promise']}
   if(s.stage===1&&w.pending?.kind==='wreck') return {id:'wreck',choices:['rescue','salvage']}
   if(s.stage===2&&here==='zara') return {id:s.saved?'witness':'manifest',choices:['follow']}
   if(s.stage===3&&here==='spalato') return {id:'chandler',choices:['ledger','threaten']}
   if(s.stage===4&&here==='zara') return {id:'lantern',choices:['light']}
   if(s.stage===4&&here==='ragusa') return {id:'chart',choices:['chart']}
-  return errand(w,here)
+  return null
 }
-// The unfinished map and the companions' own affairs, both free of any fixed order.
-function errand(w,here) {
-  if(!here) return null
+// The companions' own affairs and the unfinished map, both free of any fixed order.
+function affair(w,here) {
   for(const id of MATE_IDS) if(w.mates[id]&&!w.mates[id].told&&MATES[id].tale===here&&flagship(w)?.owner==='you') return {id:'tale.'+id,who:id,book:'mate',choices:['stand','leave']}
+  return null
+}
+function sheets(w,here) {
   const a=w.atlas
   if(a.stage===0&&here==='venice') return {id:'atlas.open',book:'atlas',choices:['atlas.take']}
   if(a.stage===1&&here==='venice'&&SHEET_IDS.every(id=>a.sheets[id])) return {id:'atlas.end',book:'atlas',choices:['atlas.publish','atlas.senate','atlas.burn']}
@@ -60,11 +69,11 @@ function tale(w,who,choice) {
 }
 export const goalPort={0:'zara',2:'zara',3:'spalato',4:'zara'}
 export function choose(w,choice) {
-  const now=scene(w)
-  need(now?.choices.includes(choice),'story')
+  const now=scenes(w).find(s=>s.choices.includes(choice))
+  need(now,'story')
   if(now.book) {
     const answer=now.book==='mate'?choice+'.'+now.who:choice
-    const ending=now.book==='mate'?tale(w,now.who,choice):grant(w,choice)
+    const ending=now.book==='mate'?tale(w,now.who,choice):now.book==='house'?settleHouse(w,choice):grant(w,choice)
     chronicle(w,'story',{scene:now.id,choice:answer})
     note(w,'story',{scene:now.id,choice:answer,...ending?{ending}:{}})
     return

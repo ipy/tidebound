@@ -77,7 +77,7 @@ export function townDay(w,p) {
   for(const recipe of PORTS[p.id].makes) {
     const [good,rate,inputs]=recipe
     if(p.stock[good]>=2.6*target(p,good)) continue
-    const {made,used}=make(p.stock,p.rest,[good,rate*season(good,day)*(good==='fish'||good==='salt'?lantern(w,p):1),inputs],g)
+    const {made,used}=make(p.stock,p.rest,[good,rate*season(good,day)*(good==='fish'||good==='salt'?lantern(w,p):good==='grain'&&p.id==='bari'&&['move','licence'].includes(w.houses.esposito?.way)?1.25:1),inputs],g)
     flow.made[good]+=made
     for(const k in used) flow.used[k]+=used[k]
   }
@@ -113,6 +113,11 @@ const HOUSEHOLD=12,SHARE=.25
 const done=(p,type)=>p.works.filter(b=>b.done&&(!type||b.type===type))
 export const posts=p=>done(p).reduce((n,b)=>n+(BUILDINGS[b.type].hands||0),0)
 export const staffing=p=>Math.min(1,Math.floor(p.pop*SHARE)/Math.max(1,posts(p)))
+// Works the townspeople hold a share in are manned first.
+export const manned=(p,b)=>{
+  const hands=Math.floor(p.pop*SHARE),first=done(p).reduce((n,o)=>n+(o.share?BUILDINGS[o.type].hands||0:0),0)
+  return b.share?Math.min(1,hands/Math.max(1,first)):Math.min(1,Math.max(0,hands-first)/Math.max(1,posts(p)-first))
+}
 const appeal=p=>{ const d=p.ease-USUAL[p.id]; return d>0?.45*d/(1-USUAL[p.id]):d }
 export const draw=p=>(p.id==='comisa'?320*p.ease:PORTS[p.id].pop*(1+appeal(p)))+(posts(p)+p.trade/3)*HOUSEHOLD*p.ease
 // The townspeople raise a house where they would like to live, or leave the worst one.

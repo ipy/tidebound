@@ -160,6 +160,15 @@ export const COMPANIES={
   lin:{name:'House of Lin',home:'quanzhou',skill:2,ships:['carrack','marciliana'],cash:3000,range:['quanzhou','hirado','malacca','bantam','ternate']}
 }
 export const RIVALS=['bellaver','marojevic','esposito','almeida','karim','lin']
+// One matter per house: where it is looked into, and what each way of settling it asks and gives.
+export const HOUSES={
+  bellaver:{at:'valona',ways:{tell:{regard:{bellaver:30},stand:{venice:10}},inform:{cost:200,regard:{bellaver:10}},sell:{pay:900,regard:{bellaver:-55,marojevic:25},stand:{ragusa:8}},haas:{mate:'haas',regard:{bellaver:45},stand:{venice:15}}}},
+  marojevic:{at:'comisa',ways:{feed:{goods:{grain:12,wine:4},regard:{marojevic:35},stand:{ragusa:8}},report:{pay:500,regard:{marojevic:-55},stand:{ragusa:18,venice:10}},rahel:{mate:'rahel',regard:{marojevic:50},stand:{ragusa:20}}}},
+  esposito:{at:'valona',ways:{move:{cost:300,moves:30,regard:{esposito:35},stand:{bari:20,valona:-15}},licence:{goods:{cloth:8},regard:{esposito:30},stand:{bari:12,valona:12}},corner:{pay:900,regard:{esposito:25},stand:{bari:-25}}}},
+  almeida:{at:'mozambique',ways:{truth:{regard:{almeida:15},stand:{mozambique:20,luanda:12,elmina:12}},hush:{pay:1200,regard:{almeida:30},stand:{mozambique:-25,luanda:-10}},ines:{mate:'ines',regard:{almeida:45},stand:{mozambique:20,luanda:12,elmina:12,lisbon:10}}}},
+  karim:{at:'malacca',ways:{letter:{regard:{karim:35}},oath:{pay:700,regard:{karim:5},oath:true},nasrin:{mate:'nasrin',regard:{karim:50},stand:{malacca:12,hormuz:12}}}},
+  lin:{at:'hirado',ways:{seal:{cost:400,regard:{lin:35},stand:{hirado:10}},sell:{pay:1500,regard:{lin:-60},stand:{quanzhou:20,nanjing:20,hirado:-30}},wei:{mate:'wei',regard:{lin:50},stand:{hirado:15,quanzhou:10}}}}
+}
 export const rangeOf=id=>COMPANIES[id].range??ADRIATIC
 
 // Flags that go to war with each other now and then.

@@ -6,6 +6,7 @@ import {roll} from './random.mjs'
 export const TICK=.5, RANGE=46, LIMIT=420, FAR=150
 const KNOT=.62 // plane units a second per knot, compressed for play
 const ARC=.72
+export const LEAK=.45,PUMP={leak:.2,reload:.6}
 export const AIMS=['hull','rig','crew']
 
 // sides: 0 is the reference side, 1 the attackers. goal: fight, evade, seize.
@@ -15,7 +16,7 @@ export function createBattle(entries,wind,seed) {
     const lane=count[side]++
     return {id:s.id,name:s.name,hull:s.hull,refit:s.refit,side,goal,load,
       x:side?84+lane*10:-14*lane,z:side?-62-lane*22:lane*20,heading:side?1.25*Math.PI:Math.PI/2,v:2,
-      sail:2,course:side?1.25*Math.PI:Math.PI/2,drill,aim:'hull',fire:true,board:false,hand:false,
+      sail:2,course:side?1.25*Math.PI:Math.PI/2,drill,aim:'hull',fire:true,board:false,pump:false,hand:false,
       hp:s.hp,rig:s.rig,crew:s.crew,crew0:Math.max(1,s.crew),water:0,port:0,starboard:0,state:'active',shots:0}
   })
   return {t:0,seed,wind:{...wind},ships,events:[],over:null}
@@ -33,6 +34,7 @@ export function command(b,s) {
   const d=gap(s,foe),to=towards(s,foe)
   s.sail=2
   s.board=false
+  s.pump=s.hp<maxHull(s)*.4&&d>RANGE
   if(s.goal==='evade') {
     // Compare headings away from the enemy and take the fastest opening.
     let best=-Infinity
@@ -104,10 +106,12 @@ export function tick(b,auto=()=>true) {
     s.heading=(s.heading+Math.max(-rate,Math.min(rate,swing))+TAU)%TAU
     s.x+=Math.sin(s.heading)*s.v*TICK
     s.z-=Math.cos(s.heading)*s.v*TICK
-    s.port=Math.max(0,s.port-TICK)
-    s.starboard=Math.max(0,s.starboard-TICK)
+    // Hands at the pumps are hands away from the guns.
+    const drillPace=s.pump?PUMP.reload:1
+    s.port=Math.max(0,s.port-TICK*drillPace)
+    s.starboard=Math.max(0,s.starboard-TICK*drillPace)
     const hull=s.hp/maxHull(s)
-    if(hull<.45) { s.hp-=TICK*.16*(1-hull); s.water=Math.min(1,s.water+TICK*.004) }
+    if(hull<LEAK) { const flood=s.pump?PUMP.leak:1; s.hp-=TICK*.16*(1-hull)*flood; s.water=Math.min(1,s.water+TICK*.004*flood) }
   }
   // Hulls push apart rather than overlap.
   for(const [i,a] of b.ships.entries()) for(const c of b.ships.slice(i+1)) {

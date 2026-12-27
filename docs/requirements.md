@@ -39,7 +39,7 @@ The middle column names a concrete test in the linked chapter. Delivery column g
 | P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
 | P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
 
-### Coverage after R2-F
+### Coverage after R2-H
 
 A feature-by-feature comparison with the two named references is in the [wide world audit](wide-world.md#audit-against-the-two-references).
 
@@ -47,13 +47,13 @@ A feature-by-feature comparison with the two named references is in the [wide wo
 | --- | --- | --- |
 | W1 | Fine Adriatic coast joined to a sheet that goes round the world with 42 ports, seasonal winds and ice, two rivers, soundings to keep or sell, 30 findings. See [far waters](far-waters.md) | |
 | W2 | Harbor, open sea, chart, helm, five hulls | |
-| W3 | One captain, hired captains, rescue, client passage, errands, five companions | More than one scene each |
-| W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings | Regional stories, rivals as characters |
-| M1, M2, M3 | 23 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat | Warehousing fees, resident investors. Rotatable buildings. See [a harbor that answers](living-harbor.md) and [open ground](open-ground.md) |
+| W3 | One captain, hired captains, rescue, client passage, errands, five companions, each with their own question and a part in one rival house's matter | |
+| W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings, six regional matters with three or four endings each, rivals who hold an opinion of the captain. See [six houses](houses.md) | |
+| M1, M2, M3 | 23 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat, carriers hired for a site, shares for townspeople, rooms to let, loans on one passage. See [a harbor that answers](living-harbor.md), [open ground](open-ground.md) and [partners and hands](company.md) | Buildings keep the grain of the street and cannot be turned, by decision |
 | M4 | Five-year unattended runs of the wide world, ten of the Adriatic alone | Player economy over years, by observation |
-| C1 | Wind, broadsides, boarding, capture, mate or manual, a squadron under three signals | Hands on the pumps slowing the guns |
+| C1 | Wind, broadsides, boarding, capture, mate or manual, a squadron under three signals, hands moved to the pumps | |
 | C2 | Wars, commissions, cordons run with cargo, blockade, bombardment, landing by quay or beach, a fight ashore, four settlements, held ports that can be retaken. See [sea power](sea-power.md) | Prize courts, field guns, tides |
-| N1, N2 | Six rivals with bounded knowledge, optional model per rival | Models steering company strategy |
+| N1, N2 | Six rivals with bounded knowledge and a memory of the captain, optional model per rival | Models steering company strategy |
 | T1 | Catch-up policies, snapshots, one writer | |
 | T2 | Static single player | Worker and network transport |
 | P1, P2 | Painted ports, day and night, original score, five languages | Native and accessibility review |

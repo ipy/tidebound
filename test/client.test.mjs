@@ -8,8 +8,10 @@ import {bestLoads} from '../ui/panels.mjs'
 import {total} from '../sim/region/market.mjs'
 import {speaker,languages} from '../ui/text.mjs'
 import * as P from '../ui/panels.mjs'
-import {PORT_IDS,RIVALS,SITES,TREKS,MATE_IDS,MATES,SHEETS} from '../sim/region/data.mjs'
+import {COMPANIES,PORT_IDS,RIVALS,SITES,TREKS,MATE_IDS,MATES,SHEETS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
+import {HOUSES} from '../sim/region/data.mjs'
+import {scenes} from '../sim/region/story.mjs'
 import {portrait,plate} from '../ui/faces.mjs'
 
 const face=(extra={})=>({lang:'en',panel:'',speed:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,plot:null,plans:{},feed:[],rival:'bellaver',keys:{},mate:true,
@@ -153,4 +155,37 @@ test('the chart panel speaks of shoals, ice and soundings in every language',()=
   Object.assign(s,{port:'london',x:MOUTH.london[0],y:MOUTH.london[1]}); w.hour=0
   assert.match(view('en','chart',{to:'kholmogory'}),/Shut by ice/)
   w.sounding={id:'nile',until:w.hour+9}; assert.match(view('en','chart'),/Boats are sounding: The Nile/)
+})
+
+test('every house matter can be read, answered and looked back on in every language',()=>{
+  for(const lang of Object.keys(languages)) for(const rival of RIVALS) {
+    const w=start(3),s=w.ships.find(s=>s.id===w.you.ship),kit=ui=>P.kit(w,face({lang,...ui}),speaker(lang),P.dater(lang)),clean=html=>{ assert.doesNotMatch(html,/undefined|\{\w+\}/); assert.match(html,/class="face"/); return html }
+    w.rank=3; w.story.stage=5; w.atlas.stage=2; s.port=COMPANIES[rival].home
+    const open=scenes(w)[0]; clean(P.card(kit({story:open.id})))
+    clean(P.card(kit({echo:{scene:open.id,choice:open.choices[0]}})))
+    w.houses[rival]={stage:1,hour:0}; s.port=HOUSES[rival].at
+    clean(P.panel('guild',kit())); assert.match(P.panel('log',kit({panel:'log'})),/goal/)
+    const there=scenes(w).find(s=>s.who===rival); assert.equal((clean(P.card(kit({story:there.id}))).match(/id="do-story-house/g)??[]).length,Object.keys(HOUSES[rival].ways).length)
+    for(const choice of there.choices) { clean(P.card(kit({echo:{scene:there.id,choice}}))); assert.doesNotMatch(P.journal(speaker(lang),{kind:'story',scene:there.id,choice}),/undefined/) }
+    for(const n of [60,20,0,-20,-60]) for(const why of ['deal','raider','undersold','matter','oath','attack']) { w.regard[rival]={n,why,data:{port:'bari',good:'fish'}}; clean(P.card(kit({parley:{rival,kind:'intel',good:'salt',price:9,reply:null}}))) }
+  }
+})
+
+test('carriers, shares, rooms to let, sea loans and pumps read well in every language',()=>{
+  for(const lang of Object.keys(languages)) {
+    const w=start(3),p=w.ports.find(p=>p.id==='zara'),s=w.ships.find(s=>s.id===w.you.ship),kit=ui=>P.kit(w,face({lang,panel:'works',...ui}),speaker(lang),P.dater(lang)),clean=html=>{ assert.doesNotMatch(html,/undefined|NaN|\{\w+\}/); return html }
+    w.companies.you.cash=5000; p.standing=20; p.pop=6000
+    const work=(type,lot,more)=>{ const b={type,lot,done:true,left:0,mats:{},spent:500,why:null,made:12,net:30,...more}; p.works.push(b); return b }
+    const site=work('homes',30,{done:false,left:12,mats:{timber:22,iron:3}}); p.stock.timber=0
+    assert.match(clean(P.panel('works',kit({plot:30}))),/id="do-supply"/)
+    const sent=ok(step(w,{type:'supply',port:'zara',lot:30})); w.carts=sent.carts
+    assert.doesNotMatch(clean(P.panel('works',kit({plot:30}))),/id="do-supply"/); site.mats={}
+    const pans=work('saltpans',31); assert.match(clean(P.panel('works',kit({plot:31}))),/id="do-share"[^>]*disabled/)
+    pans.book=[30,30,30,30]; assert.doesNotMatch(clean(P.panel('works',kit({plot:31}))),/id="do-share"[^>]*disabled/)
+    pans.share=400; clean(P.panel('works',kit({plot:31})))
+    work('warehouse',32); p.let={want:100,held:60}; assert.match(clean(P.panel('works',kit({plot:32}))),/id="let-more"/)
+    assert.match(clean(P.panel('chart',kit({panel:'chart',to:'ancona'}))),/id="do-loan-/)
+    s.bond={amount:200,owed:220,to:'ancona',by:999}; assert.doesNotMatch(clean(P.panel('chart',kit({panel:'chart',to:'bari'}))),/id="do-loan-/)
+    for(const kind of ['carried','bondPaid','bondLost','bondLate']) clean(P.newsline(speaker(lang),{kind,ship:'Santa Fosca',n:20,port:'zara',good:'timber'}))
+  }
 })
