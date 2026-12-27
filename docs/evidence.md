@@ -304,8 +304,19 @@ A fresh Chromium session requested no portrait at the title and only Ante at Beg
 
 The full check passed 146 tests, including specific portrait paths for companion and house dialogue across all languages. First play was 618 KiB in both Chinese scripts and Japanese, 655 KiB in English and 656 KiB in Spanish. The fullest port measured 259,165 triangles. See the [harbor review](visual-review.md#harbor-findings-on-the-expanded-world) for lighting, framing and follow-up priorities.
 
-## Quay gait
+## Town centers, the drawn finish and one key
 
-[Zara, running at close zoom](art/quay-stride.gif) shows 36 consecutive Chromium canvas frames cropped to the stall and quay, presented at ten frames per second. The replay jumps back to the beginning at the loop boundary. It is outside dist. I inspected the default view and close frames, including the change of heading and reduced motion. The new [articulated workers](presentation.md#quay-workers-in-motion) are original procedural geometry. The merchant pair, market illustration and inland porter cards remain paintings. The routes avoid fixed obstacles but do not plan around other people. At high zoom the new workers have less fabric detail than the static illustrations.
+A player could not tell why a tower stood in the street at Venice, and asked that nothing look like low-poly geometry and that buttons line up. All three had one cause each.
 
-The full check passed 148 tests. Foot placement, instance transforms, crane clearance and deterministic rebuilding were checked in Node. A conservative full port plus the busiest crew costs 264,745 triangles, including 5,580 for the workers. The margin to 265,000 is only 255. First play ranges from 620 to 658 KiB. Software rendering is not a device frame-rate measurement.
+- **Centers.** The plan in [the middle of a town](town-center.md) now holds in all 127 ports. `test/center.test.mjs` reads the solids of every port: none stands on a plot or in the street, each has a yard, a head of the square, stores and a crane, and each landmark has a name. It found four ports whose fort, temple steps or wall still reached onto a plot, and they were moved.
+- **Finish.** [The drawn scene](drawn-scene.md) describes the shapes and the ink pass. The fullest port measures 253,545 triangles, less than the 259,165 before, because grass became blades. The five main hulls now take about 5,000 to 11,000 triangles.
+- **Keys.** The red key had a rim, height and lettering of its own. All keys now share one shape. A new check in the `layout` playtest compares every row of buttons at two sizes in five languages. It found nine uneven pairs in the list of rival houses, since fixed.
+- From the notes of the agent playing without any knowledge of the project: the order to build now states the cost of materials beside its price, and "Not now" says where the offer waits.
+
+## Painted dock labor
+
+[Zara, a complete delivery](art/porter-delivery.webp) shows a hand lifting a sack beside the cart, walking to the receiving point by the crane, setting the sack down and returning empty. This cropped recording uses 166 consecutive canvas frames from the built client, with a debug berth advance and the normal simulation running. Playback is ten frames per second and the clip loops. Changing light reflects the game clock during software capture. The clip is outside the shipped site.
+
+The [quay workers](presentation.md#quay-workers-in-motion) replace the solid prototype in 625dd2a. The upper body, sleeve and parcel come from the team in the original quay painting and the leg and boot from the porter in the cargo painting. Both are in paint.webp. Different parts turn at their joints while the stance foot stays planted. I checked pickup, the loaded stride, the drop and empty return against the stationary merchants at close zoom through the ink pass. The crane remains scenery. A sack represents handling activity in either direction. The berth clock does not identify a specific good or a receiving ship. Workers have fixed stations and the visible backlog is limited to two trips per hand.
+
+The full gate passed 150 tests. The simulation's handling function triggered one trip in the test. Repeated snapshots did not commission extra work. The busiest crew uses 316 triangles including contact marks. The fullest port with that crew measures 253,861 triangles. First play ranges from 631 to 669 KiB. This is a Chromium visual check and does not measure mobile GPU performance.

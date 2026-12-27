@@ -1,5 +1,6 @@
 // One renderer and one set of gestures shared by the harbor and the open sea.
 import * as T from 'three'
+import {createInk} from './ink.mjs'
 
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 // Light for an hour of the day. tint multiplies painted cutouts and water.
@@ -12,11 +13,12 @@ export function daylight(hour) {
   return {night,low,tint,sun:2.35*(1-.86*night),sky:1.6*(1-.55*night),sunColor:new T.Color().setRGB(...mix([1,.93,.8],[.45,.6,1],night)).lerp(new T.Color(0xff9a55),low*.6)}
 }
 export function createStage(canvas,{onPick,onHover}) {
-  const renderer=new T.WebGLRenderer({canvas,antialias:true})
+  const renderer=new T.WebGLRenderer({canvas,antialias:false})
   renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio))
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate=false
+  const ink=createInk(renderer)
   let view=null
   const size=()=>[canvas.clientWidth,canvas.clientHeight]
   function show(next) {
@@ -42,7 +44,7 @@ export function createStage(canvas,{onPick,onHover}) {
   }
   canvas.onpointermove=e=>{
     const f=fingers.get(e.pointerId)
-    if(!f) { if(view) { const id=view.pick(...at(e)); canvas.style.cursor=id?'pointer':'grab'; onHover?.(id) } return }
+    if(!f) { if(view) { const id=view.pick(...at(e)); canvas.style.cursor=id?'pointer':'grab'; onHover?.(id,view.seen?.()??null,e) } return }
     if(!drag&&Math.hypot(e.clientX-f.x,e.clientY-f.y)<6) return
     drag=true
     const before=fingers.size===2?spread():0,from=f.at
@@ -50,11 +52,11 @@ export function createStage(canvas,{onPick,onHover}) {
     if(fingers.size===2) view?.zoom(spread()/Math.max(1,before),...f.at)
     else view?.pan(from,f.at)
   }
-  canvas.onpointerleave=e=>{ if(!fingers.has(e.pointerId)) onHover?.(null) }
+  canvas.onpointerleave=e=>{ if(!fingers.has(e.pointerId)) onHover?.(null,null,e) }
   canvas.onpointercancel=e=>fingers.delete(e.pointerId)
   canvas.onpointerup=e=>{
     const had=fingers.delete(e.pointerId)
-    if(had&&!drag&&view) onPick(view.pick(...at(e)),view.ground?.(...at(e)))
+    if(had&&!drag&&view) { const id=view.pick(...at(e)); onPick(id,view.ground?.(...at(e)),view.seen?.()??null,e) }
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)')
   let last=0
@@ -65,5 +67,5 @@ export function createStage(canvas,{onPick,onHover}) {
     last=ms
     view?.frame(still.matches?0:ms/1000,dt)
   })
-  return {renderer,show,zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still,cover:v=>{ covered=v }}
+  return {renderer,ink,show,zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still,cover:v=>{ covered=v }}
 }

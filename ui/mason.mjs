@@ -64,3 +64,25 @@ export function minaret(k,x,y,z,h,c=PALE,cap=0x6f8890) {
   for(const f of [.24,.6,.86]) k.box(x,y+h*f,z+.36,.2,.5,.06,INK)
   k.post(x,y+h,z,h*.22,.42,cap,.02,12); k.post(x,y+h*1.2,z,.4,.03,GOLD,.02,5)
 }
+// The same tools, set down dz further from the water.
+export function moved(k,dz) {
+  const at=p=>[p[0],p[1],p[2]+dz],near=name=>(x,y,z,...rest)=>k[name](x,y,z+dz,...rest)
+  return {...k,...Object.fromEntries(['box','post','gabled','hipped'].map(n=>[n,near(n)])),
+    tri:(a,b,c,...rest)=>k.tri(at(a),at(b),at(c),...rest),quad:(a,b,c,d,...rest)=>k.quad(at(a),at(b),at(c),at(d),...rest),pole:(a,b,...rest)=>k.pole(at(a),at(b),...rest)}
+}
+// A hill behind the last terrace, r wide and h high, from grass at the foot to bare rock at the top. steep above 1 makes a
+// hollow volcano's flank, below 1 a round hill. flat is the share of the radius left level on top.
+export function mount(k,{x,z=-41,r,h,low=0x7f9150,high=0x8a8070,steep=1.5,flat=.04,rough=.16,seed=1,y=2.6}) {
+  const sides=26,rings=8,noise=(i,j)=>{ const v=Math.sin((i%sides)*12.99+j*78.23+seed*37.7)*43758.5; return v-Math.floor(v)-.5 }
+  const mid=z-r,blend=t=>{ const c=n=>Math.round((low>>n&255)+((high>>n&255)-(low>>n&255))*Math.min(1,Math.max(0,t*1.5-.35))); return c(16)<<16|c(8)<<8|c(0) }
+  const at=(i,j)=>{ const t=j/rings,a=i/sides*2*Math.PI,ridge=1+rough*(Math.sin(a*5+seed)*.6+noise(i,0)*.7)*(1-t*.6),out=r*(flat+(1-flat)*(1-t))*(j===rings?1:ridge); return [x+Math.cos(a)*out,y+h*t**steep+(j&&j<rings?noise(i,j)*h*.05:0),mid+Math.sin(a)*Math.min(out,r)] }
+  k.soft(()=>k.as('wash',()=>{ for(let j=0;j<rings;j++) for(let i=0;i<sides;i++) {
+    const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1),paint=blend((j+.5)/rings+noise(i,j+9)*.22),light=.94+noise(i,j+20)*.16
+    k.tri(a,d,c,paint,light); k.tri(a,c,b,paint,light*.97)
+  }
+  for(let i=0;i<sides;i++) k.tri(at(i,rings),[x,y+h,mid],at(i+1,rings),high,1.04) }),75)
+  // Scrub at the foot.
+  for(let i=0;i<26;i++) { const a=.15+(noise(i,31)+.5)*2.8,o=r*(.62+(noise(i,33)+.5)*.34),t=1-o/r; k.post(x+Math.cos(a)*o,y+h*t**steep-.1,mid+Math.sin(a)*o,.5+noise(i,35)*.3,.6,[0x5f7a3c,0x6f8a48,0x54703a][i%3],.12,6) }
+  return [x,y+h,mid]
+}
+export const smoke=(k,[x,y,z])=>{ for(let i=0;i<6;i++) k.leaves([x+i*.5+i*i*.06,y+.3+i*.75,z],[.35+i*.2,.35+i*.1,.35+i*.2],16+i*5,[0xe4ddd2,0xd2cabf,0xf0eae0],.4+i*.07) }

@@ -86,7 +86,7 @@ export function kit(seed = 1,{still=false} = {}) {
     for(let i=1;i<=n;i++) {
       const s=spoke(i),l=ring(start,r,s),h=ring(end,top,s),rise=reach/span
       if(still&&hidden([(s.p.x+from.p.x)/2,(s.p.y+from.p.y)/2,(s.p.z+from.p.z)/2])) { if(top>.02&&!hidden(axis.toArray())) tri(hi,h,b,paint,1.04); from=s; lo=l; hi=h; continue }
-      const round=n>7?[from.n,s.n,s.n,from.n]:undefined
+      const round=n>4?[from.n,s.n,s.n,from.n]:undefined
       quad(lo,l,h,hi,paint,[.9,.9,1,1],[[from.t,rise],[s.t,rise],[s.t,0],[from.t,0],layer],round)
       if(top>.02&&!(still&&hidden(axis.toArray()))) tri(hi,h,b,paint,1.04)
       if(r>.02&&!(still&&hidden([-axis.x,-axis.y,-axis.z]))) tri(l,lo,a,paint,.7)
@@ -95,6 +95,20 @@ export function kit(seed = 1,{still=false} = {}) {
   }
   function post(x,y,z,h,r,paint,top=r,n) {
     pole([x,y,z],[x,y+h,z],r,paint,top,n)
+  }
+  // Shades whatever make adds as one curved form: corners that meet at less than the crease angle share a normal.
+  function soft(make,crease=50) {
+    const from=position.length/9; make(); const to=position.length/9,limit=Math.cos(crease*Math.PI/180),faces=[],meet=new Map()
+    for(let f=from;f<to;f++) {
+      const p=i=>position.slice(f*9+i*3,f*9+i*3+3),n=cross(less(p(1),p(0)),less(p(2),p(0)))
+      faces.push([n,unit(n)])
+      for(let i=0;i<3;i++) { const key=p(i).map(v=>Math.round(v*500)).join(); if(!meet.has(key)) meet.set(key,[]); meet.get(key).push([f-from,i]) }
+    }
+    for(const corners of meet.values()) for(const [f,i] of corners) {
+      const own=faces[f][1],sum=[0,0,0]
+      for(const [g] of corners) { const [n,u]=faces[g],d=own[0]*u[0]+own[1]*u[1]+own[2]*u[2]; if(Math.abs(d)>=limit) for(let m=0;m<3;m++) sum[m]+=n[m]*Math.sign(d) }
+      const n=unit(sum); for(let m=0;m<3;m++) normal[(from+f)*9+i*3+m]=n[m]
+    }
   }
   function geometry() {
     const geo=new T.BufferGeometry()
@@ -108,7 +122,7 @@ export function kit(seed = 1,{still=false} = {}) {
     mesh.name=name
     return mesh
   }
-  return {lights,random,as,tri,quad,part,box,pole,post,geometry,finish}
+  return {lights,random,as,soft,tri,quad,part,box,pole,post,geometry,finish}
 }
 
 // Pigment times swatch. The second number of a face tells a repeating swatch from a single picture, and a lit window from a dark one.

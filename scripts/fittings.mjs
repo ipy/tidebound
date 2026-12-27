@@ -105,11 +105,11 @@ const pieces={
     r.each((x,y)=>{ const d=inset(x,y,W,H,13); if(d<0) return null; if(d<5.5) return [round(d,-1.500,5.5,3.4)+3,GOLD]; if(d<8) return [2.2,DARK]; return [1.6-smooth(8,20,d)*1.2,ENAMEL] })
     return r
   },
-  // The same key in red lacquer, for the one main order.
+  // The same key in red lacquer, for the one main order. All three keys share one shape, so that they line up.
   order() {
-    const W=156,H=108,r=new Relief(W,H)
-    r.each((x,y)=>{ const d=inset(x,y,W,H,17); if(d<0) return null; if(d<8) return [round(d,-1.500,8,4.6)+2.4,GOLD]; if(d<10.5) return [1.2,DARK]; return [2.6+smooth(10.5,21,d)*4.6,WAX] })
-    corners(W,H,(at,turn,hand)=>{ r.lump(...at(18,18),4.4,GOLD,5); r.leaf(...at(21,18),turn(0),19,4,.2*hand,GOLD,5); r.leaf(...at(18,21),turn(Math.PI/2),14,4,-.2*hand,GOLD,5) })
+    const W=132,H=84,r=new Relief(W,H)
+    r.each((x,y)=>{ const d=inset(x,y,W,H,13); if(d<0) return null; if(d<5.5) return [round(d,-1.500,5.5,3.4)+2,GOLD]; if(d<7.5) return [1.2,DARK]; return [2.6+smooth(7.5,16,d)*3.8,WAX] })
+    corners(W,H,(at,turn,hand)=>{ r.lump(...at(11,11),2.6,GOLD,4); r.leaf(...at(12,11),turn(0),12,2.6,.2*hand,GOLD,4); r.leaf(...at(11,12),turn(Math.PI/2),9,2.6,-.2*hand,GOLD,4) })
     return r
   },
   // A small round gold button with a dark face.

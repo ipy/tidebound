@@ -481,6 +481,11 @@ const parts={
               if(b.right>innerWidth+1||b.left<-1) bad.push(`${where} ${el.tagName}#${el.id} leaves the screen`)
               if(el.scrollWidth>el.clientWidth+2&&getComputedStyle(el).display!=='inline'&&!el.matches('select,input,h2')) bad.push(`${where} ${el.tagName}#${el.id}.${el.className} clips "${el.textContent.trim().slice(0,30)}"`)
             }
+            // Buttons that share a row have one height and one rim.
+            for(const box of document.querySelectorAll('#panel :is(.stack,.seg,.row,.even),#helm')) {
+              const rows=Map.groupBy([...box.querySelectorAll('button:not(.stud)')].filter(b=>b.offsetParent),b=>{ const r=b.getBoundingClientRect(); return Math.round((r.top+r.height/2)/6) })
+              for(const row of rows.values()) if(new Set(row.map(b=>Math.round(b.getBoundingClientRect().height)+getComputedStyle(b).borderTopWidth)).size>1) bad.push(`${where} uneven buttons ${row.map(b=>b.id||b.textContent.trim().slice(0,12)).join(', ')}`)
+            }
             return bad
           },[`${width} ${lang} ${panel}`]))
         }

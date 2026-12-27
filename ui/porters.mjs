@@ -3,7 +3,7 @@ import {ATLAS,WIDTH,HEIGHT} from './atlas.mjs'
 import {contactShadows} from './paint.mjs'
 
 // Cart, landing and lane. The central crew works west of the crane.
-const lanes=[[-3.72,-.42,-3.17],[-13.38,-9.82,-.88],[12.49,9.09,-1.78],[-15.78,-14.52,-.85]]
+const lanes=[[4.24,9.34,-1.04],[-2,-5.78,-.85],[-13.38,-9.82,-.88],[-15.78,-14.52,-.85]]
 const smooth=t=>t*t*(3-2*t)
 const clamp=t=>Math.min(1,Math.max(0,t))
 const pi=Math.PI

@@ -66,7 +66,7 @@ test('painted crews stay on the quay and retain poses through a rebuild',()=>{
       assert.ok(poses.array.every(Number.isFinite))
       for(let j=0;j<poses.count;j++) {
         const x=poses.getX(j),z=poses.getZ(j)
-        assert.ok(x<1.85||x>3.6,'clear of the crane')
+        assert.ok(x<10.25||x>11.95,'clear of the crane')
         assert.ok(z<-.48,'clear of the water and bollards')
       }
       assert.ok(shadow.geometry.attributes.position.array.every(Number.isFinite))

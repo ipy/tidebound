@@ -39,14 +39,32 @@ function rail(plan,x) {
   const s=plan.stations,i=Math.max(1,s.findIndex(p=>p[0]>=x)),a=s[i-1],b=s[i]??a,t=Math.max(0,Math.min(1,(x-a[0])/((b[0]-a[0])||1)))
   return [lerp(a[3],b[3],t),lerp(a[1],b[1],t)]
 }
-function hull(k,plan) {
-  const {quad,tri,pole,box,as}=k,section=SECTIONS[plan.form],{stations,sides}=plan,last=section.length-1
-  const at=(s,j,side)=>[s[0],s[2]+(s[3]-s[2])*section[j][0],s[1]*section[j][1]*side]
-  const paint=j=>sides[Math.min(sides.length-1,Math.floor(j*sides.length/last))]
-  // Finer steps between the stations keep the sheer a curve.
+// Finer steps between the stations keep every line of a hull a curve.
+export function fair(stations,steps=4) {
   const fine=[]
   stations.forEach((b,i)=>{ if(!i) return fine.push(b); const a=stations[i-1],p=stations[i-2]??a,n=stations[i+1]??b
-    for(let k=1;k<=4;k++) { const t=k/4; fine.push(a.map((v,m)=>{ if(!m) return lerp(v,b[0],t); const da=(b[m]-p[m])/2,db=(n[m]-v)/2; return (2*t**3-3*t*t+1)*v+(t**3-2*t*t+t)*da*.6+(-2*t**3+3*t*t)*b[m]+(t**3-t*t)*db*.6 })) } })
+    for(let k=1;k<=steps;k++) { const t=k/steps; fine.push(a.map((v,m)=>{ if(!m) return lerp(v,b[0],t); const da=(b[m]-p[m])/2,db=(n[m]-v)/2; return (2*t**3-3*t*t+1)*v+(t**3-2*t*t+t)*da*.6+(-2*t**3+3*t*t)*b[m]+(t**3-t*t)*db*.6 })) } })
+  return fine
+}
+// Canvas rolled on its yard and tied down every so often.
+export function furl(k,a,b,r,color,ties=5) {
+  const at=t=>a.map((v,i)=>lerp(v,b[i],t)-(i===1?r*.55:0))
+  k.soft(()=>{ for(let i=0;i<ties;i++) { const p=at(i/ties),m=at((i+.5)/ties),q=at((i+1)/ties),big=r*(1+.18*Math.sin(i*2.3)); k.pole(p,m,r*.5,color,big,8); k.pole(m,q,big,color,r*.5,8) } },70)
+  for(let i=1;i<ties;i++) { const p=at(i/ties-.012),q=at(i/ties+.012); k.pole(p,q,r*.62,ROPE,r*.62,7) }
+}
+// A three-cornered sail with a belly.
+export function jib(k,a,b,c,color,belly,n=5) {
+  const at=(i,j)=>{ const u=i/n,v=j/n,w=1-u-v; return [0,1,2].map(m=>a[m]*w+b[m]*u+c[m]*v+(m===2?belly*27*u*v*w*.55+belly*.5*4*v*(w+u)*(1-v)*.4:0)) }
+  k.soft(()=>{ for(let i=0;i<n;i++) for(let j=0;j<n-i;j++) { k.tri(at(i,j),at(i+1,j),at(i,j+1),color[j%color.length]); if(i+j<n-1) k.tri(at(i+1,j),at(i+1,j+1),at(i,j+1),color[j%color.length]) } })
+}
+function hull(k,plan) {
+  const {quad,tri,pole,box,as}=k,section=SECTIONS[plan.form],{stations,sides}=plan,last=section.length-1
+  // The stem rakes forward and the sternpost aft, by family.
+  const [head,tail]={round:[1,.35],full:[.55,.25],dhow:[1.3,.8],junk:[.7,.5]}[plan.form],bow=stations.at(-1)[0],heel=stations[0][0]
+  const rake=(x,up)=>x-(1-up)**1.3*(head*Math.max(0,1-(bow-x)/2)**2-tail*Math.max(0,1-(x-heel)/1.6)**2)
+  const at=(s,j,side)=>[rake(s[0],section[j][0]),s[2]+(s[3]-s[2])*section[j][0],s[1]*section[j][1]*side]
+  const paint=j=>sides[Math.min(sides.length-1,Math.floor(j*sides.length/last))]
+  const fine=fair(stations)
   for(let i=1;i<fine.length;i++) {
     const a=fine[i-1],b=fine[i]
     for(const side of [-1,1]) {
@@ -88,7 +106,7 @@ function roof(k,x,y,w,d,h,color,cover='tile') {
 export function shape(id,pennant) {
   const plan=SHAPES[id],k=kit(),{box,pole,post,quad,tri,as}=k
   if(plan.form==='raft') raft(k)
-  else hull(k,plan)
+  else k.soft(()=>hull(k,plan),42)
   const ends=plan.stations&&[plan.stations[0],plan.stations.at(-1)]
   if(plan.oars) oars(k,plan)
   if(plan.ports) for(const side of [-1,1]) for(let i=0;i<plan.ports;i++) {
@@ -156,20 +174,20 @@ export function suit(id,set) {
     for(let i=0;i<n;i++) for(let j=0;j<m;j++) quad(point(i/n,j/m),point((i+1)/n,j/m),point((i+1)/n,(j+1)/m),point(i/n,(j+1)/m),colors[(m===1||colors===TAN?j:i)%colors.length])
     return point
   }
-  for(const [x,h,kind,w] of plan.masts) {
+  k.soft(()=>{ for(const [x,h,kind,w] of plan.masts) {
     const foot=rail(plan,x)[0]+.35
     if(kind==='lateen'||kind==='settee') {
       // The yard hangs from the masthead, low forward and high aft.
       const lo=[x+w*.42,foot+.25,.12],hi=[x-w*.5,h+w*.13,.12],clew=[x-w*.42,foot+.2,.3],tack=kind==='settee'?[lo[0]-.15,foot-.02,.12]:lo
       pole(lo,hi,.07,WOOD,.04,6)
-      if(!set) { pole(lo,hi,.13,0xe9d6a8,.07,6); continue }
+      if(!set) { furl(k,lo,hi,.15,0xe9d6a8,8); continue }
       const cut=1-part,top=[0,1,2].map(i=>lerp(hi[i],lo[i],cut*.55)),n=7
       for(let i=0;i<n;i++) { const p=t=>[0,1,2].map(m=>lerp(lo[m],top[m],t)),q=t=>{ const e=[0,1,2].map(m=>lerp(tack[m],clew[m],t)); e[2]+=belly*Math.sin(Math.PI*t); return e },mid=t=>[0,1,2].map(m=>(p(t)[m]+q(t)[m])/2+(m===2?belly*.8*Math.sin(Math.PI*Math.min(1,t+.12)):0)),a=i/n,b=(i+1)/n,c=CLOTH[i%2]
         quad(p(a),p(b),mid(b),mid(a),c); quad(mid(a),mid(b),q(b),q(a),c) }
     } else if(kind==='square'||kind==='mat'||kind==='hanten') {
       const colors=kind==='mat'?MAT:kind==='hanten'?[0xf4ecd8,0xf4ecd8,0x33435f]:CLOTH,top=h-.7,low=top-(top-foot)*part
       pole([x+.12,top,-w/2],[x+.12,top,w/2],.06,WOOD,.06,6)
-      if(!set) { pole([x+.12,top-.12,-w*.46],[x+.12,top-.12,w*.46],.14,colors[0],.14,6); continue }
+      if(!set) { furl(k,[x+.12,top,-w*.46],[x+.12,top,w*.46],.17,colors[0],6); continue }
       const p=(u,v)=>[x+.14+belly*Math.sin(Math.PI*(v*.8+.1))*(1.1),lerp(top,low,v),(u-.5)*w*(1+.08*v)]
       for(let i=0;i<9;i++) for(let j=0;j<4;j++) quad(p(i/9,j/4),p((i+1)/9,j/4),p((i+1)/9,(j+1)/4),p(i/9,(j+1)/4),colors[i%colors.length])
       if(kind==='mat') pole(p(0,1),p(1,1),.045,WOOD,.045,5)
@@ -189,7 +207,7 @@ export function suit(id,set) {
       pole([x-.05,foot,.1],peak,.05,WOOD,.04,5)
       if(set) sheet([x-.08,lerp(foot,top,1),.12],[lerp(x,peak[0],part),lerp(top,peak[1],part),.12],[x-w*.85*part,foot+.1,.2],[x-.08,foot,.12],[0xb5653a,0xa85a34],{n:6,m:4})
     }
-  }
+  } },40)
   if(plan.jib&&set) { const [x,y]=plan.jib,m=plan.masts.reduce((a,b)=>b[0]>a[0]?b:a),low=[lerp(x,m[0],.72),rail(plan,3.2)[0]+.5,.35]; const top=[m[0]+.15,m[1]*.86,0],c=plan.masts[0][2]==='sprit'?0xa85a34:CLOTH[0]; const mid=[(top[0]+low[0])/2,(top[1]+low[1])/2,.45]; tri([x-.1,y+.05,0],top,mid,c); tri([x-.1,y+.05,0],mid,low,c,.94) }
   if(plan.spar&&set) { const [x,y]=plan.spar; sheet([x-.5,y-.2,-1],[x-.5,y-.2,1],[x-.7,y-1.5,1.1],[x-.7,y-1.5,-1.1],MAT,{n:5,m:2,bulge:0}) }
   if(plan.cross&&set) { const [x,h,,w]=plan.masts[1],p=[x-w*.2,h*.62,.95]; for(const [a,b] of [[.18,1],[.7,.2]]) quad([p[0]-a,p[1]+b,p[2]],[p[0]+a,p[1]+b,p[2]],[p[0]+a,p[1]-b,p[2]],[p[0]-a,p[1]-b,p[2]],0xb8322a) }
