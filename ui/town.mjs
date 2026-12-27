@@ -2,7 +2,7 @@ import {kit} from './kit.mjs'
 import {footing} from './paint.mjs'
 import {PORTS} from '../sim/region/data.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
-import {dwelling,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
+import {dwelling,storehouse,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
 
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
@@ -29,7 +29,7 @@ function crane(k,x,z) {
 }
 
 // Working yards that identify a port from the water without a label.
-function industry(k,trade,place,quayCloth) {
+function industry(k,trade,place,quayCloth,port,market) {
   const {box,post,pole}=k
   const x=8.7,z=-12.53,y=1.24
   if(trade==='salt') {
@@ -75,7 +75,8 @@ function industry(k,trade,place,quayCloth) {
       for(let i=0;i<5;i++) post(u-1+i*.5,y,z+1.5,.62,.23,0x54382a,.25,9)
     }
   } else {
-    place('stores',x+2.67,z+1.8,5,'market',y)
+    if(STYLES[port]&&STYLES[port][0]!=='painted') storehouse(market,STYLES[port][0],x+2.67,y,z)
+    else place('stores',x+2.67,z+1.8,5,'market',y)
     for(let i=0;i<3;i++) {
       const v=z-2+i*1.75
       for(const u of [x-5.1,x-.7]) post(u,y,v,2.15,.083,timber)
@@ -203,7 +204,8 @@ function cellWork(work,place,style,kin=null) {
   } else switch(work.type) {
     case 'warehouse':
       if(kin) place('depot',x,z+1.8,5.6,id,y,kin.tint,i)
-      else place('stores',x,z+1.4,6.1,id)
+      else if(style==='painted') place('stores',x,z+1.4,6.1,id)
+      else storehouse(k,style,x,y,z-.1)
       break
     case 'homes':
       if(kin?.homes) place(kin.homes[1-i%2],x,z+2.1,5,id,y,kin.tint,i)
@@ -345,13 +347,16 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     else if(hash(port,i)<.75) place(hash('kind',i)<.7?'olive':'cypress',x+hash('x',i)*2,z+hash('z',i)*2,2.2+hash('w',i)*1.6,'town',y,0xe6ecd2)
   }
   if(port!=='valona'&&holy==='church') place('church',-.5,-10.2,7.95,'log',.77)
-  industry(k,trade,place,Boolean(KIT[port]?.homes))
+  industry(k,trade,place,Boolean(KIT[port]?.homes),port,market)
   // Valona has no painted church, so its landmark is where work is posted.
   const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
   if(PORTS[port].sea!=='adriatic') monument(civic,port,precinct)
-  place(kin?'depot':'stores',5.96,kin?-3.92:-4.42,6.81,'market')
-  place(kin?'depot':'stores',11.96,kin?-3.95:-4.45,6.45,'market',.78,0xeee4d6)
+  if(native&&!kin) for(const x of [5.96,11.96]) storehouse(market,style,x,.75,-6)
+  else {
+    place(kin?'depot':'stores',5.96,kin?-3.92:-4.42,6.81,'market')
+    place(kin?'depot':'stores',11.96,kin?-3.95:-4.45,6.45,'market',.78,0xeee4d6)
+  }
   place('cypress',2.54,-4.71,2.44)
   place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')

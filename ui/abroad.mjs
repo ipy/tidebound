@@ -122,6 +122,64 @@ const HOUSES={
     if(two) { k.box(x,y+2.75,z-.1,w*.62,1.1,1.8,c); for(let i=0;i<4;i++) k.box(x-1+i*.66,y+2.75,z+.82,.1,1.1,.05,0x8c3426); hip(k,x,y+3.3,z-.1,w*.62+1,3.1,.95,0x5d6a6c,{ridge:.5,lift:.26,edge:0x3e4a4c}) }
   }
 }
+// A goods store in the manner of the houses around it, 5.2 wide and 3.4 deep, doors to the front.
+const doors=(k,x,y,z,n,w,h,c,frame=0xe6d3ac)=>{ for(let i=0;i<n;i++) { const u=x+(i-(n-1)/2)*4.7/n; k.box(u,y+h/2+.05,z,w+.26,h+.22,.08,frame); k.box(u,y+h/2,z+.04,w,h,.06,c); k.box(u,y+h/2,z+.08,.05,h,.03,DARK) } }
+const STORES={
+  gable(k,x,y,z) {
+    for(let i=0;i<2;i++) {
+      const w=2.5,h=2.7,u=x-1.3+i*2.6,c=i?0xa85a42:0xb56a4c
+      k.as('stone',()=>k.box(u,y+h/2,z,w,h,3.4,c))
+      k.as('tile',()=>{ k.quad([u-w/2,y+h,z+1.6],[u,y+h+1.9,z+1.6],[u,y+h+1.9,z-1.7],[u-w/2,y+h,z-1.7],0x6e4438); k.quad([u,y+h+1.9,z+1.6],[u+w/2,y+h,z+1.6],[u+w/2,y+h,z-1.7],[u,y+h+1.9,z-1.7],0x7d4d3d,.86) })
+      for(let s=0;s<4;s++) { const m=w-.1-s*.62; k.box(u,y+h+.22+s*.46,z+1.62,m,.48,.18,c); for(const e of [-1,1]) k.box(u+e*(m/2-.12),y+h+.5+s*.46,z+1.64,.3,.08,.24,PALE) }
+      // Loading hatches one above the other, under a hoist beam.
+      for(const [at,t] of [[.65,1.3],[2.1,.9],[3.15,.7]]) { k.box(u,y+at,z+1.73,.95,t+.12,.06,0xe6d3ac); k.box(u,y+at,z+1.76,.8,t,.05,0x2d4a45) }
+      k.pole([u,y+4,z+1.6],[u,y+4,z+2.5],.07,WOOD)
+    }
+  },
+  timbered(k,x,y,z) {
+    const w=5.2,h=2.5
+    k.box(x,y+.3,z,w,.6,3.3,0xb7a78c); k.box(x,y+.6+(h-.6)/2,z,w,h-.6,3.2,0xefe2c4)
+    for(let i=0;i<=8;i++) k.box(x-w/2+i*w/8,y+.6+(h-.6)/2,z+1.62,.13,h-.6,.06,DARK)
+    for(const e of [.62,1.6,h]) k.box(x,y+e,z+1.62,w,.13,.07,DARK)
+    for(const e of [-1,0,1]) k.box(x+w/2+.02,y+.6+(h-.6)/2,z+e*1.4,.06,h-.6,.13,DARK)
+    doors(k,x,y,z+1.66,2,1.15,1.6,0x5f3f26,DARK); hip(k,x,y+h,z,w+.8,4.2,1.75,0x7a5a40,{ridge:.82})
+  },
+  flat(k,x,y,z) {
+    const w=5.2,h=2.4,c=0xe8d5b0
+    k.box(x,y+h/2,z,w,h,3.4,c); for(const [a,b,p,q] of [[0,1.62,w,.16],[w/2-.08,0,.16,3.4],[-w/2+.08,0,.16,3.4]]) k.box(x+a,y+h+.14,z+b,p,.3,q,0xf3e7cc)
+    // An arcade of the caravanserai kind, bales in its shade.
+    for(let i=0;i<3;i++) { const u=x+(i-1)*1.6; k.box(u,y+.8,z+1.72,1.1,1.6,.05,DARK); for(let s=0;s<3;s++) k.box(u,y+1.66+s*.11,z+1.72,1.1-s*.34,.12,.05,DARK); k.box(u,y+.25,z+1.85,.8,.5,.3,[0xc9a46a,0xa8703f,0xd8c39a][i]) }
+    for(const e of [-2.4,-.8,.8,2.4]) k.box(x+e,y+1.05,z+1.76,.34,2.1,.14,PALE)
+    for(const e of [-.8,.6]) opening(k,x+w/2,y+1.7,z+e,.3,.4,0x3a4a4c,true)
+  },
+  tower:(k,x,y,z)=>STORES.flat(k,x,y,z),
+  ottoman(k,x,y,z) {
+    // A cloth hall under two rows of lead domes.
+    const w=5.2,h=2.1
+    k.as('stone',()=>k.box(x,y+h/2,z,w,h,3.4,0xd9cbb0)); k.box(x,y+h+.06,z,w+.2,.14,3.6,PALE)
+    for(let i=0;i<3;i++) for(const e of [-.85,.85]) dome(k,x+(i-1)*1.68,y+h+.1,z+e,.74,0x7d949b,4,12)
+    doors(k,x,y,z+1.72,3,.95,1.5,WOOD)
+  },
+  thatch(k,x,y,z) {
+    for(let i=0;i<5;i++) for(const e of [-1.4,1.4]) k.post(x-2.3+i*1.15,y,z+e,1.7,.1,WOOD)
+    k.box(x,y+.5,z,4.8,.14,3,WOOD); k.box(x,y+1.05,z-.3,4.4,1.1,2,0xb57a4e)
+    for(let i=0;i<4;i++) k.box(x-1.7+i*1.12,y+.85,z+1,.8,.55,.6,[0xc9a46a,0xa8703f,0xd8c39a,0x94603a][i])
+    hip(k,x,y+1.65,z,5.7,4.3,1.9,0xc9a45c,{ridge:.6,cover:'thatch'})
+  },
+  steep(k,x,y,z) {
+    for(let i=0;i<5;i++) for(const e of [-1.3,1.3]) k.post(x-2.3+i*1.15,y,z+e,.7,.12,WOOD)
+    k.box(x,y+.7,z,5.2,.14,3.3,WOOD); k.as('plank',()=>k.box(x,y+1.55,z-.1,4.7,1.6,2.7,0xa5744a))
+    for(let i=0;i<7;i++) k.box(x-2.2+i*.735,y+1.55,z+1.27,.09,1.6,.05,WOOD)
+    doors(k,x,y+.75,z+1.28,2,1,1.3,0x5f3f26,DARK); hip(k,x,y+2.3,z,5.8,4.4,2.2,0x8c6a40,{ridge:.68,cover:'thatch'})
+    for(let i=0;i<4;i++) k.box(x,y+.1+i*.17,z+2.3-i*.2,1.1,.12,.3,WOOD)
+  },
+  tiled(k,x,y,z) {
+    k.box(x,y+.14,z,5.4,.28,3.5,0xb9ad98); k.box(x,y+1.2,z,5.1,1.9,3.1,0xefe6d2)
+    for(let i=0;i<6;i++) k.post(x-2.5+i,y+.25,z+1.58,1.95,.09,0x6f4630)
+    doors(k,x,y+.25,z+1.58,3,.9,1.4,0x5c4030,DARK); hip(k,x,y+2.15,z,5.9,4.4,1.25,0x5d6a6c,{ridge:.72,lift:.26,edge:0x3e4a4c})
+  }
+}
+export const storehouse=(k,style,x,y,z)=>STORES[style](warm(k),x,y,z)
 export const dwelling=(k,style,x,y,z,random,variant)=>HOUSES[style](warm(k),x,y,z,random,Math.abs(variant))
 const warm=k=>({...k,box:(x,y,z,w,h,d,c)=>k.box(x,y,z,w,h,d,tone(c)),post:(x,y,z,h,r,c,...rest)=>k.post(x,y,z,h,r,tone(c),...rest)})
 

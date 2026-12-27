@@ -92,3 +92,7 @@ Both ports still stored goods under orange Adriatic roofs. Reuse the reviewed cu
 - **The porcelain tower** of Nanjing had nine storeys, white walls and green glaze. It uses the same mesh builder and material atlas as the Quanzhou towers, with more tiers and two tints. The gate stands beside it.
 
 The preview, the building in hand and the finished work use the same kit. Tests check the footings, the reserved ground and the bounds in all three ports.
+
+## Storehouses elsewhere
+
+Ports outside the painted Mediterranean style build their stores like their houses: brick gables with hoists, timber frames, arcaded courts, domed cloth halls, raised timber and thatch. `storehouse` in `ui/abroad.mjs` makes them from the same solid kit as the homes, 5.2 wide and 3.4 deep. The quay and a captain's own warehouse use the same building. No new image is downloaded.

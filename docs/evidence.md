@@ -253,3 +253,5 @@ The branch `art/draw-things-harbor` is merged. Earlier entries above describe it
 - Five years without orders pass on three seeds, in the region and along the coast.
 - A frame of the opening harbor costs 447 ms instead of 407 ms in software rendering, about a tenth more, since every painted wall now takes light. No real graphics card was measured.
 - Open: Marco, Stijepo, Ibrahim, Amina, Daud and Shen have briefs but no paintings. Draw Things runs only on the owner's machine. Their scenes show no portrait until then.
+- Storehouses beyond the Mediterranean now follow each port's own houses. Six ports were inspected at 1366 × 768.
+- Final build: 168 tests pass in `npm run check`, and all eighteen browser playtests pass, run two at a time.
