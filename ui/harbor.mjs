@@ -1,17 +1,40 @@
 import * as T from 'three'
+import {reef} from './relief.mjs'
+import {regional as tiles} from './minnan.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {town,sketch,cellAt,spotOf} from './town.mjs'
+import {KIT,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
 import {createField,laneOf} from './field.mjs'
 
-function water(reflection) {
+// Eight mask samples per world unit, independent of pan and zoom.
+function shoreline() {
+  const canvas=document.createElement('canvas')
+  canvas.width=1024; canvas.height=96
+  const ctx=canvas.getContext('2d'),mask=new T.CanvasTexture(canvas)
+  mask.flipY=false
+  ctx.fillStyle='white'
+  ctx.shadowColor='white'
+  ctx.shadowBlur=5
+  function draw(anchors) {
+    ctx.clearRect(0,0,1024,96)
+    for(const a of anchors) if(a.kind==='rock') reef(a,null,ring=>{
+      ctx.beginPath()
+      for(const [x,,z] of ring) ctx.lineTo(512+x*8,z*8)
+      ctx.fill()
+    })
+    mask.needsUpdate=true
+  }
+  return {draw,mask}
+}
+
+function water(reflection,mask) {
   const plane=new T.PlaneGeometry(130,100,236,182)
   plane.rotateX(-Math.PI/2)
   plane.translate(0,0,48)
   const material=new T.ShaderMaterial({
-    uniforms:{moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},tint:{value:new T.Vector3(1,1,1)}},
+    uniforms:{reefMask:{value:mask},moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},tint:{value:new T.Vector3(1,1,1)}},
     vertexShader:`
       uniform float time;
       varying vec3 p;
@@ -24,7 +47,7 @@ function water(reflection) {
       uniform float time;
       varying vec3 p;
       uniform bool moored;
-      uniform sampler2D reflection;
+      uniform sampler2D reflection,reefMask;
       uniform vec2 resolution;
       uniform vec3 tint;
       float hash(vec2 a){
@@ -56,6 +79,10 @@ function water(reflection) {
         vec2 distortion=vec2(.01*(swell-.5)+.009*(r-.5),.026*(r-.5)+.006*(sparkle-.5));
         vec4 refl=texture2D(reflection,uvScreen+distortion);
         c=mix(c,refl.rgb*vec3(.75,.9,1.)+.04,refl.a*(.43-.21*light));
+        float edge=texture2D(reefMask,vec2(p.x/128.+.5,p.z/12.)).a;
+        c*=1.-.48*smoothstep(.025,.45,edge);
+        float foam=smoothstep(.08,.55,edge+.4*(r-.5))*smoothstep(.35,.92,sparkle+.25*swell);
+        c+=vec3(.57,.71,.66)*foam;
         float surf=min(p.z,abs(hull-1.)*2.);
         c+=vec3(.25,.27,.23)*(1.-smoothstep(.05,.39,surf))*(.24+.76*r);
         c+=vec3(1.,.96,.73)*smoothstep(1.24,1.52,r+.54*sparkle)*(.2+light);
@@ -89,7 +116,7 @@ export function createHarbor({renderer,still},art) {
   const reflection=new T.WebGLRenderTarget(1,1)
   reflection.texture.colorSpace=T.SRGBColorSpace
   const mirror=camera.clone()
-  const sea=water(reflection)
+  const coast=shoreline(),sea=water(reflection,coast.mask)
   scene.add(sea)
   let dirty=true
   const docks={}
@@ -129,7 +156,7 @@ export function createHarbor({renderer,still},art) {
   }
   // While a building is in hand the town steps back, so the ground shows through it. What the captain owns stays solid.
   function fade() {
-    for(const m of city) if(m.material.map) {
+    for(const m of city) if(m.userData.opaque) {
       const own=m.name!=='town'
       Object.assign(m.material,{transparent:plan.visible||fighting,opacity:fighting?.62:plan.visible&&!own?.55:1,alphaTest:fighting?.26:plan.visible&&!own?.23:.42,alphaToCoverage:!plan.visible&&!fighting}); m.material.needsUpdate=true
       m.renderOrder=plan.visible?/^cell/.test(m.name)?5:1:0
@@ -142,11 +169,15 @@ export function createHarbor({renderer,still},art) {
     ring.geometry.dispose(); ring.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(xyz,3)); ring.visible=i!==null
   }
   let ghost=[]
-  function carry(port,type,i) {
+  function buildings(anchors,minnan) {
+    const local=anchors.filter(a=>tiles[a.kind]),common=anchors.filter(a=>!tiles[a.kind])
+    return [...(common.length?paintedMeshes(common,art):[]),...(local.length?paintedMeshes(local,minnan):[])]
+  }
+  function carry(port,type,i,minnan) {
     drop(ghost); ghost=[]
     if(i===null) return
-    const {mesh,anchors}=sketch(port,type,i)
-    ghost=[mesh,...paintedMeshes(anchors,art)]
+    const {mesh,anchors}=sketch(port,type,i,!!minnan)
+    ghost=[mesh,...buildings(anchors,minnan)]
     for(const m of ghost) { m.renderOrder=4; m.castShadow=false; if(m.material.map) { m.renderOrder=5; m.material.transparent=true; m.material.alphaToCoverage=false }; tone(m) }
     scene.add(...ghost)
   }
@@ -165,17 +196,20 @@ export function createHarbor({renderer,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
-    const nextCity=JSON.stringify([port,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+  function update({port,minnan,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
+    const nextCity=JSON.stringify([port,!!minnan,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,anchors}=town(port,{houses,steps,bustle,works})
-      city=[...terrain,...paintedMeshes(anchors,art)]
+      const {terrain,anchors}=town(port,{minnan:!!minnan,houses,steps,bustle,works})
+      coast.draw(anchors)
+      city=[...terrain,...buildings(anchors,minnan)]
+      if(minnan&&KIT[port].homes) city.push(minnan.landmark(lamps.material.uniforms.night,port))
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
-      const lights=anchors.filter(a=>['home','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
+      const lights=anchors.filter(a=>['home','minnan','depot','manor','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
+      if(minnan&&KIT[port].homes) lights.push(precinct.x+minnan.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
       if(moved) home()
@@ -208,8 +242,8 @@ export function createHarbor({renderer,still},art) {
     }
     const nextPlan=tint?JSON.stringify([tint,chosen]):''
     if(nextPlan!==planKey) { planKey=nextPlan; if(nextPlan) mark(tint,chosen); kerbs.visible=plan.visible=Boolean(nextPlan); fade() }
-    const nextGhost=JSON.stringify([port,carried,hover,chosen])
-    if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null) }
+    const nextGhost=JSON.stringify([port,carried,hover,chosen,!!minnan])
+    if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null,minnan) }
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
     if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
     field.update(fight,{steps,works},squad)
@@ -222,6 +256,8 @@ export function createHarbor({renderer,still},art) {
     hour=next
     const d=daylight(hour)
     sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
+    sky.color.set(0xfff8ec).lerp(new T.Color(0xa7c6ff),d.night)
+    sky.groundColor.set(0xa5abb9).lerp(new T.Color(0x889cc9),d.night)
     sea.material.uniforms.tint.value.set(...d.tint)
     scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
     lamps.material.uniforms.night.value=d.night
@@ -309,7 +345,7 @@ export function createHarbor({renderer,still},art) {
     const hit=found.object
     // A house or a piece of ground stands for its cell.
     if(hit.name==='town') {
-      const i=hit.userData.cells?.[Math.floor(found.faceIndex/2)]??cellAt(found.point.x,found.point.z-(found.point.y>1.6?1.6:0))
+      const i=hit.userData.cells?.[found.faceIndex]??cellAt(found.point.x,found.point.z-(found.point.y>1.6?1.6:0))
       return i===null?null:'cell'+i
     }
     const name=hit.parent?.isGroup?hit.parent.name:hit.name

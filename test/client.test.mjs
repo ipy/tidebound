@@ -12,7 +12,7 @@ import {COMPANIES,PORT_IDS,RIVALS,SITES,TREKS,MATE_IDS,MATES,SHEETS} from '../si
 import {MOUTH} from '../sim/region/nav.mjs'
 import {HOUSES} from '../sim/region/data.mjs'
 import {scenes} from '../sim/region/story.mjs'
-import {portrait,plate} from '../ui/faces.mjs'
+import {painted,portrait,portraitIds,plate} from '../ui/faces.mjs'
 
 const face=(extra={})=>({lang:'en',panel:'',speed:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,plot:null,plans:{},feed:[],rival:'bellaver',keys:{},mate:true,
   settings:{volume:1,music:1,effects:1,away:'guarded',models:{}},...extra})
@@ -129,7 +129,8 @@ test('every port market and chart page renders, and every speaker and discovery 
     const k=P.kit(w,face({to:id==='zara'?'ancona':'zara'}),t,P.dater('en'))
     for(const panel of ['market','chart','works','guild','jobs']) assert.doesNotMatch(P.panel(panel,k),/undefined|NaN|Infinity/,id+panel)
   }
-  for(const id of [...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi']) assert.match(portrait(id),/<svg/,id)
+  for(const id of portraitIds) assert.equal(portrait(id).includes(`src="./portraits/${id}.webp"`),painted.includes(id),id)
+  assert.equal(portrait('../other'),'')
   for(const id of [...Object.keys(SITES).slice(8),...Object.keys(TREKS)]) assert.match(plate(id),/<svg/,id)
 })
 
@@ -159,14 +160,14 @@ test('the chart panel speaks of shoals, ice and soundings in every language',()=
 
 test('every house matter can be read, answered and looked back on in every language',()=>{
   for(const lang of Object.keys(languages)) for(const rival of RIVALS) {
-    const w=start(3),s=w.ships.find(s=>s.id===w.you.ship),kit=ui=>P.kit(w,face({lang,...ui}),speaker(lang),P.dater(lang)),clean=html=>{ assert.doesNotMatch(html,/undefined|\{\w+\}/); assert.match(html,/class="face"/); return html }
+    const w=start(3),s=w.ships.find(s=>s.id===w.you.ship),kit=ui=>P.kit(w,face({lang,...ui}),speaker(lang),P.dater(lang)),clean=(html,faced=true)=>{ assert.doesNotMatch(html,/undefined|\{\w+\}/); assert.equal(/class="face"/.test(html),faced); return html }
     w.rank=3; w.story.stage=5; w.atlas.stage=2; s.port=COMPANIES[rival].home
     const open=scenes(w)[0]; clean(P.card(kit({story:open.id})))
     clean(P.card(kit({echo:{scene:open.id,choice:open.choices[0]}})))
     w.houses[rival]={stage:1,hour:0}; s.port=HOUSES[rival].at
     clean(P.panel('guild',kit())); assert.match(P.panel('log',kit({panel:'log'})),/goal/)
-    const there=scenes(w).find(s=>s.who===rival); assert.equal((clean(P.card(kit({story:there.id}))).match(/id="do-story-house/g)??[]).length,Object.keys(HOUSES[rival].ways).length)
-    for(const choice of there.choices) { clean(P.card(kit({echo:{scene:there.id,choice}}))); assert.doesNotMatch(P.journal(speaker(lang),{kind:'story',scene:there.id,choice}),/undefined/) }
+    const there=scenes(w).find(s=>s.who===rival),met=painted.includes({bellaver:'marco',marojevic:'stijepo',esposito:'ibrahim',almeida:'amina',karim:'daud',lin:'shen'}[rival]); assert.equal((clean(P.card(kit({story:there.id})),met).match(/id="do-story-house/g)??[]).length,Object.keys(HOUSES[rival].ways).length)
+    for(const choice of there.choices) { clean(P.card(kit({echo:{scene:there.id,choice}})),met); assert.doesNotMatch(P.journal(speaker(lang),{kind:'story',scene:there.id,choice}),/undefined/) }
     for(const n of [60,20,0,-20,-60]) for(const why of ['deal','raider','undersold','matter','oath','attack']) { w.regard[rival]={n,why,data:{port:'bari',good:'fish'}}; clean(P.card(kit({parley:{rival,kind:'intel',good:'salt',price:9,reply:null}}))) }
   }
 })

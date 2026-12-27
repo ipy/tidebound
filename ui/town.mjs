@@ -29,7 +29,7 @@ function crane(k,x,z) {
 }
 
 // Working yards that identify a port from the water without a label.
-function industry(k,trade,place) {
+function industry(k,trade,place,quayCloth) {
   const {box,post,pole}=k
   const x=8.7,z=-12.53,y=1.24
   if(trade==='salt') {
@@ -61,8 +61,9 @@ function industry(k,trade,place) {
       pole([u-1.6,y+.24+r*.42,v+(j+r/2)*.5],[u+1.5,y+.24+r*.42,v+(j+r/2)*.5],.24,[0xa8703f,0x94603a,0xb98350][(r+j)%3],.22,8)
     place('team',8.6,-11.3,2.6,'market',y)
   } else if(trade==='cloth') {
+    const rack=quayCloth?{x:-6.7,z:-7.1,y:.74,gap:1.03}:{x:x-4,z,y,gap:2.1}
     for(let i=0;i<5;i++) {
-      const u=x-4+i*2.1
+      const {z,y}=rack,u=rack.x+i*rack.gap
       for(const dz of [-1.7,1.7]) post(u,y,z+dz,2.5,.07,timber)
       pole([u,y+2.45,z-1.7],[u,y+2.45,z+1.7],.05,timber)
       k.quad([u,y+2.4,z-1.55],[u,y+2.4,z+1.55],[u+.16,y+.5,z+1.5],[u+.16,y+.5,z-1.5],[0xb8413a,0x2f5f86,0xd9a441,0x6b7d3f,0x8c3b5e][i])
@@ -148,6 +149,10 @@ function landmark(k,port) {
 
 // Where a cell stands. Odd terraces are set a little to the right, so streets do not line up like a grid.
 export const spotOf=i=>{ const r=rowOf(i); return {x:colOf(i)*5.7+(r%2?1.2:0),y:r?.77+(r-1)*.46:.75,z:r?-12.5-(r-1)*6:-4.3} }
+// The front 1.805 units of the terrace are the public lane.
+const middle=spotOf(cell(1,1))
+export const precinct={x:middle.x,y:middle.y+.12,z:middle.z-.94}
+
 // The cell under a point on the ground, or null.
 export function cellAt(x,z) {
   const r=z>-7.6?0:Math.round((-12.3-z)/6)+1
@@ -182,7 +187,9 @@ function flight(k,i) {
   for(const side of [-1.85,1.85]) { post(x+side,y+.5,z+2.4,.5,.22,0xc77b58,.28,8); post(x+side,y+.95,z+2.4,.42,.3,0x6f8a4a,.1,7) }
 }
 // Player works. Painted pieces where one exists, geometry otherwise.
-function cellWork(work,place,style) {
+// Ports with painted buildings of their own: homes by kind, and one tint for all of them. All use the grey storehouse.
+export const KIT={quanzhou:{homes:['minnan','manor'],tint:0xffffff},nanjing:{homes:['manor','manor'],tint:0xe4eef2},hirado:{tint:0xffffff}}
+function cellWork(work,place,style,kin=null) {
   const i=work.lot,k=kit(70+i),{x,y,z}=spotOf(i),{box,post,pole,quad}=k,id='cell'+i
   if(work.type==='steps'&&work.done) { flight(k,i); return k.finish(id) }
   box(x,y,z,5.2,.06,4.6,0xc7a878)
@@ -194,8 +201,15 @@ function cellWork(work,place,style) {
     if(share>.25) box(x,y+.4+share*1.3,z,3.7,share*2.6,2.8,0xdcc49c)
     for(let j=0;j<4;j++) box(x+1.4,y+.2+j*.16,z+2.5,1.9,.13,.7-j*.1,0xb98350)
   } else switch(work.type) {
-    case 'warehouse': place('stores',x,z+1.4,6.1,id); break
-    case 'homes': if(style==='painted') place(i%2?'home':'stairs',x,z+1.4,5.4,id); else dwelling(k,style,x,y,z-.1,k.random,i%7); break
+    case 'warehouse':
+      if(kin) place('depot',x,z+1.8,5.6,id,y,kin.tint,i)
+      else place('stores',x,z+1.4,6.1,id)
+      break
+    case 'homes':
+      if(kin?.homes) place(kin.homes[1-i%2],x,z+2.1,5,id,y,kin.tint,i)
+      else if(style==='painted') place(i%2?'home':'stairs',x,z+1.4,5.4,id)
+      else dwelling(k,style,x,y,z-.1,k.random,i%7)
+      break
     case 'press': place('court',x,z+1.2,5.6,id); for(let j=0;j<4;j++) post(x-1.6+j*.6,y,z+2.2,.7,.27,0x8d4b34,.29,9); break
     case 'weaving':
       place('shop',x-.6,z+.7,4.5,id)
@@ -267,12 +281,12 @@ const LOOK={
 export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
 // houses and steps are cells of the townspeople. works is what the player owns, piers left out.
 // One building alone, to carry over the ground while a captain chooses.
-export function sketch(port,type,lot) {
+export function sketch(port,type,lot,minnan=false) {
   const anchors=[]
-  const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),(STYLES[port]??['painted'])[0])
+  const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),(STYLES[port]??['painted'])[0],minnan?KIT[port]:null)
   return {mesh,anchors}
 }
-export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
+export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
   const [trade,tones]=LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const top=reach({steps,works}),lived=houses.length>12
@@ -283,6 +297,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     anchors.push({kind,x,y,z,width,action,tint,cell:at})
   }
   const {box,random,post}=k,[style,holy,green]=STYLES[port]??['painted','church','med']
+  const kin=minnan?KIT[port]:null
   const native=style!=='painted'
   box(0,.04,-36,140,1.32,72,0xc3a179)
   for(let j=0;j<24;j++) for(let i=-33;i<33;i++) {
@@ -312,9 +327,10 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   }
   const house=(i,x,y,z)=>{
     const h=hash(port,i+200)
-    if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
+    if(kin?.homes) place(kin.homes[h<.55?0:1],x,z+2.1,4.8+h*.6,'town',y,kin.tint===0xffffff?[0xffffff,0xf4eada,0xf3f2ee][i%3]:kin.tint,i)
+    else if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
     else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,'town',y,tones[i%4],i) }
-    if(rowOf(i)) plant(x-2.9,y+.03,z+1.8,i)
+    if(rowOf(i)) plant(x-2.9,y+.03,z+2.45,i)
   }
   for(let i=0;i<CELLS;i++) if(!RESERVED.has(i)&&!works.some(w=>w.lot===i)) {
     const {x,y,z}=spotOf(i)
@@ -329,13 +345,13 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     else if(hash(port,i)<.75) place(hash('kind',i)<.7?'olive':'cypress',x+hash('x',i)*2,z+hash('z',i)*2,2.2+hash('w',i)*1.6,'town',y,0xe6ecd2)
   }
   if(port!=='valona'&&holy==='church') place('church',-.5,-10.2,7.95,'log',.77)
-  industry(k,trade,place)
+  industry(k,trade,place,Boolean(KIT[port]?.homes))
   // Valona has no painted church, so its landmark is where work is posted.
   const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
-  if(PORTS[port].sea!=='adriatic') monument(civic,port)
-  place('stores',5.96,-4.42,6.81,'market')
-  place('stores',11.96,-4.45,6.45,'market',.78,0xeee4d6)
+  if(PORTS[port].sea!=='adriatic') monument(civic,port,precinct)
+  place(kin?'depot':'stores',5.96,kin?-3.92:-4.42,6.81,'market')
+  place(kin?'depot':'stores',11.96,kin?-3.95:-4.45,6.45,'market',.78,0xeee4d6)
   place('cypress',2.54,-4.71,2.44)
   place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')
@@ -349,19 +365,20 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   for(const [least,kind,x,z,width] of [[0,'cart',-1.62,-2.18,1.63],[1,'cart',-13.6,-1.5,1.76],[1,'team',7.52,-1.3,2.65],[2,'cart',12.46,-3.04,1.8],[2,'team',-20,-1,2.51],
     [3,'cart',15.6,-1.35,1.7],[3,'merchants',-10.9,-1.1,1],[3,'team',-16.6,-1.9,2.5],[3,'porter',3.9,-.62,.56]]) if(stir>=least) place(kind,x,z,width,'market')
   for(const [x,z,w] of [[-14,3.4,2.73],[5.76,6.54,2.65]])
-    place('skiff',x,z,w,'market',.12)
+    place('skiff',x,z,w,'market',-.115)
   for(const side of [-1,1]) {
     for(let i=0;i<10;i++) {
       const x=side*(18.3+i*3.8)
       // A sea wall or lighthouse stands here in some ports.
       if(side>0&&i<4&&SEAWARD.has(port)) continue
       const z=i===0?1.45:2+Math.sin(i*1.43)*1.46+random()*1.8
-      place('rock',x,z,i===0?3.73:3.54+random()*3.13,'shore',.08,tones[i%4])
-      if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'shore',.08,0xd4d8cd)
+      const width=i===0?3.73:3.54+random()*3.13
+      place('rock',x,Math.max(z,width*.36),width,'shore',0,tones[i%4])
+      if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'shore',0,0xd4d8cd)
       if(i%2===0) place('olive',x,-.44,3.07)
     }
   }
-  const lots=works.map(w=>cellWork(w,place,style))
+  const lots=works.map(w=>cellWork(w,place,style,kin))
   // Every painted building stands on its own flagged footing.
   for(const a of anchors) {
     const lay=(grow,h,c)=>{ const p=footing(a,grow); if(p) k.quad(...p.map(([u,v])=>[u,a.y+h,v]),c) }

@@ -7,11 +7,24 @@ import {catalog} from '../ui/text.mjs'
 rmSync('dist',{force:true,recursive:true})
 for(const dir of ['text','fonts','licenses','fittings']) mkdirSync('dist/'+dir,{recursive:true})
 const common={bundle:true,minify:true,format:'esm',target:'es2022',legalComments:'none',logLevel:'warning'}
+// esbuild cannot see inside the bundled Three.js shader literals. Preserve
+// directives, loop markers, token spacing and newlines used by the preprocessor.
+const shaders={name:'glsl',setup(build) {
+  build.onLoad({filter:/\/three\/build\/three\.module\.js$/},({path})=>{
+    const contents=readFileSync(path,'utf8').replace(/^(var \w+ = )(".*");$/gm,(match,prefix,text)=>{
+      const code=JSON.parse(text)
+      if(!code.includes('\n')) return match
+      const clean=code.split('\n').map(line=>line.replace(/\/\/.*/,'').trim()).join('\n')
+      return prefix+JSON.stringify(clean)+';'
+    })
+    return {contents}
+  })
+}}
 // The open sea and the chart are parts of their own, fetched after the first harbor appears.
-await build({...common,entryPoints:{app:'ui/app.mjs'},splitting:true,chunkNames:'part-[name]-[hash]',outdir:'dist'})
+await build({...common,plugins:[shaders],entryPoints:{app:'ui/app.mjs'},splitting:true,chunkNames:'part-[name]-[hash]',outdir:'dist'})
 // Time away runs in a worker, which cannot share the page's parts.
 await build({...common,entryPoints:{away:'ui/away.mjs'},outdir:'dist'})
-await build({...common,entryPoints:{console:'ui/console.mjs'},outdir:'dist'})
+await build({...common,plugins:[shaders],entryPoints:{console:'ui/console.mjs'},outdir:'dist'})
 const styles=await build({...common,entryPoints:{app:'ui/style.css',console:'ui/console.css'},outdir:'dist',external:['*.woff2','*.svg','*.webp'],write:false})
 const css=name=>styles.outputFiles.find(f=>f.path.endsWith(name+'.css')).text.trim()
 function page(file,name,source,sheet) {
@@ -24,8 +37,11 @@ function page(file,name,source,sheet) {
 page('index.html','app','app.mjs','style.css')
 page('console.html','console','console.mjs','console.css')
 for(const [lang,table] of Object.entries(catalog)) writeFileSync(`dist/text/${lang}.json`,JSON.stringify(table))
+cpSync('ui/tower.webp','dist/tower.webp')
+cpSync('ui/minnan.webp','dist/minnan.webp')
 cpSync('ui/paint.webp','dist/paint.webp')
 cpSync('ui/pictures.webp','dist/pictures.webp')
+cpSync('ui/portraits','dist/portraits',{recursive:true})
 cpSync('ui/fittings','dist/fittings',{recursive:true})
 cpSync('ui/harbor.svg','dist/harbor.svg')
 for(const file of readdirSync('ui/fonts')) cpSync('ui/fonts/'+file,file.endsWith('.txt')?'dist/licenses/'+file:'dist/fonts/'+file)

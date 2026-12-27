@@ -6,6 +6,7 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | --- | --- | --- |
 | E1 | Integrated, mechanics only | Three-port benchmark, see below |
 | V0 | Integrated, device matrix open | Regional and camera studies, modern comparison and technical measurements |
+| Character art | Integrated | [19 painted portraits, production workflow and runtime checks](draw-things.md) |
 | E2 | Folded into R1 | Profitable delegation and a measured choice of investment |
 | E3 | Folded into R1 except E3.1 worker transport | Recoverable, interruptible simulation and offline parity |
 | R1 | Integrated, external review open | [Regional release contract](regional-release.md). See the open checks below |
@@ -19,6 +20,7 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | R2-H | Integrated, human playtest open | [Partners and hands](company.md). Other people's coin, holds and labor in what the captain already owns |
 | R2-I | Integrated, human playtest open | [Contenders](contenders.md). Rivals with a monthly plan, a contest over who supplies a port, difficulty, and models that may choose the plan |
 | R2-J, E3.1, T2 | Integrated, test with people open | [Shared waters](shared-waters.md). Two to four captains in one world on a host one of them runs, and catching up in a worker |
+| R2-K | Integrated, six portraits open | [Painted characters and regional buildings](draw-things.md) joined with the wide world: Nanjing and Hirado share the regional kit, and seven ports that opened almost empty have their towns |
 
 ## R1 open checks
 

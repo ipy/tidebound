@@ -20,6 +20,7 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 | Markets, construction and companies | [Commerce](commerce.md) |
 | Fleet tactics and coastal campaigns | [Conflict](conflict.md) |
 | AI, models, time and multiplayer | [Operations](operations.md) |
+| Portrait production, model settings and review | [Draw Things](draw-things.md) |
 | Scene, interaction, music and language | [Presentation](presentation.md) |
 | Visual milestones | [Review protocol](visual-review.md) and [art studies](harbor-study.md) and [fixed-camera runtime](harbor-runtime.md) |
 

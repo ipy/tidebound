@@ -398,7 +398,7 @@ export function createSea({renderer},art) {
     sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
     const gloom=air.knots>27?.8:1
     for(const uniform of [u.tint,smoke.points.material.uniforms.tint]) uniform.value.set(...d.tint.map(v=>v*gloom))
-    for(const mesh of wide?world.painted.children:land.children) if(mesh.material?.color) mesh.material.color.setRGB(...d.tint)
+    for(const mesh of wide?world.painted.children:land.children) if(mesh.material?.isMeshBasicMaterial) mesh.material.color.setRGB(...d.tint)
     // Repaint tints only touch painted towns. Terrain and hulls follow the lights.
   }
   function broadside(event) {

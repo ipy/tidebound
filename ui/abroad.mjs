@@ -152,22 +152,13 @@ function spire(k,x,z,h,wall,roof) {
   for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) k.post(x+a,h+.75,z+b,1.5,.22,wall,.02,6)
   k.post(x,h+.75,z,h*.62,1.25,roof,.03,8)
 }
-function pagoda(k,x,z,floors,c=0xd9b48c,roof=0x5d6a6c) {
-  k.post(x,.75,z,.5,2.5,0xb9ad98,2.4,8)
-  for(let i=0;i<floors;i++) {
-    const r=1.75-i*.2,y=1.25+i*1.75
-    k.post(x,y,z,1.3,r,c,r,8); for(let j=0;j<8;j++) { const a=(j+.5)*Math.PI/4; k.box(x+Math.cos(a)*r*.93,y+.65,z+Math.sin(a)*r*.93,.3,.75,.3,DARK) }
-    k.as('tile',()=>k.post(x,y+1.28,z,.5,r+.85,roof,r-.1,8)); k.post(x,y+1.24,z,.08,r+.9,0x8c3426,r+.85,8)
-  }
-  k.post(x,1.25+floors*1.75,z,1.6,.16,0xe6b44c,.02,8)
-}
 const SIGHTS={
   // Log walls, tent roof and shingled domes.
   kholmogory(k) { const x=.4,z=-10.4; k.box(x,2.6,z,6.4,3.6,4.8,0xa9794c); for(let i=0;i<7;i++) k.box(x,1+i*.52,z,6.56,.08,4.96,0x6f4630); hip(k,x,4.4,z,7.4,5.8,1.5,0x6d5a48,{ridge:.6,cover:'slate'}); k.post(x-1.4,4.6,z,2.6,1.5,0xa9794c,1.5,8); k.post(x-1.4,7.2,z,5.4,1.8,0x6d5a48,.16,8); dome(k,x-1.4,12.3,z,.62,0x9db0b4); for(const a of [1.2,2.6]) { k.post(x+a,5.2,z,1.5,.4,0xa9794c,.4,8); dome(k,x+a,6.7,z,.72,0x9db0b4) } },
   cairo(k) { for(const [x,z,r,h] of [[-26,-60,17,21],[2,-66,15,18]]) k.post(x,2,z,h,r,0xd8b878,.1,4); const x=.4,z=-10.4; k.box(x,2.8,z,7.6,4,5.6,0xe9d2a4); for(let i=0;i<5;i++) { k.box(x-3+i*1.5,3,z+2.83,.62,2.5,.06,DARK); k.box(x-3+i*1.5,4.95,z+2.8,1.3,.24,.12,0xb5623f) } dome(k,x-1.6,4.8,z,2,0xe0c890); minaret(k,x+3,4.6,z+1.6,8.6,0xe9d2a4,0xd8c090); minaret(k,x-4.8,.8,z+2.4,10.5,0xe9d2a4,0xd8c090) },
   masulipatam(k) { const x=.4,z=-10.4; k.box(x,2.4,z,7,3.2,4.8,PALE); for(const a of [-2.2,0,2.2]) { k.box(x+a,2.5,z+2.43,1.2,2.2,.06,DARK); dome(k,x+a,4,z,1.15,0xf6f0e0) } for(const a of [-4,4]) minaret(k,x+a,.8,z+2,7.4,PALE,0xd9a441); fort(k,0xb98a62,{w:8}) },
-  // The porcelain pagoda stood nine storeys over the southern wall.
-  nanjing(k) { pagoda(k,.6,-11.6,9,0xf0ede0,0x4f8a6a); for(let i=0;i<13;i++) if(i!==6) { k.box(-15+i*2.5,2.5,-21,2.5,4.4,2.4,0x9b9488); for(const a of [-.8,0,.8]) k.box(-15+i*2.5+a,5,-19.9,.5,.6,.3,0x9b9488) } k.box(0,3.2,-21,5,5.4,3.4,0x8d867a); hip(k,0,6,-21,7,5,1.7,0x5d6a6c,{ridge:.6,lift:.32}) },
+  // The porcelain tower stood outside the southern wall, which closes the view behind the roofs.
+  nanjing(k,site) { SIGHTS.quanzhou(k,site); for(let i=0;i<19;i++) if(i!==9) { k.box(-22.5+i*2.5,5,-42,2.5,5.4,2.4,0x9b9488); for(const a of [-.8,0,.8]) k.box(-22.5+i*2.5+a,8,-40.9,.5,.6,.3,0x9b9488) } k.box(0,5.7,-42,5,6.8,3.4,0x8d867a); hip(k,0,9.1,-42,7,5,1.7,0x5d6a6c,{ridge:.6,lift:.32}) },
   manila(k) { const x=22,z=2; for(let i=0;i<13;i++) k.post(x-4.8+i*.8,-.4,z+1.6,3.4+(i%2)*.3,.36,0x7a5534,.3,7); k.box(x,.9,z-.4,9.6,1.8,3.4,0xa5744a); k.box(x,3.6,z-.4,4,2.2,2.6,0x8a5f3c); hip(k,x,4.7,z-.4,6,4.4,2.6,0xc9a45c,{ridge:.4,cover:'thatch'}); const u=.4,v=-10.4; k.box(u,2.6,v,7.4,1.8,4.4,0xa5744a); for(let i=0;i<6;i++) k.post(u-3.2+i*1.28,.6,v+2.1,1.4,.16,WOOD); hip(k,u,3.5,v,10,7,3.4,0xb8934e,{ridge:.55,cover:'thatch'}) },
   acapulco:k=>fort(k,0xd8c3a0,{w:8,round:true}),callao:k=>fort(k,0xd9c08e,{w:13,h:3.8,keep:2.2}),
   constantinople(k) { const x=.4,z=-10.4; k.box(x,2.6,z,8,3.6,6,0xeadcc0); dome(k,x,4.4,z,2.9,0x7d949b); for(const a of [-2.9,2.9]) dome(k,x+a,4.2,z+1.4,1.25,0x7d949b); for(let i=0;i<7;i++) k.box(x-3.1+i*1.03,2.4,z+3.03,.5,1.5,.06,0x3f5a63); for(const [a,b] of [[-4.8,2.6],[4.8,2.6],[-4.8,-2.6],[4.8,-2.6]]) minaret(k,x+a,.8,z+b,9.4) },
@@ -189,7 +180,12 @@ const SIGHTS={
   malacca(k) { fort(k,0xb0705a,{w:10}); const x=.4,z=-10.4; k.box(x,1.1,z,10,.7,6,WOOD); k.box(x,2.5,z,8,2.2,3.8,0xa5744a); for(const a of [-2.7,0,2.7]) hip(k,x+a,3.6,z,3.6,6,2.8,0x6a4a30,{ridge:.1}); for(let i=0;i<6;i++) k.box(x-3.3+i*1.3,2.4,z+1.93,.6,1.3,.05,0xe0b44c) },
   bantam(k) { const x=.4,z=-10.4; k.box(x,1.1,z,8.6,.7,7,0xd9cbb0); k.box(x,2.3,z,6.6,1.8,5,PALE); for(let i=0;i<4;i++) hip(k,x,3.2+i*1.5,z,9.4-i*2.1,7.8-i*1.8,1.5,0xb36a48,{ridge:.15}); k.post(x+6,.8,z+2,8.4,.95,PALE,.7,8); k.post(x+6,9.2,z+2,1,.8,0xd9cbb0,.05,8) },
   ternate(k) { k.post(6,2,-50,30,26,0x5a6e4a,2.6,18); k.post(6,20,-50,12.3,12,0x6e6252,2.4,18); for(let i=0;i<5;i++) k.post(6+i*.9,32+i*1.4,-50,2,1.5+i*.5,0xd8d0c4,1.8+i*.5,9); const x=.4,z=-10.4; k.box(x,2.2,z,6,2,4.6,PALE); for(let i=0;i<3;i++) hip(k,x,3.2+i*1.6,z,8.4-i*2.3,6.8-i*2,1.6,0x6a4a30,{ridge:.12}) },
-  quanzhou(k) { pagoda(k,-3.4,-10.6,5); pagoda(k,4.6,-11.4,4); k.box(.6,1.9,-9.2,3.6,2.2,2,0xb0402e); hip(k,.6,3,-9.2,5.4,3.8,1.3,0x5d6a6c,{ridge:.6,lift:.32}) },
+  quanzhou(k,{x,y,z}) {
+    k.box(x,y-.09,z,15,.18,3.62,0xb79c7b)
+    k.box(x,y+.08,z,4.1,.16,2.6,0xcfb99c)
+    k.box(x,y+.04,z+1.49,2.5,.08,.38,0xd9c6a8)
+    k.box(x,y-.06,z+1.92,2.8,.12,.22,0xd9c6a8)
+  },
   hirado(k) { const x=.4,z=-10.4; for(let i=0;i<4;i++) k.box(x,1+i*.6,z,9-i*.5,.62,7-i*.5,i%2?0x9a9284:0xaaa294); for(let i=0;i<3;i++) { const w=6-i*1.5; k.box(x,4+i*2.1,z,w,1.7,w*.75,PALE); for(let j=0;j<4-i;j++) k.box(x-w/2+(j+.5)*w/(4-i),4.1+i*2.1,z+w*.375+.03,.4,.55,.05,DARK); hip(k,x,4.8+i*2.1,z,w+1.6,w*.75+1.6,1.15,0x4d5a60,{ridge:.5,lift:.25,edge:0x2f3a3e}) } }
 }
 // Stone abroad is warm, and tall walls show their courses.
@@ -203,4 +199,4 @@ const mason=k=>({...k,hewn:true,tri:(a,b,c,color,s)=>k.tri(a,b,c,tone(color),s),
   }})
 // Ports whose landmark stands in the water east of the quay.
 export const SEAWARD=new Set(['ragusa','ancona',...Object.keys(SIGHTS).filter(p=>!['constantinople','antwerp','luanda','aden','calicut','bantam','ternate','quanzhou','hirado','kholmogory','cairo','nanjing'].includes(p))])
-export const monument=(k,port)=>SIGHTS[port](mason(k))
+export const monument=(k,port,site)=>SIGHTS[port](mason(k),site)

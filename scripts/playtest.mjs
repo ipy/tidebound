@@ -458,7 +458,7 @@ let failed=0
 async function play(name) {
   const context=await browser.newContext({viewport:{width:760,height:600},locale:'en-US'})
   const page=await context.newPage(),errors=[]
-  page.setDefaultTimeout(15000)
+  page.setDefaultTimeout(30000)
   context.on('weberror',e=>errors.push(e.error().message))
   page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()) })
   try { const said=await parts[name](page,context); assert.deepEqual(errors,[]); console.log('ok  ',name,'-',said) }

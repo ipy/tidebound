@@ -203,3 +203,53 @@ Contract: [shared waters](shared-waters.md). Same container and software renderi
 - Running it found three faults, since fixed: a missing picture in the waiting line, a view without the empty goods ledger that previews need, and difficulty buttons that ran off a 360 pixel phone.
 - Fights are calculated again by the host. A browser whose sine and cosine differ in the last digit could show a slightly different fight from the one that counts. This was only tried in Chromium.
 - Open: no two people have played together. Connections over the internet were not tried.
+
+## Painted character textures
+
+The [cast sheet](art/portrait-cast.jpg) shows the 19 reviewed exports from the [local Draw Things workflow](draw-things.md). The built game uses the portraits in conversation, Company and negotiations. Discovery illustrations and sea encounters retain their separate SVG art.
+
+The full check passed 103 tests. First play including the automatic pilot conversation measured 701 KiB in Simplified Chinese, Traditional Chinese and Japanese, and 750 KiB in English and Spanish. All 19 files decoded at 320 × 384 in Chromium. Together they weigh 626,822 bytes. The contact sheet and [desktop](art/portrait-zara.jpg) and [mobile](art/portrait-ines.jpg) captures are documentation only.
+
+A separate replay of Ante with the final production script produced a byte-identical WebP on the same machine.
+
+## Quanzhou merchant house
+
+[Browser capture](art/quanzhou-trial.jpg) at 1366 × 768 using a debug relocation, with the new regional texture requested once. The quest still points to Zara because the fixture skips travel. [Model trial and export](draw-things.md#regional-building-trial). All 103 tests passed. Distribution checks cover the new texture coordinates and restrict placement to Quanzhou across the Quanzhou, Hirado and Zara fixtures. First play stayed at 701–750 KiB.
+
+## Quanzhou projection and regional kit
+
+[Daylight browser capture](art/quanzhou-aligned.jpg) from a 1366 × 768 debug visit. The initial Zara quest remains visible because the test moved the ship directly. Compared with the [trial](art/quanzhou-trial.jpg), the merchant houses, new residences and warehouses now follow both paving axes. The two pagodas share one new texture at different scales. The central gate and ships retain their geometry. The full check passed 103 tests and the regional placement and projection checks. First play measured 701–751 KiB. The 161,848-byte regional atlas is loaded separately and rebuilt byte-for-byte from the approved cutouts.
+
+## Quanzhou relighting pilot
+
+[Matched crops](art/quanzhou-towers.jpg) at 1366 × 768. Left shows the former sprite, right shows the new civic mesh. Top is noon and bottom is 01:00. Clicking the nearer tower opened Contracts. The mesh uses object-space stone and roof treatments, restrained edge colors and real directional and hemisphere lighting. Night sky and ground bounce are cooler across harbor geometry. The sun direction stays fixed and changes in color and strength. Surrounding painted houses still retain their original lighting.
+
+The standard Quanzhou distribution fixture rose from 83,288 to 90,184 solid triangles. Both towers share the existing civic material. The regional texture fell from 161,848 to 133,730 bytes. These are asset and geometry measurements, without GPU timing. The narrow openings and repeated roof tiers remain visibly geometric. Review them before scaling to ordinary houses.
+
+## Twin tower refinement
+
+[Matched browser crops](art/quanzhou-refinement.jpg) show the first mesh on the left and revised towers on the right at noon and 01:00. The revised five tiers use narrower eaves, raised tips, lighter stone, gallery rails and arched reveals. The taller base has fewer doors than the upper galleries. Clicking the tower at night still opens Contracts.
+
+The Quanzhou fixture reached 99,656 solid triangles with fully modeled gallery posts and brackets. Thin parapet details and tapered bracket faces reduced that to 94,056, up 3,872 from the first mesh. The count is for the fixture, not a mobile GPU benchmark. Fine masonry still loses detail at default zoom and the two towers share one design.
+
+## Painted Quanzhou landmark
+
+[Matched comparison](art/quanzhou-painted-comparison.jpg) shows the previous refined mesh on the left and the painted surface pass on the right. Top is noon and bottom is 01:00. [Daylight detail](art/quanzhou-painted-day.jpg) and [20:00 detail](art/quanzhou-painted-evening.jpg) are crops from the zoomed 1366 × 768 browser view. The debug visit relocates a ship and sets the hour. Picking the tower opened Contracts. The console reported no errors. The source material atlas reproduced byte for byte on the same machine.
+
+The separate Quanzhou landmark module and atlas total 40,470 bytes before transport compression. First play stayed under 752 KiB across all five languages. The distribution check imports the shipped model, checks vertex data, UV bounds and atlas dimensions, and counts 88,512 solid triangles including the landmark in the Quanzhou fixture. The earlier fixture had 94,056. All 103 tests passed. Repetition of the five arcade tiers is visible at high magnification. No mobile frame rate measurement was made.
+
+## Quanzhou lane clearance
+
+The old west tower base reached z = −9.147 past the first curb at z = −9.5. The east tower reached z = −10.063 inside the lane. [Revised browser crop](art/quanzhou-precinct.jpg) shows the common terrace, threshold steps and relocated dye racks. The shipped geometry check covers the reserved columns, both tower bases, full mesh extents and warehouse footings. Clicking the west tower after panning opened Contracts. All 103 tests passed.
+
+## R2-K | Painted characters and regional buildings joined
+
+The branch `art/draw-things-harbor` is merged. Earlier entries above describe its own runs.
+
+- First play: 709 KB in Chinese and Japanese, 745 KB in English and 746 KB in Spanish, Ante's portrait included. The limit stays 752 KB.
+- The towers ship as an ordinary `.js` part. As `.mjs` they would not have loaded from the shared host, which did not know that type.
+- Kholmogory, Cairo, Masulipatam, Nanjing, Manila, Acapulco and Callao opened with three houses each, because their terraces were never listed. They now open as full towns, and a port without terraces stops the build.
+- Nanjing and Hirado use the regional kit. Nanjing's porcelain tower comes from the builder of the Quanzhou towers. Both ports were inspected at 1366 × 768 in daylight.
+- Five years without orders pass on three seeds, in the region and along the coast.
+- A frame of the opening harbor costs 447 ms instead of 407 ms in software rendering, about a tenth more, since every painted wall now takes light. No real graphics card was measured.
+- Open: Marco, Stijepo, Ibrahim, Amina, Daud and Shen have briefs but no paintings. Draw Things runs only on the owner's machine. Their scenes show no portrait until then.

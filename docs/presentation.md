@@ -108,7 +108,8 @@ These rules keep the picture consistent and the first visit small.
 | Other buildings, ships, landmarks | `ui/kit.mjs`, `ui/abroad.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, with tile, stone, thatch, plank and slate drawn in the shader |
 | Frames, boards, rail, medallions, keys | `scripts/relief.mjs` lights height fields that `scripts/fittings.mjs` sculpts | `ui/fittings/*.webp`, 35 KB together, stretched as border images |
 | Goods, tools and hulls in the interface | `art/pictures.mjs`, drawn in code | `ui/pictures.webp`, one sheet of 43 made by `scripts/pictures.mjs` |
-| Portraits, sea meetings and discovery plates | `ui/faces.mjs` | SVG drawn in code |
+| Character portraits | [Draw Things production notes](draw-things.md) | Individual WebP textures in `ui/portraits`, requested on display |
+| Sea meetings and discovery plates | `ui/faces.mjs` | SVG drawn in code |
 | Parchment | `ui/parchment.mjs` | One tile generated at load, shared by panels, cards and chart |
 | Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
 | Lettering | `ui/fonts/`, subsets of EB Garamond, Cinzel for titles and IM Fell English Italic for sea names, SIL Open Font License. The Fell subset holds only the letters of the sea names, so a new name may need it cut again | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |
@@ -117,3 +118,37 @@ These rules keep the picture consistent and the first visit small.
 - **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Red lacquer is for the main order, vermilion ink for warnings. Teal fill marks a chosen option.
 - **Restraint.** One carved frame holds a panel and nothing inside it is framed again. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
 - **Budget.** `scripts/verify-dist.mjs` fails above 752 KB compressed for a first visit in any language. The sea battle scene and the Fell letters load after the first harbor is on screen and are not part of that first visit. Languages are separate files and only the chosen one is fetched.
+
+## Painted 3D architecture pilot
+
+Keep the fixed orthographic harbor camera. Use the Quanzhou twin pagodas as a pilot for geometry that can be relit. Preserve their shared Contracts interaction. Bake the octagonal masonry, corner piers, tapered roof tiers, curved eaves and finials into the civic mesh. Separate material color from illumination. Paint stone courses, pigment variation, dark contact seams and pale edges in object space. Restrict fixed dark tones to recesses and undersides. Use the harbor sun and hemisphere for directional and diffuse light. Compare the same view at noon and 01:00, including shadows, roof silhouettes, draw cost and compatibility with neighboring sprites.
+
+Keep the other regional textures during evaluation. Reuse modular walls and roof profiles for future buildings only after art review. Full conversion needs separate regional silhouettes, interactive construction previews, distance detail control and frame timing on mobile hardware.
+
+### Twin tower refinement
+
+Compare the pilot with the archived painted tower at the actual game scale. Restore the pale granite mass, taller base, small arched recesses, layered gallery rails and curling eaves. Keep the 3D silhouette, shared civic mesh, ground shadows and cool night light. Match shots at noon and 01:00. Inspect both towers for clipping, repetition and loss of contrast against nearby houses. Preserve the initial transfer limit.
+
+### Painted surfaces on the Quanzhou towers
+
+Keep true octagonal geometry, separate roof and wall planes, real-time lighting and contract picking. Replace alternating roof colors and flat arch shapes with a local material atlas sampled from the approved stoneTower painting. Rectify individual details from a single face, remove directional shading across the wall and use the same pigment on every orientation. Build curved roof strips and gallery returns, preserving the hand-drawn tips. Leave daylight and night intensity to the harbor lights. Use an independent regional module and texture loaded only at Quanzhou. Check the full view, matching noon and night crops, nearby details, model bounds and the download ceiling. Keep all art generation offline.
+
+The gate between the towers should use the same material treatment. Reuse the reviewed manor for woodwork, roof tile courses, lanterns and panels. Fit its material patches to a raised ridge, flared eaves and recessed central entrance. The original civic foundation remains selectable even during regional loading.
+
+Use the same continuous night factor as the harbor lamps. Limit warm emission to the openings in selected arcade panels and the lantern paint. Keep the stone cool, leave unlit recesses, and use the existing point glow only at the threshold.
+
+### Quanzhou precinct placement
+
+Anchor the gate to the middle of the three reserved first-terrace cells. Put both towers on the same raised stone platform behind the three courses of lane paving. Keep the full base and roof extents inside the reservation and the stairs clear of the lane. Move the threshold light with the gate. Test actual shipped vertices against the terrace and lane bounds. Do not change player plots or simulation data.
+
+Keep Quanzhou's dye racks on the reserved quay west of the stores. Check the warehouse paving against the outer curb as well as the tower bases against the inner lane edge.
+
+## Harbor surfaces and waterline
+
+Migrate the existing painted home, shop, courtyard, storehouse, church, stair house and Minnan housing and warehouse variants to folded surfaces. Keep the painted projection and alpha edges at the fixed eye, align both walls to the registered footing and return the upper surface toward the ridge. Keep interaction IDs for every face pair, including previews. Use the same geometry builder across ports. Small props with no reliable footing can keep cutouts.
+
+Replace the hovering reef cards with irregular volumes whose bases extend below the lowest wave. Use local stone pigments, underwater contact shading and a narrow broken surf band. No flat elliptical shadow floating above the water. Keep the shore action and clearance for seaward monuments. Inspect harbor and sailing views, daytime and night, and validate geometry, alpha picking, submersion and the existing first-play limit. Preserve simulation data.
+
+Build the surf from a local coverage mask derived from the same reef cross sections used by the geometry. Sample it on the moving water surface. Keep the original compressed transfer accounting. If necessary compact whitespace and line comments in the engine's bundled GLSL strings while preserving preprocessor lines and shader includes.
+
+The market stall, freight handcart, loading team, salt stockpile and moored skiff use measured lower contours and a second depth return at the canopy, cargo or gunwale. Keep people and foliage as illustrated cutouts. Sink the lower hull into the wave envelope, keep the oar and crew visible and avoid the dry-land shadow ellipse on the boat.

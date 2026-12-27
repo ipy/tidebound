@@ -12,8 +12,8 @@ import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
-import {bustle} from './town.mjs'
-import {loadPaint} from './paint.mjs'
+import {KIT,bustle,precinct} from './town.mjs'
+import {loadPaint,loadKit} from './paint.mjs'
 import {parchment} from './parchment.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
@@ -235,6 +235,7 @@ function shades(p) {
   return shaded.list
 }
 const colors=s=>s?.owner==='crown'?s.colors:s?.owner??'raider'
+let minnan,requestedMinnan=false
 function scenery() {
   if(!stage) return
   const flag=flagship(world),b=world.battle,ashore=world.assault
@@ -274,7 +275,11 @@ function scenery() {
     const lot=!ashore&&ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
-    harbor.update({port:at,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
+    if(KIT[at]&&!requestedMinnan) {
+      requestedMinnan=true
+      loadKit(precinct).then(texture=>{ minnan=texture; scenery() }).catch(error=>console.error('Regional buildings',error))
+    }
+    harbor.update({port:at,minnan:KIT[at]?minnan:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
       fight:ashore,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
