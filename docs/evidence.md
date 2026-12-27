@@ -152,3 +152,9 @@ A separate replay of Ante with the final production script produced a byte-ident
 ## Quanzhou projection and regional kit
 
 [Daylight browser capture](art/quanzhou-aligned.jpg) from a 1366 × 768 debug visit. The initial Zara quest remains visible because the test moved the ship directly. Compared with the [trial](art/quanzhou-trial.jpg), the merchant houses, new residences and warehouses now follow both paving axes. The two pagodas share one new texture at different scales. The central gate and ships retain their geometry. The full check passed 103 tests and the regional placement and projection checks. First play measured 701–751 KiB. The 161,848-byte regional atlas is loaded separately and rebuilt byte-for-byte from the approved cutouts.
+
+## Quanzhou relighting pilot
+
+[Matched crops](art/quanzhou-towers.jpg) at 1366 × 768. Left shows the former sprite, right shows the new civic mesh. Top is noon and bottom is 01:00. Clicking the nearer tower opened Contracts. The mesh uses object-space stone and roof treatments, restrained edge colors and real directional and hemisphere lighting. Night sky and ground bounce are cooler across harbor geometry. The sun direction stays fixed and changes in color and strength. Surrounding painted houses still retain their original lighting.
+
+The standard Quanzhou distribution fixture rose from 83,288 to 90,184 solid triangles. Both towers share the existing civic material. The regional texture fell from 161,848 to 133,730 bytes. These are asset and geometry measurements, without GPU timing. The narrow openings and repeated roof tiers remain visibly geometric. Review them before scaling to ordinary houses.

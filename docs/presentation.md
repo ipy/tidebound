@@ -118,3 +118,9 @@ These rules keep the picture consistent and the first visit small.
 - **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Red lacquer is for the main order, vermilion ink for warnings. Teal fill marks a chosen option.
 - **Restraint.** One carved frame holds a panel and nothing inside it is framed again. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
 - **Budget.** `scripts/verify-dist.mjs` fails above 740 KB compressed for a first visit in any language. Languages are separate files and only the chosen one is fetched.
+
+## Painted 3D architecture pilot
+
+Keep the fixed orthographic harbor camera. Use the Quanzhou twin pagodas as a pilot for geometry that can be relit. Preserve their shared Contracts interaction. Bake the octagonal masonry, corner piers, tapered roof tiers, curved eaves and finials into the civic mesh. Separate material color from illumination. Paint stone courses, pigment variation, dark contact seams and pale edges in object space. Restrict fixed dark tones to recesses and undersides. Use the harbor sun and hemisphere for directional and diffuse light. Compare the same view at noon and 01:00, including shadows, roof silhouettes, draw cost and compatibility with neighboring sprites.
+
+Keep the other regional textures during evaluation. Reuse modular walls and roof profiles for future buildings only after art review. Full conversion needs separate regional silhouettes, interactive construction previews, distance detail control and frame timing on mobile hardware.

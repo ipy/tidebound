@@ -56,7 +56,6 @@ for(const port of ['quanzhou','hirado','zara']) {
   const houses=town(port,{minnan:true}).anchors.filter(a=>regional[a.kind])
   assert.deepEqual([...new Set(houses.map(a=>a.kind))].sort(),port==='quanzhou'?Object.keys(regional).sort():[])
   for(const a of houses) {
-    if(a.kind==='stoneTower') continue
     const [left,front,right]=footing(a)
     assert.ok(Math.abs(left[1]-front[1])<.001&&Math.abs(front[0]-right[0])<.001,a.kind)
   }

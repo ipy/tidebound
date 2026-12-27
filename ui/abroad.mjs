@@ -151,16 +151,48 @@ function spire(k,x,z,h,wall,roof) {
   for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) k.post(x+a,h+.75,z+b,1.5,.22,wall,.02,6)
   k.post(x,h+.75,z,h*.62,1.25,roof,.03,8)
 }
-function pagoda(k,x,z,floors,c=0xd9b48c,roof=0x5d6a6c) {
-  k.post(x,.75,z,.5,2.5,0xb9ad98,2.4,8)
-  for(let i=0;i<floors;i++) {
-    const r=1.75-i*.2,y=1.25+i*1.75
-    k.post(x,y,z,1.3,r,c,r,8); for(let j=0;j<8;j++) { const a=(j+.5)*Math.PI/4; k.box(x+Math.cos(a)*r*.93,y+.65,z+Math.sin(a)*r*.93,.3,.75,.3,DARK) }
-    k.as('tile',()=>k.post(x,y+1.28,z,.5,r+.85,roof,r-.1,8)); k.post(x,y+1.24,z,.08,r+.9,0x8c3426,r+.85,8)
+// Octagonal stone storeys. Relief and pigment stay local, while the harbor lights
+// determine which faces catch the sun. All tiers share the civic draw call.
+function pagoda(k,x,z,scale) {
+  const ring=(y,r,h,c,top=r)=>k.post(x,.75+y*scale,z,h*scale,r*scale,c,top*scale,8)
+  const point=(angle,r,h)=>[x+scale*r*Math.cos(angle),.75+scale*h,z+scale*r*Math.sin(angle)]
+  const stone=0xede6d5,lip=0xeee2c9,ink=0x504439
+  ring(0,1.77,.25,stone,1.6)
+  ring(.25,1.65,.13,lip)
+  for(let i=0;i<5;i++) {
+    const y=.38+i*1.72,r=1.36-i*.112,e=y+1.32
+    k.as('stone',()=>ring(y,r,1.38,stone))
+    ring(y,r+.1,.12,0xab9171)
+    ring(e-.19,r+.04,.15,0x917961)
+    ring(e-.04,r+.21,.09,ink)
+    ring(e+.05,r+.28,.09,lip)
+    for(let j=0;j<8;j++) {
+      const a=j*Math.PI/4,b=a+Math.PI/8
+      const [u,v,w]=point(a,r,y+.1)
+      k.post(u,v,w,scale*1.13,.077*scale,lip,.07*scale,5)
+      // A recessed opening with a pointed head and a stone sill.
+      const face=(dx,h)=>point(b+Math.atan2(dx,r*.93),Math.hypot(dx,r*.93),y+h)
+      const half=i?.14:.21,base=i?.41:.13
+      k.quad(face(-half,base),face(half,base),face(half,.82),face(-half,.82),ink)
+      k.tri(face(-half,.82),face(half,.82),face(0,1.0),ink)
+      k.pole(face(-half-.06,base),face(half+.06,base),.044*scale,lip,.044*scale,4)
+      // Curved hip tiles rise to a ridge at each corner.
+      const edge=(t,d,h)=>point(a+t*Math.PI/4,d/Math.cos((t-.5)*Math.PI/4),h)
+      const outer=(t,offset=0)=>edge(t,r+.42,e+.11+.32*(2*t-1)**4+offset)
+      const inner=t=>edge(t,i===4?.12:(r-.13)*.924,e+(i===4?.99:.48))
+      for(let n=0;n<4;n++) {
+        const t=n/4,s=t+.25
+        k.as('tile',()=>k.quad(outer(t),inner(t),inner(s),outer(s),0x797974))
+        k.quad(outer(t),outer(s),edge(s,r,e),edge(t,r,e),ink)
+        k.quad(outer(t),outer(s),outer(s,-.065),outer(t,-.065),0xb8ae9e)
+      }
+      k.pole(outer(0),inner(0),.062*scale,0xb8a585,.04*scale,5)
+    }
   }
-  k.post(x,1.25+floors*1.75,z,1.6,.16,0xe6b44c,.02,8)
+  ring(9.54,.16,1.16,0x806039,.02)
+  for(let i=0;i<5;i++) ring(9.57+i*.17,.23-i*.025,.09,0xc49958,.12)
 }
-export function quanzhouGate(k) { k.box(.6,1.9,-9.2,3.6,2.2,2,0xb0402e); hip(k,.6,3,-9.2,5.4,3.8,1.3,0x5d6a6c,{ridge:.6,lift:.32}) }
+function quanzhouGate(k) { k.box(.6,1.9,-9.2,3.6,2.2,2,0xb0402e); hip(k,.6,3,-9.2,5.4,3.8,1.3,0x5d6a6c,{ridge:.6,lift:.32}) }
 const SIGHTS={
   constantinople(k) { const x=.4,z=-10.4; k.box(x,2.6,z,8,3.6,6,0xeadcc0); dome(k,x,4.4,z,2.9,0x7d949b); for(const a of [-2.9,2.9]) dome(k,x+a,4.2,z+1.4,1.25,0x7d949b); for(let i=0;i<7;i++) k.box(x-3.1+i*1.03,2.4,z+3.03,.5,1.5,.06,0x3f5a63); for(const [a,b] of [[-4.8,2.6],[4.8,2.6],[-4.8,-2.6],[4.8,-2.6]]) minaret(k,x+a,.8,z+b,9.4) },
   alexandria(k) { fort(k,0xe3cda0,{keep:3.4}); const x=.4,z=-10.4; k.box(x,2.4,z,6,3.2,5,0xf2e6cb); dome(k,x,4,z,1.9,0xd8c090); minaret(k,x+3.8,.8,z+1.6,8) },
@@ -181,7 +213,7 @@ const SIGHTS={
   malacca(k) { fort(k,0xb0705a,{w:10}); const x=.4,z=-10.4; k.box(x,1.1,z,10,.7,6,WOOD); k.box(x,2.5,z,8,2.2,3.8,0xa5744a); for(const a of [-2.7,0,2.7]) hip(k,x+a,3.6,z,3.6,6,2.8,0x6a4a30,{ridge:.1}); for(let i=0;i<6;i++) k.box(x-3.3+i*1.3,2.4,z+1.93,.6,1.3,.05,0xe0b44c) },
   bantam(k) { const x=.4,z=-10.4; k.box(x,1.1,z,8.6,.7,7,0xd9cbb0); k.box(x,2.3,z,6.6,1.8,5,PALE); for(let i=0;i<4;i++) hip(k,x,3.2+i*1.5,z,9.4-i*2.1,7.8-i*1.8,1.5,0xb36a48,{ridge:.15}); k.post(x+6,.8,z+2,8.4,.95,PALE,.7,8); k.post(x+6,9.2,z+2,1,.8,0xd9cbb0,.05,8) },
   ternate(k) { k.post(6,2,-50,30,26,0x5a6e4a,2.6,18); k.post(6,20,-50,12.3,12,0x6e6252,2.4,18); for(let i=0;i<5;i++) k.post(6+i*.9,32+i*1.4,-50,2,1.5+i*.5,0xd8d0c4,1.8+i*.5,9); const x=.4,z=-10.4; k.box(x,2.2,z,6,2,4.6,PALE); for(let i=0;i<3;i++) hip(k,x,3.2+i*1.6,z,8.4-i*2.3,6.8-i*2,1.6,0x6a4a30,{ridge:.12}) },
-  quanzhou(k) { pagoda(k,-3.4,-10.6,5); pagoda(k,4.6,-11.4,4); quanzhouGate(k) },
+  quanzhou(k) { pagoda(k,-3.4,-10.6,.83); pagoda(k,4.6,-11.4,.77); quanzhouGate(k) },
   hirado(k) { const x=.4,z=-10.4; for(let i=0;i<4;i++) k.box(x,1+i*.6,z,9-i*.5,.62,7-i*.5,i%2?0x9a9284:0xaaa294); for(let i=0;i<3;i++) { const w=6-i*1.5; k.box(x,4+i*2.1,z,w,1.7,w*.75,PALE); for(let j=0;j<4-i;j++) k.box(x-w/2+(j+.5)*w/(4-i),4.1+i*2.1,z+w*.375+.03,.4,.55,.05,DARK); hip(k,x,4.8+i*2.1,z,w+1.6,w*.75+1.6,1.15,0x4d5a60,{ridge:.5,lift:.25,edge:0x2f3a3e}) } }
 }
 // Stone abroad is warm, and tall walls show their courses.

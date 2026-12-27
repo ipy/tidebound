@@ -2,7 +2,7 @@ import {kit} from './kit.mjs'
 import {footing} from './paint.mjs'
 import {PORTS} from '../sim/region/data.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
-import {quanzhouGate,dwelling,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
+import {dwelling,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
 
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
@@ -340,11 +340,7 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
   // Valona has no painted church, so its landmark is where work is posted.
   const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
-  if(fujian) {
-    place('stoneTower',-3.4,-9.3,3.6,'log')
-    place('stoneTower',4.6,-10.1,3.2,'log')
-    quanzhouGate(civic)
-  } else if(PORTS[port].sea!=='adriatic') monument(civic,port)
+  if(PORTS[port].sea!=='adriatic') monument(civic,port)
   place(fujian?'depot':'stores',5.96,-4.42,6.81,'market')
   place(fujian?'depot':'stores',11.96,-4.45,6.45,'market',.78,0xeee4d6)
   place('cypress',2.54,-4.71,2.44)

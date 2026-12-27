@@ -220,6 +220,8 @@ export function createHarbor({renderer,still},art) {
     hour=next
     const d=daylight(hour)
     sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
+    sky.color.set(0xfff8ec).lerp(new T.Color(0xa7c6ff),d.night)
+    sky.groundColor.set(0xa5abb9).lerp(new T.Color(0x889cc9),d.night)
     sea.material.uniforms.tint.value.set(...d.tint)
     scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
     lamps.material.uniforms.night.value=d.night
