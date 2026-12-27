@@ -1,14 +1,15 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,trades,rangeOf} from './data.mjs'
-import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING} from './nav.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,PASSAGES,trades,rangeOf} from './data.mjs'
+import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING,wrap,jump,TURN,frozen,PASSAGE_IDS} from './nav.mjs'
+import {sound,soundHour,buyChart,sellChart,shiftSands,touch,openPort} from './passages.mjs'
 import {townDay,make,target,buyAt,sellAt,growth,staffing,glut,USUAL} from './market.mjs'
 import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,gap} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf} from './agents.mjs'
 import {scene,choose,storyHour} from './story.mjs'
 import {fight} from './assault.mjs'
@@ -20,6 +21,7 @@ export function start(seed=1550) {
   const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
     story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
+    charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
     mates:{},atlas:{stage:0,sheets:{}},offices:{},debt:0,trek:null,feasts:{}}
   w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,berths:Array(PORTS[id].berths).fill(0),
@@ -83,7 +85,7 @@ function sailHour(w,s) {
   }
   if(s.join) {
     const lead=flagship(w)
-    if(lead&&!lead.port&&distance([lead.x,lead.y],[s.x,s.y])<9) {
+    if(lead&&!lead.port&&gap(lead,s)<9) {
       const place=consorts(w,lead).indexOf(s)+1,side=place%2?1:-1,back=.7*Math.ceil(place/2)
       s.heading=lead.heading
       const x=lead.x-Math.sin(lead.heading)*back+Math.cos(lead.heading)*side*.6,y=lead.y+Math.cos(lead.heading)*back+Math.sin(lead.heading)*side*.6
@@ -94,8 +96,16 @@ function sailHour(w,s) {
     }
     // Parted from the flagship: the captain makes for the nearest port that will have them.
     s.join=false
-    if(!s.voyage) setSail(w,s,nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40)),'direct')
+    if(!s.voyage) setSail(w,s,nearestPort(s.x,s.y,havens(w,s)),'direct')
   }
+  // Ice, or a bottom nearer than the chart says, ends the hour.
+  if(frozen(w.hour,s.x,s.y)) {
+    const free=openPort(w,s)
+    if(s.owner==='you'&&s.voyage?.to!==free) note(w,'ice',{ship:s.name,ref:s.id,port:free})
+    // Boats and ice saws win back the open lead a ship came in by.
+    s.helm=null; s.voyage={to:free,points:route([s.x,s.y],MOUTH[free]).points,i:1,style:'direct'}
+  }
+  if((s.voyage||s.helm?.sail)&&s.owner!=='raider'&&touch(w,s,draught(s))) { if(s.helm) s.helm.sail=0; return }
   if(s.helm) {
     s.heading=s.helm.heading
     if(s.helm.sail) {
@@ -103,7 +113,7 @@ function sailHour(w,s) {
       const x=s.x+Math.sin(s.heading)*v+cur[0],y=s.y-Math.cos(s.heading)*v+cur[1]
       // Check the whole hour's track, not only its end.
       const clear=[.25,.5,.75,1].every(t=>isSea(s.x+(x-s.x)*t,s.y+(y-s.y)*t))
-      if(clear) { s.x=x; s.y=y }
+      if(clear) { const [a,b,turn]=wrap(x,y); s.x=a; s.y=b; s.lap=(s.lap||0)+turn }
       else { s.helm.sail=0; s.hp=Math.max(0,s.hp-2); note(w,'aground',{ship:s.name,ref:s.id}) }
     }
     strain(w,s,air,s.helm.sail)
@@ -113,6 +123,7 @@ function sailHour(w,s) {
     const v=s.voyage
     while(time>1e-6&&v.i<v.points.length) {
       const goal=v.points[v.i],d=distance([s.x,s.y],goal)
+      if(jump([s.x,s.y],goal)) { s.lap=(s.lap||0)+Math.sign(s.x-goal[0]); [s.x,s.y]=goal; v.i++; continue }
       if(d>1e-6) s.heading=bearing([s.x,s.y],goal)
       const cur=current(s.x,s.y)
       let k=Math.max(.6,knotsFor(s,s.heading,sail,air,load)*pace(w,s)+cur[0]*Math.sin(s.heading)-cur[1]*Math.cos(s.heading))
@@ -140,6 +151,12 @@ function dock(w,s,id) {
   s.port=id; [s.x,s.y]=MOUTH[id]
   s.voyage=null; s.helm=null; s.free=w.hour; s.berth=null; s.heading=Math.PI; s.waits=0
   if(s.trip) { s.trip.to=id; s.trip.closed=w.hour }
+  if(s.id===w.you.ship) {
+    // The same quay with another count of turns behind it: this ship has been around the world.
+    s.wake??={}; const lap=s.lap||0
+    if(id in s.wake&&s.wake[id]!==lap&&!w.rounded) { w.rounded=true; note(w,'rounded',{ship:s.name,port:id}); chronicle(w,'rounded',{ship:s.name,port:id}); earn(w,250) }
+    s.wake[id]??=lap
+  }
   for(const ward of wardsOf(w,s)) { ward.port=id; [ward.x,ward.y]=MOUTH[id] }
   if(w.reports[s.owner]) observe(w,s.owner,p)
   if(s.owner==='client') {
@@ -224,7 +241,7 @@ export function settle(w,b) {
         victorShip.crew-=hands
         w.lairs=[...(w.lairs||[]),{base:s.base,hour:w.hour+24*between(w,18,34)}]
         Object.assign(s,{owner:'you',name:freshName(w),crew:hands,stores:96,order:null,captain:null,free:w.hour,quiet:0})
-        const home=nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40))
+        const home=nearestPort(s.x,s.y,havens(w,s))
         setSail(w,s,home,'direct')
       } else if(s.owner==='crown') {
         // A lawful prize goes before a court. Without a commission nobody will buy it.
@@ -346,6 +363,7 @@ function factor(w,p) {
   }
 }
 function midnight(w) {
+  if((day(w)+59)%365===75) shiftSands(w)
   for(const p of w.ports) { townDay(w,p); construction(w,p); factor(w,p); coast.garrisonDay(w,p) }
   for(const [id,c] of Object.entries(w.companies)) {
     let due=c.arrears
@@ -419,6 +437,7 @@ function hourly(w) {
   if(!w.siege) chanceHour(w)
   discoveries(w)
   storyHour(w)
+  soundHour(w)
   w.hour++
   if(w.hour%24===0) midnight(w)
 }
@@ -452,6 +471,7 @@ function castOff(w,s) {
 // The flagship leaves with everything that sails in its company.
 function depart(w,s,goal,style) {
   const line=s.port?consorts(w,s):[]
+  if(s.port&&s.id===w.you.ship) (s.wake??={})[s.port]??=s.lap||0
   setSail(w,s,goal,style)
   for(const o of line) setSail(w,o,goal,style)
   for(const ward of wardsOf(w,s)) { ward.port=null; ward.x=s.x; ward.y=s.y }
@@ -723,9 +743,9 @@ const commands={
   },
   join(w,{ship,on=true}) {
     const s=own(w,ship),lead=flagship(w)
-    if(!on) { s.join=false; if(!s.port) setSail(w,s,nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40)),'direct'); return }
+    if(!on) { s.join=false; if(!s.port) setSail(w,s,nearestPort(s.x,s.y,havens(w,s)),'direct'); return }
     need(s.captain,'captain'); need(lead&&lead.owner==='you'&&lead!==s,'present')
-    need(lead.port?s.port===lead.port:!s.port&&distance([s.x,s.y],[lead.x,lead.y])<9,'present')
+    need(lead.port?s.port===lead.port:!s.port&&gap(s,lead)<9,'present')
     need(!wardsOf(w,s).length,'busy'); need(consorts(w,lead).length<5,'many')
     s.order=null; s.join=true; if(!s.port) { s.voyage=null; s.helm=null }
   },
@@ -776,6 +796,9 @@ const commands={
     w.companies.you.cash+=VALUE[site]??110
     stand(w,whereabouts(w),3)
   },
+  sound(w,{passage}) { sound(w,passage) },
+  buyChart(w,{passage}) { buyChart(w,passage) },
+  sellChart(w,{passage}) { sellChart(w,passage) },
   pilotage(w) {
     need(whereabouts(w)==='zara'&&!w.pilot,'present')
     need(w.companies.you.cash>=350,'cash')

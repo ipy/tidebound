@@ -3,7 +3,7 @@ import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/wor
 import {idle} from '../sim/region/idle.mjs'
 import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
-import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort} from '../sim/region/nav.mjs'
+import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
 import {offing} from '../sim/region/coastal.mjs'
 import {fetchSpeaker,languages} from './languages.mjs'
@@ -14,7 +14,6 @@ import {createHarbor} from './harbor.mjs'
 import {bustle} from './town.mjs'
 import {loadPaint} from './paint.mjs'
 import {parchment} from './parchment.mjs'
-import {createChart,extent} from './chart.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
 import {reply} from './parley.mjs'
@@ -93,7 +92,9 @@ let stage=null,harbor=null,sea=null,art=null,shown='',lit=-1
 let fetching=null,retry=0
 const openSea=()=>fetching??=import('./sea.mjs').then(m=>{ sea=m.createSea(stage,art) }).catch(e=>{ fetching=null; retry=performance.now()+4000; toast(t('saveFail',{why:e.message}),true) })
 let wide=false
-const chart=createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
+// The chart carries every coastline of the world, so it follows the first harbor as well.
+let chart=null,charting=null
+const openChart=()=>charting??=import('./chart.mjs').then(m=>{ chart=m.createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }}); if(ui.panel==='chart') map(true) }).catch(e=>{ charting=null; toast(t('saveFail',{why:e.message}),true) })
 function picked(id,at) {
   if(ui.intro||ui.resumed||$('card').childElementCount) return
   if(game.classList.contains('quiet')) return
@@ -212,7 +213,7 @@ function scenery() {
       const [x,z,h]=drawn(s,k),local=wind(world,s.x,s.y),sail=s.helm?s.helm.sail:s.voyage?local.knots>24?1:2:s.owner==='guild'?2:0
       return {id:s.id,hull:s.hull,owner:colors(s),x,z,heading:h,sail,heel:heel(s,local,h,sail)}
     })
-    const v=flag.voyage,ahead=ui.at?[[pos[0],pos[1]],ui.at]:v?[[pos[0],pos[1]],...v.points.slice(v.i)]:null
+    const v=flag.voyage,ahead=ui.at?[[pos[0],pos[1]],ui.at]:v?[[pos[0],pos[1]],...onSheet(v.points.slice(v.i))]:null
     sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
     const at=visit??whereabouts(world),p=portOf(world,at),laying=P.placing(world,ui),berth=laying&&Boolean(BUILDINGS[ui.work].berth)
@@ -259,7 +260,10 @@ function render() {
   put('card',P.card(k))
   if(!had&&$('card').childElementCount) ($('card').querySelector('button.main')??$('card').querySelector('button'))?.focus({preventScroll:true})
 }
+// The lane as far as the edge of the sheet, where it goes on at the other side.
+const onSheet=points=>{ const cut=points.findIndex((p,i)=>i&&jump(p,points[i-1])); return cut<0?points:points.slice(0,cut) }
 function map(fresh) {
+  if(!chart) { openChart(); return }
   const s=mine(world).length||flagship(world)?P.mover(world,ui):null,goal=ui.at||(ui.to!==s?.port?ui.to:null),paths={}
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
@@ -270,7 +274,7 @@ function map(fresh) {
 }
 // The page the chart opens on: the sea around the ship, stretched to hold a far destination.
 function view() {
-  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y),goal=ui.at||(ui.to&&MOUTH[ui.to]),box=extent(PORTS[at].sea)
+  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y),goal=ui.at||(ui.to&&MOUTH[ui.to]),box=chart.extent(PORTS[at].sea)
   const spots=[s?[s.x,s.y]:MOUTH[at],...(goal?[goal]:[]),...(s&&goal?quote(world,s,goal,ui.style)?.points??[]:[])]
   const m=box[2]<500&&spots.every(p=>inAdriatic(...p))?0:180
   return [Math.min(box[0],...spots.map(p=>p[0]-m)),Math.min(box[1],...spots.map(p=>p[1]-m)),Math.max(box[2],...spots.map(p=>p[0]+m)),Math.max(box[3],...spots.map(p=>p[1]+m))]
@@ -375,7 +379,7 @@ const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
   shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
-  view(value) { value==='world'?chart.frame():chart.frame(view()) },
+  view(value) { if(chart) value==='world'?chart.frame():chart.frame(view()) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
   quest() { ui.panel='guild' },
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
@@ -447,7 +451,7 @@ game.addEventListener('change',async e=>{
     catch(error) { toast(t('importFail',{why:error.message}),true) }
   } else if(d.set==='lang') language(el.value)
   else if(d.set==='away') ui.settings.away=el.value
-  else if(d.set==='to') { if(el.value) { ui.to=el.value; ui.at=null; dirty=true; render(); if(ui.panel==='chart') chart.frame(view()) } return }
+  else if(d.set==='to') { if(el.value) { ui.to=el.value; ui.at=null; dirty=true; render(); if(ui.panel==='chart'&&chart) chart.frame(view()) } return }
   else if(d.set) { ui[d.set]=el.value; if(d.set==='site') ui.plot=ui.work=null }
   else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
   else if(d.parley) { ui.parley[d.parley]=d.parley==='price'?Math.max(1,Math.round(Number(el.value)||1)):el.value; ui.parley.reply=null }
@@ -487,8 +491,8 @@ addEventListener('keydown',e=>{
   render()
 })
 // The chart is drawn on a canvas, so it is drawn again when its lettering arrives.
-document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart.resize() })
-addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
+document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart?.resize() })
+addEventListener('resize',()=>{ if(ui.panel==='chart') chart?.resize(); render() })
 
 // ---- time ----
 const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle&&!world.assault)
@@ -592,6 +596,6 @@ $('view').setAttribute('aria-label',t('help'))
 arrived(); render()
 $('boot').remove()
 requestAnimationFrame(loop)
-if(stage) requestAnimationFrame(()=>setTimeout(openSea,300))
+if(stage) requestAnimationFrame(()=>setTimeout(()=>openSea().then(openChart),300))
 if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
   plot:i=>{ const [x,y]=harbor.spot(i),b=$('view').getBoundingClientRect(); return [b.left+x*b.width,b.top+y*b.height] },offing:id=>offing(world)===id}

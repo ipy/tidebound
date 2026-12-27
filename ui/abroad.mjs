@@ -7,7 +7,8 @@ export const STYLES={
   antwerp:['gable','spire','north'],london:['timbered','spire','north'],danzig:['gable','spire','north'],capeverde:['painted','church','palm'],elmina:['thatch','none','palm'],luanda:['thatch','none','palm'],
   mozambique:['flat','none','palm'],santodomingo:['painted','church','palm'],havana:['painted','church','palm'],cartagena:['painted','church','palm'],veracruz:['painted','church','palm'],salvador:['painted','church','palm'],
   aden:['tower','mosque','palm'],hormuz:['flat','mosque','palm'],goa:['painted','church','palm'],calicut:['steep','temple','palm'],malacca:['steep','none','palm'],bantam:['steep','tiered','palm'],ternate:['steep','none','palm'],
-  quanzhou:['tiled','pagoda','north'],hirado:['tiled','none','north']
+  quanzhou:['tiled','pagoda','north'],hirado:['tiled','none','north'],
+  kholmogory:['timbered','tower','north'],cairo:['flat','mosque','palm'],masulipatam:['flat','mosque','palm'],nanjing:['tiled','pagoda','north'],manila:['steep','none','palm'],acapulco:['painted','church','palm'],callao:['painted','church','palm']
 }
 export function palm({pole,tri},x,y,z,h,random) {
   const lean=(random()-.5)*.9,mid=[x+lean*.35,y+h*.55,z],top=[x+lean,y+h,z],turn=random()*2
@@ -161,6 +162,14 @@ function pagoda(k,x,z,floors,c=0xd9b48c,roof=0x5d6a6c) {
   k.post(x,1.25+floors*1.75,z,1.6,.16,0xe6b44c,.02,8)
 }
 const SIGHTS={
+  // Log walls, tent roof and shingled domes.
+  kholmogory(k) { const x=.4,z=-10.4; k.box(x,2.6,z,6.4,3.6,4.8,0xa9794c); for(let i=0;i<7;i++) k.box(x,1+i*.52,z,6.56,.08,4.96,0x6f4630); hip(k,x,4.4,z,7.4,5.8,1.5,0x6d5a48,{ridge:.6,cover:'slate'}); k.post(x-1.4,4.6,z,2.6,1.5,0xa9794c,1.5,8); k.post(x-1.4,7.2,z,5.4,1.8,0x6d5a48,.16,8); dome(k,x-1.4,12.3,z,.62,0x9db0b4); for(const a of [1.2,2.6]) { k.post(x+a,5.2,z,1.5,.4,0xa9794c,.4,8); dome(k,x+a,6.7,z,.72,0x9db0b4) } },
+  cairo(k) { for(const [x,z,r,h] of [[-26,-60,17,21],[2,-66,15,18]]) k.post(x,2,z,h,r,0xd8b878,.1,4); const x=.4,z=-10.4; k.box(x,2.8,z,7.6,4,5.6,0xe9d2a4); for(let i=0;i<5;i++) { k.box(x-3+i*1.5,3,z+2.83,.62,2.5,.06,DARK); k.box(x-3+i*1.5,4.95,z+2.8,1.3,.24,.12,0xb5623f) } dome(k,x-1.6,4.8,z,2,0xe0c890); minaret(k,x+3,4.6,z+1.6,8.6,0xe9d2a4,0xd8c090); minaret(k,x-4.8,.8,z+2.4,10.5,0xe9d2a4,0xd8c090) },
+  masulipatam(k) { const x=.4,z=-10.4; k.box(x,2.4,z,7,3.2,4.8,PALE); for(const a of [-2.2,0,2.2]) { k.box(x+a,2.5,z+2.43,1.2,2.2,.06,DARK); dome(k,x+a,4,z,1.15,0xf6f0e0) } for(const a of [-4,4]) minaret(k,x+a,.8,z+2,7.4,PALE,0xd9a441); fort(k,0xb98a62,{w:8}) },
+  // The porcelain pagoda stood nine storeys over the southern wall.
+  nanjing(k) { pagoda(k,.6,-11.6,9,0xf0ede0,0x4f8a6a); for(let i=0;i<13;i++) if(i!==6) { k.box(-15+i*2.5,2.5,-21,2.5,4.4,2.4,0x9b9488); for(const a of [-.8,0,.8]) k.box(-15+i*2.5+a,5,-19.9,.5,.6,.3,0x9b9488) } k.box(0,3.2,-21,5,5.4,3.4,0x8d867a); hip(k,0,6,-21,7,5,1.7,0x5d6a6c,{ridge:.6,lift:.32}) },
+  manila(k) { const x=22,z=2; for(let i=0;i<13;i++) k.post(x-4.8+i*.8,-.4,z+1.6,3.4+(i%2)*.3,.36,0x7a5534,.3,7); k.box(x,.9,z-.4,9.6,1.8,3.4,0xa5744a); k.box(x,3.6,z-.4,4,2.2,2.6,0x8a5f3c); hip(k,x,4.7,z-.4,6,4.4,2.6,0xc9a45c,{ridge:.4,cover:'thatch'}); const u=.4,v=-10.4; k.box(u,2.6,v,7.4,1.8,4.4,0xa5744a); for(let i=0;i<6;i++) k.post(u-3.2+i*1.28,.6,v+2.1,1.4,.16,WOOD); hip(k,u,3.5,v,10,7,3.4,0xb8934e,{ridge:.55,cover:'thatch'}) },
+  acapulco:k=>fort(k,0xd8c3a0,{w:8,round:true}),callao:k=>fort(k,0xd9c08e,{w:13,h:3.8,keep:2.2}),
   constantinople(k) { const x=.4,z=-10.4; k.box(x,2.6,z,8,3.6,6,0xeadcc0); dome(k,x,4.4,z,2.9,0x7d949b); for(const a of [-2.9,2.9]) dome(k,x+a,4.2,z+1.4,1.25,0x7d949b); for(let i=0;i<7;i++) k.box(x-3.1+i*1.03,2.4,z+3.03,.5,1.5,.06,0x3f5a63); for(const [a,b] of [[-4.8,2.6],[4.8,2.6],[-4.8,-2.6],[4.8,-2.6]]) minaret(k,x+a,.8,z+b,9.4) },
   alexandria(k) { fort(k,0xe3cda0,{keep:3.4}); const x=.4,z=-10.4; k.box(x,2.4,z,6,3.2,5,0xf2e6cb); dome(k,x,4,z,1.9,0xd8c090); minaret(k,x+3.8,.8,z+1.6,8) },
   genoa(k) { const x=22,z=2; k.post(x,-.2,z,2.6,3.6,0xb7a78c,3,9); k.box(x,5,z,2.5,5.4,2.5,0xe9d9b8); k.box(x,7.8,z,3.1,.3,3.1,PALE); k.box(x,10,z,1.8,4.2,1.8,0xf2e6cb); k.box(x,12.2,z,2.3,.25,2.3,PALE); k.post(x,12.3,z,1.1,.7,0xffd27a,.7,8); k.post(x,13.4,z,.7,.85,0x8a4a34,.05,8) },
@@ -193,5 +202,5 @@ const mason=k=>({...k,hewn:true,tri:(a,b,c,color,s)=>k.tri(a,b,c,tone(color),s),
     else k.as('stone',()=>k.box(x,y,z,w,h,d,tone(color)))
   }})
 // Ports whose landmark stands in the water east of the quay.
-export const SEAWARD=new Set(['ragusa','ancona',...Object.keys(SIGHTS).filter(p=>!['constantinople','antwerp','luanda','aden','calicut','bantam','ternate','quanzhou','hirado'].includes(p))])
+export const SEAWARD=new Set(['ragusa','ancona',...Object.keys(SIGHTS).filter(p=>!['constantinople','antwerp','luanda','aden','calicut','bantam','ternate','quanzhou','hirado','kholmogory','cairo','nanjing'].includes(p))])
 export const monument=(k,port)=>SIGHTS[port](mason(k))

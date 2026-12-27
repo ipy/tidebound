@@ -258,7 +258,9 @@ const LOOK={
   santodomingo:['grain',[0xffe9c4,0xffffff,0xffd9b8,0xf6efdc]],havana:['timber',[0xffffff,0xffedc9,0xe6eef0,0xffdcc2]],
   cartagena:['cloth',[0xffdf9e,0xffffff,0xf6c1a4,0xffeccf]],veracruz:['cloth',[0xffffff,0xf4e6cc,0xffe1c4,0xf2efe2]],salvador:['timber',[0xffffff,0xffe3cc,0xe3eef0,0xfff0c4]],
   aden:['salt',[0xffffff]],hormuz:['salt',[0xffffff]],goa:['timber',[0xffffff,0xfff4dd,0xffe2cf,0xf4efe0]],calicut:['cloth',[0xffffff]],
-  malacca:['timber',[0xffffff]],bantam:['grain',[0xffffff]],ternate:['fish',[0xffffff]],quanzhou:['cloth',[0xffffff]],hirado:['timber',[0xffffff]]
+  malacca:['timber',[0xffffff]],bantam:['grain',[0xffffff]],ternate:['fish',[0xffffff]],quanzhou:['cloth',[0xffffff]],hirado:['timber',[0xffffff]],
+  kholmogory:['timber',[0xffffff]],cairo:['grain',[0xffffff,0xf6e6c4,0xefdcb8,0xfff2d8]],masulipatam:['cloth',[0xffffff]],nanjing:['cloth',[0xffffff]],
+  manila:['timber',[0xffffff]],acapulco:['cloth',[0xffffff,0xffe6c0,0xf4ead8,0xffd8b8]],callao:['fish',[0xffffff,0xf6e2c0,0xffeccf,0xe9e4d6]]
 }
 
 // How busy the quay looks, from 0 to 3, by loads handled in a week.

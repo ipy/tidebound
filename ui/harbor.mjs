@@ -70,7 +70,7 @@ const PIERS={west:-9,east:9}
 // Roadstead positions for everyone else's ships, nearest first.
 const ROADS=[[-15,9.5,.25],[13,11.5,-.2],[1,14,.1],[-24,13,.35],[24,15,-.3],[-8,20,.15],[11,22,0]]
 export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,almeida:0x2f7d4f,karim:0x7d3c98,lin:0xd4622a,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0,
-  venice:0xa8332b,austria:0xc9a22f,ragusa:0x3f6fa3,ottoman:0x3f7a4c,naples:0xb5622d,papal:0x8a5a9c,genoa:0xd8d2c0,spain:0xd3a02c,portugal:0x2f6f4a,england:0xc3473a,poland:0xb3455e,kongo:0x4a7fa8,hormuz:0x7a4a8c,calicut:0xd07a2a,bantam:0x5b8a3a,ternate:0x2f8a86,ming:0xb8482f,japan:0x4a4a6a}
+  venice:0xa8332b,austria:0xc9a22f,ragusa:0x3f6fa3,ottoman:0x3f7a4c,naples:0xb5622d,papal:0x8a5a9c,genoa:0xd8d2c0,spain:0xd3a02c,portugal:0x2f6f4a,england:0xc3473a,poland:0xb3455e,kongo:0x4a7fa8,hormuz:0x7a4a8c,calicut:0xd07a2a,bantam:0x5b8a3a,ternate:0x2f8a86,muscovy:0x6a7f9a,golconda:0xa8782f,tondo:0xb8622f,ming:0xb8482f,japan:0x4a4a6a}
 
 export function createHarbor({renderer,still},art) {
   const scene=new T.Scene()

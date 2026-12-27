@@ -282,6 +282,34 @@ const parts={
     await page.click('#do-dock-1',{timeout:300}).catch(()=>{})
     return 'commission, squadron, bombardment, a landing led by hand and a port held'
   },
+  async waters(page) {
+    await begin(page); await calm(page); await page.click('#speed-0')
+    const flag='w.ships.find(s=>s.id===w.you.ship)'
+    await edit(page,'w=>{ w.story.stage=5; w.atlas.stage=2; w.companies.you.cash=9000 }')
+    // Boats sound the channel by Zara. The next route uses it and is shorter.
+    await page.click('#tab-chart'); await page.selectOption('#sel-to','spalato')
+    const before=await page.textContent('#set-style-direct span')
+    await page.click('#do-sound-pasman'); await page.click('#speed-3'); await until(page,'w.charts.pasman'); await page.click('#speed-0')
+    const after=await page.textContent('#set-style-direct span')
+    assert.ok(parseInt(after)<parseInt(before)*.9,`${before} to ${after}`)
+    // Too deep a load is told what to land, and landing it opens the way.
+    await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship); Object.assign(s,{hull:'marciliana',hp:140,crew:24,stores:9000}); for(const g in s.cargo) s.cargo[g]=0; s.cargo.salt=50; w.charts.pasman.feet=w.depths.pasman=7 }")
+    const warned=(await page.textContent('.leg')).match(/Land (\d+) loads/); assert.ok(warned,'a warning with a number')
+    await edit(page,`w=>{ w.ships.find(s=>s.id===w.you.ship).cargo.salt-=${warned[1]} }`)
+    assert.ok(!/Land \d+ loads/.test(await page.textContent('.leg')))
+    // A mapmaker buys the figure once, and everyone may use it.
+    await edit(page,"w=>{ w.ships.find(s=>s.id===w.you.ship).port='venice' }")
+    await page.click('#tab-jobs'); const cash=await world(page,'w.companies.you.cash')
+    await page.click('#do-sellChart-pasman'); assert.ok(await world(page,'w.companies.you.cash')>cash)
+    assert.deepEqual(await world(page,'w.published'),['pasman'])
+    // Manila to Acapulco, with the last days played in full.
+    await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship); Object.assign(s,{hull:'galleon',hp:230,crew:92,stores:9e5,port:'manila',free:0}); s.cargo.salt=0 }")
+    await page.click('#tab-chart'); await page.selectOption('#sel-to','acapulco'); await page.click('#view-world'); await page.click('#do-sail')
+    await until(page,`!${flag}.port`); await page.click('#speed-0')
+    await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship),p=s.voyage.points,[x,y]=p.at(-1); s.x=x-150; s.y=y; s.voyage={...s.voyage,points:[[s.x,s.y],[x,y]],i:1} }")
+    await page.click('#speed-3'); await until(page,`${flag}.port==='acapulco'`)
+    return `sounded a channel (${before.split(' ')[0]} to ${after.split(' ')[0]} miles), lightened a hull, sold the chart, crossed the Pacific`
+  },
   async layout(page) {
     await begin(page); await page.click('#speed-0')
     await edit(page,'w=>{ w.companies.you.cash=123456; for(const p of w.ports) p.standing=20 }')

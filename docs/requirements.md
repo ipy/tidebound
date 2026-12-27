@@ -39,17 +39,17 @@ The middle column names a concrete test in the linked chapter. Delivery column g
 | P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
 | P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
 
-### Coverage after R2-B
+### Coverage after R2-F
 
 A feature-by-feature comparison with the two named references is in the [wide world audit](wide-world.md#audit-against-the-two-references).
 
 | ID | Playable now | Still open |
 | --- | --- | --- |
-| W1 | Fine Adriatic coast joined to a world map with 35 ports, seasonal winds, 26 findings | Pacific crossing, high latitudes, rivers |
+| W1 | Fine Adriatic coast joined to a sheet that goes round the world with 42 ports, seasonal winds and ice, two rivers, soundings to keep or sell, 30 findings. See [far waters](far-waters.md) | |
 | W2 | Harbor, open sea, chart, helm, five hulls | |
 | W3 | One captain, hired captains, rescue, client passage, errands, five companions | More than one scene each |
 | W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings | Regional stories, rivals as characters |
-| M1, M2, M3 | 21 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat | Warehousing fees, resident investors. Rotatable buildings. See [a harbor that answers](living-harbor.md) and [open ground](open-ground.md) |
+| M1, M2, M3 | 23 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat | Warehousing fees, resident investors. Rotatable buildings. See [a harbor that answers](living-harbor.md) and [open ground](open-ground.md) |
 | M4 | Five-year unattended runs of the wide world, ten of the Adriatic alone | Player economy over years, by observation |
 | C1 | Wind, broadsides, boarding, capture, mate or manual, a squadron under three signals | Hands on the pumps slowing the guns |
 | C2 | Wars, commissions, cordons run with cargo, blockade, bombardment, landing by quay or beach, a fight ashore, four settlements, held ports that can be retaken. See [sea power](sea-power.md) | Prize courts, field guns, tides |

@@ -6,7 +6,7 @@ export const GOODS={
   grain:row(8,'staple'),salt:row(7,'staple'),fish:row(14,'staple'),wine:row(16,'staple'),oil:row(23,'staple'),
   timber:row(7,'yard'),iron:row(19,'yard'),pitch:row(12,'yard'),powder:row(34,'yard'),
   wool:row(26,'craft'),hides:row(24,'craft'),wax:row(40,'craft'),cloth:row(62,'fine'),glass:row(50,'fine'),silver:row(140,'fine'),
-  sugar:row(34,'exotic'),cotton:row(30,'exotic'),pepper:row(70,'exotic'),cloves:row(130,'exotic'),ivory:row(95,'exotic'),porcelain:row(90,'exotic'),silk:row(120,'exotic')
+  sugar:row(34,'exotic'),cotton:row(30,'exotic'),pepper:row(70,'exotic'),cloves:row(130,'exotic'),ivory:row(95,'exotic'),porcelain:row(90,'exotic'),silk:row(120,'exotic'),furs:row(110,'exotic')
 }
 export const GOOD_IDS=Object.keys(GOODS)
 export const STAPLES=['grain','salt','fish','wine']
@@ -81,6 +81,31 @@ Object.assign(PORTS,{
   quanzhou:port(24.8,118.7,'ming',180000,3,{grain:8,salt:3,silver:1.6,pepper:1.6,cloves:.4,ivory:.6,cotton:2,wax:.5,timber:2,glass:.4,hides:1},[['silk',2.6,{}],['porcelain',3.6,{}],['sugar',2,{}],['iron',2,{}],['powder',1.6,{}]],['weaving','ropeyard','curing'],DEEP,'cathay',cathay),
   hirado:port(33.35,129.5,'japan',8000,1,{powder:0.4,silk:1.1,cotton:1,porcelain:.4,hides:.8,sugar:.5,pepper:.2,wine:.2,ivory:.1,glass:.2,grain:1.4},[['silver',1.9,{}],['iron',1.2,{}],['fish',1.6,{salt:.3}],['timber',1.6,{}]],['curing'],CARRY,'cathay',{...cathay,silver:.6,silk:1.3,porcelain:.9,sugar:1.4,hides:1.6})
 })
+// New waters: the Pacific, the Coromandel coast behind the shoals of Ceylon, the White Sea and two rivers. up names the river.
+const cold={cloth:1.5,wine:2,sugar:1.9,pepper:1.9,silk:1.7,glass:1.6,silver:1.5,salt:1.7,furs:.35,wax:.6},peru={...west,silver:.35,silk:1.9,porcelain:2.2,cotton:.6}
+Object.assign(PORTS,{
+  kholmogory:port(64.7,40.4,'muscovy',5000,1,{salt:.6,grain:.9,fish:.6,cloth:1.1,wine:.5,iron:.8,sugar:.2,pepper:.15,silver:.15,glass:.2,powder:.2},[['furs',1.6,{}],['wax',1.6,{}],['timber',3,{}],['pitch',2,{}],['grain',1.8,{}],['fish',1.6,{salt:.3}]],['ropeyard'],[],'atlantic',cold),
+  cairo:{...port(30.05,31.25,'ottoman',260000,2,{timber:3,iron:1.6,cloth:1.6,wine:.5,oil:1.2,silver:.5,silk:.5,furs:.2,wool:.8,salt:1.2,wax:.5},[['grain',11,{}],['sugar',3,{}],['cotton',3.4,{}],['hides',2,{}],['pepper',.8,{}]],['weaving','press'],[],'levant',{pepper:.8,cotton:.55,sugar:.5,timber:1.7,furs:1.4}),up:'nile'},
+  masulipatam:port(16.2,81.15,'golconda',28000,1,{grain:2.4,pepper:.7,iron:.7,silver:.5,silk:.3,cloves:.2,ivory:.3,porcelain:.2,salt:.6,timber:1},[['cotton',5.2,{}],['cloth',1.8,{cotton:.9}],['powder',1,{}],['wax',.5,{}]],['weaving','ropeyard'],CARRY,'india',{...india,cotton:.35,cloth:.7,pepper:.7}),
+  nanjing:{...port(32.05,118.75,'ming',320000,3,{grain:8,salt:2.6,silver:1.8,pepper:1.4,cloves:.4,ivory:.6,furs:.5,timber:2.4,hides:1.4,wax:.6,glass:.4},[['silk',4.2,{}],['porcelain',3,{}],['cotton',3.4,{}],['cloth',1.6,{cotton:.9}],['iron',1.6,{}]],['weaving','ropeyard'],DEEP,'cathay',{...cathay,silk:.28,cotton:.7,furs:1.8}),up:'yangtze'},
+  manila:port(14.6,120.75,'tondo',6000,1,{grain:1,silk:.4,porcelain:.4,iron:.7,cotton:.7,silver:.3,salt:.5,cloth:.3},[['wax',1.2,{}],['timber',2.4,{}],['sugar',1,{}],['hides',1,{}],['cotton',.7,{}]],['curing','ropeyard'],CARRY,'cathay',{...isles,cloves:.7,silk:.6,porcelain:.5,silver:1.7}),
+  acapulco:port(16.85,-99.9+360,'spain',1200,1,{cloth:.6,wine:.7,iron:.6,silk:.5,porcelain:.4,pepper:.3,cloves:.15,grain:.5,oil:.3,wax:.3},[['silver',1.2,{}],['cotton',.8,{}],['hides',.8,{}],['timber',1.2,{}]],['curing'],CARRY,'pacific',{...peru,cotton:.7}),
+  callao:port(-12.05,-77.25+360,'spain',9000,1,{cloth:1,wine:1,iron:.8,oil:.6,silk:.5,porcelain:.4,wax:.4,timber:1.2,glass:.3,powder:.3,sugar:.4},[['silver',2.6,{}],['wool',1.6,{}],['cotton',1.2,{}],['fish',1.6,{salt:.3}],['salt',1.2,{}],['grain',1.2,{}]],['saltpans','curing'],CARRY,'pacific',peru)
+})
+for(const [id,n] of [['antwerp',.5],['london',.4],['constantinople',.6],['venice',.4],['danzig',.4]]) PORTS[id].uses.furs=n*TRAFFIC
+for(const id of ['antwerp','london','constantinople','venice']) PORTS[id].worth={...PORTS[id].worth,furs:1.4}
+PORTS.danzig.makes.push(['furs',.3*TRAFFIC,{}])
+// Channels closed to every route until someone knows their depth. A line cuts through land from its seaward end, a bar closes open water. feet is the least depth at the start.
+const line=(...points)=>points.map(p=>project(...p))
+export const PASSAGES={
+  pasman:{fine:true,bar:line([43.915,15.25],[43.915,15.52]),feet:8.5,sold:'zara',price:45,value:140},
+  nile:{line:line([31.65,30.4],[31.3,30.55],[30.7,30.9],[30.05,31.25]),river:true,feet:9.5,sand:true,sold:'alexandria',price:120,value:520},
+  palk:{bar:line([9.13,78.7],[9.13,80.05]),feet:8.5,sand:true,sold:'calicut',price:150,value:700},
+  yangtze:{line:line([31.4,122.3],[31.7,121.2],[32,120.2],[32.2,119.4],[32.05,118.75]),river:true,feet:14.5,sand:true,sold:'quanzhou',price:220,value:900},
+  magellan:{line:line([-52.4,-68.2+360],[-52.5,-69.6+360],[-53,-70.6+360],[-53.8,-71+360],[-53.6,-72.2+360],[-53,-73.6+360],[-52.6,-74.9+360]),feet:80,value:2600}
+}
+// Days of the year between which northern water is shut.
+export const ICE=[{west:32,east:60,south:63.4,from:319,until:135},{west:135,east:215,south:56,from:335,until:135},{west:-96,east:-55,south:57,from:305,until:196}]
 export const PORT_IDS=Object.keys(PORTS)
 export const SEAS=[...new Set(PORT_IDS.map(id=>PORTS[id].sea))]
 export const portsOf=sea=>PORT_IDS.filter(id=>PORTS[id].sea===sea)
@@ -93,11 +118,11 @@ export const FOUNDING='comisa'
 
 // guns are total. price is new. wage is ducats a day including officers.
 export const HULLS={
-  brigantine:{cap:22,speed:7.6,hp:60,crew:14,guns:4,wage:3,price:440,days:32,deep:false,turn:1.35},
-  marciliana:{cap:48,speed:6.2,hp:105,crew:22,guns:6,wage:5,price:1300,days:55,deep:false,turn:.9},
-  carrack:{cap:112,speed:6,hp:190,crew:58,guns:16,wage:11,price:3700,days:130,deep:true,turn:.62},
-  galleon:{cap:56,speed:7.2,hp:230,crew:92,guns:28,wage:16,price:5400,days:120,deep:true,turn:.8},
-  fusta:{cap:12,speed:8.2,hp:58,crew:46,guns:4,wage:7,price:620,days:12,deep:false,turn:1.6,oars:true}
+  brigantine:{cap:22,draught:[5,2],speed:7.6,hp:60,crew:14,guns:4,wage:3,price:440,days:32,deep:false,turn:1.35},
+  marciliana:{cap:48,draught:[6.5,3],speed:6.2,hp:105,crew:22,guns:6,wage:5,price:1300,days:55,deep:false,turn:.9},
+  carrack:{cap:112,draught:[10,5],speed:6,hp:190,crew:58,guns:16,wage:11,price:3700,days:130,deep:true,turn:.62},
+  galleon:{cap:56,draught:[12,3],speed:7.2,hp:230,crew:92,guns:28,wage:16,price:5400,days:120,deep:true,turn:.8},
+  fusta:{cap:12,draught:[3,1],speed:8.2,hp:58,crew:46,guns:4,wage:7,price:620,days:12,deep:false,turn:1.6,oars:true}
 }
 export const REFITS={
   guns:{price:300,iron:6,timber:4},frames:{price:260,timber:14,pitch:4},rig:{price:220,timber:6,pitch:4}
@@ -131,7 +156,7 @@ export const COMPANIES={
   marojevic:{name:'Marojević',home:'ragusa',skill:3,ships:['marciliana','brigantine'],cash:1900},
   esposito:{name:'Esposito',home:'bari',skill:1,ships:['brigantine','brigantine'],cash:1300},
   almeida:{name:'Casa de Almeida',home:'lisbon',skill:2,ships:['carrack','marciliana'],cash:3200,range:['lisbon','seville','antwerp','london','genoa']},
-  karim:{name:'Karim & Brothers',home:'hormuz',skill:3,ships:['marciliana','marciliana'],cash:2600,range:['hormuz','goa','calicut','aden']},
+  karim:{name:'Karim & Brothers',home:'hormuz',skill:3,ships:['marciliana','marciliana'],cash:2600,range:['hormuz','goa','calicut','aden','masulipatam']},
   lin:{name:'House of Lin',home:'quanzhou',skill:2,ships:['carrack','marciliana'],cash:3000,range:['quanzhou','hirado','malacca','bantam','ternate']}
 }
 export const RIVALS=['bellaver','marojevic','esposito','almeida','karim','lin']
@@ -139,7 +164,7 @@ export const rangeOf=id=>COMPANIES[id].range??ADRIATIC
 
 // Flags that go to war with each other now and then.
 export const FEUDS=[['venice','ottoman'],['spain','ottoman'],['naples','ottoman'],['genoa','ottoman'],['austria','ottoman'],['portugal','ottoman'],['england','spain'],
-  ['portugal','calicut'],['portugal','ternate'],['portugal','bantam'],['ottoman','hormuz'],['ming','japan']]
+  ['portugal','calicut'],['portugal','ternate'],['portugal','bantam'],['ottoman','hormuz'],['ming','japan'],['calicut','golconda']]
 export const RAIDER_WATERS=[
   {id:'segna',at:project(44.9,14.62),r:44,ships:2},
   {id:'strait',at:project(40.75,18.75),r:46,ships:2},
@@ -153,18 +178,18 @@ export const RAIDER_WATERS=[
 export const SITES={
   pola:project(44.87,13.72),pelagosa:project(42.39,16.26),tremiti:project(42.15,15.5),busi:project(42.95,15.98),
   meleda:project(42.68,17.55),cattaro:project(42.36,18.47),gargano:project(41.93,16.25),saseno:project(40.5,19.2),
-  etna:project(37.7,15.6),santorini:project(36.2,25.4),teide:project(28.6,-16.6),causeway:project(55.6,-6.7),goodhope:project(-34.9,18.2),
+  etna:project(37.7,15.6),santorini:project(36.2,25.4),teide:project(28.6,-16.6),causeway:project(55.6,-6.7),goodhope:project(-34.9,18.2),northcape:project(71.7,25.6),horn:project(-56.6,-67.2),galapagos:project(-1.9,-91.5+360),
   sugarloaf:project(-23.4,-43.1),adamsbridge:project(8.2,78.7),krakatoa:project(-6.4,105.1),halong:project(20.4,107.3),fuji:project(34.5,138.7)
 }
 // Wonders inland, reached by an expedition from a port: {port, days, cost}.
 export const TREKS={
   giza:{port:'alexandria',days:9,cost:260},petra:{port:'alexandria',days:24,cost:520},alhambra:{port:'seville',days:12,cost:240},timbuktu:{port:'capeverde',days:60,cost:1100},
-  zimbabwe:{port:'mozambique',days:34,cost:800},teotihuacan:{port:'veracruz',days:18,cost:560},vijayanagara:{port:'goa',days:16,cost:480},borobudur:{port:'bantam',days:14,cost:460}
+  zimbabwe:{port:'mozambique',days:34,cost:800},teotihuacan:{port:'veracruz',days:18,cost:560},vijayanagara:{port:'goa',days:16,cost:480},borobudur:{port:'bantam',days:14,cost:460},cuzco:{port:'callao',days:26,cost:700}
 }
 export const FAR=Object.keys(SITES).slice(8)
 // What a mapmaker pays for an account of each place.
-export const VALUE={etna:260,santorini:320,teide:420,causeway:480,goodhope:1200,sugarloaf:1100,adamsbridge:1300,krakatoa:1700,halong:1900,fuji:2400,
-  giza:900,petra:1500,alhambra:700,timbuktu:2600,zimbabwe:2300,teotihuacan:2200,vijayanagara:1900,borobudur:2100}
+export const VALUE={etna:260,santorini:320,teide:420,causeway:480,goodhope:1200,northcape:900,horn:2300,galapagos:2800,sugarloaf:1100,adamsbridge:1300,krakatoa:1700,halong:1900,fuji:2400,
+  giza:900,petra:1500,alhambra:700,timbuktu:2600,zimbabwe:2300,teotihuacan:2200,vijayanagara:1900,borobudur:2100,cuzco:2500}
 export const MAPMAKERS=['venice','ragusa','lisbon','seville','antwerp','london']
 
 // People who will sign on. tale names the port where their own story comes due.
@@ -188,6 +213,6 @@ export const OFFICE={price:800,standing:30},FEAST={price:180,grain:12,wine:8,sta
 export const WRECK=project(43.74,15.24)
 export const SHIP_NAMES=['Santa Fosca','Stella','San Nicolò','Fortuna','Aquila','Speranza','San Biagio','Tramontana','Colomba','Santa Lucia','Leona','Perla','San Marco','Marta','Gabbiano','Sirena']
 export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','Bianca','Matteo','Jela','Antonio','Stipan','Orsola']
-export const SCHEMA=6
+export const SCHEMA=7
 // Renown needed for each rank and the gift that comes with it.
 export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]

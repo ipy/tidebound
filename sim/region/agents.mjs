@@ -109,6 +109,7 @@ export function captainHour(w,s) {
   else o.idle=(o.idle||0)+1
   if(o.idle>o.stops.length*2) return suspend(w,s,cargoOf(s)?'floor':'margin')
   const q=quote(w,s,to,o.style)
+  if(q?.iced) return
   if(!q||cash(w,'you')<q.fee) return suspend(w,s,q?'funds':'noRoute')
   o.phase='sail'
 }
@@ -146,7 +147,7 @@ export function rivalHour(w,s) {
 export function departures(w,s) {
   if(s.owner==='you'&&s.order?.phase==='sail'&&!s.order.why&&s.captain) {
     try { setSail(w,s,s.order.stops[s.order.i],s.order.style); s.order.phase='land' }
-    catch(e) { if(!e.code) throw e; suspend(w,s,'funds') }
+    catch(e) { if(!e.code) throw e; if(e.code!=='iced') suspend(w,s,e.code==='cash'?'funds':'noRoute') }
   } else if(RIVALS.includes(s.owner)&&s.next&&s.next!==s.port&&!cordoned(w,s.port)) {
     if(cordoned(w,s.next)) { s.next=null; return }
     const q=quote(w,s,s.next,COMPANIES[s.owner].skill>2?'wide':'direct')

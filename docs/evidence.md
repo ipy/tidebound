@@ -148,3 +148,16 @@ Contract: [sea power](sea-power.md). Same container and software rendering as R1
 - Looking at the first captures found faults the rules could not: the harbor stopped drawing when a landing began, companies stood on top of each other, the camera left the fight behind, and signal buttons ran off a phone. All were fixed.
 - Two playtests were wrong, not the game. `career` clicked while a promotion card was opening. It now answers the card as a player would.
 - Open: no person has played it, native readers have not seen the texts, and real graphics hardware has not drawn the field.
+
+## R2-F | Far waters
+
+Contract: [far waters](far-waters.md). Same container and software rendering as R1.
+
+- `test/waters.test.mjs` holds nine tests, at least one per acceptance rule. Five unattended years stayed supplied and balanced on seeds 1 and 2, and with the war ledger on seed 3.
+- Looking at the finished map found a fault every test had passed. The source outline of Asia jumps the date line, which turned the land mask inside out between 65 and 69 degrees north. Ships to Kholmogory sailed across Finland. The generator now unrolls such outlines, and ships round the North Cape.
+- The `waters` playtest sounds the Pašman Channel (94 miles become 74), lands the loads a warning asks for, sells the chart in Venice and crosses from Manila to Acapulco. It moves the ship near the end of the crossing, so it does not show how weeks at sea feel.
+- The pacing run stayed solvent on seeds 1 to 6: 1,547 to 5,069 ducats after 60 days, rank 4. The lowest is under the earlier 1,981, because Zara to Spalato is longer until the channel is known.
+- The chart became a part of its own. The first download fell from about 745 KB to about 720 KB in English and 683 KB in Chinese and Japanese, with seven more ports.
+- Coastlines are Natural Earth 1:50m, public domain. The new monuments, the fur icon and four journal plates are drawn by this project's code. Manila in 1550 was a Tagalog town, and its harbor shows a palisade and thatch, not the later Spanish walls. No historian has reviewed any of it.
+- All fourteen browser playtests passed on the final build. `saves` first timed out while three simulations shared the machine, and passed when run alone.
+- Open: no person has played it, and native readers have not seen the texts.

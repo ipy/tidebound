@@ -1,24 +1,25 @@
-// The planning chart. One north-up sheet from the Caribbean to Japan, drawn on a 2D canvas.
+// The planning chart. One north-up sheet once round the world, with the Americas at both edges, drawn on a 2D canvas.
 import {COAST,WIDTH,HEIGHT} from '../sim/region/coast.mjs'
-import {GLOBE,X0,Y0,CW,CH,GCOLS,GROWS} from '../sim/region/globe.mjs'
+import {GLOBE} from '../sim/region/outline.mjs'
+import {FLAGS} from './flags.mjs'
 import {project} from '../sim/region/coast.mjs'
-import {PORTS,PORT_IDS,RAIDER_WATERS,SITES,FAR,WRECK} from '../sim/region/data.mjs'
-import {MOUTH,wind,isSea,inAdriatic} from '../sim/region/nav.mjs'
+import {PORTS,PORT_IDS,RAIDER_WATERS,SITES,FAR,WRECK,PASSAGES,ICE} from '../sim/region/data.mjs'
+import {MOUTH,wind,isSea,inAdriatic,X0,Y0,CH,GROWS,EAST,TURN,jump,frozen} from '../sim/region/nav.mjs'
 
-const INK='#3d2c1c',SX=GCOLS*CW,SY=GROWS*CH,TOP=Y0
-export const FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c',genoa:'#d8d2c0',spain:'#d3a02c',portugal:'#2f6f4a',england:'#c3473a',poland:'#b3455e',you:'#23201e',
-  kongo:'#4a7fa8',hormuz:'#7a4a8c',calicut:'#d07a2a',bantam:'#5b8a3a',ternate:'#2f8a86',ming:'#b8482f',japan:'#4a4a6a'}
-const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16)]
-const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[4,-36],isles:[-14,110],cathay:[16,139]}
+const INK='#3d2c1c',SX=EAST-X0,SY=GROWS*CH,TOP=Y0
+const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16),project(8,205),project(-18,250)]
+const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[4,-36],isles:[-14,110],cathay:[23,136],pacific:[4,215]}
 const outline=(rings,k)=>{ const p=new Path2D(); for(const r of rings) { for(let i=0;i<r.length;i+=2) p[i?'lineTo':'moveTo'](r[i]/k,r[i+1]/k); p.closePath() } return p }
 export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   const g=canvas.getContext('2d'),fine=outline(COAST,10),globe=outline(GLOBE,1)
+  // The sheet shows the Americas twice, so the coast is drawn again one turn further east.
+  globe.addPath(new Path2D(globe),new DOMMatrix([1,0,0,1,TURN,0]))
   let model=null,scale=1,ox=0,oy=0,fit=1,hits=[]
   const px=()=>Math.min(2,devicePixelRatio),small=()=>canvas.clientWidth<720
-  const inset=()=>small()?[104,14]:[84,86]
+  const inset=()=>small()?[4,4]:[84,86]
   function resize() {
     canvas.width=canvas.clientWidth*px(); canvas.height=canvas.clientHeight*px()
-    fit=canvas.clientWidth/SX*(small()?2.6:.985)
+    fit=canvas.clientWidth/SX*(small()?2.9:.985)
     scale=Math.max(fit,scale)
   }
   const clamp=()=>{
@@ -28,10 +29,22 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   }
   const look=(x,y)=>{ const [a,b]=inset(); ox=canvas.clientWidth/2-x*scale; oy=(canvas.clientHeight+a-b)/2-y*scale; clamp() }
   const on=(x,y)=>[x*scale+ox,y*scale+oy]
-  function frame([x0,y0,x1,y1]) {
+  // Everything at once: as wide as the old world, moved east when the ship is out in the Pacific.
+  function whole() {
+    const wide=11300,[a,b]=inset(),s=model?.flagship,far=project(0,150)[0],mid=s?.x>far||(MOUTH[model?.to]??[0])[0]>far?project(0,190)[0]:project(0,28)[0]
+    scale=Math.max(fit,canvas.clientWidth/wide*(small()?2.6:.985)); look(small()&&s?s.x:mid,TOP+SY*.47)
+  }
+  function frame(box) {
+    if(!box) return whole()
+    const [x0,y0,x1,y1]=box
     const [a,b]=inset(),w=canvas.clientWidth-60,h=canvas.clientHeight-a-b-30
     scale=Math.max(fit,Math.min(9,Math.min(w/(x1-x0),h/(y1-y0))))
-    if(small()&&x1-x0<=WIDTH) scale=Math.max(scale,canvas.clientWidth/250)
+    // A small sheet cannot show the whole home sea legibly, so it closes in on the leg ahead.
+    const lane=model?.paths[model.style]
+    if(small()&&x1-x0<=WIDTH&&lane) {
+      const xs=lane.map(p=>p[0]),ys=lane.map(p=>p[1]),[l,r,t,b]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]
+      scale=Math.max(scale,Math.min(canvas.clientWidth/250,(w-60)/(r-l),h/(b-t))); return look((l+r)/2,(t+b)/2)
+    }
     look((x0+x1)/2,(y0+y1)/2)
   }
   function draw() {
@@ -41,7 +54,8 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     hits=[]
     g.setTransform(px(),0,0,px(),0,0)
     const paper=g.createPattern(skin,'repeat')
-    g.fillStyle='#3b2413'; g.fillRect(0,0,W,H)
+    // Paper runs on past the edge of the drawn sheet, a little darker there.
+    g.save(); g.translate(ox%512,oy%512); g.fillStyle=paper; g.fillRect(-512,-512,W+1024,H+1024); g.restore(); g.fillStyle='#8a4f1e2e'; g.fillRect(0,0,W,H)
     g.save(); g.translate(ox%512,oy%512); g.fillStyle=paper; g.fillRect(left-ox%512-9,top-oy%512-9,SX*scale+18,SY*scale+18); g.restore()
     g.save(); g.beginPath(); g.rect(left,top,SX*scale,SY*scale); g.clip()
     g.fillStyle='#5b9aa338'; g.fillRect(0,0,W,H)
@@ -72,18 +86,20 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     for(let i=-H;i<W;i+=near?9:6) { g.moveTo(i,H); g.lineTo(i+H,0) }
     g.strokeStyle='#9c33246b'; g.lineWidth=.9; g.stroke(); g.restore()
     g.restore()
+    ice(w)
+    shoals(w,near)
     // Wind arrows at even spacing on the page, so the great belts can be read at world scale.
     const gap=near?Math.max(44,30*scale):phone?42:54,x0=(ox%gap+gap)%gap,y0=(oy%gap+gap)%gap
     for(let sx=x0;sx<W;sx+=gap) for(let sy=y0;sy<H;sy+=gap) {
       const x=(sx-ox)/scale,y=(sy-oy)/scale
-      if(!isSea(x,y)) continue
+      if(!isSea(x,y)||frozen(w.hour,x,y)) continue
       const air=wind(w,x,y),l=Math.min(near?17:12,4+air.knots*(near?.42:.36))
       g.save(); g.translate(sx,sy); g.rotate(air.from+Math.PI)
       g.strokeStyle=air.knots>27?'#a5321f':near?'#2b5f6d9c':'#2b5f6d78'; g.lineWidth=air.knots>27?2:1.2
       g.beginPath(); g.moveTo(0,l); g.lineTo(0,-l); g.moveTo(-3.5,-l+5); g.lineTo(0,-l); g.lineTo(3.5,-l+5); g.stroke(); g.restore()
     }
     for(const [id,path] of Object.entries(paths||{})) {
-      g.beginPath(); path.forEach((p,i)=>g[i?'lineTo':'moveTo'](...on(...p)))
+      g.beginPath(); path.forEach((p,i)=>g[i&&!jump(p,path[i-1])?'lineTo':'moveTo'](...on(...p)))
       g.setLineDash(id===style?[]:[4,6]); g.lineWidth=id===style?3:1.5; g.strokeStyle=id===style?'#a8351f':'#6b51339c'; g.stroke()
     }
     g.setLineDash([])
@@ -127,6 +143,18 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
       if(mine) { g.beginPath(); g.arc(x-dot-2,y-dot-2,3.6,0,7); g.fillStyle='#a8351f'; g.fill() }
       hits.push({x,y,r:near?20:13,port:id})
     }
+    // Depths stand beside their shoals, clear of the ports.
+    if(scale>=.1) for(const [id,p] of Object.entries(PASSAGES)) {
+      if(p.fine&&!near) continue
+      const line=p.line??p.bar,known=w.charts[id],[x,y]=on(...line[line.length>>1]),label=known?String(known.feet):'?'
+      g.font=`700 ${near?16:14}px ${font}`; g.textAlign='center'; g.textBaseline='middle'
+      const half=Math.max(10,g.measureText(label).width/2+6)
+      for(const [dx,dy] of [[0,0],[0,-24],[0,24],[-28,0],[28,0],[-26,22],[26,22],[26,-22],[-26,-22]]) {
+        const box=[x+dx-half,y+dy-10,x+dx+half,y+dy+10]
+        if(!free(box)) continue
+        taken.push(box); g.beginPath(); g.roundRect(box[0],box[1],half*2,20,9); g.fillStyle='#f6e6c3'; g.fill(); g.strokeStyle=g.fillStyle=known?'#2b5f6d':'#a8351f'; g.lineWidth=1.4; g.stroke(); g.fillText(label,x+dx,y+dy+1); break
+      }
+    }
     // Names of the seas give way to ports, and are left off where nothing is free.
     if(!near) {
       const size=phone?14:Math.round(Math.min(32,18+scale*80))
@@ -157,6 +185,29 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     g.fillStyle='#f1deb5d0'; g.fillRect(bx-9,by-42,Math.max(miles*scale+20,118),54)
     g.strokeStyle=INK; g.fillStyle=INK; g.lineWidth=2; g.beginPath(); g.moveTo(bx,by); g.lineTo(bx+miles*scale,by); g.moveTo(bx,by-5); g.lineTo(bx,by+5); g.moveTo(bx+miles*scale,by-5); g.lineTo(bx+miles*scale,by+5); g.stroke()
     g.font=`14px ${font}`; g.textAlign='left'; g.fillText(note(miles),bx+3,by-12); g.fillText(when,bx+3,by-28)
+  }
+  // Pack ice while the season lasts: pale floes over the closed water.
+  function ice(w) {
+    const step=Math.max(26,18*scale*8)
+    g.fillStyle='#fbf6e6e0'; g.strokeStyle='#5f8d97'; g.lineWidth=.9
+    for(const z of ICE) {
+      const [x0,y1]=on(...project(z.south,z.west)),[x1]=on(...project(z.south,z.east)),y0=on(0,TOP)[1]
+      for(let y=y0,r=0;y<y1;y+=step*.62,r++) for(let x=x0+(r%2)*step/2;x<x1;x+=step) {
+        const p=[(x-ox)/scale,(y-oy)/scale]
+        if(x<-20||x>canvas.clientWidth+20||y<-20||y>canvas.clientHeight+20||!frozen(w.hour,...p)||!isSea(...p)) continue
+        const k=step*.3; g.beginPath(); g.moveTo(x-k,y); g.lineTo(x-k*.3,y-k*.6); g.lineTo(x+k*.8,y-k*.35); g.lineTo(x+k,y+k*.3); g.lineTo(x-k*.2,y+k*.55); g.closePath(); g.fill(); g.stroke()
+      }
+    }
+  }
+  // Shoals are dotted sand, rivers a line of water.
+  function shoals(w,near) {
+    for(const [id,p] of Object.entries(PASSAGES)) {
+      if(Boolean(p.fine)&&!near) continue
+      const line=p.line??p.bar,[x,y]=on(...line[line.length>>1])
+      if(x<-60||y<-60||x>canvas.clientWidth+60||y>canvas.clientHeight+60) continue
+      g.beginPath(); line.forEach((q,i)=>g[i?'lineTo':'moveTo'](...on(...q)))
+      g.lineCap='round'; g.lineWidth=p.river?3:near?9:5; g.setLineDash(p.river?[]:[1,near?7:4]); g.strokeStyle=p.river?'#3f8294':'#b0813c'; g.stroke(); g.setLineDash([]); g.lineCap='butt'
+    }
   }
   function star(x,y,r,color) { g.fillStyle=color; g.beginPath(); for(let i=0;i<8;i++) { const a=i*Math.PI/4,k=i%2?r*.4:r; g.lineTo(x+Math.sin(a)*k,y-Math.cos(a)*k) } g.fill() }
   function compass(x,y,r,title) {
@@ -195,12 +246,11 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     else if(hit?.ship) onShip(hit.ship)
     else { const at=[(x-ox)/scale,(y-oy)/scale]; if(isSea(...at)) onSea(at) }
   }
-  const whole=[X0,TOP,X0+SX,TOP+SY]
-  return {show(next,box) { model=next; resize(); frame(box??whole); draw() },frame(box) { resize(); frame(box??whole); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() },
+  return {extent,show(next,box) { model=next; resize(); frame(box); draw() },frame(box) { resize(); frame(box); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() },
     spot(id) { const [x,y]=on(...MOUTH[id]),b=canvas.getBoundingClientRect(); return [x+b.left,y+b.top] }}
 }
 // The page that shows a whole sea, with a margin.
-export const extent=sea=>{
+const extent=sea=>{
   if(sea==='adriatic') return [0,0,WIDTH,HEIGHT]
   const at=PORT_IDS.filter(id=>PORTS[id].sea===sea).map(id=>MOUTH[id]),xs=at.map(p=>p[0]),ys=at.map(p=>p[1])
   return [Math.min(...xs)-260,Math.min(...ys)-200,Math.max(...xs)+260,Math.max(...ys)+200]

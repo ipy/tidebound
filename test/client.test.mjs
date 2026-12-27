@@ -139,3 +139,18 @@ test('the load the chart recommends earns what it promises at unchanged prices',
     assert.equal(sale-cost,gain,good); assert.ok(n<=22&&cost<=720)
   }
 })
+
+test('the chart panel speaks of shoals, ice and soundings in every language',()=>{
+  const w=start(4),s=w.ships.find(s=>s.id===w.you.ship),view=(lang,panel,ui={})=>P.panel(panel,P.kit(w,face({lang,panel,...ui}),speaker(lang),P.dater(lang)))
+  w.companies.you.cash=9000; Object.assign(s,{hull:'marciliana',hp:140,crew:24}); s.cargo.salt=50
+  w.charts.pasman={feet:7,hour:0,from:'own',sold:false}; w.depths.pasman=7
+  for(const lang of Object.keys(languages)) {
+    const chart=view(lang,'chart',{to:'spalato'}); assert.match(chart,/7/); assert.match(chart,/hint bad/); assert.doesNotMatch(chart,/undefined|\{\w+\}/)
+    assert.match(view(lang,'jobs'),/do-sellChart-pasman/)
+  }
+  s.cargo.salt=0; w.depths.pasman=w.charts.pasman.feet=12
+  assert.match(view('en','chart',{to:'spalato'}),/By way of Pašman Channel/)
+  Object.assign(s,{port:'london',x:MOUTH.london[0],y:MOUTH.london[1]}); w.hour=0
+  assert.match(view('en','chart',{to:'kholmogory'}),/Shut by ice/)
+  w.sounding={id:'nile',until:w.hour+9}; assert.match(view('en','chart'),/Boats are sounding: The Nile/)
+})

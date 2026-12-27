@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance,engage,dealFloor,scene} from '../sim/region/world.mjs'
 import {GOOD_IDS,PORT_IDS,ADRIATIC,PORTS,HULLS,WRECK,RIVALS,SITES,SHEETS,TREKS,MATES,trades,rangeOf} from '../sim/region/data.mjs'
-import {MOUTH,route,isSea,distance,capacity,knotsFor,climate} from '../sim/region/nav.mjs'
+import {MOUTH,route,isSea,distance,capacity,knotsFor,climate,TURN,jump} from '../sim/region/nav.mjs'
 import {buyAt,sellAt,total} from '../sim/region/market.mjs'
 import {flagship,portOf,loadOf,quote,mine,newShip,creditLimit} from '../sim/region/core.mjs'
 import {project} from '../sim/region/coast.mjs'
@@ -31,9 +31,9 @@ function sound(w) {
 
 test('every pair of ports is joined by water and routes never cross land',()=>{
   for(const a of PORT_IDS) for(const b of PORT_IDS) if(a<b&&(PORTS[a].sea===PORTS[b].sea||a==='alexandria'||b==='venice')) {
-    const {points,length}=route(MOUTH[a],MOUTH[b])
-    assert.ok(length>=distance(MOUTH[a],MOUTH[b])-1e-6)
-    for(let i=1;i<points.length;i++) for(let t=0;t<=1;t+=.1)
+    const {points,length}=route(MOUTH[a],MOUTH[b],'direct',false,[a,b].map(id=>PORTS[id].up).filter(Boolean))
+    const [x,y]=MOUTH[b]; assert.ok(length>=Math.min(...[0,TURN,-TURN].map(turn=>distance(MOUTH[a],[x+turn,y])))-1e-6)
+    for(let i=1;i<points.length;i++) if(!jump(points[i-1],points[i])) for(let t=0;t<=1;t+=.1)
       assert.ok(isSea(points[i-1][0]+(points[i][0]-points[i-1][0])*t,points[i-1][1]+(points[i][1]-points[i-1][1])*t),a+b)
   }
   for(const at of Object.values(SITES)) assert.ok(isSea(...at))

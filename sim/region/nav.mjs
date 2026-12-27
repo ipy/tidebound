@@ -1,7 +1,7 @@
 // Geography, weather and movement. Pure functions over the baked atlas.
-import {CELL,COLS,ROWS,LAND,WIDTH,HEIGHT} from './coast.mjs'
-import {X0,Y0,CW,CH,GCOLS,GROWS,GLAND} from './globe.mjs'
-import {HULLS,PORTS,RAIDER_WATERS} from './data.mjs'
+import {CELL,COLS,ROWS,LAND,WIDTH,HEIGHT,project} from './coast.mjs'
+import {X0,Y0,CW,CH,GCOLS as TURNS,GROWS,GLAND} from './globe.mjs'
+import {HULLS,PORTS,RAIDER_WATERS,PASSAGES,ICE} from './data.mjs'
 
 const land=LAND.slice()
 const cellAt=(x,y)=>x<0||y<0||x>=COLS*CELL||y>=ROWS*CELL?-1:Math.floor(y/CELL)*COLS+Math.floor(x/CELL)
@@ -31,6 +31,12 @@ const sea=new Uint8Array(COLS*ROWS)
 }
 // The wide world shares the same mile plane on a coarser grid.
 export const inAdriatic=(x,y)=>x>=0&&y>=0&&x<COLS*CELL&&y<ROWS*CELL
+// One turn of the world, and the meridian by Cape Horn where the sheet's two edges meet. Past the eastern
+// edge the first columns repeat, so the Americas show their Atlantic side in the west and their Pacific side in the east.
+export const TURN=TURNS*CW,WEST=project(0,-68)[0],EAST=WEST+TURN,GCOLS=Math.ceil((EAST-X0)/CW)+16
+export {X0,Y0,CW,CH,GROWS}
+// Where a position lies on the sheet after sailing off one of its edges.
+export const wrap=(x,y)=>x>=EAST?[x-TURN,y,1]:x<WEST&&y>project(-50,0)[1]?[x+TURN,y,-1]:[x,y,0]
 const gcellAt=(x,y)=>{ const c=Math.floor((x-X0)/CW),r=Math.floor((y-Y0)/CH); return c<0||r<0||c>=GCOLS||r>=GROWS?-1:r*GCOLS+c }
 const gcentre=i=>[X0+(i%GCOLS+.5)*CW,Y0+(Math.floor(i/GCOLS)+.5)*CH]
 const GN=GCOLS*GROWS,dry=new Uint8Array(GN),gsea=new Uint8Array(GN),gshore=new Uint8Array(GN).fill(255),HOP=Math.hypot(CW,CH)
@@ -40,13 +46,17 @@ function garound(i,visit) {
   for(const [dx,dy,len] of GNEAR) if(c+dx>=0&&c+dx<GCOLS&&r+dy>=0&&r+dy<GROWS) visit(i+dx+dy*GCOLS,len,dx,dy)
 }
 {
-  for(let i=0;i<GN;i++) dry[i]=GLAND[i]
+  for(let i=0;i<GN;i++) dry[i]=GLAND[((i/GCOLS)|0)*TURNS+i%GCOLS%TURNS]
+  // 3 is water nobody sails on this copy of the sheet: the Pacific side in the west, all of it past the eastern edge.
+  const south=Math.floor((project(-52,0)[1]-Y0)/CH),warm=Math.floor((project(22,0)[1]-Y0)/CH),west=Math.round((WEST-X0)/CW),east=Math.round((EAST-X0)/CW)
+  for(let r=0;r<GROWS;r++) { for(let c=east;c<GCOLS;c++) dry[r*GCOLS+c]||=3; if(r>=south) dry[r*GCOLS+west-1]||=3 }
   // The fine atlas owns the Adriatic, so the coarse one treats that basin as closed.
   for(let i=0;i<GN;i++) { const j=cellAt(...gcentre(i)); if(j>=0&&(sea[j]||land[j])&&!dry[i]) dry[i]=2 }
   const stack=new Int32Array(GN)
   let top=0
   stack[top++]=gcellAt(-1700,1200); gsea[stack[0]]=1
   while(top) { const i=stack[--top],c=i%GCOLS; for(const j of [c&&i-1,c<GCOLS-1&&i+1,i-GCOLS,i+GCOLS]) if(j>0&&j<GN&&!dry[j]&&!gsea[j]) { gsea[j]=1; stack[top++]=j } }
+  for(let r=warm;r<GROWS;r++) for(const [a,b] of [[0,west],[TURNS,GCOLS]]) for(let c=a;c<b;c++) if(!gsea[r*GCOLS+c]) dry[r*GCOLS+c]||=3
   let edge=[]
   for(let i=0;i<GN;i++) if(!gsea[i]) { gshore[i]=0; edge.push(i) }
   for(let d=1;d<9&&edge.length;d++) {
@@ -55,11 +65,32 @@ function garound(i,visit) {
     edge=next
   }
 }
-export const isSea=(x,y)=>{ const i=cellAt(x,y); if(i>=0&&(sea[i]||land[i])) return sea[i]===1; const j=gcellAt(x,y); return j>=0&&(gsea[j]===1||dry[j]===2) }
+// Shoal passages and rivers: a cell on either grid belongs to at most one. Marked after the open sea is known.
+export const PASSAGE_IDS=Object.keys(PASSAGES)
+const shoal=new Uint8Array(COLS*ROWS),gshoal=new Uint8Array(GN)
+PASSAGE_IDS.forEach((id,n)=>{
+  // A line is water the grid shows as land. A bar is water too shallow for a ship that does not know the way.
+  const {line,bar,fine}=PASSAGES[id],water=fine?sea:gsea,marks=fine?shoal:gshoal,at=(x,y)=>fine?cellAt(x,y):gcellAt(x,y),mark=i=>{ if(i>=0&&Boolean(water[i])===Boolean(bar)) marks[i]=n+1 }
+  const points=line??bar
+  for(let k=1;k<points.length;k++) for(let t=0;t<=80;t++) {
+    const [x,y]=[0,1].map(a=>points[k-1][a]+(points[k][a]-points[k-1][a])*t/80)
+    mark(at(x,y))
+    // A diagonal step along a line needs a corner to turn in.
+    if(line) mark(at(x+(fine?CELL:CW)*.5,y))
+  }
+  if(bar) marks.forEach((m,i)=>{ if(m===n+1) water[i]=0 })
+})
+// Name of the passage a ship is in, if any.
+export function passageAt(x,y) {
+  const i=cellAt(x,y)
+  if(i>=0&&(sea[i]||land[i]||shoal[i])) return PASSAGE_IDS[shoal[i]-1]
+  const j=gcellAt(x,y); return j<0?undefined:PASSAGE_IDS[gshoal[j]-1]
+}
+export const isSea=(x,y)=>{ const i=cellAt(x,y); if(i>=0&&(sea[i]||land[i]||shoal[i])) return sea[i]===1||shoal[i]>0; const j=gcellAt(x,y); return j>=0&&(gsea[j]===1||dry[j]===2||gshoal[j]>0) }
 // Share of land around a point of the wide world, blended between cell centres. Scenery is drawn from it.
 export function landShare(x,y) {
   const u=(x-X0)/CW-.5,v=(y-Y0)/CH-.5,c=Math.floor(u),r=Math.floor(v),f=u-c,g=v-r
-  const at=(c,r)=>{ if(c<0||r<0||c>=GCOLS||r>=GROWS) return 1; const i=r*GCOLS+c; return gsea[i]||dry[i]===2?0:1 }
+  const at=(c,r)=>{ if(c<0||r<0||c>=GCOLS||r>=GROWS) return 1; const i=r*GCOLS+c; return gsea[i]||dry[i]>1||gshoal[i]?0:1 }
   return (at(c,r)*(1-f)+at(c+1,r)*f)*(1-g)+(at(c,r+1)*(1-f)+at(c+1,r+1)*f)*g
 }
 // Miles to the nearest land. Offshore of the fine atlas this is only a coarse figure.
@@ -89,9 +120,10 @@ function gsnap(x,y) {
   return -1
 }
 // True for places that lie in the fine Adriatic grid rather than the wide world.
-const local=(x,y)=>{ const i=cellAt(x,y); return i>=0&&(sea[i]===1||land[i]===1) }
+const local=(x,y)=>{ const i=cellAt(x,y); return i>=0&&(sea[i]===1||land[i]===1||shoal[i]>0) }
 // Harbor mouths: the sea cell nearest each town.
-export const MOUTH=Object.fromEntries(Object.entries(PORTS).map(([id,{at}])=>[id,local(...at)?centre(snap(...at)):gcentre(gsnap(...at))]))
+// A river town lies at the head of its passage.
+export const MOUTH=Object.fromEntries(Object.entries(PORTS).map(([id,{at,up}])=>[id,up?gcentre(gcellAt(...PASSAGES[up].line.at(-1))):local(...at)?centre(snap(...at)):gcentre(gsnap(...at))]))
 export const DOCKING=id=>local(...MOUTH[id])?4:18
 // Where the fine and wide grids hand a ship over, in the strait of Otranto.
 const GATE=[centre(snap(304,374)),gcentre(gsnap(304,392))]
@@ -99,40 +131,54 @@ export const nearestPort=(x,y,ids=Object.keys(PORTS))=>
   ids.reduce((best,id)=>distance([x,y],MOUTH[id])<distance([x,y],MOUTH[best])?id:best)
 
 const cache=new Map()
-// Returns {points,length} or null. Styles: direct, coastal, wide.
-export function route(from,to,style='direct',deep=false) {
+// The two ways past the south of America. The strait is a passage and must be charted.
+const DOORS=[[-57.25,null],[-52.4,'magellan']].map(([lat,id])=>{ const y=project(lat,0)[1]; return {id,west:[WEST+.01,y],east:[EAST-.01,y]} })
+export const jump=(a,b)=>Math.abs(a[0]-b[0])>TURN/2
+// Returns {points,length} or null. Styles: direct, coastal, wide. open lists the passages this keel may use.
+export function route(from,to,style='direct',deep=false,open=[]) {
+  let best=leg(from,to,style,deep,open)
+  for(const {id,west,east} of DOORS) if(!id||open.includes(id)) for(const [a,b] of [[west,east],[east,west]]) {
+    if(distance(from,a)+distance(b,to)>=(best?.length??Infinity)) continue
+    const near=leg(from,a,style,deep,open),far=near&&leg(b,to,style,deep,open)
+    if(far&&near.length+far.length<(best?.length??Infinity)) best={points:[...near.points,...far.points],length:near.length+far.length}
+  }
+  return best
+}
+function leg(from,to,style,deep,open) {
   const [here,there]=[local(...from),local(...to)]
   if(here!==there) {
-    const near=route(from,GATE[here?0:1],style,deep),far=route(GATE[here?1:0],to,style,deep)
+    const near=leg(from,GATE[here?0:1],style,deep,open),far=leg(GATE[here?1:0],to,style,deep,open)
     return near&&far&&{points:[...near.points,...far.points],length:near.length+distance(...GATE)+far.length}
   }
-  const grid=here?FINE:WIDE,a=(here?snap:gsnap)(...from),b=(here?snap:gsnap)(...to)
-  if(a<0||b<0) return null
-  const key=[here,a,b,style,deep].join()
+  const grid=here?FINE:WIDE,end=p=>{ const i=(here?cellAt:gcellAt)(...p); return grid.shoals[i]?i:(here?snap:gsnap)(...p) },a=end(from),b=end(to)
+  if(a<0||b<0||[a,b].some(i=>grid.shoals[i]&&!open.includes(PASSAGE_IDS[grid.shoals[i]-1]))) return null
+  const key=[here,a,b,style,deep,...open].join()
   let found=cache.get(key)
   if(found===undefined) {
     if(cache.size>4000) cache.clear()
-    found=search(grid,a,b,style,deep)
+    found=search(grid,a,b,style,deep,open)
     cache.set(key,found)
   }
   if(!found) return null
   const points=found.map(p=>[...p])
   // The exact ends replace the centres of their cells, unless a corner of land lies between.
-  const open=(p,q)=>{ const n=Math.ceil(distance(p,q)/(here?.3:3)); for(let k=1;k<n;k++) if(!isSea(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n)) return false; return true }
-  if(isSea(...from)) { if(points.length<2||open(from,points[1])) points[0]=[...from]; else points.unshift([...from]) }
-  if(isSea(...to)) { if(points.length<2||open(points.at(-2),to)) points[points.length-1]=[...to]; else points.push([...to]) }
+  const free=(p,q)=>{ const n=Math.ceil(distance(p,q)/(here?.3:3)); for(let k=1;k<n;k++) if(!isSea(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n)) return false; return true }
+  if(isSea(...from)) { if(points.length<2||free(from,points[1])) points[0]=[...from]; else points.unshift([...from]) }
+  if(isSea(...to)) { if(points.length<2||free(points.at(-2),to)) points[points.length-1]=[...to]; else points.push([...to]) }
   if(points.length===1) points.push([...points[0]])
   return {points,length:points.reduce((sum,p,i)=>i?sum+distance(p,points[i-1]):0,0)}
 }
-const lattice=(cells,sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most)=>({sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most,
+const lattice=(cells,sea,shoals,shore,centre,around,cellAt,cols,unit,shoal,coast,most)=>({sea,shoals,shore,centre,around,cellAt,cols,unit,shoal,coast,most,
   cost:new Float64Array(cells),parent:new Int32Array(cells),stamp:new Uint32Array(cells),done:new Uint32Array(cells),run:0})
-const FINE=lattice(COLS*ROWS,sea,shore,centre,(i,visit)=>around(i,(j,len,dx,dy)=>visit(j,len*CELL,dx,dy)),cellAt,COLS,CELL,true,8,60)
-const WIDE=lattice(GN,gsea,gshore,gcentre,garound,gcellAt,GCOLS,CW,false,2,90)
-function search({sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most,...grid},a,b,style,deep) {
+const FINE=lattice(COLS*ROWS,sea,shoal,shore,centre,(i,visit)=>around(i,(j,len,dx,dy)=>visit(j,len*CELL,dx,dy)),cellAt,COLS,CELL,true,8,60)
+const WIDE=lattice(GN,gsea,gshoal,gshore,gcentre,garound,gcellAt,GCOLS,CW,false,2,90)
+function search({sea,shoals,shore,centre,around,cellAt,cols,unit,shoal,coast,most,...grid},a,b,style,deep,passages) {
   const {cost,parent,stamp,done}=grid,run=++(shoal?FINE:WIDE).run
   const goal=centre(b),begin=centre(a)
   // Deep keels need a cell of clearance, except where pilots bring them in.
-  const open=i=>sea[i]&&(!deep||!shoal||shore[i]>1||distance(centre(i),goal)<11||distance(centre(i),begin)<11)
+  const may=new Uint8Array(PASSAGE_IDS.length+1); for(const id of passages) may[PASSAGE_IDS.indexOf(id)+1]=1
+  const wet=i=>sea[i]||may[shoals[i]]
+  const open=i=>shoals[i]&&!sea[i]?may[shoals[i]]:sea[i]&&(!deep||!shoal||shore[i]>1||distance(centre(i),goal)<11||distance(centre(i),begin)<11)
   const weight=i=>{
     if(style==='coastal') return shore[i]<=coast?1:1+Math.min(1.3,(shore[i]-coast)*(shoal?.14:.4))
     if(style==='wide') {
@@ -173,7 +219,7 @@ function search({sea,shore,centre,around,cellAt,cols,unit,shoal,coast,most,...gr
     done[i]=run
     if(i===b) break
     around(i,(j,len,dx,dy)=>{
-      if(!open(j)||(dx&&dy&&(!sea[i+dx]||!sea[i+dy*cols]))) return
+      if(!open(j)||(dx&&dy&&(!wet(i+dx)||!wet(i+dy*cols)))) return
       const next=cost[i]+len*weight(j)
       if(stamp[j]!==run||next<cost[j]) { cost[j]=next; stamp[j]=run; parent[j]=i; push([next+distance(centre(j),goal),j]) }
     })
@@ -212,6 +258,10 @@ export const WINDS={bora:{from:rad(50)},sirocco:{from:rad(142)},maestral:{from:r
 // Prevailing winds by latitude: [latitude, degrees it blows from, knots]. The belts follow the sun.
 const BELTS=[[-62,275,24],[-42,280,23],[-31,200,9],[-20,130,15],[-8,125,14],[0,105,6],[6,65,6],[14,55,15],[24,60,13],[32,290,9],[42,250,15],[56,245,19],[72,260,16]]
 export const atlas=(x,y)=>({lat:45.9-y/60,lon:12+x/44.1658})
+// Ice shuts northern water by the day of the year.
+const dayOf=hour=>(Math.floor(hour/24)+59)%365
+const icy=({west,east,south,from,until},hour,x,y)=>{ const {lat,lon}=atlas(x,y),day=dayOf(hour); return lat>south&&lon>west&&lon<east&&(day>=from||day<until) }
+export const frozen=(hour,x,y)=>y<project(56,0)[1]&&ICE.some(z=>icy(z,hour,x,y))
 export function climate(w,x,y) {
   const {lat,lon}=atlas(x,y),date=(w.hour/24+59)/365*TAU,summer=Math.cos(date-3.36)
   const l=lat-5*summer,k=Math.max(1,BELTS.findIndex(b=>b[0]>=l)),[p,q]=[BELTS[k-1],BELTS[k]],t=Math.max(0,Math.min(1,(l-p[0])/(q[0]-p[0])))
@@ -240,8 +290,14 @@ export function wind(w,x,y) {
   const drift=Math.sin(x/47+w.hour/19)+Math.cos(y/39-w.hour/23)
   return {from:(from+.12*drift+TAU)%TAU,knots:Math.max(1,local*(1+.09*drift))}
 }
+// Rivers run to the sea at a knot and a quarter.
 export function current(x,y) {
-  if(!inAdriatic(x,y)) return [0,0]
+  if(!inAdriatic(x,y)) {
+    const j=gcellAt(x,y),id=j<0?0:gshoal[j]
+    if(!id||!PASSAGES[PASSAGE_IDS[id-1]].river) return [0,0]
+    const line=PASSAGES[PASSAGE_IDS[id-1]].line,k=line.slice(1).reduce((b,p,i)=>distance(p,[x,y])<distance(line[b+1],[x,y])?i:b,0),[a,c]=[line[k],line[k+1]],d=distance(a,c)||1
+    return [(a[0]-c[0])/d*1.25,(a[1]-c[1])/d*1.25]
+  }
   const side=Math.max(-1,Math.min(1,(.797*(x-108)-.603*(y-34)+45)/45))
   return [-.32*side,-.4*side]
 }

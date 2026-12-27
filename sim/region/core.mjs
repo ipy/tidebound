@@ -1,6 +1,6 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
-import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS,STORE} from './data.mjs'
-import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER} from './nav.mjs'
+import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS,STORE,PASSAGES} from './data.mjs'
+import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS} from './nav.mjs'
 import {buyAt,sellAt,target} from './market.mjs'
 
 export class Refusal extends Error { constructor(code) { super(code); this.code=code } }
@@ -17,7 +17,9 @@ export const loadOf=s=>cargoOf(s)+s.freight.reduce((n,f)=>n+f.qty,0)+Math.ceil((
 export const flagOf=(w,id)=>portOf(w,id).flag
 export const flagPorts=(w,flag)=>w.ports.filter(p=>p.flag===flag).map(p=>p.id)
 // Own ships that keep company with the flagship.
-export const consorts=(w,s)=>s.id===w.you.ship&&s.owner==='you'?w.ships.filter(o=>o.join&&o!==s&&(s.port?o.port===s.port:!o.port&&distance([s.x,s.y],[o.x,o.y])<9)):[]
+// Miles between two ships, also across the edge where the sheet meets itself.
+export const gap=(a,b)=>{ const d=Math.abs(a.x-b.x); return Math.hypot(Math.min(d,Math.abs(TURN-d)),a.y-b.y) }
+export const consorts=(w,s)=>s.id===w.you.ship&&s.owner==='you'?w.ships.filter(o=>o.join&&o!==s&&(s.port?o.port===s.port:!o.port&&gap(s,o)<9)):[]
 export const roomIn=s=>capacity(s)-loadOf(s)
 export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
 export const built=(p,type)=>p.works.some(b=>b.type===type&&b.done)
@@ -117,10 +119,22 @@ export function closeTrip(w,s) {
 export const aboard=(w,s,id)=>Boolean(w.mates[id])&&s.id===w.you.ship&&s.owner==='you'
 // A navigator reads the water better than the log does.
 export const pace=(w,s)=>aboard(w,s,'ines')?1.08:1
+// Feet of water a ship needs now, or would need with this many loads aboard.
+export const draught=(s,load=loadOf(s))=>Math.round((HULLS[s.hull].draught[0]+HULLS[s.hull].draught[1]*Math.min(1.2,load/HULLS[s.hull].cap))*10)/10
+// A client's ship carries a pilot of its own.
+const known=(w,s)=>s.owner==='you'?Object.keys(w.charts):s.owner==='client'?PASSAGE_IDS:w.published
+const feetOf=(w,s,id)=>s.owner==='you'?w.charts[id].feet:w.depths[id]
+// Ports a ship in need can make for: open water, no river to feel its way up, no ice, no old quarrel.
+export const havens=(w,s)=>Object.keys(MOUTH).filter(id=>!PORTS[id].up&&!frozen(w.hour,...MOUTH[id])&&(s.owner!=='you'||portOf(w,id).standing>-40))
+// Passages this ship may plan to use. A whole squadron needs the water of its deepest keel.
+const keel=(w,s)=>Math.max(draught(s),...consorts(w,s).map(o=>draught(o)))
+// One already inside a passage can always go on.
+export const passable=(w,s)=>{ const inside=s.port?null:passageAt(s.x,s.y); return PASSAGE_IDS.filter(id=>id===inside||known(w,s).includes(id)&&feetOf(w,s,id)>=keel(w,s)) }
 export function estimate(w,s,points) {
   let hours=0,wary=0,length=0
   const load=loadOf(s)
   for(let i=1;i<points.length;i++) {
+    if(jump(points[i-1],points[i])) continue
     const a=points[i-1],b=points[i],d=distance(a,b),steps=Math.max(1,Math.ceil(d/(d>600?60:d>200?30:12)))
     const h=bearing(a,b)
     for(let k=0;k<steps;k++) {
@@ -139,9 +153,11 @@ const KEEPERS=Object.values(SHEETS).map(s=>s.port)
 export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))
 export function quote(w,s,to,style='direct') {
   const goal=typeof to==='string'?MOUTH[to]:to
-  const path=route(s.port?MOUTH[s.port]:[s.x,s.y],goal,style,HULLS[s.hull].deep&&!w.pilot)
+  const from=s.port?MOUTH[s.port]:[s.x,s.y],keelDeep=HULLS[s.hull].deep&&!w.pilot,open=passable(w,s)
+  const path=route(from,goal,style,keelDeep,open)
   if(!path) return null
   const {hours,length,wary}=estimate(w,s,path.points)
+  const iced=s.port&&frozen(w.hour,...MOUTH[s.port])||frozen(w.hour+hours,...goal)
   const most=HULLS[s.hull].days*24
   // Provision half as long again as the forecast plus two days.
   const want=Math.min(most,Math.ceil(hours*1.5+48))
@@ -150,12 +166,25 @@ export function quote(w,s,to,style='direct') {
   const dues=!s.port||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14))
   const typical=length/(HULLS[s.hull].speed*.66)
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
-    stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),short:!s.port&&s.stores<hours}
+    stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),iced,uses:open.filter(id=>path.points.some((p,i)=>i&&!jump(p,path.points[i-1])&&crosses(path.points[i-1],p,id))),short:!s.port&&s.stores<hours}
 }
+// A charted passage that would save the way or is the only one, but not with this load. land is the loads to put ashore first,
+// or null when the bare hull is already too deep.
+export function shallow(w,s,to) {
+  const goal=typeof to==='string'?MOUTH[to]:to,from=s.port?MOUTH[s.port]:[s.x,s.y],deep=HULLS[s.hull].deep&&!w.pilot,open=passable(w,s),path=route(from,goal,'direct',deep,open)
+  for(const id of known(w,s)) if(!open.includes(id)) {
+    const short=route(from,goal,'direct',deep,[...open,id])
+    if(!short||path&&short.length>path.length*.96) continue
+    const feet=feetOf(w,s,id),load=loadOf(s),[light,sink]=HULLS[s.hull].draught,most=Math.floor((feet-light)/sink*HULLS[s.hull].cap+1e-6)
+    return {id,feet,draught:keel(w,s),land:most>=0&&keel(w,s)===draught(s)?Math.max(1,Math.ceil(load-most)):null,saves:path?Math.round((1-short.length/path.length)*100):null}
+  }
+  return null
+}
+const crosses=(a,b,id)=>{ const n=Math.ceil(distance(a,b)/(PASSAGES[id].fine?.7:5)); for(let k=0;k<=n;k++) if(passageAt(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n)===id) return true; return false }
 export const canClear=(w,owner,fee)=>cash(w,owner)>=fee||owner==='you'&&w.debt+fee-cash(w,owner)<=creditLimit(w)
 export function setSail(w,s,to,style) {
   const q=quote(w,s,to,style)
-  need(q,'noRoute')
+  need(q,s.owner==='you'&&shallow(w,s,to)?'shoal':'noRoute'); need(!q.iced,'iced')
   const c=w.companies[s.owner]
   if(s.port) {
     if(s.owner!=='client') {
@@ -198,7 +227,7 @@ export function removeShip(w,s) {
     // The captain reaches a friendly deck in port, otherwise the nearest harbor that will have them.
     const deck=mine(w).find(o=>o.port&&!o.captain)
     w.you.ship=deck?.id??null
-    const open=Object.keys(MOUTH).filter(id=>portOf(w,id).standing>-40)
+    const open=havens(w,s)
     const list=open.length?open:Object.keys(MOUTH)
     w.you.port=deck?null:list.reduce((a,b)=>distance([s.x,s.y],MOUTH[b])<distance([s.x,s.y],MOUTH[a])?b:a)
     note(w,'rescued',{ship:s.name,port:deck?.port??w.you.port})
