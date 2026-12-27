@@ -39,10 +39,11 @@ export function district(anchors) {
   const batches=new Map()
   const shadows=[]
   const norm=Math.hypot(24,52)
-  for(const {kind,x,y,z,width,action='town',tint=0xffffff} of anchors) {
+  for(const {kind,x,y,z,width,action='town',tint=0xffffff,cell=null} of anchors) {
     const [left,top,w,h]=ATLAS[kind]
     const height=width*h/w/.8
-    if(!batches.has(action)) batches.set(action,{action,xyz:[],uv:[],rgb:[]})
+    if(!batches.has(action)) batches.set(action,{action,xyz:[],uv:[],rgb:[],cells:[]})
+    batches.get(action).cells.push(cell)
     const {xyz,uv,rgb}=batches.get(action)
     const tone=new T.Color(tint)
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
@@ -58,7 +59,7 @@ export function district(anchors) {
 
 export function paintedMeshes(anchors,{map,alpha}) {
   const {batches,shadows}=district(anchors)
-  const objects=batches.map(({action,xyz,uv,rgb})=>{
+  const objects=batches.map(({action,xyz,uv,rgb,cells})=>{
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
     geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -66,6 +67,7 @@ export function paintedMeshes(anchors,{map,alpha}) {
     const material=new T.MeshBasicMaterial({map,alphaTest:.42,alphaToCoverage:true,vertexColors:true,side:T.DoubleSide})
     const mesh=new T.Mesh(geometry,material)
     mesh.name=action
+    mesh.userData.cells=cells
     mesh.userData.opaque=({x,y})=>alpha[Math.floor((1-y)*HEIGHT)*WIDTH+Math.floor(x*WIDTH)]>=107
     return mesh
   })

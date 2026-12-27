@@ -46,7 +46,7 @@ Population stays at or above half its opening value. A port with no works has no
 ## Acceptance
 
 - The same year, supplied and neglected, ends with clearly different populations at Zara and Bari.
-- Homes alone do not grow Comisa. Goods, work and homes together do, and each missing link is named.
+- Homes alone do not grow Comisa. Goods, work and homes together do, and each missing link is named. Since [R2-E](open-ground.md) residents raise homes themselves where a lane leads to free ground.
 - Fewer residents than posts reduces output.
 - Five unattended years keep every town supplied and between bounds.
 - Every choice in every scene has an outcome in five languages, and each consequence above is tested.

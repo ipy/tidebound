@@ -5,7 +5,8 @@ import {district} from '../ui/paint.mjs'
 import {town} from '../ui/town.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
-import {PORT_IDS,HULLS,BUILDINGS,LOTS} from '../sim/region/data.mjs'
+import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
+import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
@@ -22,7 +23,7 @@ const weigh=list=>list.reduce((n,f)=>n+(/webp|woff2/.test(f)?read(f).length:gzip
 for(const lang of Object.keys(languages)) {
   const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp','pictures.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
   console.log(lang,Math.round(total/1024),'KB to first play')
-  assert.ok(total<740*1024,`${lang} download is ${total} bytes`)
+  assert.ok(total<752*1024,`${lang} download is ${total} bytes`)
 }
 const triangles = mesh => {
   const {position,color,normal} = mesh.geometry.attributes
@@ -38,12 +39,13 @@ const count=object=>{ let n=0; object.traverse(o=>{ if(o.isMesh) n+=triangles(o)
 const layouts=new Set()
 for (const port of PORT_IDS) {
   const kinds=Object.keys(BUILDINGS).filter(b=>b!=='berth')
-  for(const done of [true,false]) for(let at=0;at<kinds.length;at+=LOTS) {
-    const works=kinds.slice(at,at+LOTS).map((type,lot)=>({type,lot,done,share:.5}))
-    const {terrain,anchors}=town(port,{pop:port==='comisa'?1800:undefined,bustle:3,works})
+  const cells=[...Array(CELLS).keys()].filter(i=>!RESERVED.has(i)&&!OPENING[port].steps.includes(i))
+  for(const done of [true,false]) {
+    const works=kinds.map((type,n)=>({type,lot:cells[n*5%cells.length],done,share:.5}))
+    const {terrain,anchors}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
     const {batches}=district(anchors)
     const names=new Set([...terrain.map(mesh=>mesh.name),...batches.map(b=>b.action)])
-    for(const name of ['town','market','log',...works.map(w=>'lot'+w.lot)]) assert.ok(names.has(name),`${port} lacks ${name}`)
+    for(const name of ['town','market','log',...works.map(w=>'cell'+w.lot)]) assert.ok(names.has(name),`${port} lacks ${name}`)
     for(const {uv,xyz,rgb} of batches) {
       assert.ok(uv.length && uv.length%12===0 && uv.every(n=>n>0&&n<1))
       assert.equal(xyz.length,uv.length*1.5)
@@ -51,7 +53,7 @@ for (const port of PORT_IDS) {
       assert.ok(xyz.every(Number.isFinite))
       for(let i=0;i<uv.length;i+=12) assert.ok(uv[i+2]>uv[i] && uv[i+5]>uv[i+1])
     }
-    if(done&&!at) {
+    if(done) {
       layouts.add(JSON.stringify(anchors.map(a=>[a.kind,Math.round(a.x),Math.round(a.z)])))
       console.log(port,terrain.reduce((n,m)=>n+count(m),0),'solid triangles and',anchors.length,'painted instances')
     }

@@ -1,12 +1,13 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,LOTS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,trades,rangeOf} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,trades,rangeOf} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING} from './nav.mjs'
-import {townDay,make,target,buyAt,sellAt,growth,staffing,USUAL} from './market.mjs'
+import {townDay,make,target,buyAt,sellAt,growth,staffing,glut,USUAL} from './market.mjs'
+import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
-import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,built,note,chronicle,stand,newShip,observe,hear,
+import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
   buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf} from './agents.mjs'
 import {scene,choose,storyHour} from './story.mjs'
@@ -19,7 +20,7 @@ export function start(seed=1550) {
     story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     mates:{},atlas:{stage:0,sheets:{}},offices:{},debt:0,trek:null,feasts:{}}
   w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,berths:Array(PORTS[id].berths).fill(0),
-    works:[],store:zero(),storeCost:zero(),news:{}}))
+    houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},news:{}}))
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
     const net=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]||0)-(PORTS[p.id].uses[g]||0)
     p.stock[g]=Math.max(3,Math.round(target(p,g)*(1+Math.sign(net)*(.35+.3*roll(w)))))
@@ -261,9 +262,10 @@ function construction(w,p) {
     }
     b.why=null
     if(!def.recipe) continue
-    const [good,rate,inputs]=def.recipe,stocked=built(p,'warehouse'),hands=staffing(p)
+    const [good,rate,inputs]=def.recipe,stocked=built(p,'warehouse'),hands=staffing(p),place=yields(p,b.type,b.lot)
+    if((!stocked||storeRoom(p)<=0)&&glut(p,good)) { b.why='glut'; continue }
     for(const [g,per] of Object.entries(inputs)) {
-      const want=Math.max(0,Math.ceil(rate*per)-p.store[g])
+      const want=Math.max(0,Math.ceil(rate*place*per)-p.store[g])
       for(let i=0;i<want&&p.stock[g]>0&&buyAt(p,g)<=c.cash&&buyAt(p,g)<GOODS[g].base*1.9;i++) {
         const cost=buyAt(p,g)
         c.cash-=cost; p.stock[g]--; p.store[g]++; p.storeCost[g]+=cost
@@ -271,7 +273,7 @@ function construction(w,p) {
     }
     const before={...p.store}
     b.rest??={}
-    const {made,used,missing}=make(p.store,b.rest,[good,rate,inputs],hands)
+    const {made,used,missing}=make(p.store,b.rest,[good,rate,inputs],hands*place)
     let inputCost=0
     for(const g in used) if(used[g]) {
       const share=Math.round(p.storeCost[g]*used[g]/before[g])
@@ -292,8 +294,25 @@ function construction(w,p) {
     b.made=(b.made||0)+made
   }
 }
+// The factor follows the captain's written rules, at the same quotes as anyone.
+function factor(w,p) {
+  const c=w.companies.you,store=p.works.find(b=>b.done&&b.type==='warehouse')
+  if(!store) return
+  for(const [g,{mode,keep,price}] of Object.entries(p.terms)) {
+    if(mode==='stock') for(let room=storeRoom(p);room>0&&p.store[g]<keep&&p.stock[g]>0;room--) {
+      const cost=buyAt(p,g)
+      if(cost>price||cost>c.cash) break
+      c.cash-=cost; p.stock[g]--; p.store[g]++; p.storeCost[g]+=cost
+    }
+    if(mode==='sell') while(p.store[g]>keep) {
+      const gain=sellAt(p,g),basis=Math.round(p.storeCost[g]/p.store[g])
+      if(gain<price) break
+      c.cash+=gain; p.storeCost[g]-=basis; p.store[g]--; p.stock[g]++; store.run=(store.run||0)+gain-basis
+    }
+  }
+}
 function midnight(w) {
-  for(const p of w.ports) { townDay(w,p); construction(w,p) }
+  for(const p of w.ports) { townDay(w,p); construction(w,p); factor(w,p) }
   for(const [id,c] of Object.entries(w.companies)) {
     let due=c.arrears
     for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)
@@ -414,12 +433,9 @@ const commands={
     const s=docked(w,ship),p=portOf(w,s.port)
     need(GOOD_IDS.includes(good)&&Number.isSafeInteger(qty)&&qty,'input')
     need(built(p,'warehouse'),'warehouse')
-    const [from,fromCost,to,toCost]=qty>0?[s.cargo,s.basis,p.store,p.storeCost]:[p.store,p.storeCost,s.cargo,s.basis]
-    const n=Math.abs(qty)
-    need(from[good]>=n,'goods'); need((qty>0?storeRoom(p):roomIn(s))>=n,'room')
-    const share=Math.round(fromCost[good]*n/from[good])
-    from[good]-=n; fromCost[good]-=share; to[good]+=n; toCost[good]+=share
-    s.free=Math.max(s.free,w.hour)+n/12
+    if(qty>0) { need(s.cargo[good]>=qty,'goods'); need(storeRoom(p)>=qty,'room') }
+    else { need(p.store[good]>=-qty,'goods'); need(roomIn(s)>=-qty,'room') }
+    stow(w,p,s,good,qty)
   },
   sail(w,{ship,to,at,style='direct'}) {
     const s=ship===undefined&&flagship(w)?.owner==='client'?flagship(w):own(w,ship)
@@ -529,21 +545,35 @@ const commands={
   build(w,{port,work,lot}) {
     const p=portOf(w,port),def=BUILDINGS[work]
     need(p&&def&&visible(w,port),'present')
-    need(def.berth?['west','east'].includes(lot):Number.isInteger(lot)&&lot>=0&&lot<LOTS,'lot')
+    need(def.berth?['west','east'].includes(lot):Number.isInteger(lot)&&lot>=0&&lot<CELLS&&!RESERVED.has(lot),'lot')
     need(COMMON_WORKS.includes(work)||def.berth||PORTS[port].yards.includes(work),'permit')
     need(!p.works.some(b=>b.lot===lot),'lot')
-    need(work==='homes'||def.berth||!p.works.some(b=>b.type===work),'gone')
+    need(!def.single||!p.works.some(b=>b.type===work),'gone')
     need(port===FOUNDING?w.charter:p.standing>=3,port===FOUNDING?'charter':'standing')
-    need(w.companies.you.cash>=def.price,'cash')
-    w.companies.you.cash-=def.price
-    p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:def.price,why:null})
+    const place=def.berth?{why:null,price:def.price}:site(p,work,lot)
+    need(!place.why,place.why)
+    need(w.companies.you.cash>=place.price,'cash')
+    w.companies.you.cash-=place.price
+    if(place.home) { p.houses=p.houses.filter(i=>i!==lot); stand(w,port,-1) }
+    p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:place.price,why:null})
   },
   raze(w,{port,lot}) {
     const p=portOf(w,port),b=p?.works.find(b=>b.lot===lot)
     need(b&&visible(w,port),'input')
-    need(b.type!=='warehouse'||GOOD_IDS.every(g=>!p.store[g]),'goods')
+    need(b.type!=='warehouse'||!b.done||storeRoom(p)>=storeCap(p)/p.works.filter(o=>o.done&&o.type===b.type).length,'goods')
+    need(b.type!=='steps'||!b.done||!holds(p,lot),'road')
     if(b.done&&b.type==='berth') p.berths.pop()
     p.works=p.works.filter(o=>o!==b)
+    if(!built(p,'warehouse')) p.terms={}
+  },
+  terms(w,{port,good,mode,keep=0,price}) {
+    const p=portOf(w,port)
+    need(p&&visible(w,port)&&built(p,'warehouse'),'present')
+    need(GOOD_IDS.includes(good)&&['leave','stock','sell'].includes(mode),'input')
+    if(mode==='leave') { delete p.terms[good]; return }
+    need(trades(port,good),'noMarket')
+    need(Number.isSafeInteger(keep)&&keep>=0&&keep<=400&&Number.isSafeInteger(price)&&price>0&&price<=9999,'input')
+    p.terms[good]={mode,keep,price}
   },
   accept(w,{contract}) { accept(w,contract) },
   deliver(w,{contract,ship}) { deliver(w,contract,ship??w.you.ship) },

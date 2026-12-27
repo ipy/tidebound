@@ -7,12 +7,13 @@ import {MOUTH} from '../sim/region/nav.mjs'
 import {target,pulse,posts,staffing,housing,draw,townDay} from '../sim/region/market.mjs'
 import {portOf,quote,flagship} from '../sim/region/core.mjs'
 import {speaker,catalog} from '../ui/text.mjs'
-import {terraces,bustle} from '../ui/town.mjs'
+import {OPENING,cell,reach} from '../sim/region/ground.mjs'
+import {bustle} from '../ui/town.mjs'
 
 const ok=(w,c)=>{ const n=step(w,c); assert.equal(n.error,undefined,JSON.stringify(c)); return n }
 const fresh=(seed=3)=>{ const w=start(seed); w.companies.you.cash=1e5; w.omen=1e9; return w }
 const put=(w,id)=>{ const s=flagship(w); s.port=id; s.voyage=null; [s.x,s.y]=MOUTH[id]; s.free=w.hour; return w }
-const works=(w,id,list)=>list.forEach((type,lot)=>portOf(w,id).works.push({type,lot,done:true,left:0,mats:{},spent:0,why:null}))
+const works=(w,id,list)=>list.forEach((type,n)=>portOf(w,id).works.push({type,lot:cell(type==='homes'?1:0,type==='homes'?n-6:[3,4,-3,-4,5][n]),done:true,left:0,mats:{},spent:0,why:null}))
 // Town days alone, so the shelves are exactly as the case sets them.
 function live(id,days,{shelves=1,list=[]}={}) {
   const w=fresh(),p=portOf(w,id); works(w,id,list)
@@ -23,17 +24,18 @@ test('a supplied port grows, a neglected one shrinks, and each says why',()=>{
   for(const id of ['zara','bari','lisbon']) {
     const open=PORTS[id].pop,full=live(id,360),bare=live(id,360,{shelves:.15})
     assert.ok(full.pop>open*1.2,`${id} ${full.pop}`); assert.ok(bare.pop<open*.9,`${id} ${bare.pop}`)
-    assert.ok(bare.pop>=open*.5); assert.ok(terraces(id,full.pop)>=terraces(id,bare.pop))
+    assert.ok(bare.pop>=open*.5); assert.ok(full.houses.length>=bare.houses.length)
     assert.equal(pulse(bare),'fall')
   }
   assert.equal(pulse(live('zara',30)),'grow')
-  assert.equal(pulse(live('zara',500)),'homes')
+  // Residents build as long as a lane leads to free ground. Then the town says what is missing.
+  const town=live('zara',500); assert.ok(town.houses.length>OPENING.zara.houses.length&&town.pop<=housing(town))
 })
-test('Comisa needs goods, work and homes together, and names the missing one',()=>{
-  const homes=live('comisa',360,{list:['homes','homes']}),jobs=live('comisa',360,{list:['curing','press']}),both=live('comisa',360,{list:['curing','press','homes','homes']})
-  assert.ok(homes.pop<=330&&jobs.pop<=330); assert.ok(both.pop>homes.pop*2)
-  assert.equal(pulse(homes),'work'); assert.equal(pulse(jobs),'homes')
-  assert.ok(both.pop<=housing(both)&&both.pop<=draw(both)+1)
+test('Comisa needs goods, work and ground together, and names the missing one',()=>{
+  const homes=live('comisa',360,{list:['homes','homes']}),jobs=live('comisa',360,{list:['curing','press']}),bare=live('comisa',360,{shelves:.15,list:['curing','press']})
+  assert.ok(jobs.pop>homes.pop*1.5,`${jobs.pop} ${homes.pop}`); assert.ok(bare.pop<jobs.pop*.6)
+  assert.equal(pulse(homes),'work'); assert.ok(jobs.houses.length>homes.houses.length)
+  assert.ok(jobs.pop<=housing(jobs)&&jobs.pop<=draw(jobs)+1&&reach(jobs)===1)
 })
 test('works without enough hands make less and report it',()=>{
   const run=pop=>{ const w=fresh(),p=portOf(w,'comisa'); works(w,'comisa',['curing','press','saltpans','warehouse']); p.pop=pop; p.store.salt=60; const c=w.hour; while(w.hour<c+24*6) { p.pop=pop; advance(w,1); w.pending=null } return p }

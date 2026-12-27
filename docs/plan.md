@@ -13,6 +13,7 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | R2-B | Next | Port control by sea power: blockade, landing and siege. Several own ships sailing and fighting as one fleet |
 | R2-C | Integrated, human playtest open | [Pace, chance and renown](pacing.md) |
 | R2-D | Integrated, human playtest open | [A harbor that answers](living-harbor.md). Existing systems act on each other |
+| R2-E | Integrated, human playtest open | [Open ground and a working network](open-ground.md). Free placement with consequences, supply between own ports |
 | R2-E | Planned | Separate multiplayer validation |
 
 ## R1 open checks

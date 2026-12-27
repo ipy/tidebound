@@ -10,7 +10,7 @@ Written before implementation and corrected where building it changed a number. 
 | E2 and E3 as separate releases | Built directly in the regional simulation. The E1 price rule is replaced by a days-of-cover curve. |
 | Worker transport (E3.1) | Deferred. `step` and `advance` are pure and synchronous, so a worker or a server can wrap them. The measured cost of a month is recorded in evidence. |
 | Remote tactical control | The captain commands only the engagement they are present at. Other vessels resolve with the same battle rules under delegation. |
-| City ownership | Direct construction on limited lots by the player, population growth by residents. |
+| City ownership | Direct construction on [open ground](open-ground.md) by the player. Residents raise and leave their own houses. |
 | Idle ratio | One real minute away is one game hour, capped at 30 days. Guarded by default. |
 
 Excluded at the time: other seas and debt instruments, both since added by the [wide world contract](wide-world.md), landing and siege, land battle, multiplayer hosting, spoilage. These remain R2 or later commitments and are not withdrawn.
@@ -54,7 +54,7 @@ Hourly order: weather, ships in ID order, raiders, contacts. At midnight: produc
 
 **Delegation.** A hired captain takes 2 to 5 stops, a purchase reserve, minimum margin and route style. At each stop: land, repair, plan the next leg from known prices, load, sail. A captain keeps cargo that misses the margin, and suspends with a reason when the order cannot continue.
 
-**Construction.** Six lots and two private berths a port. Each building needs standing, ducats, materials from the market or the player's warehouse, and days of work. Missing materials pause it with a reason. Comisa starts as a landing with few residents and needs a charter.
+**Construction.** Seventy-one cells of [open ground](open-ground.md) and two private berths a port. Each building needs standing, ducats, materials from the market or the player's warehouse, and days of work. Missing materials pause it with a reason. Comisa starts as a landing with few residents and needs a charter.
 
 **Contracts.** Supply, freight and escort. Each has a client, term, pay and penalty. Escort pays for arrival, not for kills.
 

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {town,terraces} from './town.mjs'
+import {town,cellAt,spotOf} from './town.mjs'
+import {CELLS,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
 
@@ -103,12 +104,26 @@ export function createHarbor({renderer,still},art) {
     scene.add(pad)
     return pad
   })
+  // The builder's plan, laid over the real ground. Each cell is two triangles.
+  const plan=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
+  plan.name='plan'; plan.visible=false; plan.renderOrder=2
+  scene.add(plan)
+  const SHADES=[[.78,.25,.14],[.88,.5,.16],[.93,.76,.25],[.6,.76,.28],[.2,.68,.36]]
+  function mark(tint,chosen) {
+    const xyz=[],rgba=[],cells=[]
+    const face=(i,w,d,c,a,lift=0)=>{ const {x,y,z}=spotOf(i); for(const [u,v] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]) { xyz.push(x+u*w,y+.16+lift,z+v*d); rgba.push(...c,a) } cells.push(i) }
+    for(let i=0;i<CELLS;i++) if(tint[i]!==null) face(i,2.55,2.2,SHADES[Math.min(4,Math.floor(tint[i]*5))],.5)
+    if(chosen!==null) face(chosen,2.8,2.45,[1,.93,.62],.55,-.02)
+    plan.geometry.dispose()
+    plan.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(xyz,3)).setAttribute('color',new T.Float32BufferAttribute(rgba,4))
+    plan.userData.cells=cells
+  }
   const lamps=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{night:{value:0},size:{value:1}},
     vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night,1.);}'}))
   scene.add(lamps)
-  let fleet=[], city=[], people=[], cityKey='', fleetKey='', focused, selection='', hour=12, busy=true
+  let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', picking=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose() }
   }
@@ -118,13 +133,13 @@ export function createHarbor({renderer,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,pop,bustle,works,ships,preview,select}) {
-    const nextCity=JSON.stringify([port,terraces(port,pop),bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+  function update({port,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,preview,select,tint=null,chosen=null}) {
+    const nextCity=JSON.stringify([port,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,anchors}=town(port,{pop,bustle,works})
+      const {terrain,anchors}=town(port,{houses,steps,bustle,works})
       city=[...terrain,...paintedMeshes(anchors,art)]
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
@@ -158,6 +173,9 @@ export function createHarbor({renderer,still},art) {
       pad.visible=!work?.done&&(Boolean(work)||preview)
       pad.material.opacity=pad.name===select?.toString()?.7:.24
     }
+    const nextPlan=preview&&(tint||chosen!==null)?JSON.stringify([tint,chosen]):''
+    if(nextPlan!==planKey) { planKey=nextPlan; if(nextPlan) mark(tint??Array(CELLS).fill(null),chosen); plan.visible=Boolean(nextPlan) }
+    picking=preview
     selection=select??''
     for(const mesh of [...city,...Object.values(docks)]) tone(mesh)
     dirty=true
@@ -178,8 +196,8 @@ export function createHarbor({renderer,still},art) {
   let zoom=1,high=1
   function aim() {
     dirty=true
-    center.x=T.MathUtils.clamp(center.x,-19,17)
-    center.z=T.MathUtils.clamp(center.z,-9,10)
+    center.x=T.MathUtils.clamp(center.x,-27,27)
+    center.z=T.MathUtils.clamp(center.z,-26,12)
     camera.position.copy(center).add(new T.Vector3(24,43,52))
     camera.lookAt(center)
     camera.zoom=zoom
@@ -209,8 +227,15 @@ export function createHarbor({renderer,still},art) {
   function pick(x,y) {
     point(x,y)
     const objects=[...fleet,...Object.values(docks),...city,...markers].filter(m=>m.visible&&m.name!=='shadows')
-    const hit=ray.intersectObjects(objects,true).find(({object:o,uv})=>o.visible&&(!o.userData.opaque||o.userData.opaque(uv)))?.object
-    if(!hit) return null
+    if(picking&&plan.visible) objects.push(plan)
+    const found=ray.intersectObjects(objects,true).find(({object:o,uv})=>o.visible&&(!o.userData.opaque||o.userData.opaque(uv)))
+    if(!found) return null
+    const hit=found.object
+    // While building, any house or piece of ground stands for its cell.
+    if(picking&&['plan','town','market'].includes(hit.name)) {
+      const i=hit.userData.cells?.[Math.floor(found.faceIndex/2)]??cellAt(found.point.x,found.point.z-(found.point.y>1.6?1.6:0))
+      return i===null?null:'cell'+i
+    }
     const name=hit.parent?.isGroup?hit.parent.name:hit.name
     return name==='town'||name===''?null:name
   }
@@ -241,6 +266,12 @@ export function createHarbor({renderer,still},art) {
     }
     renderer.render(scene,camera)
   }
-  function focus(x) { center.set(x,0,innerHeight>innerWidth?6:-1); aim() }
-  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,enter:shaded,work:on=>{ busy=on&&!still.matches }}
+  // Bring a place beside the open panel, which covers the right of a wide window and the foot of a tall one.
+  function focus(x,z=0) {
+    if(innerHeight>innerWidth) center.set(x+5,0,z+11)
+    else center.set(x+9,0,z-4)
+    aim()
+  }
+  const show=i=>{ const {x,z}=spotOf(i); focus(x,z) }
+  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,show,enter:shaded,work:on=>{ busy=on&&!still.matches }}
 }

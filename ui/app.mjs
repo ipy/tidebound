@@ -1,7 +1,8 @@
 // The primary owner's client: time, input, views, saving. Rules live in sim/region.
 import {start,step,advance,engage,scene,dealFloor} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
-import {PORTS,PORT_IDS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
+import {CELLS,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
 import {fetchSpeaker,languages} from './languages.mjs'
@@ -29,7 +30,7 @@ const guess=()=>{
   }
   return 'en'
 }
-const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,plans:{},
+const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,work:null,ruled:'',plans:{},
   feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
   refit:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
@@ -103,13 +104,20 @@ function picked(id,at) {
     return render()
   }
   if(!id) return
-  if(/^lot\d$/.test(id)) { ui.panel='works'; ui.plot=id.slice(3); ui.site=null }
-  else if(id==='west'||id==='east') { ui.panel='works'; ui.plot=id; ui.site=null }
+  if(/^cell\d+$/.test(id)) { if(ui.panel!=='works') ui.work=null; ui.panel='works'; choose(id.slice(4)); ui.site=null }
+  else if(id==='west'||id==='east') { if(ui.panel!=='works') ui.work=null; ui.panel='works'; choose(id); ui.site=null }
   else if(id==='market') ui.panel='market'
   else if(id==='log') ui.panel='jobs'
   else if(shipOf(world,id)?.owner==='you') { ui.panel='fleet'; ui.ship=id }
   else if(PORTS[world.you.port??flagship(world)?.port]&&COMPANIES[shipOf(world,id)?.owner]?.home===whereabouts(world)) ui.parley=talk(shipOf(world,id).owner)
   render()
+}
+// A second tap on the same ground lets it go. Ground with a finished purpose puts the building in hand away.
+function choose(plot) {
+  const p=portOf(world,P.planned(world,ui)),own=p.works.some(b=>String(b.lot)===plot)
+  if(own) ui.work=null
+  else if(ui.work&&(BUILDINGS[ui.work].berth?/^\d/.test(plot):!/^\d/.test(plot)||site(p,ui.work,Number(plot)).why)) return toast(t('e.'+(BUILDINGS[ui.work].berth||!/^\d/.test(plot)?'lot':site(p,ui.work,Number(plot)).why)))
+  ui.plot=ui.plot===plot?null:plot
 }
 let mark=null
 const blend=(a,b,k)=>a+(b-a)*k
@@ -121,6 +129,13 @@ function drawn(s,k) {
   return [blend(p[0],s.x,k),blend(p[1],s.y,k),turned(p[2],s.heading,k)]
 }
 const heel=(s,air,h,sail)=>-Math.sin(air.from-h)*Math.min(.16,air.knots*.005)*sail/2
+// Merit of every cell for the building in hand. Worked out again only when the port or the building changes.
+let shaded={key:'',list:null}
+function shades(p) {
+  const key=JSON.stringify([p.id,ui.work,p.houses,p.steps,p.works.map(b=>[b.type,b.lot,b.done])])
+  if(key!==shaded.key) shaded={key,list:Array.from({length:CELLS},(_,i)=>merit(p,ui.work,i))}
+  return shaded.list
+}
 function scenery() {
   if(!stage) return
   const flag=flagship(world),b=world.battle
@@ -154,9 +169,12 @@ function scenery() {
     sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
     const at=whereabouts(world),p=portOf(world,at)
-    harbor.update({port:at,pop:p.pop,bustle:bustle(p.trade),works:p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),
+    const planning=ui.panel==='works'&&(!ui.site||ui.site===at),lot=planning&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
+    const ghost=lot!==null&&ui.work&&!BUILDINGS[ui.work].berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
+    harbor.update({port:at,houses:ghost.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...ghost],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:s.owner,flag:s.id===world.you.ship})),
-      preview:ui.panel==='works',select:ui.panel==='works'&&ui.plot!==null?(/^\d$/.test(ui.plot)?'lot'+ui.plot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
+      preview:planning,tint:planning&&ui.work&&!BUILDINGS[ui.work].berth?shades(p):null,chosen:lot,
+      select:planning&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
     harbor.work(ui.speed>0)
     const q=Math.floor(hour*4)
     if(q!==lit) { lit=q; harbor.light(hour) }
@@ -236,7 +254,8 @@ function command(cmd) {
   dirty=true
   if(cmd.type==='trade'||world.companies.you.cash!==before) audio.sound('coin')
   else if(['sail','dock','helm'].includes(cmd.type)) audio.sound('wood')
-  if(cmd.type==='build') audio.sound('wood')
+  if(cmd.type==='build') { audio.sound('wood'); ui.plot=null; if(BUILDINGS[cmd.work].single||BUILDINGS[cmd.work].berth) ui.work=null }
+  if(cmd.type==='raze') ui.plot=null
   if(profit!==null) float(`${t(profit<0?'loss':'profit')} ${profit<0?'−':'+'}${Math.abs(profit)}`,profit<0)
   if(cmd.type==='chance'||cmd.type==='story') news()
   if(['sail','passage','errand'].includes(cmd.type)) {
@@ -340,13 +359,20 @@ game.addEventListener('click',e=>{
   } else if(d.order) { command({type:'orders',...JSON.parse(d.order)}); ui.mate=false }
   else if(d.panel) {
     ui.panel=ui.panel===d.panel?'':d.panel
+    ui.work=ui.plot=null; ui.ruled=''
     if(ui.panel==='works') { ui.site=null; harbor?.home() }
     if(ui.panel==='chart') ui.mover=null
   } else if(d.set) {
     if(d.set==='lang') language(d.value)
     else if(d.set==='ship') { ui.ship=ui.ship===d.value?null:d.value }
+    else if(d.set==='plot') { choose(d.value); if(ui.plot!==null&&shown==='harbor'&&P.planned(world,ui)===whereabouts(world)) /^\d/.test(ui.plot)?harbor?.show(Number(ui.plot)):harbor?.focus({west:-9,east:9}[ui.plot]) }
+    else if(d.set==='work') {
+      ui.work=ui.work===d.value?null:d.value
+      // Ground chosen first is kept if the building can stand there.
+      const p=portOf(world,P.planned(world,ui)),berth=ui.work&&BUILDINGS[ui.work].berth,cell=/^\d/.test(ui.plot??'')
+      if(ui.work&&ui.plot!==null&&(berth===true?cell:!cell||site(p,ui.work,Number(ui.plot)).why)) ui.plot=null
+    }
     else ui[d.set]=d.value
-    if(d.set==='plot'&&innerHeight>innerWidth) harbor?.focus({west:-9,east:9}[d.value]??0)
   } else if(d.speed) pace(Number(d.speed))
   else if(d.stop) {
     const plan=planOf(d.ship)
@@ -365,7 +391,7 @@ game.addEventListener('change',async e=>{
   } else if(d.set==='lang') language(el.value)
   else if(d.set==='away') ui.settings.away=el.value
   else if(d.set==='to') { if(el.value) { ui.to=el.value; ui.at=null; dirty=true; render(); if(ui.panel==='chart') chart.frame(view()) } return }
-  else if(d.set) ui[d.set]=el.value
+  else if(d.set) { ui[d.set]=el.value; if(d.set==='site') ui.plot=ui.work=null }
   else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
   else if(d.parley) { ui.parley[d.parley]=d.parley==='price'?Math.max(1,Math.round(Number(el.value)||1)):el.value; ui.parley.reply=null }
   else if(d.model==='key') { ui.keys[ui.rival]=el.value; sessionStorage.setItem('model-key-'+ui.rival,el.value) }
@@ -387,6 +413,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape') {
     if(game.classList.contains('quiet')) uiActions.watch()
     else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||ui.story) uiActions.shut()
+    else if(ui.panel==='works'&&(ui.work||ui.plot!==null)) ui.work=ui.plot=null
     else if(ui.panel) return uiActions.close()
     else if(ui.at||ui.target) ui.at=ui.target=null
   } else if('1234'.includes(e.key)&&$('card').childElementCount) {

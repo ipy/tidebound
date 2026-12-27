@@ -1,6 +1,7 @@
 import {kit} from './kit.mjs'
 import {footing} from './paint.mjs'
 import {PORTS} from '../sim/region/data.mjs'
+import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
 import {dwelling,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
 
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
@@ -145,24 +146,47 @@ function landmark(k,port) {
   }
 }
 
-// Player works on the six lots. Painted pieces where one exists, geometry otherwise.
-export const LOT_X=[-11.4,17.1,-17.1,22.8,-22.8,-28.5]
-function lotWork(port,work,i,place) {
-  const k=kit(70+i),x=LOT_X[i],z=-4.3,y=.75,{box,post,pole,quad}=k,id='lot'+i
-  box(x,y,z,5.2,.06,4.6,work?0xc7a878:0xa9a468)
-  for(const [a,b] of [[-2.5,-2.2],[2.5,-2.2],[-2.5,2.2],[2.5,2.2]]) post(x+a,y,z+b,.75,.07,timber)
-  if(!work) {
-    // A vacant lot is a kerbed meadow, staked and roped.
-    for(const b of [-2.3,2.3]) for(let j=0;j<6;j++) box(x-2.25+j*.9,y+.05,z+b,.86,.14,.2,stone[(j+i)%4])
+// Where a cell stands. Odd terraces are set a little to the right, so streets do not line up like a grid.
+export const spotOf=i=>{ const r=rowOf(i); return {x:colOf(i)*5.7+(r%2?1.2:0),y:r?.77+(r-1)*.46:.75,z:r?-12.5-(r-1)*6:-4.3} }
+// The cell under a point on the ground, or null.
+export function cellAt(x,z) {
+  const r=z>-7.6?0:Math.round((-12.3-z)/6)+1
+  if(r<0||r>=ROWS||z>0) return null
+  const c=Math.round((x-(r%2?1.2:0))/5.7)
+  return Math.abs(c)>6?null:cell(r,c)
+}
+// A vacant cell near the quay is a kerbed meadow, staked and roped. Uphill it is rough grass and olives.
+function meadow(k,i,place) {
+  const {x,y,z}=spotOf(i),{box,post,pole}=k,shore=!rowOf(i)
+  box(x,y,z,5.2,.06,4.4,shore?0xa9a468:0xa8a068)
+  for(let j=0;j<(shore?70:34);j++) {
+    const u=x+(k.random()-.5)*4.8,v=z+(k.random()-.5)*4,h=.12+k.random()*.24
+    post(u,y,v,h,.11,[0x7f9150,0x97a05a,0xb3aa64,0x6d8348][j%4],.01,4)
+    if(j%4===0) post(u,y+h*.8,v,.08,.07,[0xf0e6cf,0xe7bf4f,0xc95f6e,0xf0e6cf,0xb98ac0][j/4%5],.05,5)
+  }
+  if(shore) {
+    for(const b of [-2.2,2.2]) for(let j=0;j<6;j++) box(x-2.25+j*.9,y+.05,z+b,.86,.14,.2,stone[(j+i)%4])
     for(const a of [-2.6,2.6]) for(let j=0;j<5;j++) box(x+a,y+.05,z-1.8+j*.9,.2,.14,.86,stone[(j+i+1)%4])
-    for(let j=0;j<90;j++) {
-      const u=x+(k.random()-.5)*4.8,v=z+(k.random()-.5)*4.2,h=.12+k.random()*.24
-      post(u,y,v,h,.11,[0x7f9150,0x97a05a,0xb3aa64,0x6d8348][j%4],.01,4)
-      if(j%4===0) post(u,y+h*.8,v,.08,.07,[0xf0e6cf,0xe7bf4f,0xc95f6e,0xf0e6cf,0xb98ac0][j/4%5],.05,5)
-    }
-    for(const b of [-2.2,2.2]) pole([x-2.5,y+.62,z+b],[x+2.5,y+.62,z+b],.022,0xead9ae)
-    for(const a of [-2.5,2.5]) pole([x+a,y+.62,z-2.2],[x+a,y+.62,z+2.2],.022,0xead9ae)
-  } else if(!work.done) {
+    for(const [a,b] of [[-2.5,-2.1],[2.5,-2.1],[-2.5,2.1],[2.5,2.1]]) post(x+a,y,z+b,.75,.07,timber)
+    for(const b of [-2.1,2.1]) pole([x-2.5,y+.62,z+b],[x+2.5,y+.62,z+b],.022,0xead9ae)
+    for(const a of [-2.5,2.5]) pole([x+a,y+.62,z-2.1],[x+a,y+.62,z+2.1],.022,0xead9ae)
+  } else for(let j=0;j<2;j++) if(hash('tree',i*2+j)<.55) place(hash('kind',i+j)<.7?'olive':'cypress',x-1.4+j*2.7,z-.6+hash('z',i+j)*1.4,2+hash('w',i+j)*1.1,'town',y,0xe6ecd2,i)
+}
+// A paved way up to the next terrace, with treads at the back and a low wall each side.
+function flight(k,i) {
+  const {x,y,z}=spotOf(i),{box,post}=k
+  box(x,y,z,5.4,.06,5,0xa8a068)
+  for(let j=0;j<9;j++) for(let n=0;n<4;n++) box(x-1.23+n*.82+(j%2?.12:-.12),y+.05,z+2.5-j*.5,.8,.06,.47,stone[(j*3+n)%4])
+  for(let j=0;j<4;j++) box(x,y+.07+j*.115,z-2.1-j*.3,3.3,.13,.34,j%2?0xe3cda6:0xf0dfbd)
+  for(const side of [-1.85,1.85]) { box(x+side,y+.22,z-.1,.26,.44,5.3,0xd4b792); box(x+side,y+.46,z-.1,.36,.08,5.4,0xeadcb8) }
+  for(const side of [-1.85,1.85]) { post(x+side,y+.5,z+2.4,.5,.22,0xc77b58,.28,8); post(x+side,y+.95,z+2.4,.42,.3,0x6f8a4a,.1,7) }
+}
+// Player works. Painted pieces where one exists, geometry otherwise.
+function cellWork(work,place,style) {
+  const i=work.lot,k=kit(70+i),{x,y,z}=spotOf(i),{box,post,pole,quad}=k,id='cell'+i
+  if(work.type==='steps'&&work.done) { flight(k,i); return k.finish(id) }
+  box(x,y,z,5.2,.06,4.6,0xc7a878)
+  if(!work.done) {
     const share=work.share
     box(x,y+.2,z,4.2,.35,3.4,0xb79a72)
     for(const a of [-2,0,2]) for(const b of [-1.6,1.6]) post(x+a,y,z+b,3.6,.08,timber)
@@ -171,7 +195,7 @@ function lotWork(port,work,i,place) {
     for(let j=0;j<4;j++) box(x+1.4,y+.2+j*.16,z+2.5,1.9,.13,.7-j*.1,0xb98350)
   } else switch(work.type) {
     case 'warehouse': place('stores',x,z+1.4,6.1,id); break
-    case 'homes': place(i%2?'home':'stairs',x,z+1.4,5.2,id); break
+    case 'homes': if(style==='painted') place(i%2?'home':'stairs',x,z+1.4,5.4,id); else dwelling(k,style,x,y,z-.1,k.random,i%7); break
     case 'press': place('court',x,z+1.2,5.6,id); for(let j=0;j<4;j++) post(x-1.6+j*.6,y,z+2.2,.7,.27,0x8d4b34,.29,9); break
     case 'weaving':
       place('shop',x-.6,z+.7,4.5,id)
@@ -179,12 +203,24 @@ function lotWork(port,work,i,place) {
       break
     case 'curing':
       place('stand',x+1.2,z+1.9,2.9,id)
-      for(let r=0;r<3;r++) { for(const a of [-2.2,.4]) post(x+a,y,z-1.6+r*1.3,1.9,.06,timber); pole([x-2.2,y+1.85,z-1.6+r*1.3],[x+.4,y+1.85,z-1.6+r*1.3],.05,timber)
-        for(let j=0;j<8;j++) post(x-2+j*.32,y+.95,z-1.6+r*1.3,.85,.03,0x839f9c,.13) }
+      for(let r=0;r<3;r++) { for(const a of [-2.2,.4]) post(x+a,y,z-1.5+r*1.2,1.9,.06,timber); pole([x-2.2,y+1.85,z-1.5+r*1.2],[x+.4,y+1.85,z-1.5+r*1.2],.05,timber)
+        for(let j=0;j<8;j++) post(x-2+j*.32,y+.95,z-1.5+r*1.2,.85,.03,0x839f9c,.13) }
       break
     case 'saltpans':
       for(let r=0;r<2;r++) for(let j=0;j<3;j++) { box(x-1.7+j*1.7,y+.1,z-1+r*2,1.6,.2,1.9,0xdfb885); box(x-1.7+j*1.7,y+.21,z-1+r*2,1.4,.03,1.7,[0xa5c2b4,0xe2d0ba,0xeadfcb][(r+j)%3]) }
       place('heaps',x+1.5,z+2,1.7,id)
+      break
+    case 'well':
+      for(let j=0;j<5;j++) for(let n=0;n<5;n++) box(x-2+j*1.02,y+.05,z-1.9+n*.95,.98,.05,.9,stone[(j*2+n)%4])
+      post(x,y,z,.3,1.7,0xd4b792,1.7,8); post(x,y+.3,z,.75,1.05,0xe6d3ac,1.05,8); post(x,y+1.06,z,.06,1.16,0xf4ead3,1.16,8); post(x,y+1.1,z,.04,.78,0x5b8f97,.78,8)
+      for(const a of [-1,1]) post(x+a,y+1.1,z,1.5,.1,timber)
+      pole([x-1.15,y+2.55,z],[x+1.15,y+2.55,z],.09,timber); pole([x,y+2.5,z],[x,y+1.7,z],.025,0xead9ae); post(x,y+1.45,z,.32,.17,0x8a5a34,.2,8)
+      k.as('tile',()=>{ quad([x-1.4,y+2.6,z+.95],[x+1.4,y+2.6,z+.95],[x+1.4,y+3.3,z],[x-1.4,y+3.3,z],0xc9704a); quad([x+1.4,y+2.6,z-.95],[x-1.4,y+2.6,z-.95],[x-1.4,y+3.3,z],[x+1.4,y+3.3,z],0xb9623f) })
+      place('flowers',x+1.95,z+1.6,1.3,id); place('cypress',x-2.1,z-.7,1.7,id)
+      break
+    case 'market':
+      for(let j=0;j<6;j++) for(let n=0;n<5;n++) box(x-2.1+j*.85,y+.05,z-1.9+n*.95,.81,.05,.9,stone[(j+n*3)%4])
+      place('stand',x-1.35,z+.9,2.8,id); place('stand',x+1.5,z-.3,2.5,id); place('merchants',x+.35,z+2.1,.9,id); place('cart',x+1.9,z+2,1.4,id)
       break
     case 'glassworks':
       box(x-.4,y+1.5,z,3.6,3,3,0xdcb792); box(x-.4,y+3.1,z,4,.3,3.4,0xa9583b)
@@ -210,38 +246,33 @@ function lotWork(port,work,i,place) {
 
 // Industry, rows of streets, wall tints and ground for each port family.
 const LOOK={
-  venice:['cloth',6,[0xf7c4ae,0xeeb79c,0xffd9c2,0xe5b3a1]],fiume:['timber',4,[0xdde3e2,0xe8e4d8,0xcfd8d8,0xf0eadd]],
-  zara:['salt',5,[0xffefdc,0xf0e9d9,0xffffff,0xedd9c6]],spalato:['fish',4,[0xfff1d5,0xf1e4c8,0xfffaf0,0xe6d6bb]],
-  ragusa:['cloth',6,[0xfffaf0,0xf4ecdc,0xffffff,0xeae0cb]],valona:['pitch',3,[0xffffff,0xf4f1e4,0xf9efd8,0xe9ecec]],
-  bari:['grain',5,[0xffffff,0xfff6e2,0xf6efe0,0xffeccf]],ancona:['grain',6,[0xf5d5b4,0xefc9a6,0xffe5c8,0xe7c8ab]],
-  comisa:['fish',1,[0xfff0da,0xf3e6d2,0xffffff,0xe9dbc4]],
-  constantinople:['cloth',6,[0xf6e3cf,0xe9cdb4,0xffffff,0xe2bfa6]],alexandria:['grain',5,[0xffffff,0xf6ead0,0xefe0c2,0xfff6e2]],
-  genoa:['cloth',6,[0xf6c9a0,0xf2b48c,0xffe0bd,0xe9a98a]],seville:['grain',6,[0xffffff,0xfff3dc,0xffe2b0,0xf9efe0]],
-  lisbon:['fish',6,[0xffffff,0xffe6c4,0xf6d7d0,0xdfe9ee]],antwerp:['cloth',6,[0xffffff]],london:['cloth',5,[0xffffff]],danzig:['timber',5,[0xffffff]],
-  capeverde:['salt',1,[0xffffff,0xfff1d5,0xf3e6d2,0xfaf6ea]],elmina:['fish',2,[0xffffff]],luanda:['fish',2,[0xffffff]],mozambique:['fish',2,[0xffffff]],
-  santodomingo:['grain',3,[0xffe9c4,0xffffff,0xffd9b8,0xf6efdc]],havana:['timber',2,[0xffffff,0xffedc9,0xe6eef0,0xffdcc2]],
-  cartagena:['cloth',3,[0xffdf9e,0xffffff,0xf6c1a4,0xffeccf]],veracruz:['cloth',2,[0xffffff,0xf4e6cc,0xffe1c4,0xf2efe2]],salvador:['timber',2,[0xffffff,0xffe3cc,0xe3eef0,0xfff0c4]],
-  aden:['salt',3,[0xffffff]],hormuz:['salt',4,[0xffffff]],goa:['timber',4,[0xffffff,0xfff4dd,0xffe2cf,0xf4efe0]],calicut:['cloth',4,[0xffffff]],
-  malacca:['timber',4,[0xffffff]],bantam:['grain',4,[0xffffff]],ternate:['fish',2,[0xffffff]],quanzhou:['cloth',6,[0xffffff]],hirado:['timber',3,[0xffffff]]
+  venice:['cloth',[0xf7c4ae,0xeeb79c,0xffd9c2,0xe5b3a1]],fiume:['timber',[0xdde3e2,0xe8e4d8,0xcfd8d8,0xf0eadd]],
+  zara:['salt',[0xffefdc,0xf0e9d9,0xffffff,0xedd9c6]],spalato:['fish',[0xfff1d5,0xf1e4c8,0xfffaf0,0xe6d6bb]],
+  ragusa:['cloth',[0xfffaf0,0xf4ecdc,0xffffff,0xeae0cb]],valona:['pitch',[0xffffff,0xf4f1e4,0xf9efd8,0xe9ecec]],
+  bari:['grain',[0xffffff,0xfff6e2,0xf6efe0,0xffeccf]],ancona:['grain',[0xf5d5b4,0xefc9a6,0xffe5c8,0xe7c8ab]],
+  comisa:['fish',[0xfff0da,0xf3e6d2,0xffffff,0xe9dbc4]],
+  constantinople:['cloth',[0xf6e3cf,0xe9cdb4,0xffffff,0xe2bfa6]],alexandria:['grain',[0xffffff,0xf6ead0,0xefe0c2,0xfff6e2]],
+  genoa:['cloth',[0xf6c9a0,0xf2b48c,0xffe0bd,0xe9a98a]],seville:['grain',[0xffffff,0xfff3dc,0xffe2b0,0xf9efe0]],
+  lisbon:['fish',[0xffffff,0xffe6c4,0xf6d7d0,0xdfe9ee]],antwerp:['cloth',[0xffffff]],london:['cloth',[0xffffff]],danzig:['timber',[0xffffff]],
+  capeverde:['salt',[0xffffff,0xfff1d5,0xf3e6d2,0xfaf6ea]],elmina:['fish',[0xffffff]],luanda:['fish',[0xffffff]],mozambique:['fish',[0xffffff]],
+  santodomingo:['grain',[0xffe9c4,0xffffff,0xffd9b8,0xf6efdc]],havana:['timber',[0xffffff,0xffedc9,0xe6eef0,0xffdcc2]],
+  cartagena:['cloth',[0xffdf9e,0xffffff,0xf6c1a4,0xffeccf]],veracruz:['cloth',[0xffffff,0xf4e6cc,0xffe1c4,0xf2efe2]],salvador:['timber',[0xffffff,0xffe3cc,0xe3eef0,0xfff0c4]],
+  aden:['salt',[0xffffff]],hormuz:['salt',[0xffffff]],goa:['timber',[0xffffff,0xfff4dd,0xffe2cf,0xf4efe0]],calicut:['cloth',[0xffffff]],
+  malacca:['timber',[0xffffff]],bantam:['grain',[0xffffff]],ternate:['fish',[0xffffff]],quanzhou:['cloth',[0xffffff]],hirado:['timber',[0xffffff]]
 }
 
-// Streets a port has reached. It gains or loses one as its people come and go. Comisa starts as a landing.
-export const terraces=(port,pop)=>{
-  if(port==='comisa') return Math.min(4,Math.floor(pop/420))
-  const share=pop/PORTS[port].pop
-  return Math.max(1,Math.min(6,LOOK[port][1]+(share>1.35?2:share>1.12?1:share<.85?-1:0)))
-}
 // How busy the quay looks, from 0 to 3, by loads handled in a week.
 export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
-// works is the list on the player's lots.
-export function town(port,{pop=PORTS[port].pop,bustle:stir=1,works=[]}={}) {
-  const [trade,,tones]=LOOK[port]
-  const rows=terraces(port,pop)
+// houses and steps are cells of the townspeople. works is what the player owns, piers left out.
+export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
+  const [trade,tones]=LOOK[port]
+  works=works.filter(w=>typeof w.lot==='number')
+  const top=reach({steps,works}),lived=houses.length>12
   const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
   const k=kit(seed), market=kit(seed+1)
   const anchors=[]
-  const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>{
-    anchors.push({kind,x,y,z,width,action,tint})
+  const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff,at=null)=>{
+    anchors.push({kind,x,y,z,width,action,tint,cell:at})
   }
   const {box,random,post}=k,[style,holy,green]=STYLES[port]??['painted','church','med']
   const native=style!=='painted'
@@ -257,52 +288,44 @@ export function town(port,{pop=PORTS[port].pop,bustle:stir=1,works=[]}={}) {
     post(x,1.07,-.33,.09,.15,timber)
   }
   const types=['stairs','home','court','shop']
-  for(let row=0;row<6;row++) {
-    const y=.75+row*.46,z=-12.5-row*6
-    const settled=row<rows
-    box(0,y-.23,z,108,.45,6,settled?0xc9ad82:0xa8a068)
-    if(settled) {
-      // A paved lane along each terrace, held by a coursed wall with a pale coping. Gardens fill the rear.
-      for(let i=-50;i<50;i++) for(let j=0;j<3;j++) box(i*1.08+j%2*.54,y+.005,z+2.68-j*.6,1.06,.03,.57,stone[Math.floor(random()*4)])
-      for(let i=-27;i<27;i++) {
-        box(i*2+row%2,y-.2,z+3.03,1.95,.4,.1,stone[Math.floor(random()*4)])
-        if(random()<.6) box(i*2+1,y+.004,z-1.5+random(),1.9,.03,1.6+random(),[0x8f9a5c,0xa3a566,0x9c8f5a][Math.floor(random()*3)])
-      }
+  // Terraces hold a lane where one leads. Beyond them the hill is olives and scrub.
+  for(let row=1;row<=ROWS;row++) {
+    const y=.75+(row-1)*.46,z=-12.5-(row-1)*6,open=row<=Math.min(top,ROWS-1)
+    box(0,y-.23,z,108,.45,6,open&&lived?0xc9ad82:0xa8a068)
+    if(open) {
+      for(let i=-36;i<36;i++) for(let j=0;j<3;j++) box(i*1.08+j%2*.54,y+.005,z+2.68-j*.6,1.06,.03,.57,stone[Math.floor(random()*4)])
+      for(let i=-27;i<27;i++) box(i*2+row%2,y-.2,z+3.03,1.95,.4,.1,stone[Math.floor(random()*4)])
       box(0,y+.05,z+3,108,.13,.24,0xeadcb8)
     } else box(0,y+.04,z+2.95,108,.14,.22,0xcdbf90)
-    for(let col=-7;col<=7;col++) {
-      const x=col*5.85+(row%2)*2.4
-      if(row===0 && (col===1 || col===2 || ((port==='valona'||holy!=='church')&&!col))) continue
-      if(!settled) {
-        // Terraces of olives and scrub where no street has reached.
-        if(random()<.8) place(random()>.3?'olive':'cypress',x+random()*3,z+random()*3-1,2.2+random()*1.8,'town',y+.02,0xe6ecd2)
-        continue
-      }
-      if(row===0 && col===0 && port!=='valona' && holy==='church') {
-        place('church',x-.5,z+2.3,7.95,'log',y+.02)
-        continue
-      }
-      const spot=z+1.52+random()*1.23
-      const kind=types[(row*3+col+8+Math.floor(random()*2))%4]
-      if(native) dwelling(k,style,x,y+.02,spot-1.6,random,(row*5+col+40)%7)
-      else place(kind,x,spot,4.85+random()*1.35,kind==='shop'?'market':'town',y+.02,tones[(row+col+8)%4])
-      if(green==='palm'&&random()<.5) palm(k,x-2.9,y,spot+.31,2.4+random()*1.4,random)
-      else place(green!=='palm'&&random()>.48?'cypress':'olive',x-2.9,spot+.31,1.8+random()*1.65,'town',y+.05,green==='palm'?0xc6e59a:0xffffff)
-    }
   }
+  const plant=(x,y,z,i)=>{
+    if(green==='palm'&&hash('palm',i)<.5) palm(k,x,y,z,2.4+hash('ph',i)*1.4,random)
+    else place(green!=='palm'&&hash('tree',i)>.48?'cypress':'olive',x,z,1.8+hash('tw',i)*1.65,'town',y,green==='palm'?0xc6e59a:0xffffff)
+  }
+  const house=(i,x,y,z)=>{
+    const h=hash(port,i+200)
+    if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
+    else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,rowOf(i)?'town':'market',y,tones[i%4],i) }
+    if(rowOf(i)) plant(x-2.9,y+.03,z+1.8,i)
+  }
+  for(let i=0;i<CELLS;i++) if(!RESERVED.has(i)&&!works.some(w=>w.lot===i)) {
+    const {x,y,z}=spotOf(i)
+    if(steps.includes(i)) flight(k,i)
+    else if(houses.includes(i)) house(i,x,y,z)
+    else meadow(k,i,place)
+  }
+  // Beyond the plan the town, or the hill, goes on.
+  for(let row=1;row<=ROWS;row++) for(const c of row===ROWS?[-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6]:[-8,-7,7,8]) {
+    const i=row*17+c+300,x=c*5.7+(row%2?1.2:0),y=.77+(row-1)*.46,z=-12.5-(row-1)*6
+    if(TERRACES[port]>=row&&hash(port,i)>.12) house(cell(1,0)+i,x,y,z)
+    else if(hash(port,i)<.75) place(hash('kind',i)<.7?'olive':'cypress',x+hash('x',i)*2,z+hash('z',i)*2,2.2+hash('w',i)*1.6,'town',y,0xe6ecd2)
+  }
+  if(port!=='valona'&&holy==='church') place('church',-.5,-10.2,7.95,'log',.77)
   industry(k,trade,place)
   // Valona has no painted church, so its landmark is where work is posted.
   const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
   if(PORTS[port].sea!=='adriatic') monument(civic,port)
-  for(let i=-6;i<=6;i++) {
-    const x=i*5.7
-    if(Math.abs(i)<3 || i===3 || i===4 || i===-3 || i===-4 || i===-5) continue
-    if(rows&&native) dwelling(market,style,x,.78,-6+random()*.6,random,i+9)
-    else if(rows) place(types[(i+7)%4],x,-4.5+random()*.8,5.5+random()*.65,'market')
-    if(green==='palm') palm(k,x-2.7,.74,-3.5,3+random(),random)
-    else place(i%2?'olive':'cypress',x-2.7,-4.14,2.7+random()*.45)
-  }
   place('stores',5.96,-4.42,6.81,'market')
   place('stores',11.96,-4.45,6.45,'market',.78,0xeee4d6)
   place('cypress',2.54,-4.71,2.44)
@@ -330,6 +353,7 @@ export function town(port,{pop=PORTS[port].pop,bustle:stir=1,works=[]}={}) {
       if(i%2===0) place('olive',x,-.44,3.07)
     }
   }
+  const lots=works.map(w=>cellWork(w,place,style))
   // Every painted building stands on its own flagged footing.
   for(const a of anchors) {
     const lay=(grow,h,c)=>{ const p=footing(a,grow); if(p) k.quad(...p.map(([u,v])=>[u,a.y+h,v]),c) }
@@ -351,6 +375,5 @@ export function town(port,{pop=PORTS[port].pop,bustle:stir=1,works=[]}={}) {
     post(x,.75,z,.64,.23,0xaa6e3b,.25,9)
     for(const y of [.87,1.26]) post(x,y,z,.048,.255,shade,.255,9)
   }
-  const lots=LOT_X.map((_,i)=>lotWork(port,works.find(w=>w.lot===i),i,place))
   return {terrain:[k.finish('town'),market.finish('market'),...(civic===k?[]:[civic.finish('log')]),...lots],anchors}
 }

@@ -1,6 +1,7 @@
 // Local saves. The current and previous snapshots change together or not at all.
-import {SCHEMA,PORT_IDS,RANKS} from '../sim/region/data.mjs'
+import {SCHEMA,FOUNDING,PORT_IDS,RANKS} from '../sim/region/data.mjs'
 import {USUAL} from '../sim/region/market.mjs'
+import {OPENING,cell} from '../sim/region/ground.mjs'
 import {start} from '../sim/region/world.mjs'
 
 export function digest(text) {
@@ -9,7 +10,18 @@ export function digest(text) {
   return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')
 }
 // Old schema number to a function that returns the next one.
+const OLD_LOTS=[-2,3,-3,4,-4,-5].map(c=>cell(0,c))
 export const MIGRATIONS={
+  // Schema 4 had six numbered lots. They were stretches of shore, and stay where they stood.
+  4(old) {
+    if(!Array.isArray(old.ports)||!old.ports.every(p=>OPENING[p.id]&&Array.isArray(p.works))) throw Error('content')
+    return {...old,v:5,ports:old.ports.map(p=>{
+      const works=p.works.map(b=>({...b,lot:typeof b.lot==='number'?OLD_LOTS[b.lot]:b.lot})),{houses,steps}=OPENING[p.id]
+      // One old row of homes at Comisa held as many people as three do now.
+      if(p.id===FOUNDING) { const free=[-1,-2,-3,-4,-5,-6,3,4,5,6].map(c=>cell(1,c)); for(const b of works.filter(b=>b.type==='homes'&&b.done)) for(let i=0;i<2&&free.length;i++) works.push({...b,lot:free.shift(),spent:0}) }
+      return {...p,works,houses:houses.filter(i=>!works.some(b=>b.lot===i)),steps:[...steps],terms:{}}
+    })}
+  },
   // Schema 3 ports did not remember comfort or traffic.
   3(old) {
     if(!Array.isArray(old.ports)) throw Error('content')

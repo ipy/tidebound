@@ -45,4 +45,51 @@ effect.chart|拉古萨的小船抢着走这条近路：扎拉和斯帕拉托的�
 effect.publish|每周都会有人把你到过的港口的消息写给你。|每週都會有人把你到過的港口的消息寫給你。|Every week someone writes to you with news from each port you have visited.|訪れたすべての港から、毎週便りが届くようになる。|Cada semana alguien te escribe con noticias de cada puerto que has visitado.
 effect.senate|威尼斯旗下的港口不再向你收港务费。|威尼斯旗下的港口不再向你收港務費。|Ports under Venice no longer charge you harbor dues.|ヴェネツィア領の港では入港税がかからなくなる。|Los puertos de Venecia ya no te cobran derechos.
 effect.burn|六位保管人的港口不再向你收港务费。|六位保管人的港口不再向你收港務費。|The six keepers’ ports no longer charge you harbor dues.|六人の守り手の港では入港税がかからなくなる。|Los puertos de los seis guardianes ya no te cobran derechos.
+pulse.land|还有人想来，但道路所及已无空地。修一段石阶，开出新的一层。|還有人想來，但道路所及已無空地。修一段石階，開出新的一層。|More would come, but no free ground has a lane. Steps would open another terrace.|来たい者はいるが、道の通じた空き地がない。石段を築けば上の段が開ける。|Vendrían más, pero no queda suelo con calle. Una escalinata abriría otra terraza.
+glut|市场已满|市場已滿|buyers|買い手|compradores
+work.steps|石阶|石階|Steps|石段|Escalinata
+work.well|水井|水井|Well|井戸|Pozo
+work.market|集市|集市|Market|市場|Mercado
+workNote.steps|通往上一层台地。没有路，就不能营建。|通往上一層台地。沒有路，就不能營建。|A way up to the next terrace. Nothing can be built where no lane leads.|上の段へ通じる道。道のない所には何も建てられない。|Un paso a la terraza de arriba. Sin calle no se construye.
+workNote.well|左右三格、上下两层内的房屋更宜居，也让织坊多产一成。|左右三格、上下兩層內的房屋更宜居，也讓織坊多產一成。|Homes within three plots and two terraces are better to live in. A weaving shop near it makes 10% more.|左右三区画、上下二段の家が住みよくなる。近くの織物工房は一割増産。|Las casas a tres solares y dos terrazas se vuelven mejores. Un taller de paños cercano rinde un 10 % más.
+workNote.market|左右四格、上下两层内的房屋更宜居。|左右四格、上下兩層內的房屋更宜居。|Homes within four plots and two terraces are better to live in.|左右四区画、上下二段の家が住みよくなる。|Las casas a cuatro solares y dos terrazas se vuelven mejores.
+shoreRow|岸边|岸邊|Shore|岸辺|Orilla
+terrace|第 {n} 层台地|第 {n} 層台地|Terrace {n}|第{n}段|Terraza {n}
+townHouse|民宅|民宅|Townspeople’s house|町の人の家|Casa de vecinos
+noLane|无路可通|無路可通|No lane yet|道がない|Sin calle todavía
+buildWhat|建造什么？|建造什麼？|What will you build?|何を建てる？|¿Qué vas a construir?
+otherWork|换一种|換一種|Change|選び直す|Cambiar
+groundPick|在港口或图上选地。越绿越合适。|在港口或圖上選地。越綠越合適。|Choose ground in the harbor or on the plan. Greener is better.|港か見取り図で場所を選ぶ。緑が濃いほど良い。|Elige el lugar en el puerto o en el plano. Cuanto más verde, mejor.
+pierPick|选择西码头或东码头。|選擇西碼頭或東碼頭。|Choose the west or the east pier.|西か東の桟橋を選ぶ。|Elige el muelle oeste o el este.
+f.land|地价 {n}|地價 {n}|The ground costs {n}|地代 {n}|El suelo cuesta {n}
+f.free|特许状内的土地，不必付钱|特許狀內的土地，不必付錢|The ground is yours by charter|特許状により土地代は不要|El suelo es tuyo por la carta
+f.home|要迁走一户人家：补偿 {n}，并损失些声望|要遷走一戶人家：補償 {n}，並損失些聲望|A household must move: {n} in compensation and a little standing|一軒の立ち退き：補償 {n}、評判も少し下がる|Hay que mudar a una familia: {n} de compensación y algo de reputación
+f.yield|日产 {n}（{share}%），搬运路程 {far}|日產 {n}（{share}%），搬運路程 {far}|Makes {n} a day ({share}%), carried {far} plots|日産 {n}（{share}%）、運搬距離 {far}|Produce {n} al día ({share} %), acarreo de {far} solares
+f.haul|离码头 {far} 格。附近的作坊把货送到这里。|離碼頭 {far} 格。附近的作坊把貨送到這裡。|{far} plots from the quay. Works nearby will bring their goods here.|岸壁まで {far} 区画。近くの作業場の荷がここに集まる。|A {far} solares del muelle. Los talleres cercanos traerán aquí su género.
+f.shore|鱼直接从船上送来：多产 15%|魚直接從船上送來：多產 15%|The catch lands at the door: 15% more|魚が戸口に揚がる：一割五分増|La pesca llega a la puerta: un 15 % más
+f.slope|坡地向阳：多产 15%|坡地向陽：多產 15%|A sunny slope for the vines: 15% more|日当たりのよい斜面：一割五分増|Ladera soleada para las viñas: un 15 % más
+f.water|水井就在近旁：多产 10%|水井就在近旁：多產 10%|A well close by: 10% more|井戸が近い：一割増|Un pozo cerca: un 10 % más
+f.rooms|可住约 {n} 人|可住約 {n} 人|Room for about {n} people|約 {n} 人が住める|Sitio para unas {n} personas
+f.well|取水方便|取水方便|Water is close|水が近い|El agua está cerca
+f.dry|离水太远|離水太遠|Far from water|水場が遠い|Lejos del agua
+f.shops|集市在步行距离内|集市在步行距離內|A market within a short walk|市場が歩いて行ける|Un mercado a un paso
+f.shopless|附近没有集市|附近沒有集市|No market nearby|近くに市場がない|Sin mercado cerca
+f.foul|烟气、臭味或炮声就在隔壁|煙氣、臭味或砲聲就在隔壁|Smoke, stench or guns next door|煙や臭い、砲声が隣にある|Humo, hedor o cañones al lado
+f.helps|让 {n} 所房屋更宜居|讓 {n} 所房屋更宜居|Better living for {n} houses|{n} 軒が住みよくなる|Mejor vida para {n} casas
+f.harms|熏扰 {n} 所房屋，住得下的人会变少|燻擾 {n} 所房屋，住得下的人會變少|Fouls {n} houses, which will hold fewer people|{n} 軒が迷惑を受け、住める人が減る|Molesta a {n} casas, que alojarán a menos gente
+f.opens|开出新的一层台地|開出新的一層台地|Opens a new terrace|新しい段が開ける|Abre una terraza nueva
+f.short|这一层已有路，只是缩短搬运|這一層已有路，只是縮短搬運|That terrace has a way already. This shortens the haul|その段には道がある。運搬が短くなるだけ|Esa terraza ya tiene paso. Este acorta el acarreo
+factor|管事的账本|管事的帳本|The factor’s book|番頭の帳面|El libro del factor
+factorNote|管事按这些规则每天买卖，途经此地的船长也会照办。|管事按這些規則每天買賣，途經此地的船長也會照辦。|The factor trades by these rules every day. Captains whose route calls here follow them too.|番頭は毎日この決まりで売り買いする。ここに寄る船長も従う。|El factor compra y vende a diario según estas reglas. Los capitanes con escala aquí también las siguen.
+rule.leave|不动|不動|Leave|そのまま|Dejar
+rule.stock|备货|備貨|Stock up|仕入れ|Acopiar
+rule.sell|出售|出售|Sell|売る|Vender
+rule.keep|保留|保留|Keep|残す量|Reserva
+rule.price.stock|最高价|最高價|Pay up to|上限値|Pagar hasta
+rule.price.sell|最低价|最低價|Not below|下限値|No menos de
+ruleAdd|添加货物|添加貨物|Add a good|品を加える|Añadir género
+orderSupply|停靠港有你的货栈时，船长先按那里的账本送货，再做自己的买卖。|停靠港有你的貨棧時，船長先按那裡的帳本送貨，再做自己的買賣。|Where you keep a warehouse, the captain brings what its book asks for before trading on their own.|倉庫のある寄港地では、まず帳面の求める品を届け、それから商いをする。|Donde tengas almacén, el capitán lleva primero lo que pide su libro y luego comercia por su cuenta.
+e.road|那里还没有路，先修石阶|那裡還沒有路，先修石階|No lane leads there. Steps are needed first|道が通じていない。先に石段が要る|No llega ninguna calle. Antes hace falta una escalinata
+e.shore|必须建在岸边|必須建在岸邊|It must stand on the shore|岸辺にしか建てられない|Debe estar en la orilla
+e.slope|石阶要建在台地上，且上方还有一层|石階要建在台地上，且上方還有一層|Steps go on a terrace with another above it|石段は上に段のある所に築く|La escalinata va en una terraza con otra encima
 `.trim()

@@ -1,5 +1,5 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
-import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS} from './data.mjs'
+import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS,STORE} from './data.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER} from './nav.mjs'
 import {buyAt,sellAt,target} from './market.mjs'
 
@@ -16,7 +16,12 @@ export const loadOf=s=>cargoOf(s)+s.freight.reduce((n,f)=>n+f.qty,0)
 export const roomIn=s=>capacity(s)-loadOf(s)
 export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
 export const built=(p,type)=>p.works.some(b=>b.type===type&&b.done)
-export const storeRoom=p=>built(p,'warehouse')?200-storeOf(p):0
+export const storeCap=p=>STORE*p.works.filter(b=>b.done&&b.type==='warehouse').length
+export const storeRoom=p=>storeCap(p)-storeOf(p)
+// What a warehouse rule keeps back from captains and the market.
+export const kept=(p,good)=>p.terms[good]?.keep??0
+// Loads still wanted by a stocking rule.
+export const wanted=(p,good)=>{ const r=p.terms[good]; return r?.mode==='stock'&&built(p,'warehouse')?Math.max(0,Math.min(r.keep-p.store[good],storeRoom(p))):0 }
 export const cash=(w,owner)=>w.companies[owner]?.cash??0
 export const day=w=>Math.floor(w.hour/24)
 export function note(w,kind,data={}) {
@@ -63,6 +68,13 @@ export function handle(w,p,s,qty) {
   s.free=Math.max(w.hour,s.free,p.berths[slot])+qty/6
   s.berth=slot
   p.berths[slot]=s.free
+}
+// Between hold and warehouse, at cost. Positive puts ashore.
+export function stow(w,p,s,good,qty) {
+  const [from,fromCost,to,toCost]=qty>0?[s.cargo,s.basis,p.store,p.storeCost]:[p.store,p.storeCost,s.cargo,s.basis]
+  const n=Math.abs(qty),share=Math.round(fromCost[good]*n/from[good])
+  from[good]-=n; fromCost[good]-=share; to[good]+=n; toCost[good]+=share
+  s.free=Math.max(s.free,w.hour)+n/12
 }
 export function buy(w,s,good,qty) {
   const p=portOf(w,s.port),c=w.companies[s.owner]

@@ -109,17 +109,20 @@ export const BUILDINGS={
   berth:works(380,8,16,2,4,{berth:true}),
   warehouse:works(320,8,18,3,2,{wage:1,hands:8}),
   curing:works(620,12,14,2,2,{wage:4,hands:20,recipe:['fish',4,{salt:.3}]}),
-  saltpans:works(540,14,10,2,0,{wage:3,hands:18,recipe:['salt',6,{}]}),
+  saltpans:works(540,14,10,2,0,{shore:true,wage:3,hands:18,recipe:['salt',6,{}]}),
   press:works(900,16,18,4,2,{wage:6,hands:24,recipe:['wine',3,{}]}),
   weaving:works(1500,20,22,5,2,{wage:12,hands:36,recipe:['cloth',1.3,{wool:.8}]}),
   glassworks:works(1700,22,20,8,2,{wage:13,hands:32,recipe:['glass',1.6,{salt:.3,timber:.5}]}),
-  ropeyard:works(700,14,16,4,6,{wage:3,hands:20}),
+  ropeyard:works(700,14,16,4,6,{single:true,wage:3,hands:20}),
   homes:works(420,12,22,3,1),
-  beacon:works(560,12,14,4,4,{wage:2,hands:4}),
-  battery:works(1100,18,16,14,2,{wage:7,hands:16})
+  beacon:works(560,12,14,4,4,{single:true,wage:2,hands:4}),
+  battery:works(1100,18,16,14,2,{shore:true,single:true,wage:7,hands:16}),
+  steps:works(90,3,4,1,0),
+  well:works(150,4,4,2,0),
+  market:works(360,8,14,2,0,{wage:1,hands:6})
 }
-export const COMMON_WORKS=['warehouse','homes','beacon','battery']
-export const LOTS=6
+export const COMMON_WORKS=['homes','steps','well','market','warehouse','beacon','battery']
+export const STORE=200
 export const CHARTER={price:900,standing:12}
 
 export const COMPANIES={
@@ -182,6 +185,6 @@ export const OFFICE={price:800,standing:30},FEAST={price:180,grain:12,wine:8,sta
 export const WRECK=project(43.74,15.24)
 export const SHIP_NAMES=['Santa Fosca','Stella','San Nicolò','Fortuna','Aquila','Speranza','San Biagio','Tramontana','Colomba','Santa Lucia','Leona','Perla','San Marco','Marta','Gabbiano','Sirena']
 export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','Bianca','Matteo','Jela','Antonio','Stipan','Orsola']
-export const SCHEMA=4
+export const SCHEMA=5
 // Renown needed for each rank and the gift that comes with it.
 export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]

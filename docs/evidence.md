@@ -115,3 +115,22 @@ Contract: [living harbor](living-harbor.md). Measured over 360 days on seed 3 wi
 - First download: 731 KB in English, 682 KB in Chinese and Japanese. The limit was not raised.
 - Captures of a poor and a busy Zara, the works panel and outcome cards were inspected at desktop and phone width.
 - Open: no person has played it, and the texts have had no native review.
+
+## R2-E | Open ground and a working network
+
+Contract: [open ground](open-ground.md). Same container and software rendering as R1.
+
+The same fourteen works at Comisa for 540 days on seed 3, shelves kept supplied and output carried off:
+
+| Layout | Fish shipped | Wine shipped | Residents | Houses the residents raised | Cost |
+| --- | --- | --- | --- | --- | --- |
+| Works by the quay, homes near well and market | 7,632 | 1,680 | 1,778 | 8 | 6,140 |
+| Works far from the warehouse, homes beside the curing sheds | 5,966 | 1,412 | 1,778 | 13 | 6,260 |
+
+- With nobody carrying the goods away, both layouts choke on a full market and end level. Layout pays only when ships serve it.
+- `test/ground.test.mjs` covers opening ground in 35 ports, each refusal, forecast against result, layouts, steps and settlers, the factor's limits, a weaving shop fed by a captain from another port and stopped by removing the rule, and two years of whole, bounded ledgers.
+- Three unattended years on seed 3 left ports between 0.85 and 1.16 of their opening population.
+- The pacing run is unchanged on seeds 1 to 6: 1,981 to 5,189 ducats after 60 days.
+- All twelve browser playtests and 105 rule tests pass. The `ground` playtest places a warehouse by pointer on the harbor, salt pans by keyboard on the plan and sets a selling rule.
+- First download: 741 KB in English and Spanish, 693 KB in Chinese and Japanese. The limit was raised from 740 to 752 KB for the plan, the book and three pictures.
+- Open: no person has played it, and the texts have had no native review.

@@ -49,7 +49,7 @@ A feature-by-feature comparison with the two named references is in the [wide wo
 | W2 | Harbor, open sea, chart, helm, five hulls | |
 | W3 | One captain, hired captains, rescue, client passage, errands, five companions | More than one scene each |
 | W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings | Regional stories, rivals as characters |
-| M1, M2, M3 | 21 goods, eleven works, charter at Comisa, standing orders, needs by class, credit, council seat | Warehousing fees, resident investors. Goods, work and homes now drive each port, see [a harbor that answers](living-harbor.md) |
+| M1, M2, M3 | 21 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat | Warehousing fees, resident investors. Rotatable buildings. See [a harbor that answers](living-harbor.md) and [open ground](open-ground.md) |
 | M4 | Five-year unattended runs of the wide world, ten of the Adriatic alone | Player economy over years, by observation |
 | C1 | Wind, broadsides, boarding, capture, mate or manual | Command of more than the flagship |
 | C2 | | Blockade, landing, siege, port control |

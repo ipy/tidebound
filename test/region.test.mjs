@@ -129,7 +129,7 @@ test('works consume materials, finish, produce and explain a stoppage',()=>{
   w=ok(w,{type:'store',good:'salt',qty:-10})
   assert.equal(flagship(w).cargo.salt,10)
   const blocked=calm(start())
-  blocked.companies.you.cash=400; portOf(blocked,'zara').standing=20
+  blocked.companies.you.cash=900; portOf(blocked,'zara').standing=20
   const b=ok(blocked,{type:'build',port:'zara',work:'warehouse',lot:2})
   b.companies.you.cash=0
   advance(b,24*10)

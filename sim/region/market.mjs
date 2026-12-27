@@ -1,5 +1,6 @@
 // Marginal quotes, physical stock and town life.
 import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,RIVALS,rangeOf,trades} from './data.mjs'
+import {housing,spot,leave} from './ground.mjs'
 
 const RESERVE_DAYS=26
 export const HOLD_BACK=.94
@@ -69,6 +70,8 @@ export function make(store,rest,[good,rate,inputs],scale) {
 // What the captain chose about the channel off Zara still shapes its trade.
 const lantern=(w,p)=>p.id==='zara'&&w.story.light?1.25:1
 const coasters=(w,p)=>w.story.sold&&(p.id==='zara'||p.id==='spalato')?2:1
+// A market this full takes no more of a good.
+export const glut=(p,good)=>p.stock[good]>=2.2*target(p,good)
 export function townDay(w,p) {
   const day=Math.floor(w.hour/24),g=growth(p),flow=w.flow
   for(const recipe of PORTS[p.id].makes) {
@@ -109,23 +112,31 @@ const HOUSEHOLD=12,SHARE=.25
 const done=(p,type)=>p.works.filter(b=>b.done&&(!type||b.type===type))
 export const posts=p=>done(p).reduce((n,b)=>n+(BUILDINGS[b.type].hands||0),0)
 export const staffing=p=>Math.min(1,Math.floor(p.pop*SHARE)/Math.max(1,posts(p)))
-export const housing=p=>p.id==='comisa'?320+done(p,'homes').length*900:PORTS[p.id].pop*(1.3+done(p,'homes').length*.12)
 const appeal=p=>{ const d=p.ease-USUAL[p.id]; return d>0?.45*d/(1-USUAL[p.id]):d }
 export const draw=p=>(p.id==='comisa'?320*p.ease:PORTS[p.id].pop*(1+appeal(p)))+(posts(p)+p.trade/3)*HOUSEHOLD*p.ease
+// The townspeople raise a house where they would like to live, or leave the worst one.
+function settle(w,p) {
+  const roofs=housing(p),week=Math.floor(w.hour/168)
+  if(draw(p)>roofs&&p.pop>roofs*.85) { if(p.id==='comisa'||week%4===0) { const i=spot(p); if(i!==null) p.houses.push(i) } }
+  else if(p.pop<roofs*.55&&p.houses.length>2) leave(p)
+}
 function settleWeek(w,p) {
   p.trade=Math.round((p.trade*.8+p.moved*.2)*100)/100; p.moved=0
   for(const b of p.works) if(b.done) { b.net=Math.round(b.run||0); b.run=0 }
   const goal=Math.min(draw(p),housing(p)),pace=(p.id==='comisa'?.07:.006)*(w.offices[p.id]==='low'?1.4:1)
   const change=p.supply<.4?-p.pop*.01:goal>p.pop?Math.min(goal-p.pop,Math.max(1,p.pop*pace)):Math.max(goal-p.pop,-p.pop*.006)
   p.pop=Math.max(Math.round(PORTS[p.id].pop*.5),Math.round(p.pop+change))
+  settle(w,p)
 }
+const short=p=>spot(p)===null?'land':'homes'
 // The one thing that moves this port now, or holds it back.
 export function pulse(p) {
   const goal=Math.min(draw(p),housing(p))
-  if(p.supply<.4||goal<p.pop*.99) return p.supply>=.4&&housing(p)<draw(p)?'homes':'fall'
+  if(p.supply<.4||goal<p.pop*.99) return p.supply>=.4&&housing(p)<draw(p)?short(p):'fall'
   if(goal>p.pop*1.01) return 'grow'
-  return housing(p)<draw(p)?'homes':p.ease<.9?'goods':'work'
+  return housing(p)<draw(p)?short(p):p.ease<.9?'goods':'work'
 }
+export {housing}
 // How well each class of household finds what it buys, from 0 to 1.
 const CLASS={poor:['staple'],middle:['yard','craft'],rich:['fine','exotic']}
 export const wants=(p,rank)=>Object.keys(PORTS[p.id].uses).filter(g=>CLASS[rank].includes(GOODS[g].family))

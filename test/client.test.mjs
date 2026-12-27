@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance,engage} from '../sim/region/world.mjs'
+import {housing,RESERVED} from '../sim/region/ground.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {seal,unseal,hoursAway,MIGRATIONS} from '../ui/save.mjs'
 import {houseReply,readReply,reply} from '../ui/parley.mjs'
@@ -31,14 +32,14 @@ test('damaged, foreign and future saves are refused, and old ones need a known m
   assert.throws(()=>unseal({hello:1}),/format/)
   assert.throws(()=>unseal(null),/format/)
   assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
-  assert.throws(()=>unseal(good,MIGRATIONS,5),/version/)
-  assert.equal(unseal(good,{4:w=>({...w,v:5})},5).world.v,5)
+  assert.throws(()=>unseal(good,MIGRATIONS,6),/version/)
+  assert.equal(unseal(good,{5:w=>({...w,v:6})},6).world.v,6)
   assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/); assert.throws(()=>unseal(seal({v:2,ports:[]},0)),/content/)
 })
 test('a save from the Adriatic-only release opens into the wide world and keeps playing',()=>{
   const record=JSON.parse(readFileSync(new URL('./fixtures/save-v1.json',import.meta.url))),old=JSON.parse(record.body)
   const {world:w}=unseal(record)
-  assert.equal(w.v,4); assert.ok(w.ports.every(p=>p.ease>0&&p.trade===0)); assert.ok(w.fame>=0&&w.rank>=0&&w.landed.zara===0); assert.equal(w.ports.length,PORT_IDS.length)
+  assert.equal(w.v,5); assert.ok(w.ports.every(p=>p.ease>0&&p.trade===0&&p.houses.length>1)); assert.ok(w.fame>=0&&w.rank>=0&&w.landed.zara===0); assert.equal(w.ports.length,PORT_IDS.length)
   assert.equal(w.companies.you.cash,old.companies.you.cash); assert.deepEqual(w.journal,old.journal)
   for(const p of old.ports) { const q=w.ports.find(q=>q.id===p.id); for(const g of Object.keys(p.stock)) assert.equal(q.stock[g],p.stock[g]) }
   assert.equal(new Set(w.ships.map(s=>s.id)).size,w.ships.length)
@@ -141,4 +142,15 @@ test('the load the chart recommends earns what it promises at unchanged prices',
     const cost=total(from,good,n),sale=total(to,good,-n)
     assert.equal(sale-cost,gain,good); assert.ok(n<=22&&cost<=720)
   }
+})
+test('a save with six numbered lots keeps its buildings, roofs and rules on open ground',()=>{
+  const w=start(4),old=structuredClone(w); old.v=4
+  for(const p of old.ports) { delete p.houses; delete p.steps; delete p.terms }
+  const b=(type,lot,done=true)=>({type,lot,done,left:done?0:3,mats:{},spent:0,why:null}),c=old.ports.find(p=>p.id==='comisa')
+  c.works=[b('homes',0),b('curing',1),b('warehouse',2),b('berth','west')]; c.pop=600; c.store.salt=30
+  const next=unseal(seal(old)).world,p=next.ports.find(p=>p.id==='comisa')
+  assert.equal(next.v,w.v); assert.equal(p.store.salt,30); assert.equal(p.pop,600); assert.ok(housing(p)>=600,`${housing(p)}`)
+  for(const type of ['homes','curing','warehouse','berth']) assert.ok(p.works.some(o=>o.type===type),type)
+  assert.ok(p.works.every(o=>typeof o.lot==='string'||!RESERVED.has(o.lot))); assert.equal(new Set(p.works.map(o=>o.lot)).size,p.works.length)
+  for(let n=24*60;n>0;) { n-=advance(next,n)||1; next.pending=null }
 })

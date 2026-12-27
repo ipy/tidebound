@@ -3,7 +3,7 @@ import {GOOD_IDS,GOODS,HULLS,PORT_IDS,COMPANIES,RIVALS,RAIDER_WATERS,CAPTAIN_NAM
 import {MOUTH,route,wind,distance,bearing,isSea,maxHull,shelter} from './nav.mjs'
 import {buyAt,sellAt} from './market.mjs'
 import {roll,pick,between} from './random.mjs'
-import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue} from './core.mjs'
+import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow} from './core.mjs'
 
 // Best cargo from here to one destination. Mixed holds are filled greedily.
 export function bestCargo(w,s,to,{reserve=0,margin=0}={}) {
@@ -17,7 +17,7 @@ export function bestCargo(w,s,to,{reserve=0,margin=0}={}) {
   const lots=[]
   const pact=w.pacts.filter(x=>x.rival===s.owner&&x.until>w.hour).map(x=>x.good)
   const offers=GOOD_IDS.filter(g=>!pact.includes(g)&&trades(s.port,g)&&trades(to,g)).map(good=>{
-    const own=s.owner==='you'?p.store[good]:0,units=[]
+    const own=s.owner==='you'?Math.max(0,p.store[good]-kept(p,good)):0,units=[]
     const worth=own?sellAt(p,good):0
     for(let i=0;i<Math.min(room,own+p.stock[good]);i++) {
       const cost=i<own?worth:buyAt(p,good,p.stock[good]-(i-own))
@@ -51,6 +51,24 @@ export function takeCargo(w,s,plan) {
     if(bought) buy(w,s,good,bought)
   }
 }
+// Loads the owner's warehouses elsewhere on this route have asked for, less what other captains are bringing.
+const coming=(w,s,id,good)=>w.ships.reduce((n,o)=>n+(o!==s&&o.owner==='you'&&o.captain&&!o.order?.why&&o.order?.stops.includes(id)?o.cargo[good]:0),0)
+const ordered=(w,s,good)=>s.order.stops.filter(id=>id!==s.port).reduce((n,id)=>n+Math.max(0,wanted(portOf(w,id),good)-coming(w,s,id,good)),0)
+// Supply comes before trade: own stores first, then the market within the rule's own limit.
+function supply(w,s,reserve) {
+  const p=portOf(w,s.port)
+  let loaded=0
+  for(const good of GOOD_IDS) {
+    const need=Math.min(roomIn(s),ordered(w,s,good)-s.cargo[good])
+    if(need<=0) continue
+    const own=Math.min(need,Math.max(0,p.store[good]-kept(p,good)))
+    const limit=Math.max(...s.order.stops.filter(id=>id!==s.port&&wanted(portOf(w,id),good)).map(id=>portOf(w,id).terms[good].price))
+    let bought=0,purse=cash(w,'you')-reserve
+    while(trades(p.id,good)&&own+bought<need&&bought<p.stock[good]) { const cost=buyAt(p,good,p.stock[good]-bought); if(cost>limit||cost>purse) break; purse-=cost; bought++ }
+    if(own+bought) { takeCargo(w,s,{lots:[{good,own,bought}]}); loaded+=own+bought }
+  }
+  return loaded
+}
 const stormy=(w,s,limit)=>wind(w,...MOUTH[s.port]).knots>limit
 function mend(w,s,reserve) {
   if(s.hp>maxHull(s)*.72&&s.rig>70&&s.crew>HULLS[s.hull].crew*.7) return true
@@ -66,10 +84,13 @@ export function captainHour(w,s) {
   const p=portOf(w,s.port),limits={reserve:o.reserve,margin:o.margin}
   if(o.phase==='land') {
     if(p.standing<=-40) return suspend(w,s,'refused')
-    for(const good of GOOD_IDS) if(trades(p.id,good)) {
-      const floor=s.basis[good]/Math.max(1,s.cargo[good])*(1+o.margin/100)
+    for(const good of GOOD_IDS) {
+      const put=Math.min(s.cargo[good],wanted(p,good))
+      if(put) stow(w,p,s,good,put)
+      if(!trades(p.id,good)) continue
+      const floor=s.basis[good]/Math.max(1,s.cargo[good])*(1+o.margin/100),spare=s.cargo[good]-ordered(w,s,good)
       let n=0
-      while(n<s.cargo[good]&&sellAt(p,good,p.stock[good]+n)>=floor) n++
+      while(n<spare&&sellAt(p,good,p.stock[good]+n)>=floor) n++
       if(n) sell(w,s,good,n)
     }
     o.i=(o.stops.indexOf(s.port)+1)%o.stops.length
@@ -80,9 +101,9 @@ export function captainHour(w,s) {
   if(stormy(w,s,s.captain.trait==='bold'?34:27)) return
   const to=o.stops[o.i]
   if(to===s.port) return suspend(w,s,'stops')
-  const plan=bestCargo(w,s,to,limits)
+  const sent=supply(w,s,o.reserve),plan=bestCargo(w,s,to,limits)
   if(plan&&plan.gain>0) { takeCargo(w,s,plan); o.idle=0 }
-  else if(cargoOf(s)>0) o.idle=(o.idle||0)+1
+  else if(sent) o.idle=0
   else o.idle=(o.idle||0)+1
   if(o.idle>o.stops.length*2) return suspend(w,s,cargoOf(s)?'floor':'margin')
   const q=quote(w,s,to,o.style)

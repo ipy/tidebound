@@ -170,11 +170,9 @@ people|居民 {n}|居民 {n}|{n} residents|住民 {n}|{n} habitantes
 supply|民生供应 {n}%|民生供應 {n}%|Staples supplied {n}%|必需品の充足 {n}%|Abastecimiento {n} %
 standing|声望 {n}|聲望 {n}|Standing {n}|評判 {n}|Reputación {n}
 berths|泊位 {n}|泊位 {n}|Berths {n}|係留所 {n}|Atraques {n}
-lot|地块 {n}|地塊 {n}|Lot {n}|区画 {n}|Solar {n}
 lot.west|西码头|西碼頭|West pier|西の桟橋|Muelle oeste
 lot.east|东码头|東碼頭|East pier|東の桟橋|Muelle este
 lotFree|空地|空地|Vacant|空き地|Libre
-lotPick|在港口或下方选择一处地块。|在港口或下方選擇一處地塊。|Choose a lot in the harbor or below.|港か下の一覧で区画を選ぶ。|Elige un solar en el puerto o aquí abajo.
 work.berth|私人泊位|私人泊位|Private berth|専用桟橋|Atraque propio
 work.warehouse|货栈|貨棧|Warehouse|倉庫|Almacén
 work.curing|腌鱼作坊|醃魚作坊|Curing shed|塩蔵所|Saladero
@@ -187,7 +185,7 @@ work.homes|民居|民居|Homes|住宅|Viviendas
 work.beacon|灯塔|燈塔|Beacon|灯台|Faro
 work.battery|炮台|砲台|Shore battery|砲台|Batería
 workNote.berth|你的船优先装卸，公共队列也随之变短。|你的船優先裝卸，公共隊列也隨之變短。|Your ships are served first and the public queue gets shorter.|自船を優先荷役し、公共の順番待ちも短くなる。|Tus barcos se atienden antes y la cola pública se acorta.
-workNote.warehouse|存放 200 件货物，并随时掌握当地行情。|存放 200 件貨物，並隨時掌握當地行情。|Holds 200 loads and keeps you informed of live prices.|200荷を保管し、現地の相場が常にわかる。|Guarda 200 cargas y te informa de los precios al día.
+workNote.warehouse|存放 200 件货物，随时掌握当地行情，并有管事按你的规则买卖。|存放 200 件貨物，隨時掌握當地行情，並有管事按你的規則買賣。|Holds 200 loads, reports live prices and has a factor who trades by your rules.|200荷を保管し、相場がいつでもわかる。番頭が決まりどおりに売り買いする。|Guarda 200 cargas, informa de los precios al día y tiene un factor que comercia según tus reglas.
 workNote.curing|耗盐制作咸鱼。|耗鹽製作鹹魚。|Turns salt and the local catch into salt fish.|塩で魚を塩漬けにする。|Convierte sal y pesca local en pescado salado.
 workNote.saltpans|每天产盐，无需原料。|每天產鹽，無需原料。|Yields salt daily with no inputs.|原料なしで毎日塩ができる。|Produce sal a diario sin materias primas.
 workNote.press|用本地葡萄酿酒。|用本地葡萄釀酒。|Makes wine from local grapes.|地元の葡萄でワインを造る。|Hace vino con uva local.

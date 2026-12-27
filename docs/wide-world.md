@@ -12,9 +12,10 @@ The player asked for economic systems at least as deep as Patrician III and a gl
 | --- | --- | --- |
 | Many towns making and lacking different goods | 35 ports in eight seas, 21 goods, each port deals in its own list | Present |
 | Prices that move with stock | Marginal price per load, daily use, overland trade | Present |
-| Production chains | 11 works that use up real inputs | Partial, chains are short |
-| Needs by class of resident | Labourers, artisans and merchants, each with their own goods and mood. Mood changes growth | Partial, no rents or housing |
-| Automated trade routes | Hired captains with stops, reserve, margin and route style | Partial, no per-good limits |
+| City layout | Free placement on 71 cells a port. Lanes, haulage, land price, water, market and smoke change output and housing. Residents build and leave houses | Present, one facing, no walls |
+| Production chains | Works use up real inputs, bought locally or brought from own ports by rule | Partial, chains are short |
+| Needs by class of resident | Labourers, artisans and merchants, each with their own goods and mood. Mood changes growth | Partial, housing but no rents |
+| Automated trade routes | Hired captains with stops, reserve, margin and route style. A factor in each own warehouse buys, sells and orders each good by level and price | Present |
 | Credit | Borrow and repay, 1.5 percent a week, a limit set by ships and works, called in when overdrawn | Partial, the player cannot lend |
 | Rise in public office | Council seat, tax policy, income and halved dues. Lost when standing falls | Partial, one rank, no elections or higher offices |
 | Celebrations and reputation | Public feast, standing by port | Present |

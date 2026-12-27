@@ -15,7 +15,7 @@ const out=await page.evaluate(async([list,CELL,COLS,rows])=>{
     img.src='data:image/svg+xml,'+encodeURIComponent(svg.replace('<svg ',`<svg width="${CELL-4}" height="${CELL-4}" `)); await img.decode()
     g.drawImage(img,i%COLS*CELL+2,Math.floor(i/COLS)*CELL+2)
   }
-  const blob=await new Promise(ok=>c.toBlob(ok,'image/webp',.66)),b=new Uint8Array(await blob.arrayBuffer())
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/webp',.6)),b=new Uint8Array(await blob.arrayBuffer())
   let s=''; for(const x of b) s+=String.fromCharCode(x)
   return btoa(s)
 },[ids.map(picture),CELL,COLS,rows])

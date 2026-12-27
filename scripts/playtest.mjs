@@ -78,7 +78,7 @@ const parts={
   async works(page) {
     await begin(page); await calm(page)
     await edit(page,'w=>{ w.companies.you.cash=9000; for(const p of w.ports) p.standing=20 }')
-    await page.click('#tab-works'); await page.click('#set-plot-west'); await page.click('#do-build-zara-berth-west')
+    await page.click('#tab-works'); await page.click('#set-work-berth'); await page.click('#set-plot-west'); await page.click('#do-build-zara-berth')
     await page.click('#tab-fleet'); await page.click('#do-buyShip-brigantine')
     const id=await world(page,'w.ships.at(-1).id')
     await page.click('#set-ship-'+id); await page.click('#do-hire-'+id); await page.click(`#stop-${id}-zara`); await page.click(`#stop-${id}-ancona`)
@@ -94,15 +94,41 @@ const parts={
     // Zara on bare shelves and Zara well supplied, a year each, read from the panel and the painted harbor.
     await begin(page); await calm(page); await page.click('#speed-0')
     const year=async(shelves)=>{
-      await page.evaluate(share=>{ const w=structuredClone(tidebound.world),p=w.ports.find(p=>p.id==='zara'); p.pop=7200*share; p.ease=share>1?1:.4; p.trade=share>1?150:4; tidebound.world=w },shelves)
+      await page.evaluate(share=>{ const w=structuredClone(tidebound.world),p=w.ports.find(p=>p.id==='zara'); p.pop=7200*share; p.houses=share>1?p.houses:p.houses.filter((_,i)=>i%5); p.ease=share>1?1:.4; p.trade=share>1?150:4; tidebound.world=w },shelves)
       await page.waitForTimeout(900)
       if(process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/town-${shelves}.png`})
       await page.click('#tab-works'); const said=await page.textContent('.pulse'); await page.click('#tab-works')
       return said
     }
     const bare=await year(.75),full=await year(1.29)
-    assert.match(bare,/leaving/); assert.match(full,/roof|Growing/); assert.notEqual(bare,full)
+    assert.match(bare,/leaving/); assert.match(full,/roof|Growing|ground/); assert.notEqual(bare,full)
     return `"${bare}" then "${full}"`
+  },
+  async ground(page) {
+    // Lays out a harbor by pointer, plan and keyboard, then lets the factor and a year do the rest.
+    await begin(page); await calm(page); await page.click('#speed-0'); await page.setViewportSize({width:1280,height:760})
+    await edit(page,"w=>{ w.companies.you.cash=40000; for(const p of w.ports) p.standing=25; for(const g of ['timber','iron','pitch']) w.ports.find(p=>p.id==='zara').stock[g]=300 }")
+    const works="w.ports.find(p=>p.id==='zara').works",shot=async n=>{ if(process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({path:`${process.env.SHOTS}/ground-${n}.png`}) } }
+    await page.click('#tab-works'); await page.click('#set-work-warehouse'); await shot('choose')
+    // The ground itself: try points of the scene until one takes the building.
+    let lot=null
+    for(const [x,y] of [[330,240],[250,200],[180,170],[90,150],[420,330],[300,300]]) { await page.mouse.click(x,y); await page.waitForTimeout(350); lot=await page.evaluate(()=>tidebound.ui.plot); if(/^\d+$/.test(lot??'')) break }
+    assert.match(String(lot),/^\d+$/,'the harbor takes a building')
+    const told=Number((await page.textContent('#do-build-zara-warehouse')).replace(/\D/g,'')),cash=await world(page,'w.companies.you.cash'); await shot('forecast')
+    await page.click('#do-build-zara-warehouse')
+    assert.equal(cash-await world(page,'w.companies.you.cash'),told); assert.equal(await world(page,works+'[0].lot'),Number(lot))
+    // The plan by keyboard alone.
+    await page.click('#set-work-warehouse'); await page.click('#set-work-saltpans')
+    const pans=await page.evaluate(()=>[...document.querySelectorAll('.ground button.free:is(.m4,.m3)')].at(-1).id)
+    await page.focus('#'+pans); await page.keyboard.press('Enter'); await page.focus('#do-build-zara-saltpans'); await page.keyboard.press('Enter')
+    assert.equal(await world(page,works+'.length'),2)
+    await page.keyboard.press('Escape'); assert.deepEqual(await page.evaluate(()=>[tidebound.ui.panel,tidebound.ui.work]),['works',null])
+    await page.click('#tab-works'); await page.setViewportSize({width:760,height:600})
+    await edit(page,"w=>{ for(const b of w.ports.find(p=>p.id==='zara').works) b.left=1 }"); await page.click('#speed-3'); await until(page,works+'.every(b=>b.done)',40000); await page.click('#speed-0')
+    await page.click('#tab-works'); await page.click('#set-plot-'+lot); await page.click('#rule-salt-sell'); await page.click('#keep-more-salt')
+    assert.equal(await world(page,"w.ports.find(p=>p.id==='zara').terms.salt.keep"),10); await shot('book')
+    await page.setViewportSize({width:390,height:800}); await shot('phone')
+    return `warehouse on ground ${lot} for ${told}, salt pans by keyboard, factor sells above 10`
   },
   async saves(page,context) {
     await begin(page); await calm(page)
@@ -224,7 +250,7 @@ const parts={
       await page.setViewportSize({width,height})
       for(const lang of LANGS) {
         for(const panel of ['menu','market','chart','fleet','works','guild','jobs','log']) {
-          await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,{panel,plot:'3'}); tidebound.render() },[lang,panel])
+          await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,{panel,plot:'2',work:'saltpans'}); tidebound.render() },[lang,panel])
           problems.push(...await page.evaluate(([where])=>{
             const bad=[]
             // A heading carries its medallion and close button outside its own box. Its words are checked on their own.
