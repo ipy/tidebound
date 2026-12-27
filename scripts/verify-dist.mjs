@@ -41,7 +41,7 @@ for(const lang of Object.keys(languages)) {
   const code=['app.js',...parts.filter(f=>new RegExp(`(from|import)\\s*"\\./${f}"`).test(read('app.js').toString()))]
   const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html',...code,'paint.webp','pictures.webp','portraits/ante.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')&&!f.includes('fell')):[]])
   console.log(lang,Math.round(total/1024),'KB to first play')
-  assert.ok(total<752*1024,`${lang} download is ${total} bytes`)
+  assert.ok(total<790*1024,`${lang} download is ${total} bytes`)
 }
 const triangles = mesh => {
   const {position,color,normal} = mesh.geometry.attributes

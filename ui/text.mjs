@@ -9,6 +9,7 @@ import {company} from './text-company.mjs'
 import {contenders} from './text-contenders.mjs'
 import {shared} from './text-shared.mjs'
 import {lands} from './text-lands.mjs'
+import {shores} from './text-shores.mjs'
 import {languages,voice} from './languages.mjs'
 export {languages}
 const rows=`
@@ -384,7 +385,8 @@ e.ordered|此船正在执行航线指令|此船正在執行航線指令|This shi
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
 ${world}${sea}
 ${harbor}${war}${waters}${houses}${company}${contenders}${shared}
-${lands}`.trim().split('\n').map(line=>line.split('|'))
+${lands}
+${shores}`.trim().split('\n').map(line=>line.split('|'))
 export const catalog=Object.fromEntries(Object.keys(languages).map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]))
 export const malformed=rows.filter(r=>r.length!==6).map(r=>r[0])
 export const speaker=lang=>voice(catalog[lang])

@@ -1,8 +1,8 @@
 // Meetings on the water. One is drawn while the flagship sails, and waits for the captain's answer.
-import {PORTS,PORT_IDS,HULLS,GOOD_IDS} from './data.mjs'
+import {PORTS,HULLS,GOOD_IDS} from './data.mjs'
 import {distance,inAdriatic,isSea,route,shelter,maxHull,MOUTH} from './nav.mjs'
 import {between,pick,roll} from './random.mjs'
-import {flagship,roomIn,cargoOf,portOf,observe,stand,note,need,aboard} from './core.mjs'
+import {harbors,flagship,roomIn,cargoOf,portOf,observe,stand,note,need,aboard} from './core.mjs'
 import {earn} from './renown.mjs'
 
 const CHOICES={drift:['haul','leave'],castaway:['aid','leave'],fog:['creep','press'],fishers:['buy','news'],glow:['watch','on'],
@@ -11,7 +11,7 @@ export const CHANCE_IDS=Object.keys(CHOICES)
 // What a mate answers when nobody is on deck.
 export const PLAIN={drift:'leave',castaway:'aid',fog:'creep',fishers:'news',glow:'on',patrol:'search',race:'decline',leak:'pump',stowaway:'ashore',bottle:'toss'}
 const wait=(w,s)=>inAdriatic(s.x,s.y)?between(w,42,76):between(w,110,170)
-const near=s=>PORT_IDS.filter(id=>distance([s.x,s.y],MOUTH[id])<1600).sort((a,b)=>distance([s.x,s.y],MOUTH[a])-distance([s.x,s.y],MOUTH[b]))
+const near=(w,s)=>harbors(w).filter(id=>distance([s.x,s.y],MOUTH[id])<1600).sort((a,b)=>distance([s.x,s.y],MOUTH[a])-distance([s.x,s.y],MOUTH[b]))
 
 export function chanceHour(w) {
   const s=flagship(w)
@@ -24,9 +24,9 @@ export function chanceHour(w) {
   }
   if(--w.omen>0) return
   // Close to a harbor mouth the crew is busy. The meeting waits.
-  if(PORT_IDS.some(id=>distance([s.x,s.y],MOUTH[id])<7)) { w.omen=2; return }
+  if(harbors(w).some(id=>distance([s.x,s.y],MOUTH[id])<7)) { w.omen=2; return }
   w.omen=wait(w,s)
-  const fits={bottle:!w.cache,leak:s.hp>maxHull(s)*.3,fog:s.hp>maxHull(s)*.3,race:w.companies.you.cash>=stake(w),patrol:near(s).length>0&&w.companies.you.cash>=toll(w),drift:roomIn(s)>0,stowaway:near(s).length>0}
+  const fits={bottle:!w.cache,leak:s.hp>maxHull(s)*.3,fog:s.hp>maxHull(s)*.3,race:w.companies.you.cash>=stake(w),patrol:near(w,s).length>0&&w.companies.you.cash>=toll(w),drift:roomIn(s)>0,stowaway:near(w,s).length>0}
   const id=pick(w,CHANCE_IDS.filter(id=>!w.omens.includes(id)&&fits[id]!==false))
   if(!id) return
   w.omens=[...w.omens,id].slice(-5)
@@ -52,7 +52,7 @@ const OUTCOMES={
   castaway:{aid(w,s) {
     s.stores=Math.max(12,s.stores-12); earn(w,5)
     if(roll(w)<.55) { const n=between(w,45,110)+w.rank*25; w.companies.you.cash+=n; return {result:'thanks',n} }
-    const port=near(s).find(id=>!w.reports.you[id])??near(s).at(-1)
+    const port=near(w,s).find(id=>!w.reports.you[id])??near(w,s).at(-1)
     observe(w,'you',portOf(w,port)); return {result:'talk',port}
   },leave(w) { earn(w,-4); return {result:'leave'} }},
   fog:{creep(w,s) { s.hove=w.hour+6; return {result:'creep'} },press(w,s) {
@@ -63,12 +63,12 @@ const OUTCOMES={
     const n=Math.min(10,roomIn(s)); need(n>0,'room'); need(w.companies.you.cash>=FISH,'cash')
     w.companies.you.cash-=FISH; s.cargo.fish+=n; s.basis.fish+=FISH; w.flow.found.fish+=n
     return {result:'buy',n}
-  },news(w,s) { const [a,b]=near(s); for(const id of [a,b]) if(id) observe(w,'you',portOf(w,id)); return a?{result:'news',port:a}:{result:'wave'} }},
+  },news(w,s) { const [a,b]=near(w,s); for(const id of [a,b]) if(id) observe(w,'you',portOf(w,id)); return a?{result:'news',port:a}:{result:'wave'} }},
   glow:{watch(w,s) { s.hove=w.hour+2; s.crew=Math.min(HULLS[s.hull].crew,s.crew+2); earn(w,5); return {result:'watch'} },on:()=>({result:'on'})},
   patrol:{pay(w) { const n=toll(w); need(w.companies.you.cash>=n,'cash'); w.companies.you.cash-=n; return {result:'pay',n} },search(w,s) {
     s.hove=w.hour+2
     const good=GOOD_IDS.filter(g=>s.cargo[g]).sort((a,b)=>s.cargo[b]-s.cargo[a])[0]
-    if(!cargoOf(s)||roll(w)<.7) { const port=near(s)[0]; if(port) stand(w,port,2); return {result:'clean'} }
+    if(!cargoOf(s)||roll(w)<.7) { const port=near(w,s)[0]; if(port) stand(w,port,2); return {result:'clean'} }
     const n=Math.max(1,Math.round(s.cargo[good]*.12))
     s.basis[good]-=Math.round(s.basis[good]*n/s.cargo[good]); s.cargo[good]-=n; w.flow.lost[good]+=n
     return {result:'seized',good,n}
@@ -87,7 +87,7 @@ const OUTCOMES={
     const n=Math.round(maxHull(s)*.12); s.hp=Math.max(5,s.hp-n); return {result:'wet',n}
   }},
   stowaway:{keep(w,s) { s.crew=Math.min(HULLS[s.hull].crew,s.crew+1); earn(w,5); return {result:'keep'} },
-    ashore(w,s) { const port=near(s)[0]; if(!port) return {result:'keep'}; stand(w,port,3); return {result:'ashore',port} }},
+    ashore(w,s) { const port=near(w,s)[0]; if(!port) return {result:'keep'}; stand(w,port,3); return {result:'ashore',port} }},
   bottle:{read(w,s) { const at=mark(w,s); if(!at) return {result:'blank'}; w.cache=at; return {result:'read'} },toss:()=>({result:'toss'})}
 }
 export function answer(w,choice) {

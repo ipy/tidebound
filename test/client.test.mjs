@@ -7,6 +7,8 @@ import {houseReply,readReply,reply,advise} from '../ui/parley.mjs'
 import {bestLoads} from '../ui/panels.mjs'
 import {total} from '../sim/region/market.mjs'
 import {speaker,languages} from '../ui/text.mjs'
+import {named} from '../ui/languages.mjs'
+import {survey} from '../sim/region/sites.mjs'
 import * as P from '../ui/panels.mjs'
 import {COMPANIES,PORT_IDS,RIVALS,SITES,TREKS,MATE_IDS,MATES,SHEETS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
@@ -108,9 +110,18 @@ test('every panel and card renders in every language from many states',()=>{
   const taken=structuredClone(ashore); storm(taken,4000,true); states.push(taken)
   const spoils=ok(step(taken,{type:'landed'})); states.push(spoils)
   const mineNow=structuredClone(siege); mineNow.pending={kind:'spoils',port:'valona'}; states.push(ok(step(mineNow,{type:'spoils',choice:'hold'})))
+  // A shore under survey, one that asks for coin, one that asks for goods, and a town upon it.
+  const off=site=>{ const v=place('venice',(v,s)=>{ s.port=null; [s.x,s.y]=survey(site).at }); return v }
+  const wild='coast199814',held='coast676969',young=off(wild)
+  states.push(young,ok(step(young,{type:'prospect'})))
+  const seen=structuredClone(young); seen.surveys={[wild]:{hour:1},[held]:{hour:1}}; states.push(seen)
+  const ready=structuredClone(seen),mate=ready.ships.find(s=>s.id===ready.you.ship); ready.grants={[wild]:{by:'folk',until:1e6}}; Object.assign(mate,{hull:'galleon',settlers:70}); Object.assign(mate.cargo,{timber:30,iron:6,grain:24}); states.push(ready)
+  const settled=ok(step(ready,{type:'settleTown',site:wild,name:"Rio d'Oro"})); states.push(settled)
+  const later=structuredClone(settled); Object.assign(later.ports.at(-1),{claim:{by:'spain',at:1e6},opening:{good:'fish',until:1e4}}); states.push(later)
   for(const lang of Object.keys(languages)) for(const w of states) {
-    const t=speaker(lang),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
+    const t=named(speaker(lang),()=>w),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
     for(const ui of [face(),face({ship:mine[0],plot:'0',refit:true,models:true,lot:'max'}),face({ship:mine[1],plot:'west',to:null,at:[150,150],target:raider.id,story:true,outcome:true}),face({plot:'3',intro:true}),
+      ...(w.surveys&&!w.pending?Object.keys(w.surveys).map(id=>face({shore:{id,name:null,good:null}})):[]),
       face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({find:'fuji'}),face({echo:{scene:'tale.wei',choice:'stand.wei'}}),face({echo:{scene:'atlas.end',choice:'atlas.burn',ending:'atlas.burn'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
       const k=P.kit(w,{...ui,lang},t,P.dater(lang))
       const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.assault(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')

@@ -101,14 +101,14 @@ A companion or a house head has a storyline of three parts, each in another plac
 | --- | --- | --- |
 | `prospect` | Flagship at sea by a coast free of other towns | `surveys[id]` after the wait |
 | `leave {site}` | Survey, then place, coin, standing or goods by the holder | `grants[id]` for two years |
-| `enlist {n}` | In port, standing 0 or more, coin, room | `ship.settlers` |
-| `settle {site, name}` | At the site, leave, settlers, goods | A port joins the world |
+| `settlers {n}` | In port, standing 0 or more, coin, room | `ship.settlers` |
+| `settleTown {site, name, good}` | At the site, leave, settlers, goods | A port joins the world |
 | `fund {port, n}` | Own town | Weekly payment and arrivals |
 | `open {port, good}` | Own town, coin, timber | That good after some weeks |
 
 ## Invalid cases
 
-A coast shut by ice all year, a cell within 40 miles of a port (12 in the Adriatic), more than twelve founded towns in a world, a name that is empty, too long or holds markup, leave that has run out, a site no water joins to the rest. Each leaves the world unchanged and gives a reason in five languages.
+A coast shut by ice all year, a cell within 32 miles of a port (12 in the Adriatic), more than twelve founded towns in a world, a name that is empty, too long or holds markup, leave that has run out, a site no water joins to the rest. Each leaves the world unchanged and gives a reason in five languages.
 
 ## Acceptance
 

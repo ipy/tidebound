@@ -8,8 +8,8 @@ import {earn} from './renown.mjs'
 
 export function weekly(w,p) {
   w.contracts=w.contracts.filter(c=>c.taken||c.port!==p.id||c.offer>w.hour)
-  if(w.contracts.filter(c=>c.port===p.id&&!c.taken).length>=3) return
-  const others=w.ports.map(o=>o.id).filter(id=>id!==p.id&&id!=='comisa'&&PORTS[id].sea===PORTS[p.id].sea)
+  if(w.contracts.filter(c=>c.port===p.id&&!c.taken).length>=3||p.born!==undefined&&p.pop<250) return
+  const others=w.ports.map(o=>o.id).filter(id=>id!==p.id&&!PORTS[id].young&&PORTS[id].sea===PORTS[p.id].sea)
   const kind=pick(w,['supply','supply','freight','escort'])
   const base={id:'c'+ ++w.serial,kind,port:p.id,offer:w.hour+24*between(w,9,16),taken:false}
   if(kind==='supply') {

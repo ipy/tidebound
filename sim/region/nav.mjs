@@ -2,6 +2,7 @@
 import {CELL,COLS,ROWS,LAND,WIDTH,HEIGHT,project} from './coast.mjs'
 import {X0,Y0,CW,CH,GCOLS as TURNS,GROWS,GLAND} from './globe.mjs'
 import {HULLS,RIGS,PORTS,RAIDER_WATERS,PASSAGES,ICE} from './data.mjs'
+import {withFounded} from './founded.mjs'
 
 const land=LAND.slice()
 const cellAt=(x,y)=>x<0||y<0||x>=COLS*CELL||y>=ROWS*CELL?-1:Math.floor(y/CELL)*COLS+Math.floor(x/CELL)
@@ -126,10 +127,42 @@ const local=(x,y)=>{ const i=cellAt(x,y); return i>=0&&(sea[i]===1||land[i]===1|
 // Harbor mouths: the sea cell nearest each town.
 // A river town lies at the head of its passage.
 export const MOUTH=Object.fromEntries(Object.entries(PORTS).map(([id,{at,up}])=>[id,up?gcentre(gcellAt(...PASSAGES[up].line.at(-1))):local(...at)?centre(snap(...at)):gcentre(gsnap(...at))]))
+// Anchorages: cells of open water that touch land, on either grid. A founded town is named after its cell.
+const parse=id=>{ const fine=id.startsWith('cove'); return {fine,i:Number(id.slice(fine?4:5))} }
+const beside=(fine,i)=>{
+  if(!(fine?sea[i]&&!shoal[i]:gsea[i]&&!gshoal[i])) return false
+  let edge=false
+  ;(fine?around:garound)(i,(j,_,dx,dy)=>{ if((!dx||!dy)&&(fine?land[j]:dry[j]===1)) edge=true })
+  return edge
+}
+export function anchorage(id) {
+  const {fine,i}=parse(id)
+  return i<(fine?COLS*ROWS:GN)&&beside(fine,i)?{at:fine?centre(i):gcentre(i),cell:i}:null
+}
+// The anchorage a ship lies in or next to, or null on an open sea.
+export function anchorageNear(x,y) {
+  const fine=local(x,y),start=(fine?cellAt:gcellAt)(x,y),of=fine?centre:gcentre
+  if(start<0) return null
+  const near=[start]; (fine?around:garound)(start,j=>near.push(j))
+  const best=near.filter(i=>beside(fine,i)).sort((a,b)=>distance(of(a),[x,y])-distance(of(b),[x,y]))[0]
+  return best===undefined?null:(fine?'cove':'coast')+best
+}
+// How many of the eight winds the land keeps off, as 0 to 3.
+export function lee(id) {
+  const {fine,i}=parse(id),cols=fine?COLS:GCOLS,rows=fine?ROWS:GROWS,c=i%cols,r=Math.floor(i/cols)
+  let kept=0
+  for(const [dx,dy] of NEAR) for(let k=1;k<=(dx&&dy?3:4);k++) {
+    const x=c+dx*k,y=r+dy*k
+    if(x<0||y<0||x>=cols||y>=rows) break
+    if(fine?land[y*cols+x]:dry[y*cols+x]===1) { kept++; break }
+  }
+  return kept>6?3:kept>4?2:kept>3?1:0
+}
+withFounded(MOUTH,id=>anchorage(id)?.at)
 export const DOCKING=id=>local(...MOUTH[id])?4:18
 // Where the fine and wide grids hand a ship over, in the strait of Otranto.
 const GATE=[centre(snap(304,374)),gcentre(gsnap(304,392))]
-export const nearestPort=(x,y,ids=Object.keys(PORTS))=>
+export const nearestPort=(x,y,ids)=>
   ids.reduce((best,id)=>distance([x,y],MOUTH[id])<distance([x,y],MOUTH[best])?id:best)
 
 const cache=new Map()

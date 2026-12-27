@@ -1,8 +1,9 @@
 // Every port of 1550 in the game. Contract: docs/peoples-and-shores.md. Every number is a game assumption.
 import {project} from './coast.mjs'
+import {withFounded,founding} from './founded.mjs'
 
 // uses: loads a day at the opening population. makes: [output, rate, inputs per load]
-const TRAFFIC=1.8
+export const TRAFFIC=1.8
 const port=(lat,lon,flag,pop,berths,uses,makes,yards,sells=[],sea='adriatic',worth={})=>({at:project(lat,lon),flag,pop,berths,yards,sells,sea,worth,
   uses:Object.fromEntries(Object.entries(uses).map(([g,n])=>[g,n*TRAFFIC])),makes:makes.map(([g,n,i])=>[g,n*TRAFFIC,i])})
 export const PORTS={
@@ -123,7 +124,7 @@ for(const [culture,ids] of Object.entries(LIVES)) for(const id of ids.split(' ')
 for(const [sea,ids] of Object.entries({tyrrhene:'genoa',north:'antwerp london danzig kholmogory',zanj:'mozambique',arabia:'aden hormuz',nippon:'hirado',brazil:'salvador'})) for(const id of ids.split(' ')) PORTS[id].sea=sea
 
 // What a sea finds cheap or dear. Goods a town makes for export count six tenths of that, unless its row says otherwise.
-const WORTH={adriatic:{},levant:{timber:1.3,pepper:1,silk:.95},tyrrhene:{pepper:1.15,cloves:1.2,silk:1.1},euxine:{pepper:1.2,cotton:1.2,silver:1.1,cloth:1.15,oil:1.3,wine:1.2,sugar:1.2},atlantic:iberia,north,
+export const WORTH={adriatic:{},levant:{timber:1.3,pepper:1,silk:.95},tyrrhene:{pepper:1.15,cloves:1.2,silk:1.1},euxine:{pepper:1.2,cotton:1.2,silver:1.1,cloth:1.15,oil:1.3,wine:1.2,sugar:1.2},atlantic:iberia,north,
   africa:{cloth:1.6,iron:1.7,glass:1.7,cotton:1.4,wine:1.4,salt:1.3},zanj:{cotton:1.4,glass:1.7,iron:1.5,porcelain:1.1,silk:1.2,silver:1.4},arabia:{...india,pepper:.85,cotton:.95,timber:1.6,silver:1.2,porcelain:1.2,silk:1.1,grain:1.3},india,isles,cathay,
   nippon:{...cathay,silver:.95,silk:1.05,porcelain:.85,sugar:1.4,hides:1.6,cotton:1.2},indies:west,brazil:west,pacific:peru}
 const own=text=>text?Object.fromEntries(text.split(' ').map(part=>{ const [good,n]=part.split(':'); return [good,Number(n)] })):{}
@@ -229,3 +230,6 @@ for(const [id,list] of Object.entries({venice:'greatgalley galley',ragusa:'tarta
 // Yards east of the Cape and south of the Sahara never built Adriatic traders.
 for(const id of ['hormuz','calicut','masulipatam','bantam','quanzhou','nanjing','hirado','manila','mozambique']) PORTS[id].sells=PORTS[id].sells.filter(h=>!['brigantine','marciliana','carrack','galleon'].includes(h))
 export const PORT_IDS=Object.keys(PORTS)
+// An old village grows by other numbers than a town. Founded towns bring their own.
+PORTS.comisa.young={camp:140,roof:90,draw:320,cap:9,pace:.07}
+withFounded(PORTS,id=>founding.define(id))

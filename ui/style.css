@@ -284,6 +284,11 @@ details .seg{margin:6px 0}
 .sheets li{border:1.500px dashed #8a6533;padding:6px 8px;line-height:1.2;font-size:15px}
 .sheets small{display:block;color:var(--muted)}
 .sheets .got{border-style:solid;background:#2f6a5540}
+.sheets.landing{grid-template-columns:repeat(4,1fr)}
+.yields{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:8px 0}
+.yields span{display:inline-flex;align-items:center;gap:5px}
+.yields .pic{width:30px;height:30px}
+.shore .body>p{margin:6px 0}
 .sheets .got b::after{content:" ✓";color:var(--green)}
 
 /* ---- chart table ---- */

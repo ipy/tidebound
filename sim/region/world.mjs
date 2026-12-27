@@ -9,7 +9,7 @@ import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,PACK,valueOf,lull} from './agents.mjs'
 import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
@@ -18,6 +18,7 @@ import {plansDay,counsel,fade,skillOf,LEVELS} from './plans.mjs'
 import {scene,choose,storyHour} from './story.mjs'
 import {fight} from './assault.mjs'
 import * as coast from './coastal.mjs'
+import * as land from './found.mjs'
 import {weekly,accept,deliver,overdue,arrivals,wardsOf} from './contracts.mjs'
 
 const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),loans:0})
@@ -28,8 +29,7 @@ export function start(seed=1550) {
     charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
     mates:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}
-  w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,fair:fairNow(PORTS[id].culture,0),berths:Array(PORTS[id].berths).fill(0),
-    houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},let:{want:0,held:0},brought:{},news:{},flag:PORTS[id].flag,treaty:false,held:null,levied:0,guard:{men:0,full:0}}))
+  w.ports=PORT_IDS.map(id=>freshPort(id))
   for(const p of w.ports) p.guard.men=p.guard.full=coast.garrison(p)
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
     const net=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]||0)-(PORTS[p.id].uses[g]||0)
@@ -396,6 +396,7 @@ function captainDay(w) {
   for(const p of w.ports) {
     if(p.standing<0) p.standing=Math.min(0,p.standing+.25)
     if(built(p,'warehouse')) observe(w,'you',p)
+    if(p.founder==='you') { land.openingDay(w,p); land.breadDay(w,p) }
   }
 }
 function captainWeek(w) {
@@ -418,10 +419,11 @@ function captainWeek(w) {
     stand(w,id,{low:1,even:-.25,high:-2}[policy])
     if(!portOf(w,id).held&&portOf(w,id).standing<10) { delete w.offices[id]; note(w,'unseated',{port:id}) }
   }
-  if(w.charter) {
-    const dues=Math.round(portOf(w,FOUNDING).pop/32)
+  for(const p of w.ports) if(p.founder==='you') {
+    const dues=Math.round(p.pop/32)
     w.companies.you.cash+=dues; w.dues=(w.dues||0)+dues
   }
+  land.fundWeek(w)
 }
 function midnight(w) {
   if((day(w)+59)%365===75) common(w,()=>shiftSands(w))
@@ -463,6 +465,7 @@ function hourly(w) {
     discoveries(w)
     storyHour(w)
     soundHour(w)
+    land.prospectHour(w)
     cartsHour(w)
   })
   w.hour++
@@ -577,7 +580,7 @@ const commands={
     s.helm={heading:(heading%TAU+TAU)%TAU,sail}
   },
   dock(w) {
-    const s=own(w),id=nearestPort(s.x,s.y)
+    const s=own(w),id=nearestPort(s.x,s.y,harbors(w))
     need(!s.port&&distance([s.x,s.y],MOUTH[id])<DOCKING(id),'far')
     need(!w.siege,'busy')
     need(portOf(w,id).standing>-40,'refused')
@@ -658,7 +661,7 @@ const commands={
     need(Math.max(portOf(w,'venice').standing,portOf(w,'zara').standing)>=CHARTER.standing,'standing')
     need(w.companies.you.cash>=CHARTER.price,'cash')
     w.companies.you.cash-=CHARTER.price
-    w.charter=true
+    w.charter=true; portOf(w,FOUNDING).founder='you'
     chronicle(w,'charter',{})
   },
   build(w,{port,work,lot}) {
@@ -668,7 +671,7 @@ const commands={
     need(COMMON_WORKS.includes(work)||def.berth||PORTS[port].yards.includes(work),'permit')
     need(!worksAt(p).some(b=>b.lot===lot),'lot')
     need(!def.single||!p.works.some(b=>b.type===work),'gone')
-    need(port===FOUNDING?w.charter:p.treaty||p.flag==='you'||p.standing>=3,port===FOUNDING?'charter':'standing')
+    need(mayBuild(p),port===FOUNDING?'charter':'standing')
     const place=def.berth?{why:null,price:def.price}:site(p,work,lot)
     need(!place.why,place.why)
     need(w.companies.you.cash>=place.price,'cash')
@@ -797,6 +800,12 @@ const commands={
     need(w.battle&&['fight','seize','evade'].includes(goal),'input')
     for(const s of w.battle.ships) if(!s.side&&s.id!==w.battle.mine&&shipOf(w,s.id)?.owner==='you') { s.goal=goal; s.hand=false }
   },
+  prospect(w) { land.prospect(w) },
+  leave(w,{site}) { land.leave(w,site) },
+  settlers(w,{n}) { land.settlers(w,n) },
+  settleTown(w,cmd) { const p=land.settle(w,cmd); p.guard.full=coast.garrison(p); p.guard.men=p.flag==='you'?0:p.guard.full; dock(w,flagship(w),p.id) },
+  fund(w,{port,n}) { land.fund(w,port,n) },
+  open(w,{port,good}) { land.open(w,port,good) },
   levy(w,{n}) { coast.levy(w,n) },
   garrison(w,{n}) { coast.garrisonTo(w,n) },
   enlist(w,{against}) { coast.enlist(w,against) },

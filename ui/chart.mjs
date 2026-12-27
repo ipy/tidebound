@@ -10,7 +10,7 @@ const INK='#3d2c1c',SX=EAST-X0,SY=GROWS*CH,TOP=Y0
 const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16),project(8,205),project(-18,250)]
 const SEAS={atlantic:[38,-38],levant:[33.8,24],tyrrhene:[39.8,6.5],euxine:[43.6,34.5],north:[62.5,-6],africa:[-13,-8],zanj:[-9,52],arabia:[14.5,58],india:[1,83],indies:[25,-60],brazil:[-15,-24],isles:[-12,112],cathay:[21,137],nippon:[37,150],pacific:[4,215]}
 const outline=(rings,k)=>{ const p=new Path2D(); for(const r of rings) { for(let i=0;i<r.length;i+=2) p[i?'lineTo':'moveTo'](r[i]/k,r[i+1]/k); p.closePath() } return p }
-export function createChart(canvas,{onPort,onSea,onShip,skin}) {
+export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
   const g=canvas.getContext('2d'),fine=outline(COAST,10),globe=outline(GLOBE,1)
   // The sheet shows the Americas twice, so the coast is drawn again one turn further east.
   globe.addPath(new Path2D(globe),new DOMMatrix([1,0,0,1,TURN,0]))
@@ -49,7 +49,7 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   }
   function draw() {
     if(!model||!canvas.clientWidth) return
-    const {world:w,names,to,paths,style,flagship,seen,note,when,font,title,marks,seas}=model
+    const {world:w,names,to,paths,style,flagship,seen,note,when,font,title,marks,seas,shores=[]}=model
     const W=canvas.clientWidth,H=canvas.clientHeight,near=scale>.55,[left,top]=on(X0,TOP),phone=small()
     hits=[]
     g.setTransform(px(),0,0,px(),0,0)
@@ -116,6 +116,12 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     const order=w.ports.map(p=>p.id).sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)
     const spots=order.map(id=>[id,...on(...MOUTH[id])]).filter(([,x,y])=>x>-20&&y>-20&&x<W+20&&y<H+20)
     const dot=near?6.5:phone?4.2:5
+    // Shores already surveyed: a peg with a strip of cloth.
+    for(const [id,at] of shores) {
+      const [x,y]=on(...at); taken.push([x-7,y-12,x+9,y+4])
+      g.strokeStyle=INK; g.lineWidth=1.8; g.beginPath(); g.moveTo(x-4,y+3); g.lineTo(x-4,y-12); g.stroke(); g.fillStyle='#2f6a55'; g.beginPath(); g.moveTo(x-4,y-12); g.lineTo(x+8,y-8.5); g.lineTo(x-4,y-5); g.fill()
+      hits.push({x,y,r:13,shore:id})
+    }
     for(const [,x,y] of spots) taken.push([x-dot,y-dot,x+dot,y+dot])
     for(const [id,x,y] of spots) {
       const chosen=to===id,mine=w.ships.filter(s=>s.owner==='you'&&s.port===id).length,known=Boolean(w.reports.you[id])
@@ -244,6 +250,7 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     const hit=hits.filter(h=>Math.hypot(h.x-x,h.y-y)<h.r).sort((a,b)=>(a.port?0:1)-(b.port?0:1)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
     if(hit?.port) onPort(hit.port)
     else if(hit?.ship) onShip(hit.ship)
+    else if(hit?.shore) onShore(hit.shore)
     else { const at=[(x-ox)/scale,(y-oy)/scale]; if(isSea(...at)) onSea(at) }
   }
   return {extent,show(next,box) { model=next; resize(); frame(box); draw() },frame(box) { resize(); frame(box); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() },

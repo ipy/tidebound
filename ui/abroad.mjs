@@ -1,9 +1,10 @@
 // Houses and monuments beyond the Adriatic. Built from the same kit as the quays, so they share its light.
 // These are period-inspired inventions, not surveys of real buildings.
+import {withFounded} from '../sim/region/founded.mjs'
 import {SHORES,raise,afloat,homesteads,BARNS} from './shores.mjs'
 const DARK=0x3a2a22,PALE=0xf4ead4,WOOD=0x6f4630
 // Port: [house style, 'church' where the painted church fits, planting].
-export const STYLES={
+export const STYLES=withFounded({
   constantinople:['ottoman','mosque','med'],alexandria:['flat','mosque','palm'],genoa:['painted','church','med'],seville:['painted','church','med'],lisbon:['painted','church','med'],
   antwerp:['gable','spire','north'],london:['timbered','spire','north'],danzig:['gable','spire','north'],capeverde:['painted','church','palm'],elmina:['thatch','none','palm'],luanda:['thatch','none','palm'],
   mozambique:['flat','none','palm'],santodomingo:['painted','church','palm'],havana:['painted','church','palm'],cartagena:['painted','church','palm'],veracruz:['painted','church','palm'],salvador:['painted','church','palm'],
@@ -11,7 +12,7 @@ export const STYLES={
   quanzhou:['tiled','pagoda','north'],hirado:['tiled','none','north'],
   kholmogory:['timbered','tower','north'],cairo:['flat','mosque','palm'],masulipatam:['flat','mosque','palm'],nanjing:['tiled','pagoda','north'],manila:['steep','none','palm'],acapulco:['painted','church','palm'],callao:['painted','church','palm'],
   ...Object.fromEntries(Object.entries(SHORES).map(([port,row])=>[port,row.slice(0,3)]))
-}
+},id=>SHORES[id].slice(0,3))
 STYLES.hirado[0]='machiya'; STYLES.elmina[0]='clay'; STYLES.mozambique[0]='coral'
 export function palm({pole,tri},x,y,z,h,random) {
   const lean=(random()-.5)*.9,mid=[x+lean*.35,y+h*.55,z],top=[x+lean,y+h,z],turn=random()*2
@@ -264,7 +265,7 @@ export const seaward=port=>port in SHORES?afloat(port):port in SIGHTS&&!['consta
 const TOOLS={hip,windows,dome,minaret,fort,spire}
 export const monument=(k,port,site)=>port in SHORES?raise(mason(k),port,TOOLS):SIGHTS[port](mason(k),site)
 // Quayside trade and wall tints, as in town.mjs.
-export const LOOK={
+export const LOOK=withFounded({
   constantinople:['cloth',[0xf6e3cf,0xe9cdb4,0xffffff,0xe2bfa6]],alexandria:['grain',[0xffffff,0xf6ead0,0xefe0c2,0xfff6e2]],
   genoa:['cloth',[0xf6c9a0,0xf2b48c,0xffe0bd,0xe9a98a]],seville:['grain',[0xffffff,0xfff3dc,0xffe2b0,0xf9efe0]],
   lisbon:['fish',[0xffffff,0xffe6c4,0xf6d7d0,0xdfe9ee]],antwerp:['cloth',[0xffffff]],london:['cloth',[0xffffff]],danzig:['timber',[0xffffff]],
@@ -276,4 +277,4 @@ export const LOOK={
   kholmogory:['timber',[0xffffff]],cairo:['grain',[0xffffff,0xf6e6c4,0xefdcb8,0xfff2d8]],masulipatam:['cloth',[0xffffff]],nanjing:['cloth',[0xffffff]],
   manila:['timber',[0xffffff]],acapulco:['cloth',[0xffffff,0xffe6c0,0xf4ead8,0xffd8b8]],callao:['fish',[0xffffff,0xf6e2c0,0xffeccf,0xe9e4d6]],
   ...Object.fromEntries(Object.entries(SHORES).map(([port,row])=>[port,row.slice(3,5)]))
-}
+},id=>SHORES[id].slice(3,5))

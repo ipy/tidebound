@@ -1,5 +1,6 @@
 // Local saves. The current and previous snapshots change together or not at all.
 import {SCHEMA,PORT_IDS} from '../sim/region/data.mjs'
+import {survey} from '../sim/region/sites.mjs'
 
 export function digest(text) {
   let a=0x811c9dc5,b=0x9e3779b9
@@ -13,7 +14,7 @@ export function unseal(record) {
   const world=JSON.parse(record.body)
   // Nothing has shipped, so a save opens only in the version that wrote it.
   if(world.v!==SCHEMA||world.v!==record.schema) throw Error('version')
-  if(!Array.isArray(world.ports)||!PORT_IDS.every((id,i)=>world.ports[i]?.id===id)||!Array.isArray(world.ships)||!Number.isSafeInteger(world.hour)||!world.companies?.you) throw Error('content')
+  if(!Array.isArray(world.ports)||!PORT_IDS.every((id,i)=>world.ports[i]?.id===id)||!world.ports.slice(PORT_IDS.length).every(p=>survey(p?.id))||!Array.isArray(world.ships)||!Number.isSafeInteger(world.hour)||!world.companies?.you) throw Error('content')
   return {world,at:Number(record.at)||0,settings:record.settings||{}}
 }
 export const RATE=60_000, CAP=30*24

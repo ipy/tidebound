@@ -4,16 +4,18 @@
 import {PORTS,GOOD_IDS,RIVALS} from './data.mjs'
 
 const OWN=['you','notes','journal','ledger','contracts','pacts','found','done','story','fame','rank','landed','omen','omens','cache','pilot','charter','bounty','pending','battle','hails','stance',
-  'charts','sounding','rounded','commission','siege','assault','mates','gone','atlas','houses','regard','sold','oath','offices','debt','trek','feasts','carts','crimes','dues']
-const AT_PORT=['standing','store','storeCost','terms','let','treaty','works','held']
+  'charts','sounding','rounded','commission','siege','assault','mates','gone','atlas','houses','regard','sold','oath','offices','debt','trek','feasts','carts','crimes','dues','surveys','grants','prospect']
+const AT_PORT=['standing','store','storeCost','terms','let','treaty','works','held','claim']
 export const isSeat=owner=>typeof owner==='string'&&owner.startsWith('seat-')
 const move=(from,to,key)=>{ if(from[key]===undefined) delete to[key]; else to[key]=from[key]; delete from[key] }
 const rename=(o,from,to)=>{ if(from in o) { o[to]=o[from]; delete o[from] } }
 function relabel(w,from,to) {
   for(const s of w.ships) if(s.owner===from) s.owner=to
-  for(const p of w.ports) { if(p.flag===from) p.flag=to; rename(p.brought,from,to) }
+  for(const p of w.ports) { if(p.flag===from) p.flag=to; if(p.founder===from) p.founder=to; rename(p.brought,from,to) }
   rename(w.companies,from,to); rename(w.reports,from,to)
 }
+// A new town enters every other captain's book as it stands.
+export const enter=(w,p)=>{ for(const s of others(w)) s.ports[p.id]=Object.fromEntries([...AT_PORT.filter(key=>p[key]!==undefined).map(key=>[key,structuredClone(p[key])]),['works',[]],['held',null],['claim',null],['standing',0],['berths',[]]]) }
 export const others=w=>w.seats?w.seats.filter(s=>s.id!==w.seat):[]
 // True if any captain's own record answers the question.
 export const anyone=(w,ask)=>Boolean(ask(w))||others(w).some(s=>ask(s.own))

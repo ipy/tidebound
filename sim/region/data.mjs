@@ -12,7 +12,7 @@ export const GOODS={
 export const GOOD_IDS=Object.keys(GOODS)
 export const STAPLES=['grain','salt','fish','wine']
 
-export {PORTS,PORT_IDS,CULTURES,fairNow,nextFair} from './ports.mjs'
+export {PORTS,PORT_IDS,CULTURES,WORTH,TRAFFIC,fairNow,nextFair} from './ports.mjs'
 // Channels closed to every route until someone knows their depth. A line cuts through land from its seaward end, a bar closes open water. feet is the least depth at the start.
 const line=(...points)=>points.map(p=>project(...p))
 export const PASSAGES={

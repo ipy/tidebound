@@ -1,3 +1,5 @@
+import {PORTS} from '../sim/region/data.mjs'
+import {withFounded} from '../sim/region/founded.mjs'
 // How towns look around the world: one row for each port outside the first nine, built from shared pieces.
 // Landmarks are period-inspired inventions that follow what is known of each place, not surveys of real buildings.
 const DARK=0x3a2a22,PALE=0xf4ead4,WOOD=0x6f4630,GOLD=0xe6b44c,ROOF=0xc4754c,GREY=0xa9a498,LEAD=0x7d949b
@@ -5,7 +7,16 @@ const M=[.4,-10.4],L=[-9.6,-8],S=[22,2] // the square, the corner beside a paint
 
 // house style, 'church' where the painted church fits, planting, quayside trade, wall tints, landmarks as [builder, options]
 const WARM=[0xffffff,0xfff1d5,0xffe2c4,0xf6efdc],PLAIN=[0xffffff]
-export const SHORES={
+// A town a captain founds is built in the manner of its coast, with one landmark of its own.
+const YOUNG={
+  latin:['painted','church','med',WARM,['belfry',{c:0xf0e2c0,h:6.4}]],main:['painted','none','palm',WARM,['chapel',{c:0xf6eedb}]],north:['timbered','spire','north',PLAIN,['steeple',{h:5.4,c:0xc9b698,roof:0x5f6a70}]],
+  muscovy:['timbered','none','north',PLAIN,['chapel',{c:0xb08a60}]],ottoman:['ottoman','mosque','med',PLAIN,['mosque',{domes:1,mins:[[4.4,7]],c:0xefe6d2}]],maghreb:['kasbah','mosque','palm',PLAIN,['mosque',{domes:0,mins:[[3.6,7]],c:0xe9d2a4,square:true}]],
+  guinea:['clay','none','palm',PLAIN,['palisade',{}]],swahili:['coral','mosque','palm',PLAIN,['mosque',{domes:1,mins:[],c:0xf0e6d0}]],arabia:['flat','mosque','palm',PLAIN,['mosque',{domes:1,mins:[[4.2,6.6]],c:0xf0e2c0}]],
+  hind:['haveli','none','palm',PLAIN,['chapel',{c:0xe9cfa4}]],malabar:['steep','none','palm',PLAIN,['longhouse',{x:.4,z:-10.4,c:0xc9a45c}]],siam:['siam','none','palm',PLAIN,['longhouse',{x:.4,z:-10.4,c:0xc9a45c}]],malay:['saddle','none','palm',PLAIN,['longhouse',{x:.4,z:-10.4,c:0xb98a56}]],
+  ming:['tiled','none','north',PLAIN,['redhall',{x:.4,z:-10.4,tiers:1,c:0xb5523a,roof:0x4d5a60}]],ryukyu:['redtile','none','palm',PLAIN,['shurei',{}]],japan:['machiya','none','north',PLAIN,['shrine',{}]],joseon:['hanok','none','north',PLAIN,['pavilion',{}]]
+}
+const young=id=>{ const [style,holy,green,tones,mark]=YOUNG[PORTS[id].culture],trade=PORTS[id].makes.map(m=>m[0]).find(g=>['fish','salt','timber','pitch','grain'].includes(g))??'cloth'; return [style,holy,green,trade,tones,mark] }
+export const SHORES=withFounded({
   trieste:['painted','church','med','salt',[0xf3ead8,0xffffff,0xe9dcc4,0xdde3e2],['crag',{x:-13,h:15,keep:0xd8cbb0}],['ribs',{}]],
   cattaro:['painted','church','med','cloth',[0xe6e0d2,0xf4eee0,0xdad4c6,0xfff6e2],['range',{c:0x8d8a80,h:34,walls:true}],['islet',{}]],
   durazzo:['painted','mosque','med','salt',[0xffffff,0xf4f1e4,0xf9efd8,0xe9ecec],['mosque',{domes:1,mins:[[4.4,8.4]]}],['drum',{h:5,r:3.6,c:0xc49a78}]],
@@ -91,7 +102,7 @@ export const SHORES={
   guayaquil:['steep','none','palm','timber',PLAIN,['ribs',{}],['chapel',{c:0xf0e2c0}]],
   realejo:['steep','church','palm','pitch',PLAIN,['volcano',{x:-20,h:26,r:26,c:0x6a7058,smoke:true}],['volcano',{x:14,z:-66,h:20,r:24,c:0x6a7058}],['ribs',{}]],
   valparaiso:['thatch','none','med','fish',PLAIN,['range',{c:0x9a8a5c,h:14}],['chapel',{c:0xf6eedb}]]
-}
+},young)
 // Builders that stand in the water east of the quay, where rocks would lie otherwise.
 const AFLOAT=new Set(['fort','drum','light','mole','mills','sheds','rock','gate','bridge','ringfort','palace','pillars','cross','nets','stilts','palisade','torii','lantern','wheel','ribs','split','reeds','vihara','islet'])
 export const afloat=port=>SHORES[port]?.slice(5).some(([name])=>AFLOAT.has(name))

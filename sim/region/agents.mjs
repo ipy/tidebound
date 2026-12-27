@@ -156,7 +156,7 @@ export function rivalHour(w,s) {
   if(s.next&&s.next!==s.port) return
   s.waits=(s.waits||0)+1
   s.quiet=w.hour+20
-  if(s.waits>2) s.next=pick(w,rangeOf(s.owner).filter(id=>id!==s.port&&id!=='comisa'))
+  if(s.waits>2) s.next=pick(w,rangeOf(s.owner).filter(id=>id!==s.port&&!PORTS[id].young))
 }
 export function departures(w,s) {
   if(s.owner==='you'&&s.order?.phase==='sail'&&!s.order.why&&s.captain) {
@@ -224,7 +224,7 @@ export function raiderHour(w,s) {
   if(water.wide&&!w.ships.some(o=>!o.port&&!['raider','crown'].includes(o.owner)&&distance([o.x,o.y],water.at)<water.r+260)) { s.prey=null; s.voyage=null; return }
   const sight=(dark?6:13)*(air.knots>26?.6:1)*(water.wide?2:ended(w,'bellaver','tell','haas')?.75:1)
   const truce=s.base==='wokou'&&ended(w,'lin','seal','wei')
-  const safe=o=>w.ports.some(p=>distance([o.x,o.y],MOUTH[p.id])<(built(p,'battery')?20:p.id==='comisa'?2:6))
+  const safe=o=>w.ports.some(p=>distance([o.x,o.y],MOUTH[p.id])<(built(p,'battery')?20:PORTS[p.id].young?2:6))
   const prey=w.ships.filter(o=>!o.port&&!(truce&&o.owner==='you')&&!['raider','client','crown'].includes(o.owner)&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
     .filter(o=>distance([o.x,o.y],water.at)<water.r+16&&strength(w,o)<20)
     .sort((a,b)=>distance([s.x,s.y],[a.x,a.y])-distance([s.x,s.y],[b.x,b.y]))[0]

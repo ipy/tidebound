@@ -1,6 +1,7 @@
 // The ground of a port: which cells can be built on, how far goods are carried, and what a place is good for.
 // Contract: docs/open-ground.md
-import {PORTS,BUILDINGS,FOUNDING,worksAt} from './data.mjs'
+import {PORTS,BUILDINGS,worksAt} from './data.mjs'
+import {withFounded} from './founded.mjs'
 
 export const COLS=13,ROWS=6,CELLS=COLS*ROWS
 export const cell=(row,col)=>row*COLS+col+6
@@ -21,13 +22,14 @@ export function hash(id,i) {
 }
 const WAYS=[-4,-3,-2,3,4]
 function first(id) {
-  if(id===FOUNDING) return {houses:[cell(1,-1),cell(1,3)],steps:[]}
+  if(PORTS[id].young) return {houses:[cell(1,-1),cell(1,3)],steps:[]}
   const top=Math.min(ROWS-1,TERRACES[id]),steps=[],houses=[cell(0,-6),cell(0,5),cell(0,6)]
   for(let r=1;r<top;r++) steps.push(cell(r,WAYS[(Math.floor(hash(id,900)*5)+r*2)%5]))
   for(let r=1;r<=top;r++) for(let c=-6;c<=6;c++) { const i=cell(r,c); if(!RESERVED.has(i)&&!steps.includes(i)&&hash(id,i)>.14) houses.push(i) }
   return {houses,steps}
 }
 export const OPENING=Object.fromEntries(Object.keys(PORTS).map(id=>[id,first(id)]))
+withFounded(OPENING,first); withFounded(TERRACES,()=>0)
 
 const finished=(p,type)=>worksAt(p).filter(b=>b.done&&b.type===type).map(b=>b.lot)
 export const stepsOf=p=>[...p.steps,...finished(p,'steps')]
@@ -75,11 +77,11 @@ const gift=(p,type,i)=>type==='curing'&&!rowOf(i)?'shore':type==='press'&&rowOf(
 export const yields=(p,type,i)=>Math.round(Math.max(.6,Math.min(1.1,1.16-.04*haul(p,i)))*(GIFTS[gift(p,type,i)]??1)*100)/100
 const START=Object.fromEntries(Object.entries(OPENING).map(([id,o])=>[id,o.houses.reduce((n,i)=>n+comfort({works:[]},i),0)]))
 // People under one ordinary roof. Opening houses always hold three tenths more than the opening population.
-export const roof=id=>id===FOUNDING?90:PORTS[id].pop*1.3/START[id]
-export const housing=p=>Math.round((p.id===FOUNDING?140:0)+roof(p.id)*(p.houses.reduce((n,i)=>n+comfort(p,i),0)+3*finished(p,'homes').reduce((n,i)=>n+comfort(p,i),0)))
+export const roof=id=>PORTS[id].young?.roof??PORTS[id].pop*1.3/START[id]
+export const housing=p=>Math.round((PORTS[p.id].young?.camp??0)+roof(p.id)*(p.houses.reduce((n,i)=>n+comfort(p,i),0)+3*finished(p,'homes').reduce((n,i)=>n+comfort(p,i),0)))
 export function land(p,i) {
   const size=Math.max(.5,Math.min(2.2,(PORTS[p.id].pop/7000)**.25)),home=p.houses.includes(i)
-  const plot=p.id===FOUNDING?0:Math.round((30+170/(1+haul(p,i)/3))*size/5)*5
+  const plot=PORTS[p.id].young?0:Math.round((30+170/(1+haul(p,i)/3))*size/5)*5
   return {plot,home:home?Math.round(240*size/10)*10:0}
 }
 export const taken=(p,i)=>RESERVED.has(i)||p.steps.includes(i)||worksAt(p).some(b=>b.lot===i)

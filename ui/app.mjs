@@ -7,7 +7,9 @@ import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
 import {offing} from '../sim/region/coastal.mjs'
-import {fetchSpeaker,languages} from './languages.mjs'
+import {fetchSpeaker,languages,named} from './languages.mjs'
+import {isFounded} from '../sim/region/founded.mjs'
+import {marksOf} from './settle.mjs'
 import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
@@ -33,7 +35,7 @@ const guess=()=>{
   return 'en'
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,work:null,hover:null,ruled:'',plans:{},
-  feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,squad:[],
+  feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,shore:null,target:null,readonly:false,squad:[],
   refit:false,loan:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
@@ -83,11 +85,6 @@ function ask(cmd,before) {
     hasten(); render()
   })
 }
-// Names given by whoever runs the host stand in for company and flag names.
-const named=speak=>(key,values)=>{
-  const id=/^(?:company|flag|realm)\.(seat-\w)$/.exec(key)?.[1],name=id&&world.captains?.find(c=>c.id===id)?.name
-  return name?name.replace(/[<>&"']/g,''):speak(key,values)
-}
 let session=0,asked={},advice=[]
 function adopt(record) {
   world=record.world
@@ -98,7 +95,7 @@ function adopt(record) {
   if(world.ports.some(p=>p.id===to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
-  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,squad:[],feed:[],heard:world.serial})
+  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,shore:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,squad:[],feed:[],heard:world.serial})
   previous=new Map()
   audio.levels(ui.settings)
 }
@@ -131,7 +128,7 @@ async function language(lang) {
   try {
     const {speak:next,whole}=await fetchSpeaker(lang)
     if(ui.lang!==lang) return
-    t=secret?named(next):next; dates=P.dater(lang)
+    t=named(next,()=>world); dates=P.dater(lang)
     tales(lang,whole)
   } catch(e) {
     if(!t) throw e
@@ -151,7 +148,7 @@ const openSea=()=>fetching??=import('./sea.mjs').then(m=>{ sea=m.createSea(stage
 let wide=false
 // The chart carries every coastline of the world, so it follows the first harbor as well.
 let chart=null,charting=null
-const openChart=()=>charting??=import('./chart.mjs').then(m=>{ chart=m.createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }}); if(ui.panel==='chart') map(true) }).catch(e=>{ charting=null; toast(t('saveFail',{why:e.message}),true) })
+const openChart=()=>charting??=import('./chart.mjs').then(m=>{ chart=m.createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } },onShore(id) { uiActions.shore(id); render() }}); if(ui.panel==='chart') map(true) }).catch(e=>{ charting=null; toast(t('saveFail',{why:e.message}),true) })
 function picked(id,at) {
   if(ui.intro||ui.resumed||$('card').childElementCount) return
   if(game.classList.contains('quiet')) return
@@ -266,7 +263,7 @@ function scenery() {
       select:b.mine,target:ui.mate?null:mark,path:!ui.mate&&mark?[[mine.x,mine.z],mark]:null,air:b.wind,at:world.hour})
   } else if(next==='sea') {
     const pos=drawn(flag,k),air=wind(world,flag.x,flag.y)
-    sea.follow(flag.id)
+    sea.follow(flag.id); sea.settled(world.ports.filter(p=>isFounded(p.id)).map(p=>p.id))
     const items=world.ships.filter(s=>!s.port&&P.seen(world,s)).map(s=>{
       const [x,z,h]=drawn(s,k),local=wind(world,s.x,s.y),sail=s.helm?s.helm.sail:s.voyage?local.knots>24?1:2:s.owner==='guild'?2:0
       return {id:s.id,hull:s.hull,owner:colors(s),x,z,heading:h,sail,heel:heel(s,local,h,sail)}
@@ -332,13 +329,13 @@ function map(fresh) {
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
   const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale),...Object.keys(world.houses).filter(id=>world.houses[id].stage===1).map(id=>HOUSES[id].at)]
-  const model={world,marks,seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--script')}
+  const model={world,marks,shores:marksOf(world),seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--script')}
   if(!fresh) return chart.update(model)
   chart.show(model,view())
 }
 // The page the chart opens on: the sea around the ship, stretched to hold a far destination.
 function view() {
-  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y),goal=ui.at||(ui.to&&MOUTH[ui.to]),box=chart.extent(PORTS[at].sea)
+  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y,world.ports.map(p=>p.id)),goal=ui.at||(ui.to&&MOUTH[ui.to]),box=chart.extent(PORTS[at].sea)
   const spots=[s?[s.x,s.y]:MOUTH[at],...(goal?[goal]:[]),...(s&&goal?quote(world,s,goal,ui.style)?.points??[]:[])]
   const m=box[2]<500&&spots.every(p=>inAdriatic(...p))?0:180
   return [Math.min(box[0],...spots.map(p=>p[0]-m)),Math.min(box[1],...spots.map(p=>p[1]-m)),Math.max(box[2],...spots.map(p=>p[0]+m)),Math.max(box[3],...spots.map(p=>p[1]+m))]
@@ -423,6 +420,8 @@ function news() {
     }
     if(['raid','challenged','reliefSeen','defend'].includes(n.kind)) { audio.sound('alarm'); continue }
     if(['arrived','built','paid','bounty','rescued'].includes(n.kind)) audio.sound('bell')
+    if(n.kind==='surveyed') { ui.shore={id:n.site,name:null,good:null}; audio.sound('bell'); continue }
+    if(n.kind==='founded') { ui.shore=null; audio.sound('fanfare') }
     if(n.kind==='found') { ui.find=n.site; audio.sound('bell'); continue }
     if(n.kind==='fate') { ui.fate=n; audio.sound(n.n&&['thanks','won','found'].includes(n.result)?'coin':'wood'); continue }
     if(n.kind==='rank') { ui.rise=n; audio.sound('fanfare'); continue }
@@ -475,7 +474,7 @@ function counsels() {
 }
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
-  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
   view(value) { if(chart) value==='world'?chart.frame():chart.frame(view()) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
@@ -486,6 +485,8 @@ const uiActions={
   story(value) { ui.story=value||true },
   goal() { const id=P.goalPort[world.story.stage]; ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
   parley(value) { ui.parley=talk(value) },
+  shore(value) { ui.shore={id:value,name:null,good:null} },
+  toShore() { ui.at=[...MOUTH[ui.shore.id]]; ui.to=null; ui.shore=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },
   propose() { propose() },
   mate() { ui.mate=!ui.mate; mark=null },
   zoomIn() { stage?.zoom(1.25) },zoomOut() { stage?.zoom(.8) },home() { stage?.home() },
@@ -553,6 +554,7 @@ game.addEventListener('change',async e=>{
   else if(d.set) { ui[d.set]=el.value; if(d.set==='site') ui.plot=ui.work=null }
   else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
   else if(d.parley) { ui.parley[d.parley]=d.parley==='price'?Math.max(1,Math.round(Number(el.value)||1)):el.value; ui.parley.reply=null }
+  else if(d.shore) ui.shore[d.shore]=el.value
   else if(d.model==='key') { ui.keys[ui.rival]=el.value; sessionStorage.setItem('model-key-'+ui.rival,el.value) }
   else if(d.model) (ui.settings.models[ui.rival]??={limit:10})[d.model]=d.model==='limit'?Math.max(1,Number(el.value)||10):d.model==='steer'?el.checked:el.value.trim()
   else return

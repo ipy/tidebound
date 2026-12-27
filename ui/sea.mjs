@@ -107,9 +107,9 @@ function terrain(ground) {
   }
   return group
 }
-function towns(ground,art) {
+function towns(ground,art,ids=ADRIATIC) {
   const anchors=[],random=randomSource(42),kinds=['home','shop','court','stairs','home']
-  for(const id of ADRIATIC) {
+  for(const id of ids) {
     const [mx,my]=MOUTH[id]
     // Look inland for the first firm ground around the harbor mouth.
     let best=null
@@ -186,12 +186,15 @@ function realm(art) {
   const ground=continents(),group=new T.Group(),painted=new T.Group(),bare=new T.Group(),chunks=new Map(),SIZE=20,STEP=.8,n=Math.round(SIZE/STEP),material=soil()
   group.add(bare,painted)
   const homes=new Map()
-  for(const id of PORT_IDS) if(PORTS[id].sea!=='adriatic') {
+  // The firm ground behind a harbor mouth, where its houses stand.
+  const settle=id=>{
     const [mx,mz]=MOUTH[id].map(v=>v/OCEAN)
     let best=null
     for(let r=.4;r<9&&!best;r+=.3) for(let a=0;a<32&&!best;a++) { const x=mx+Math.cos(a/16*Math.PI)*r,z=mz+Math.sin(a/16*Math.PI)*r; if(ground.signed(x,z)>.35) best=[x,z] }
     if(best) homes.set(id,best)
+    return best
   }
+  for(const id of PORT_IDS) if(PORTS[id].sea!=='adriatic') settle(id)
   const tone=new T.Color(),paint=Object.fromEntries(Object.entries(CLIMATES).map(([k,c])=>[k,Object.fromEntries(['low','high','rock'].map(p=>[p,new T.Color(c[p])]))]))
   function build(cx,cz) {
     const x0=cx*SIZE,z0=cz*SIZE,out=[]
@@ -234,18 +237,21 @@ function realm(art) {
     if(anchors.length) for(const m of paintedMeshes(anchors.sort((a,b)=>a.z-b.z),art)) { painted.add(m); out.push(m) }
     return out
   }
+  const drop=key=>{ for(const m of chunks.get(key)??[]) { m.removeFromParent(); m.geometry.dispose(); if(m.material!==material) m.material.dispose() } chunks.delete(key) }
   return {group,painted,map:ground.map,fleck:ground.fleck,
+    // A town founded since the last look is built into its stretch of coast. forget() clears those of another game.
+    found(id) { const best=settle(id); if(best) drop(best.map(v=>Math.floor(v/SIZE)).join()) },
+    forget(id) { const best=homes.get(id); homes.delete(id); if(best) drop(best.map(v=>Math.floor(v/SIZE)).join()) },
     // Nearest missing chunks first. most bounds the work done in one frame.
     around(x,z,most) {
       const cx=Math.floor(x/SIZE),cz=Math.floor(z/SIZE),wanted=[]
       for(let j=-4;j<=4;j++) for(let i=-4;i<=4;i++) if(!chunks.has((cx+i)+','+(cz+j))) wanted.push([i*i+j*j,cx+i,cz+j])
       wanted.sort((a,b)=>a[0]-b[0])
       for(const [,i,j] of wanted.slice(0,most)) chunks.set(i+','+j,build(i,j))
-      for(const [key,meshes] of chunks) {
+      for(const key of [...chunks.keys()]) {
         const [i,j]=key.split(',').map(Number)
         if(Math.abs(i-cx)<7&&Math.abs(j-cz)<7) continue
-        for(const m of meshes) { m.removeFromParent(); m.geometry.dispose(); if(m.material!==material) m.material.dispose() }
-        chunks.delete(key)
+        drop(key)
       }
     }}
 }
@@ -327,6 +333,12 @@ export function createSea({renderer},art) {
   const ground=relief(survey())
   const land=new T.Group(),world=realm(art)
   land.add(terrain(ground),...towns(ground,art))
+  // Towns that captains founded, by id, with whatever was added to the home sea for them.
+  const young=new Map()
+  function settled(ids) {
+    for(const [id,meshes] of young) if(!ids.includes(id)) { for(const m of meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose() } if(!meshes.length) world.forget(id); young.delete(id) }
+    for(const id of ids) if(!young.has(id)) { const near=PORTS[id].sea==='adriatic',meshes=near?towns(ground,art,[id]):[]; if(near) land.add(...meshes); else world.found(id); young.set(id,meshes) }
+  }
   scene.add(land,world.group)
   const bytes=new Uint8Array(WIDTH*HEIGHT)
   for(let y=0;y<HEIGHT;y++) for(let x=0;x<WIDTH;x++) bytes[y*WIDTH+x]=Math.max(0,Math.min(255,(ground.signed(x+.5,y+.5)+16)*8))
@@ -472,7 +484,7 @@ export function createSea({renderer},art) {
     renderer.render(scene,camera)
   }
   let select0=null
-  return {update,broadside,salvo,frame,follow:id=>{ select0=id },
+  return {update,settled,broadside,salvo,frame,follow:id=>{ select0=id },
     resize(w,h) { ratio=w/h; half=h*renderer.getPixelRatio(); aim() },
     home() { offset.set(0,0,0); zoom=1 },
     zoom(f,x,y) { const a=point(x,y); zoom=T.MathUtils.clamp(zoom*f,mode==='battle'?.5:.28,3); aim(); offset.add(a.sub(point(x,y))) },

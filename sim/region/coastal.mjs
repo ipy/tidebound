@@ -1,8 +1,8 @@
 // War between flags, and what a captain can take from the sea. Contract: docs/sea-power.md
 import {anyone,common,others,isSeat} from './seats.mjs'
-import {PORTS,HULLS,FOUNDING,FEUDS} from './data.mjs'
+import {PORTS,HULLS,FEUDS} from './data.mjs'
 import {MOUTH,distance,route,gunsOf,inAdriatic,DOCKING,nearestPort,maxHull} from './nav.mjs'
-import {need,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn,warships} from './core.mjs'
+import {need,harbors,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn,warships} from './core.mjs'
 import {createAssault,fight,standing as afoot} from './assault.mjs'
 import {freshName} from './agents.mjs'
 import {between,pick,roll} from './random.mjs'
@@ -21,7 +21,7 @@ export const lawful=(w,flag)=>w.commission?.against===flag
 export const ransomOf=p=>Math.round(p.pop**.62*6)
 export const rewardOf=p=>800+p.guard.full*24
 export const recognition=p=>Math.round(500+p.pop**.6*8)
-export const conquerable=p=>p.id!==FOUNDING&&p.flag!=='you'&&!isSeat(p.flag)
+export const conquerable=p=>!PORTS[p.id].young&&p.flag!=='you'&&!isSeat(p.flag)
 
 // ---- wars between flags ----
 export function warWeek(w) {
@@ -46,7 +46,7 @@ export function warWeek(w) {
 function cordon(w,a,b) {
   const options=[[a,b],[b,a]].flatMap(([by,of])=>flagPorts(w,of).filter(id=>{
     const p=portOf(w,id)
-    return PORTS[id].pop<70000&&id!==FOUNDING&&(id!=='zara'||w.rank>2)&&!anyone(w,o=>o.siege?.port===p.id)&&flagPorts(w,by).some(o=>PORTS[o].sea===PORTS[id].sea)
+    return PORTS[id].pop<70000&&!PORTS[id].young&&(id!=='zara'||w.rank>2)&&!anyone(w,o=>o.siege?.port===p.id)&&flagPorts(w,by).some(o=>PORTS[o].sea===PORTS[id].sea)
   }).map(port=>({port,by})))
   if(!options.length) return
   const {port,by}=pick(w,options),[x,y]=MOUTH[port],c={port,by,until:w.hour+24*between(w,42,77),ships:[]}
@@ -81,7 +81,7 @@ export function watchHour(w) {
 }
 
 // ---- the captain's own siege ----
-export const offing=w=>{ const s=flagship(w); if(!s||s.port||s.owner!=='you') return null; const id=nearestPort(s.x,s.y); return distance([s.x,s.y],MOUTH[id])<NEAR(id)?id:null }
+export const offing=w=>{ const s=flagship(w); if(!s||s.port||s.owner!=='you') return null; const id=nearestPort(s.x,s.y,harbors(w)); return distance([s.x,s.y],MOUTH[id])<NEAR(id)?id:null }
 export function outrage(w,flag,hard) {
   const just=lawful(w,flag)
   for(const p of w.ports) if(p.flag===flag) p.standing=Math.min(p.standing,-hard)
@@ -134,7 +134,7 @@ export function siegeHour(w) {
 function send(w,p,flag,why) {
   const from=flagPorts(w,flag).filter(id=>id!==p.id&&!cordoned(w,id)&&route(MOUTH[id],MOUTH[p.id])).sort((a,b)=>distance(MOUTH[a],MOUTH[p.id])-distance(MOUTH[b],MOUTH[p.id]))[0]
   if(!from) return false
-  const size=p.guard.full,[line,escort]=warships(w,flag,2),hulls=size<100?[escort]:size<300?[line,escort]:[line,line,escort]
+  const size=Math.max(p.guard.full,PORTS[p.id].young?60:0),[line,escort]=warships(w,flag,2),hulls=size<100?[escort]:size<300?[line,escort]:[line,line,escort]
   hulls.forEach((hull,i)=>{
     const s=newShip(w,'crown',hull,freshName(w),MOUTH[from])
     Object.assign(s,{colors:flag,stores:1e7,troops:Math.min(200,Math.round(size*(why==='relief'?.4:.85)/hulls.length)),post:p.id,errand:why})
@@ -267,7 +267,7 @@ export function garrisonTo(w,n) {
   move(w,s,-n); p.guard.men+=n
 }
 function lose(w,p) {
-  p.flag=p.held.foe; p.held=null; p.guard.men=Math.round(p.guard.full*.5); p.standing=-45
+  p.flag=p.held.foe; p.held=null; if(p.founder==='you') { p.founder=null; p.fund=0 } p.guard.men=Math.round(p.guard.full*.5); p.standing=-45
   delete w.offices[p.id]
   note(w,'lostPort',{port:p.id}); chronicle(w,'lostPort',{port:p.id})
 }
@@ -303,11 +303,16 @@ export function garrisonDay(w,p) {
 }
 export function garrisonWeek(w,p) {
   p.guard.full=garrison(p); p.levied=Math.max(0,(p.levied||0)-Math.ceil(musterOf(p)/4))
+  // A crown that claims this shore hears of the town in time, and counts it as taken from it.
+  if(p.claim&&p.claim.at<=w.hour&&p.flag==='you') {
+    p.held={foe:p.claim.by,since:w.hour,next:w.hour+24*between(w,60,110),beaten:0,known:false}
+    p.claim=null; note(w,'claimed',{port:p.id,flag:p.held.foe}); chronicle(w,'claimed',{port:p.id,flag:p.held.foe})
+  }
   const h=p.held
   if(!h) return
   stand(w,p.id,(p.supply-.6)*4+(p.standing<0?1:0))
   if(p.standing<-20||p.supply<.35) { p.guard.men=Math.floor(p.guard.men*.88); note(w,'unrest',{port:p.id}) }
-  if(p.guard.men<4) return lose(w,p)
+  if(p.guard.men<4&&!PORTS[p.id].young) return lose(w,p)
   if(!h.known&&h.next<=w.hour&&!w.ships.some(s=>s.owner==='crown'&&s.post===p.id)) { h.next=w.hour+24*150; if(!send(w,p,h.foe,'retake')) h.known=true }
 }
 // After a fight at sea that decided whether help gets through.

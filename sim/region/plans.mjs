@@ -1,5 +1,5 @@
 // What a rival house means to do this month, and who supplies each port. See docs/contenders.md.
-import {COMPANIES,RIVALS,HULLS,GOODS,GOOD_IDS,rangeOf,trades} from './data.mjs'
+import {PORTS,COMPANIES,RIVALS,HULLS,GOODS,GOOD_IDS,rangeOf,trades} from './data.mjs'
 import {sellAt} from './market.mjs'
 import {need,portOf,remembered,leads,part,traders} from './core.mjs'
 
@@ -12,7 +12,7 @@ const fleetOf=(w,id)=>w.ships.filter(s=>s.owner===id)
 const named=(kind,port)=>port?kind+'.'+port:kind
 // Every plan open to a house now, by name. Ports it has no report of are not on the list.
 export function plansFor(w,id) {
-  return ['steady','save','guard',...fleetOf(w,id).length<berthsOf(w,id)?['grow']:[],...rangeOf(id).filter(port=>port!=='comisa'&&w.reports[id][port]).map(port=>'court.'+port)]
+  return ['steady','save','guard',...fleetOf(w,id).length<berthsOf(w,id)?['grow']:[],...rangeOf(id).filter(port=>!PORTS[port].young&&w.reports[id][port]).map(port=>'court.'+port)]
 }
 // How well a port would pay for a load of what it buys, by this house's own reports.
 const promise=(w,id,port)=>{
