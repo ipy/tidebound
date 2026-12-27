@@ -313,15 +313,20 @@ details .seg{margin:6px 0}
 .ranks>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
 .ranks .bar small:first-child{min-width:5em}
 .sheets{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.sheets li{border:1.500px dashed #8a6533;padding:6px 8px;line-height:1.2;font-size:15px}
+.sheets li:not(:has(button)){border:1.500px dashed #8a6533;padding:6px 8px;line-height:1.2;font-size:15px}
+.sheets li button{width:100%;height:100%;font-size:15.500px}
+#panel .sheets button small{color:#e6cfa4}
 .sheets small{display:block;color:var(--muted)}
-.sheets .got{border-style:solid;background:#2f6a5540}
+.sheets .got:not(:has(button)){border-style:solid;background:#2f6a5540}
+#panel .sheets .got button{--under:#1d4348;border-image:var(--held)}
 .sheets.landing{grid-template-columns:repeat(4,1fr)}
 .yields{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:8px 0}
 .yields span{display:inline-flex;align-items:center;gap:5px}
 .yields .pic{width:30px;height:30px}
 .shore .body>p{margin:6px 0}
 .sheets .got b::after{content:" ✓";color:var(--green)}
+.sheets .got button{position:relative}
+.sheets .got button b::after{content:"✓";position:absolute;right:1px;top:-5px;color:#ffdf90}
 
 /* ---- chart table ---- */
 #chartroom{inset:0;pointer-events:auto;background:radial-gradient(#0003,#000a),url(./fittings/rail.webp) 0 -42px/240px 150px,#4d2b17;background-size:auto,240px 150px}

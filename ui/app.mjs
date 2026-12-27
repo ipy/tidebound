@@ -370,6 +370,8 @@ function map(fresh) {
   if(!fresh) return chart.update(model)
   chart.show(model,view())
 }
+// Opening a page brings time down to its normal pace, so that weeks do not pass while it is read.
+function unhurried() { if(ui.panel&&!ui.shared&&ui.speed>1) ui.speed=1 }
 // The page the chart opens on: the sea around the ship, stretched to hold a far destination unless the sea alone is asked for.
 function view(stretch=true) {
   const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y,world.ports.map(p=>p.id)),goal=stretch&&(ui.at||(ui.to&&MOUTH[ui.to])),box=chart.extent(PORTS[at].sea)
@@ -521,16 +523,17 @@ const uiActions={
   shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
   view(value) { if(chart) value==='world'?chart.frame():chart.frame(view(false)) },
-  cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
-  quest() { ui.panel='guild' },
+  cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null; unhurried() },
+  quest() { ui.panel='guild'; unhurried() },
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
   resume() { ui.resumed=false; arrived() },
   yes() { const {run}=ui.ask; ui.ask=null; run() },
   story(value) { ui.story=value||true },
   // Someone who still waits here speaks again. Otherwise the chart shows the way.
-  goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } else if(world.story.stage===1) { ui.at=[...WRECK]; ui.to=null } },
+  goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } else if(world.story.stage===1) { ui.at=[...WRECK]; ui.to=null } unhurried() },
   parley(value) { ui.parley=talk(value) },
   shore(value) { ui.shore={id:value,name:null,good:null} },
+  bound(value) { ui.to=value===whereabouts(world)?ui.to:value; ui.at=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },
   toShore() { ui.at=[...MOUTH[ui.shore.id]]; ui.to=null; ui.shore=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },
   propose() { propose() },
   mate() { ui.mate=!ui.mate; mark=null },
@@ -562,7 +565,7 @@ game.addEventListener('click',e=>{
   } else if(d.order) { command({type:'orders',...JSON.parse(d.order)}); ui.mate=false }
   else if(d.unit) led('unit'+d.unit)
   else if(d.panel) {
-    ui.panel=ui.panel===d.panel?'':d.panel
+    ui.panel=ui.panel===d.panel?'':d.panel; unhurried()
     ui.work=ui.plot=null; ui.ruled=''
     if(ui.panel==='works') { ui.site=null; harbor?.home() }
     if(ui.panel==='chart') ui.mover=null
@@ -636,7 +639,7 @@ addEventListener('keydown',e=>{
   else if(P.placing(world,ui)&&e.key.startsWith('Arrow')) { e.preventDefault(); walk(e.key) }
   else if(P.placing(world,ui)&&e.key==='Enter'&&ui.plot!==null&&!e.target.matches('button')) { $('panel').querySelector('.main').click(); return }
   else if('123'.includes(e.key)) pace(Number(e.key))
-  else if(e.key==='m'||e.key==='M') { if(world.battle||world.assault) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null }
+  else if(e.key==='m'||e.key==='M') { if(world.battle||world.assault) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null; unhurried() }
   else return
   render()
 })

@@ -206,7 +206,7 @@ workNote.press|用本地葡萄酿酒。|用本地葡萄釀酒。|Makes wine from
 workNote.weaving|将羊毛织成呢绒。|將羊毛織成呢絨。|Weaves wool into cloth.|羊毛を毛織物に仕立てる。|Teje la lana en paños.
 workNote.glassworks|用盐碱与燃料烧制玻璃。|用鹽鹼與燃料燒製玻璃。|Makes glass from salts and fuel timber.|塩類と薪でガラスを作る。|Hace vidrio con sales y leña.
 workNote.ropeyard|修理省三成，可在此改装。|修理省三成，可在此改裝。|Repairs cost 30% less and refits become possible.|修理費が三割減り、改装もできる。|Reparar cuesta un 30 % menos y permite reformas.
-workNote.homes|容纳更多居民，需求与产出随之增长。|容納更多居民，需求與產出隨之增長。|Room for more residents, who work and buy.|住民が増え、働き手と買い手になる。|Espacio para más vecinos, que trabajan y compran.
+workNote.homes|容纳更多居民，他们做工也购物。不收租金。|容納更多居民，他們做工也購物。不收租金。|Room for more residents, who work and buy. They pay no rent.|住民が増え、働き手と買い手になる。家賃は入らない。|Espacio para más vecinos, que trabajan y compran. No pagan alquiler.
 workNote.beacon|减轻附近船只的风暴损伤。|減輕附近船隻的風暴損傷。|Ships nearby suffer less in a gale.|付近の船の荒天被害を減らす。|Los barcos cercanos sufren menos en los temporales.
 workNote.battery|扩大海盗不敢进入的水域。|擴大海盜不敢進入的水域。|Widens the water raiders will not enter.|海賊が近寄れない海域を広げる。|Amplía las aguas que los corsarios evitan.
 build|开工 −{n}|開工 −{n}|Begin work −{n}|着工 −{n}|Empezar obra −{n}
