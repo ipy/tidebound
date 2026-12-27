@@ -216,6 +216,10 @@ details .seg{margin:6px 0}
 .entry{border-bottom:1px solid var(--rule);padding-bottom:7px;font-size:16.5px}
 .entry small{display:block;color:var(--muted)}
 .goal{color:var(--red)}
+.pulse{margin:12px 0 4px;font-style:italic}
+.pulse.fall,.pulse.goods,.pulse.homes{color:var(--red)}
+.pulse.grow{color:var(--green)}
+.effect{display:flex;align-items:center;gap:8px;color:var(--green)}
 .tips span{display:inline-flex;align-items:center;gap:3px;margin-right:12px;font-size:16px}
 .tips b{color:var(--green)}
 .mate{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
@@ -358,7 +362,7 @@ details .seg{margin:6px 0}
   .talk{padding:20px 15px 24px}
   .talk .card{padding:20px 20px 20px;min-height:0}
   .bust{width:112px;left:16px;bottom:calc(100% + 24px)}
-  .talk .card h2{font-size:21px}
+  .talk .card h2{font-size:21px} .talk .card h2::after{display:none}
   .plates{top:138px;left:4px;right:4px;gap:3px}
   .plate{width:calc(50% - 2px);border-width:14px;border-image-width:14px;font-size:12.5px}
   .plate>b{font-size:13px}

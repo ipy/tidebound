@@ -1,5 +1,5 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
-import {GOOD_IDS,PORTS,HULLS,BUILDINGS,MATES} from './data.mjs'
+import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS} from './data.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER} from './nav.mjs'
 import {buyAt,sellAt,target} from './market.mjs'
 
@@ -57,6 +57,7 @@ export const visible=(w,id)=>whereabouts(w)===id||built(portOf(w,id),'warehouse'
 // Loading and landing share one queue per berth. Private berths are listed last.
 export function handle(w,p,s,qty) {
   if(!qty) return
+  p.moved+=qty
   const usable=p.berths.map((_,i)=>i).filter(i=>i<PORTS[p.id].berths||s.owner==='you'||s.owner==='client')
   const slot=s.free>w.hour&&s.berth!=null?s.berth:usable.reduce((a,b)=>p.berths[b]<=p.berths[a]?b:a)
   s.free=Math.max(w.hour,s.free,p.berths[slot])+qty/6
@@ -116,6 +117,9 @@ export function estimate(w,s,points) {
   }
   return {hours,length,wary:length?wary/length:0}
 }
+// Ports that ask no dues, after what was done with the finished map.
+const KEEPERS=Object.values(SHEETS).map(s=>s.port)
+export const welcome=(w,id)=>w.atlas.end==='senate'?PORTS[id].flag==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id)
 export function quote(w,s,to,style='direct') {
   const goal=typeof to==='string'?MOUTH[to]:to
   const path=route(s.port?MOUTH[s.port]:[s.x,s.y],goal,style,HULLS[s.hull].deep&&!w.pilot)
@@ -126,7 +130,7 @@ export function quote(w,s,to,style='direct') {
   const want=Math.min(most,Math.ceil(hours*1.5+48))
   const add=s.port?Math.max(0,want-s.stores):0
   const stores=Math.ceil(add/24*HULLS[s.hull].crew/11)
-  const dues=s.port?Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14)):0
+  const dues=!s.port||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14))
   const typical=length/(HULLS[s.hull].speed*.66)
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
     stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),short:!s.port&&s.stores<hours}

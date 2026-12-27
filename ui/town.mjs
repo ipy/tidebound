@@ -225,10 +225,18 @@ const LOOK={
   malacca:['timber',4,[0xffffff]],bantam:['grain',4,[0xffffff]],ternate:['fish',2,[0xffffff]],quanzhou:['cloth',6,[0xffffff]],hirado:['timber',3,[0xffffff]]
 }
 
-// pop shapes Comisa, which starts as a landing. works is the list on the player's lots.
-export function town(port,{pop=0,works=[]}={}) {
-  const [trade,streets,tones]=LOOK[port]
-  const rows=port==='comisa'?Math.min(4,Math.floor(pop/420)):streets
+// Streets a port has reached. It gains or loses one as its people come and go. Comisa starts as a landing.
+export const terraces=(port,pop)=>{
+  if(port==='comisa') return Math.min(4,Math.floor(pop/420))
+  const share=pop/PORTS[port].pop
+  return Math.max(1,Math.min(6,LOOK[port][1]+(share>1.35?2:share>1.12?1:share<.85?-1:0)))
+}
+// How busy the quay looks, from 0 to 3, by loads handled in a week.
+export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
+// works is the list on the player's lots.
+export function town(port,{pop=PORTS[port].pop,bustle:stir=1,works=[]}={}) {
+  const [trade,,tones]=LOOK[port]
+  const rows=terraces(port,pop)
   const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
   const k=kit(seed), market=kit(seed+1)
   const anchors=[]
@@ -306,11 +314,9 @@ export function town(port,{pop=0,works=[]}={}) {
   place('porter',6.51,-.57,.57,'market')
   place('porter',9.92,-1.94,.55,'market')
   place('merchants',9.65,-.67,1.02,'market')
-  place('cart',-13.6,-1.5,1.76,'market')
-  place('cart',-1.62,-2.18,1.63,'market')
-  place('team',7.52,-1.3,2.65,'market')
-  place('cart',12.46,-3.04,1.8,'market')
-  place('team',-20,-1,2.51,'market')
+  // Carts and teams gather as cargo does.
+  for(const [least,kind,x,z,width] of [[0,'cart',-1.62,-2.18,1.63],[1,'cart',-13.6,-1.5,1.76],[1,'team',7.52,-1.3,2.65],[2,'cart',12.46,-3.04,1.8],[2,'team',-20,-1,2.51],
+    [3,'cart',15.6,-1.35,1.7],[3,'merchants',-10.9,-1.1,1],[3,'team',-16.6,-1.9,2.5],[3,'porter',3.9,-.62,.56]]) if(stir>=least) place(kind,x,z,width,'market')
   for(const [x,z,w] of [[-14,3.4,2.73],[5.76,6.54,2.65]])
     place('skiff',x,z,w,'market',.12)
   for(const side of [-1,1]) {

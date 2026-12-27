@@ -3,7 +3,7 @@ import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
 import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,LOTS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,trades,rangeOf} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING} from './nav.mjs'
-import {townDay,make,target,buyAt,sellAt,growth} from './market.mjs'
+import {townDay,make,target,buyAt,sellAt,growth,staffing,USUAL} from './market.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,built,note,chronicle,stand,newShip,observe,hear,
@@ -18,7 +18,7 @@ export function start(seed=1550) {
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
     story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     mates:{},atlas:{stage:0,sheets:{}},offices:{},debt:0,trek:null,feasts:{}}
-  w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,standing:0,berths:Array(PORTS[id].berths).fill(0),
+  w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,berths:Array(PORTS[id].berths).fill(0),
     works:[],store:zero(),storeCost:zero(),news:{}}))
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
     const net=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]||0)-(PORTS[p.id].uses[g]||0)
@@ -257,11 +257,11 @@ function construction(w,p) {
     }
     if(def.wage) {
       if(c.cash<def.wage) { b.why='cash'; continue }
-      c.cash-=def.wage
+      c.cash-=def.wage; b.run=(b.run||0)-def.wage
     }
     b.why=null
     if(!def.recipe) continue
-    const [good,rate,inputs]=def.recipe,stocked=built(p,'warehouse')
+    const [good,rate,inputs]=def.recipe,stocked=built(p,'warehouse'),hands=staffing(p)
     for(const [g,per] of Object.entries(inputs)) {
       const want=Math.max(0,Math.ceil(rate*per)-p.store[g])
       for(let i=0;i<want&&p.stock[g]>0&&buyAt(p,g)<=c.cash&&buyAt(p,g)<GOODS[g].base*1.9;i++) {
@@ -271,7 +271,7 @@ function construction(w,p) {
     }
     const before={...p.store}
     b.rest??={}
-    const {made,used,missing}=make(p.store,b.rest,[good,rate,inputs],1)
+    const {made,used,missing}=make(p.store,b.rest,[good,rate,inputs],hands)
     let inputCost=0
     for(const g in used) if(used[g]) {
       const share=Math.round(p.storeCost[g]*used[g]/before[g])
@@ -279,7 +279,8 @@ function construction(w,p) {
     }
     w.flow.made[good]+=made
     p.storeCost[good]+=inputCost
-    if(missing) b.why=missing
+    b.run=(b.run||0)+made*sellAt(p,good)-inputCost
+    b.why=missing??(hands<.9?'hands':null)
     // Output leaves by the market when there is nowhere to keep it.
     const spill=stocked?Math.max(0,-storeRoom(p)):made
     for(let i=0;i<spill&&p.store[good]>0;i++) {
@@ -296,7 +297,7 @@ function midnight(w) {
   for(const [id,c] of Object.entries(w.companies)) {
     let due=c.arrears
     for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)
-    if(id==='you') due+=Object.keys(w.mates).length*MATE_WAGE
+    if(id==='you') due+=Object.values(w.mates).filter(m=>!m.told).length*MATE_WAGE
     const paid=Math.min(c.cash,due)
     c.cash-=paid
     if(id==='you'&&!c.arrears&&due>paid) note(w,'arrears',{owed:due-paid})
@@ -317,6 +318,8 @@ function midnight(w) {
   }
   if(day(w)%7===0) {
     for(const p of w.ports) weekly(w,p)
+    // A printed map is written on by everyone who sails with it.
+    if(w.atlas.end==='publish') for(const id of Object.keys(w.landed)) observe(w,'you',portOf(w,id))
     rivalWeek(w)
     const c=w.companies.you
     if(w.debt) {

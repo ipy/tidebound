@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {town} from './town.mjs'
+import {town,terraces} from './town.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
 
@@ -118,15 +118,15 @@ export function createHarbor({renderer,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,pop,works,ships,preview,select}) {
-    const nextCity=JSON.stringify([port,port==='comisa'?Math.floor(pop/420):0,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+  function update({port,pop,bustle,works,ships,preview,select}) {
+    const nextCity=JSON.stringify([port,terraces(port,pop),bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,anchors}=town(port,{pop,works})
+      const {terrain,anchors}=town(port,{pop,bustle,works})
       city=[...terrain,...paintedMeshes(anchors,art)]
-      people=walkers(art)
+      people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
       const lights=anchors.filter(a=>['home','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
       lamps.geometry.dispose()

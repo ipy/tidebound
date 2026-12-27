@@ -1,5 +1,5 @@
 // Marginal quotes, physical stock and town life.
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,trades} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,RIVALS,rangeOf,trades} from './data.mjs'
 
 const RESERVE_DAYS=26
 export const HOLD_BACK=.94
@@ -66,12 +66,15 @@ export function make(store,rest,[good,rate,inputs],scale) {
   store[good]+=made
   return {made,used,missing}
 }
+// What the captain chose about the channel off Zara still shapes its trade.
+const lantern=(w,p)=>p.id==='zara'&&w.story.light?1.25:1
+const coasters=(w,p)=>w.story.sold&&(p.id==='zara'||p.id==='spalato')?2:1
 export function townDay(w,p) {
   const day=Math.floor(w.hour/24),g=growth(p),flow=w.flow
   for(const recipe of PORTS[p.id].makes) {
     const [good,rate,inputs]=recipe
     if(p.stock[good]>=2.6*target(p,good)) continue
-    const {made,used}=make(p.stock,p.rest,[good,rate*season(good,day),inputs],g)
+    const {made,used}=make(p.stock,p.rest,[good,rate*season(good,day)*(good==='fish'||good==='salt'?lantern(w,p):1),inputs],g)
     flow.made[good]+=made
     for(const k in used) flow.used[k]+=used[k]
   }
@@ -90,22 +93,38 @@ export function townDay(w,p) {
   }
   // Explicit external counterparty: caravans and small boats close five percent of a gap.
   for(const good of GOOD_IDS) if(trades(p.id,good)) {
-    const n=whole(p,'land:'+good,.05*(target(p,good)-p.stock[good]))
+    const n=whole(p,'land:'+good,.05*coasters(w,p)*(target(p,good)-p.stock[good]))
     const moved=Math.max(-p.stock[good],n)
     p.stock[good]+=moved
     flow.land[good]+=moved
   }
   const supply=need?met/need:1
   p.supply=Math.round((p.supply*.93+supply*.07)*1e4)/1e4
-  if(day%7===0) {
-    const homes=p.works.filter(b=>b.type==='homes'&&b.done).length
-    const open=PORTS[p.id].pop
-    const room=p.id==='comisa'?320+homes*900+p.works.filter(b=>b.done&&BUILDINGS[b.type].wage).length*140:open*(1.05+homes*.12)
-    const work=p.id==='comisa'?.09:.004
-    const mood=classes(p),cheer=.7+.3*(mood.poor+mood.middle+mood.rich)/3+(w.offices?.[p.id]==='low'?.4:0)
-    const change=p.supply>.62?Math.min(room-p.pop,p.pop*work*(p.supply-.55)*2*cheer):-p.pop*.006*(1-p.supply)
-    p.pop=Math.max(Math.round(open*.5),Math.round(p.pop+change))
-  }
+  const mood=classes(p)
+  p.ease=Math.round((p.ease*.985+(mood.poor+mood.middle+mood.rich)/3*.015)*1e4)/1e4
+  if(day%7===0) settleWeek(w,p)
+}
+// Residents follow goods and work, and stay only where there is a roof. See docs/living-harbor.md.
+const HOUSEHOLD=12,SHARE=.25
+const done=(p,type)=>p.works.filter(b=>b.done&&(!type||b.type===type))
+export const posts=p=>done(p).reduce((n,b)=>n+(BUILDINGS[b.type].hands||0),0)
+export const staffing=p=>Math.min(1,Math.floor(p.pop*SHARE)/Math.max(1,posts(p)))
+export const housing=p=>p.id==='comisa'?320+done(p,'homes').length*900:PORTS[p.id].pop*(1.3+done(p,'homes').length*.12)
+const appeal=p=>{ const d=p.ease-USUAL[p.id]; return d>0?.45*d/(1-USUAL[p.id]):d }
+export const draw=p=>(p.id==='comisa'?320*p.ease:PORTS[p.id].pop*(1+appeal(p)))+(posts(p)+p.trade/3)*HOUSEHOLD*p.ease
+function settleWeek(w,p) {
+  p.trade=Math.round((p.trade*.8+p.moved*.2)*100)/100; p.moved=0
+  for(const b of p.works) if(b.done) { b.net=Math.round(b.run||0); b.run=0 }
+  const goal=Math.min(draw(p),housing(p)),pace=(p.id==='comisa'?.07:.006)*(w.offices[p.id]==='low'?1.4:1)
+  const change=p.supply<.4?-p.pop*.01:goal>p.pop?Math.min(goal-p.pop,Math.max(1,p.pop*pace)):Math.max(goal-p.pop,-p.pop*.006)
+  p.pop=Math.max(Math.round(PORTS[p.id].pop*.5),Math.round(p.pop+change))
+}
+// The one thing that moves this port now, or holds it back.
+export function pulse(p) {
+  const goal=Math.min(draw(p),housing(p))
+  if(p.supply<.4||goal<p.pop*.99) return p.supply>=.4&&housing(p)<draw(p)?'homes':'fall'
+  if(goal>p.pop*1.01) return 'grow'
+  return housing(p)<draw(p)?'homes':p.ease<.9?'goods':'work'
 }
 // How well each class of household finds what it buys, from 0 to 1.
 const CLASS={poor:['staple'],middle:['yard','craft'],rich:['fine','exotic']}
@@ -114,3 +133,13 @@ export const classes=p=>Object.fromEntries(Object.keys(CLASS).map(rank=>{
   const list=wants(p,rank)
   return [rank,list.length?list.reduce((n,g)=>n+Math.min(1,p.stock[g]/(target(p,g)*.6)),0)/list.length:1]
 }))
+// What each port is used to: its own produce, the overland trade and the houses that call there.
+const usual=id=>{
+  const {uses,makes}=PORTS[id],part=families=>{
+    const list=Object.keys(uses).filter(g=>families.includes(GOODS[g].family)),made=g=>makes.find(m=>m[0]===g)?.[1]||0
+    return list.length?list.reduce((n,g)=>n+Math.min(1,Math.max(0,NORMAL[id][g]-20*Math.max(0,uses[g]-made(g)))/(NORMAL[id][g]*.6)),0)/list.length:1
+  }
+  const base=Object.values(CLASS).reduce((n,f)=>n+part(f),0)/3
+  return Math.round(Math.min(.9,base+.1+.07*RIVALS.filter(r=>rangeOf(r).includes(id)).length)*1e4)/1e4
+}
+export const USUAL=Object.fromEntries(PORT_IDS.map(id=>[id,usual(id)]))

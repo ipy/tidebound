@@ -12,10 +12,15 @@ const LANGS=['zh-Hans','zh-Hant','en','ja','es']
 const edit=(page,body)=>page.evaluate(`(()=>{ const w=structuredClone(tidebound.world); (${body})(w); tidebound.world=w })()`)
 const world=(page,expression)=>page.evaluate(`(w=>${expression})(tidebound.world)`)
 const until=(page,expression,ms=25000)=>page.waitForFunction(`(w=>${expression})(tidebound.world)`,null,{timeout:ms,polling:100})
+// Answers a story scene and reads what came of it.
+async function choose(page,choice) {
+  await page.click('#do-story-'+choice)
+  await page.waitForSelector('#card-close'); await page.click('#card-close')
+}
 async function begin(page) {
   await page.goto(BASE+'?debug')
   await page.click('#begin')
-  await page.click('#do-story-promise')
+  await choose(page,'promise')
 }
 const calm=page=>edit(page,"w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; w.omen=1e9; w.rank=7 }")
 
@@ -85,6 +90,20 @@ const parts={
     await until(page,"w.ports.find(p=>p.id==='zara').berths.length===2&&w.ledger.length>=1",45000)
     return `berth built and ${await world(page,'w.ledger.length')} delegated voyage(s) booked`
   },
+  async town(page) {
+    // Zara on bare shelves and Zara well supplied, a year each, read from the panel and the painted harbor.
+    await begin(page); await calm(page); await page.click('#speed-0')
+    const year=async(shelves)=>{
+      await page.evaluate(share=>{ const w=structuredClone(tidebound.world),p=w.ports.find(p=>p.id==='zara'); p.pop=7200*share; p.ease=share>1?1:.4; p.trade=share>1?150:4; tidebound.world=w },shelves)
+      await page.waitForTimeout(900)
+      if(process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/town-${shelves}.png`})
+      await page.click('#tab-works'); const said=await page.textContent('.pulse'); await page.click('#tab-works')
+      return said
+    }
+    const bare=await year(.75),full=await year(1.29)
+    assert.match(bare,/leaving/); assert.match(full,/roof|Growing/); assert.notEqual(bare,full)
+    return `"${bare}" then "${full}"`
+  },
   async saves(page,context) {
     await begin(page); await calm(page)
     await page.click('#tab-market'); await page.click('#buy-salt'); await page.click('#speed-0')
@@ -113,12 +132,12 @@ const parts={
   async story(page) {
     await begin(page); await calm(page)
     await edit(page,"w=>{ w.companies.you.cash=3000; const s=w.ships.find(s=>s.id===w.you.ship); s.port=null; s.x-=8; s.y+=14; w.pending={kind:'wreck'} }")
-    await page.click('#do-story-rescue')
+    await choose(page,'rescue')
     const land=async port=>{ await edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port=null; s.voyage=null }`); await edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.voyage=null; s.helm=null }`) }
-    await land('zara'); await page.click('#do-story-follow')
-    await land('spalato'); await page.click('#do-story-ledger')
+    await land('zara'); await choose(page,'follow')
+    await land('spalato'); await choose(page,'ledger')
     await edit(page,"w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.cargo.timber=16; s.cargo.iron=4 }")
-    await land('zara'); await page.click('#do-story-light')
+    await land('zara'); await choose(page,'light')
     await page.click('#tab-log')
     assert.match(await page.textContent('#panel'),/lantern burns/)
     return 'rescued the crew and raised the light'

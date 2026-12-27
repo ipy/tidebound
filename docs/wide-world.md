@@ -4,7 +4,7 @@ The Adriatic release had one sea, one short story and no reason to leave. This i
 
 ## Audit against the two references
 
-The player asked for economic systems at least as deep as Patrician III and a global map with storytelling like Uncharted Waters IV. The reference columns come from general knowledge of both games, not a side-by-side play session. "Partial" and "Missing" are open work, not exclusions.
+The player asked for economic systems at least as deep as Patrician III and a global map with storytelling like Uncharted Waters IV. The reference columns come from general knowledge of both games, not a side-by-side play session. The table describes differences. It is not a work list. [Our own chapters](requirements.md) decide what is built.
 
 ### Economy and city, against Patrician III
 
@@ -37,7 +37,7 @@ The player asked for economic systems at least as deep as Patrician III and a gl
 | Named duels, equipment, taverns, languages | None | Missing |
 | Blockade, landing, siege and control of ports | None | Missing, specified in [conflict C2](conflict.md#c2-on-the-coast) |
 
-The biggest remaining gaps, in order: control of ports by sea power, sailing several own ships as one fleet, longer production chains with housing, higher public office, and more scenes for companions and rivals.
+Open commitments from our own chapters: control of ports by sea power, and several own ships sailing as one fleet.
 
 ## Rules added
 

@@ -40,7 +40,7 @@ for (const port of PORT_IDS) {
   const kinds=Object.keys(BUILDINGS).filter(b=>b!=='berth')
   for(const done of [true,false]) for(let at=0;at<kinds.length;at+=LOTS) {
     const works=kinds.slice(at,at+LOTS).map((type,lot)=>({type,lot,done,share:.5}))
-    const {terrain,anchors}=town(port,{pop:1800,works})
+    const {terrain,anchors}=town(port,{pop:port==='comisa'?1800:undefined,bustle:3,works})
     const {batches}=district(anchors)
     const names=new Set([...terrain.map(mesh=>mesh.name),...batches.map(b=>b.action)])
     for(const name of ['town','market','log',...works.map(w=>'lot'+w.lot)]) assert.ok(names.has(name),`${port} lacks ${name}`)

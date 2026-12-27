@@ -11,8 +11,8 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | R1 | Integrated, external review open | [Regional release contract](regional-release.md). See the open checks below |
 | R2-A | Integrated, external review open | [Wide world contract](wide-world.md) and its audit |
 | R2-B | Next | Port control by sea power: blockade, landing and siege. Several own ships sailing and fighting as one fleet |
-| R2-C | Planned | Longer production chains, housing and higher public office |
-| R2-D | Planned | Regional stories, further companion scenes and rivals as characters |
+| R2-C | Integrated, human playtest open | [Pace, chance and renown](pacing.md) |
+| R2-D | Integrated, human playtest open | [A harbor that answers](living-harbor.md). Existing systems act on each other |
 | R2-E | Planned | Separate multiplayer validation |
 
 ## R1 open checks

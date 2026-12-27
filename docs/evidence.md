@@ -96,3 +96,22 @@ Built against the [ship's console](presentation.md#ships-console) and the [pace 
 - A first visit grew from about 0.6 MB to 728 KB for Latin languages and 679 KB for Chinese and Japanese. The limit in `scripts/verify-dist.mjs` was raised from 700 to 740 KB for the carved interface and its pictures.
 - Reviewed by eye at 1440×900 and 390×844: title, dialogs, meetings, raid, battle, chart and every panel, in English with samples in Simplified Chinese and Japanese.
 - Not verified: whether people find it fun. No human playtest of this build has been recorded, and the bots measure rhythm and balance only. Everything listed as unverified under R1 still applies.
+
+## R2-D | A harbor that answers
+
+Contract: [living harbor](living-harbor.md). Measured over 360 days on seed 3 with every good the port uses kept on its shelves, against the port left to rivals and overland trade.
+
+| Port | Before, alone / supplied | After, alone / supplied |
+| --- | --- | --- |
+| Zara, opening 7,200 | 7,560 / 7,560 | 7,234 / 9,360 |
+| Bari, opening 13,500 | 14,175 / 14,175 | 15,545 / 17,550 |
+| Comisa, supplied, homes only | 2,120 | 319 |
+| Comisa, supplied, two works only | 600 | 320 |
+| Comisa, supplied, two works and two homes | not measured | 845 |
+
+- The first version compared every port with one level of comfort and halved distant cities in three unattended years. Each port is now compared with what its own produce, overland trade and calling houses usually give it. Afterwards every port stayed between 0.85 and 1.39 of its opening population on seeds 3 and 9.
+- `test/harbor.test.mjs` covers growth, decline, the named cause, hands, traffic, 36 story outcomes in five languages and each lasting consequence.
+- The pacing run stayed solvent on seeds 1 to 6: 1,981 to 5,189 ducats after 60 days, a new ship by day 4 to 12, rank 4.
+- First download: 731 KB in English, 682 KB in Chinese and Japanese. The limit was not raised.
+- Captures of a poor and a busy Zara, the works panel and outcome cards were inspected at desktop and phone width.
+- Open: no person has played it, and the texts have had no native review.

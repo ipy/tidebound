@@ -31,14 +31,14 @@ test('damaged, foreign and future saves are refused, and old ones need a known m
   assert.throws(()=>unseal({hello:1}),/format/)
   assert.throws(()=>unseal(null),/format/)
   assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
-  assert.throws(()=>unseal(good,MIGRATIONS,4),/version/)
-  assert.equal(unseal(good,{3:w=>({...w,v:4})},4).world.v,4)
+  assert.throws(()=>unseal(good,MIGRATIONS,5),/version/)
+  assert.equal(unseal(good,{4:w=>({...w,v:5})},5).world.v,5)
   assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/); assert.throws(()=>unseal(seal({v:2,ports:[]},0)),/content/)
 })
 test('a save from the Adriatic-only release opens into the wide world and keeps playing',()=>{
   const record=JSON.parse(readFileSync(new URL('./fixtures/save-v1.json',import.meta.url))),old=JSON.parse(record.body)
   const {world:w}=unseal(record)
-  assert.equal(w.v,3); assert.ok(w.fame>=0&&w.rank>=0&&w.landed.zara===0); assert.equal(w.ports.length,PORT_IDS.length)
+  assert.equal(w.v,4); assert.ok(w.ports.every(p=>p.ease>0&&p.trade===0)); assert.ok(w.fame>=0&&w.rank>=0&&w.landed.zara===0); assert.equal(w.ports.length,PORT_IDS.length)
   assert.equal(w.companies.you.cash,old.companies.you.cash); assert.deepEqual(w.journal,old.journal)
   for(const p of old.ports) { const q=w.ports.find(q=>q.id===p.id); for(const g of Object.keys(p.stock)) assert.equal(q.stock[g],p.stock[g]) }
   assert.equal(new Set(w.ships.map(s=>s.id)).size,w.ships.length)
@@ -112,7 +112,7 @@ test('every panel and card renders in every language from many states',()=>{
   for(const lang of Object.keys(languages)) for(const w of states) {
     const t=speaker(lang),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
     for(const ui of [face(),face({ship:mine[0],plot:'0',refit:true,models:true,lot:'max'}),face({ship:mine[1],plot:'west',to:null,at:[150,150],target:raider.id,story:true,outcome:true}),face({plot:'3',intro:true}),
-      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({find:'fuji'}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
+      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({find:'fuji'}),face({echo:{scene:'tale.wei',choice:'stand.wei'}}),face({echo:{scene:'atlas.end',choice:'atlas.burn',ending:'atlas.burn'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
       const k=P.kit(w,{...ui,lang},t,P.dater(lang))
       const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')
       assert.doesNotMatch(html,/undefined|NaN|\[object|Infinity/)

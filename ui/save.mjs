@@ -1,5 +1,6 @@
 // Local saves. The current and previous snapshots change together or not at all.
 import {SCHEMA,PORT_IDS,RANKS} from '../sim/region/data.mjs'
+import {USUAL} from '../sim/region/market.mjs'
 import {start} from '../sim/region/world.mjs'
 
 export function digest(text) {
@@ -9,6 +10,11 @@ export function digest(text) {
 }
 // Old schema number to a function that returns the next one.
 export const MIGRATIONS={
+  // Schema 3 ports did not remember comfort or traffic.
+  3(old) {
+    if(!Array.isArray(old.ports)) throw Error('content')
+    return {...old,v:4,ports:old.ports.map(p=>({...p,ease:USUAL[p.id],trade:0,moved:0}))}
+  },
   // Schema 2 had no renown and nothing to meet at sea. The journal shows what the captain has already done.
   2(old) {
     if(!old.companies?.you||!Array.isArray(old.journal)||!Array.isArray(old.ports)) throw Error('content')

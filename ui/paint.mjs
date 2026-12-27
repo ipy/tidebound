@@ -103,10 +103,10 @@ export function paintedMeshes(anchors,{map,alpha}) {
 }
 
 // Dock hands who carry only while the clock runs. Same painted porter, seven errands.
-export function walkers(paint) {
-  return Array.from({length:7},(_,i)=>{
+export function walkers(paint,count) {
+  return Array.from({length:count},(_,i)=>{
     const [mesh]=paintedMeshes([{kind:'porter',x:0,y:.78,z:0,width:.56,action:'people'}],paint)
-    const from=-15+i*4.3,to=from+5+i%3*2,z=-.75-(i%4)*.55
+    const from=-15+i%7*4.3+(i>6?1.6:0),to=from+5+i%3*2,z=-.75-(i%4)*.55
     let x=from+i,dir=i%2?1:-1
     mesh.position.set(x,0,z)
     mesh.userData.walk=dt=>{

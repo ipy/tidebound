@@ -33,8 +33,9 @@ function grant(w,choice) {
     if(sheet==='senate') { c.cash+=9000; stand(w,'venice',30); for(const p of w.ports) if(PORTS[p.id].flag==='portugal'||PORTS[p.id].flag==='spain') stand(w,p.id,-12) }
     else if(sheet==='publish') { c.cash+=1500; for(const p of w.ports) stand(w,p.id,10) }
     else for(const id of SHEET_IDS) stand(w,SHEETS[id].port,25)
-    chronicle(w,'ending',{ending:'atlas.'+sheet})
-    return
+    const ending='atlas.'+sheet
+    chronicle(w,'ending',{ending})
+    return ending
   }
   const ask=SHEETS[sheet].ways[way]
   if(ask.good) {
@@ -62,10 +63,10 @@ export function choose(w,choice) {
   const now=scene(w)
   need(now?.choices.includes(choice),'story')
   if(now.book) {
-    if(now.book==='mate') tale(w,now.who,choice)
-    else grant(w,choice)
-    chronicle(w,'story',{scene:now.id,choice:now.book==='mate'?choice+'.'+now.who:choice})
-    note(w,'story',{scene:now.id})
+    const answer=now.book==='mate'?choice+'.'+now.who:choice
+    const ending=now.book==='mate'?tale(w,now.who,choice):grant(w,choice)
+    chronicle(w,'story',{scene:now.id,choice:answer})
+    note(w,'story',{scene:now.id,choice:answer,...ending?{ending}:{}})
     return
   }
   const s=w.story,ship=flagship(w),c=w.companies.you
@@ -100,8 +101,9 @@ export function choose(w,choice) {
     case 'chart': s.sold=true; s.stage=5; w.pilot=true; c.cash+=650; stand(w,'ragusa',10); stand(w,'zara',-15); break
   }
   chronicle(w,'story',{scene:now.id,choice})
-  if(s.stage===5) chronicle(w,'ending',{ending:(s.saved?'saved':'lost')+(s.light?'Light':'Chart')})
-  note(w,'story',{scene:now.id})
+  const ending=s.stage===5?(s.saved?'saved':'lost')+(s.light?'Light':'Chart'):null
+  if(ending) chronicle(w,'ending',{ending})
+  note(w,'story',{scene:now.id,choice,...ending?{ending}:{}})
 }
 export function storyHour(w) {
   const ship=flagship(w),s=w.story

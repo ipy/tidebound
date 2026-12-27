@@ -9,6 +9,7 @@ import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
+import {bustle} from './town.mjs'
 import {createSea} from './sea.mjs'
 import {loadPaint} from './paint.mjs'
 import {parchment} from './parchment.mjs'
@@ -30,7 +31,7 @@ const guess=()=>{
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,plans:{},
   feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
-  refit:false,models:false,find:null,fate:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+  refit:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
@@ -56,7 +57,7 @@ function adopt(record) {
   if(PORT_IDS.includes(to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
-  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,rise:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
+  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
   previous=new Map()
   audio.levels(ui.settings)
 }
@@ -153,7 +154,7 @@ function scenery() {
     sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
     const at=whereabouts(world),p=portOf(world,at)
-    harbor.update({port:at,pop:p.pop,works:p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),
+    harbor.update({port:at,pop:p.pop,bustle:bustle(p.trade),works:p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:s.owner,flag:s.id===world.you.ship})),
       preview:ui.panel==='works',select:ui.panel==='works'&&ui.plot!==null?(/^\d$/.test(ui.plot)?'lot'+ui.plot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
     harbor.work(ui.speed>0)
@@ -237,7 +238,7 @@ function command(cmd) {
   else if(['sail','dock','helm'].includes(cmd.type)) audio.sound('wood')
   if(cmd.type==='build') audio.sound('wood')
   if(profit!==null) float(`${t(profit<0?'loss':'profit')} ${profit<0?'−':'+'}${Math.abs(profit)}`,profit<0)
-  if(cmd.type==='chance') news()
+  if(cmd.type==='chance'||cmd.type==='story') news()
   if(['sail','passage','errand'].includes(cmd.type)) {
     ui.at=null
     const s=cmd.ship&&shipOf(world,cmd.ship)
@@ -279,7 +280,8 @@ function news() {
     if(n.kind==='landfall') { banner(n.port,true); audio.sound('bell'); continue }
     if(n.kind==='arrived'&&lead?.port&&n.ship===lead.name) { if(!fresh.some(o=>o.kind==='landfall')) banner(lead.port,false); continue }
     if(n.kind==='met') { audio.sound('bell'); continue }
-    if(n.kind==='story'||n.kind==='battle') continue
+    if(n.kind==='story') { ui.echo=n; audio.sound('bell'); continue }
+    if(n.kind==='battle') continue
     ui.feed.push({...n,until:performance.now()+11_000})
   }
   ui.feed=ui.feed.slice(-4)
@@ -298,7 +300,7 @@ async function propose() {
 }
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
-  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   view(value) { value==='world'?chart.frame():chart.frame(view()) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
   quest() { ui.panel='guild' },
@@ -384,7 +386,7 @@ addEventListener('keydown',e=>{
   audio.start()
   if(e.key==='Escape') {
     if(game.classList.contains('quiet')) uiActions.watch()
-    else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.rise||ui.story) uiActions.shut()
+    else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||ui.story) uiActions.shut()
     else if(ui.panel) return uiActions.close()
     else if(ui.at||ui.target) ui.at=ui.target=null
   } else if('1234'.includes(e.key)&&$('card').childElementCount) {
@@ -403,7 +405,7 @@ document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.rise||(world.pending&&!world.battle)
+const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)
