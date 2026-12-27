@@ -445,6 +445,13 @@ details .seg{margin:6px 0}
 /* Between a phone and a desk the two upper plates share one row at a smaller size. */
 @media(max-width:890px) and (min-width:721px){#top{zoom:.92;padding:10px 10px 0;gap:6px}}
 @media(max-width:810px) and (min-width:721px){#top{zoom:.82}}
+/* The building board clears the tools at its left until the window is wide enough to hold both. */
+@media(max-width:1080px) and (min-width:721px){
+  #panel.placing{left:66px;right:10px;width:auto;transform:none}
+  #panel.placing .body{grid-template-columns:168px minmax(0,1fr) minmax(182px,23%);gap:6px 12px}
+  .about{padding-left:12px;min-width:0}
+  .about .facts{grid-template-columns:minmax(0,1fr)}
+}
 @media(max-width:720px),(max-height:560px){
   body{font-size:16px}
   #top{padding:4px;gap:2px;flex-wrap:wrap}
