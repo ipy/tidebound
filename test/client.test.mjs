@@ -10,7 +10,7 @@ import {speaker,languages} from '../ui/text.mjs'
 import * as P from '../ui/panels.mjs'
 import {PORT_IDS,SITES,TREKS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
-import {painted,portrait,portraitIds,plate} from '../ui/faces.mjs'
+import {portrait,portraitIds,plate} from '../ui/faces.mjs'
 
 const face=(extra={})=>({lang:'en',panel:'',speed:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,plot:null,plans:{},feed:[],rival:'bellaver',keys:{},mate:true,
   settings:{volume:1,music:1,effects:1,away:'guarded',models:{}},...extra})
@@ -69,7 +69,7 @@ test('every port market and chart page renders, and every speaker and discovery 
     const k=P.kit(w,face({to:id==='zara'?'ancona':'zara'}),t,P.dater('en'))
     for(const panel of ['market','chart','works','guild','jobs']) assert.doesNotMatch(P.panel(panel,k),/undefined|NaN|Infinity/,id+panel)
   }
-  for(const id of portraitIds) assert.equal(portrait(id).includes(`src="./portraits/${id}.webp"`),painted.includes(id),id)
+  for(const id of portraitIds) assert.ok(portrait(id).includes(`src="./portraits/${id}.webp"`),id)
   assert.equal(portrait('../other'),'')
   for(const id of [...Object.keys(SITES).slice(8),...Object.keys(TREKS)]) assert.match(plate(id),/<svg/,id)
 })

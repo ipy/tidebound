@@ -22,9 +22,13 @@ Each pair in [the cast ledger](../art/portraits/cast.json) contains a seed and a
 
 Inspect the prompt, raw PNG and WebP under `art/portraits/staging/`. Use quality 90 except for Ante, whose automatic opening dialogue counts toward first play. His export uses quality 44 and compression method 6. Only copy reviewed WebPs into `ui/portraits/`. The distribution check rejects any missing or extra portrait, wrong dimensions, non-lossy format or texture larger than 64 KiB. The game never runs inference. Other Draw Things jobs outside this script must stay idle. If killed during generation, confirm the CLI has exited before removing an abandoned empty `sailing-draw-things.lock` directory from the OS temporary directory.
 
-## Portraits still to paint
+## Expanded cast
 
-33 people joined after the series: Marco, Stijepo, Ibrahim, Amina, Daud and Shen of the first [house stories](houses.md), then the 19 companions and 8 heads of house of [peoples and shores](peoples-and-shores.md#people). Their briefs are in the ledger. Until each is painted, the company panel shows the sign of their calling and their scenes show the text without a portrait, because a drawn face beside the paintings looked out of place. To finish one, run `node scripts/portraits.mjs marco`, review it with the set, copy the WebP into `ui/portraits/` and take the name out of `AWAITED` in `ui/faces.mjs`. The distribution check fails if the two disagree.
+The original ledger covered 52 speakers. The second set adds Marco, Stijepo, Ibrahim, Amina, Daud and Shen from the [first house stories](houses.md), plus 19 companions and eight heads of house from [Peoples and shores](peoples-and-shores.md#people). Keep the original 19 files unchanged. All registered characters must have their own texture. Company, story replies and negotiations share one portrait lookup. A scene without a speaker omits the frame.
+
+For future additions, register the speaker in the appropriate roster or the named story list in `ui/faces.mjs`, add the seed and brief to the ledger and run `node scripts/portraits.mjs <id>` with the actual ID. Review and promote the matching WebP before release. There is no second list of pending portraits. A missing asset must fail distribution verification.
+
+If Metal stops a run, let the CLI exit and check which exports finished. Stop memory-intensive verification jobs before restarting with only the remaining IDs. The script replaces staging files for every ID passed to it.
 
 ## Review procedure
 
@@ -33,7 +37,7 @@ Inspect the prompt, raw PNG and WebP under `art/portraits/staging/`. Use quality
 3. For a repeatable companion dialogue fixture, set the following in the browser console after starting. The fixture selects an existing story response through the game's debug interface.
 
 ```js
-Object.assign(tidebound.ui, {speed: 0, echo: {scene: 'tale.ines', choice: 'stand.ines'}})
+Object.assign(tidebound.ui, {speed: 0, echo: {scene: 'tale.lan.1', choice: 'tale.lan.1a'}})
 tidebound.render()
 ```
 
@@ -86,3 +90,20 @@ The module and material load with the Quanzhou residences, in a separate request
 ## What became of the cutouts
 
 Every building is now a [sculpted model](sculpted-buildings.md). The house, store and tower paintings under art/buildings are no longer shown. `scripts/swatches.py` takes roof tile, brick, doors and windows from them, so they stay as sources. The sections above record how they were made. The regional atlas, its packer and the measured footings are gone. The porcelain tower of Nanjing uses the mesh builder and material atlas of the Quanzhou towers, with more tiers and two tints.
+
+### Speakers outside the original ledger
+
+In a house story, the opening and return belong to the house head. The middle scene belongs to someone at the destination. The original 52 entries covered only six of those fourteen local speakers. Add the following eight portraits after the 33 missing ledger entries, bringing the full set to 60. Keep one mapping from house to speaker for both the register and dialogue lookup. The same person appears after an answer. Do not invent proper names for characters identified by role.
+
+| House | Place | Portrait ID | Visual cue from the encounter |
+| --- | --- | --- | --- |
+| Straelen | London | margery | Widow packing wool, a steady gaze |
+| Salazar | Havana | benito | Former miner leading the porters, worn hat |
+| Murad | Marseille | netmender | His elderly mother mending nets |
+| Wulff | Bergen | jost | A young merchant with his father's high chin |
+| Zuhra | Sofala | nyasha | A trader from the inland gold routes |
+| Chetty | Pegu | abbot | An embarrassed abbot with a palm leaf |
+| Sekar | Malacca | governor | The weary Portuguese governor |
+| Naya | Ningbo | zhou | Elderly noodle seller with half a burnt seal |
+
+Check all fourteen pairs of speakers separately in the five locales. Speakerless narration must still work. The runtime loads only the displayed faces.

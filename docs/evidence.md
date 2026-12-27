@@ -295,3 +295,11 @@ Contract: [sculpted buildings](sculpted-buildings.md).
 - **Founding by hand.** A twentieth playtest surveys the Cape, pays the people of the shore, lands 80 settlers under a name typed by the captain, sets the weekly fund and waits for the first newcomers. It is also seen on a phone.
 - **Five years without orders.** Seeds 1 to 4, one at each rivalry setting, in the region and along the coast: towns stay fed, books balance, and no house is without both money and ships.
 - **Selling at a loss.** The sale button now turns red with a mark when it would bring less than the goods cost, since it sits beside the button that bought them.
+
+## Complete cast and night lighting
+
+The [60-person sheet](art/portrait-cast-60.jpg) follows the [ledger](../art/portraits/cast.json) in reading order. The original 19 exports are unchanged. Draw Things generated 33 outstanding subjects and eight previously unlisted [destination speakers](draw-things.md#speakers-outside-the-original-ledger). All 41 were reviewed and accepted. The 41 files total 1,277,810 bytes. A Metal failure at Meena stopped production after the first twelve. The serial run resumed at Meena. The paintings interpret details loosely. Marco wears blue and gold instead of plum, and Chetty's forehead mark differs from the brief. Costumes are illustrative.
+
+A fresh Chromium session requested no portrait at the title and only Ante at Begin. Using debug replies for Lan and Zhou, I checked the requested image, decoded size, screen bounds, text overflow and Continue action in both Chinese scripts, Japanese and Spanish at 390 × 844, and English at 1366 × 768. The frame extends beyond the card by design. The text and viewport did not scroll horizontally. See [Lan on mobile](art/portrait-lan-mobile.jpg) and [Zhou on desktop](art/portrait-zhou-desktop.jpg). The scene fixtures reuse the opening harbor.
+
+The full check passed 146 tests, including specific portrait paths for companion and house dialogue across all languages. First play was 618 KiB in both Chinese scripts and Japanese, 655 KiB in English and 656 KiB in Spanish. The fullest port measured 259,165 triangles. See the [harbor review](visual-review.md#harbor-findings-on-the-expanded-world) for lighting, framing and follow-up priorities.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-import {painted,portraitIds} from '../ui/faces.mjs'
+import {portraitIds} from '../ui/faces.mjs'
 import {district} from '../ui/paint.mjs'
 import {town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
 import {designs,house} from '../ui/dwellings.mjs'
@@ -17,7 +17,7 @@ const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
 assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','skins.webp','skins-far.webp','tower.webp','paint.webp','pictures.webp','hulls.webp',
-  ...painted.map(id=>`portraits/${id}.webp`),
+  ...portraitIds.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).flatMap(l=>[`text/${l}.json`,`text/${l}-tales.json`])].sort())
@@ -26,7 +26,7 @@ const cast=JSON.parse(readFileSync('art/portraits/cast.json','utf8'))
 assert.deepEqual(Object.keys(cast).sort(),[...portraitIds].sort())
 // Portraits are requested by the dialogue or guild, never preloaded.
 for(const [id,[seed,brief]] of Object.entries(cast)) assert.ok(Number.isSafeInteger(seed)&&seed>=0&&typeof brief==='string'&&brief.trim(),id)
-for(const id of painted) {
+for(const id of portraitIds) {
   const bytes=read(`portraits/${id}.webp`)
   assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',id)
   assert.equal(bytes.readUInt16LE(26)&0x3fff,320,id)

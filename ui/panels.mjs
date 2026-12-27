@@ -18,7 +18,7 @@ import {active,standing as afoot} from '../sim/region/assault.mjs'
 import * as F from './settle.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
 import {languages} from './languages.mjs'
-import {portrait,plate,vignette} from './faces.mjs'
+import {houseGuests,portrait,plate,vignette} from './faces.mjs'
 import {pic} from './pictures.mjs'
 import {portraitOf} from './hulls.mjs'
 
@@ -224,7 +224,7 @@ const views={
   guild(k) {
     const {w,t,dates,here}=k
     const limit=creditLimit(w),sums=[200,1000].filter(n=>w.debt+n<=limit),half=Math.min(w.debt,k.cash)
-    const person=(id,extra)=>`<article class="mate">${likeness(id,CALLING[MATES[id].role])}<div><b>${t('mate.'+id)}</b><p class="hint">${t('skill.'+MATES[id].role)}</p>${extra}</div></article>`
+    const person=(id,extra)=>`<article class="mate">${portrait(id)}<div><b>${t('mate.'+id)}</b><p class="hint">${t('skill.'+MATES[id].role)}</p>${extra}</div></article>`
     const place=id=>({port:t('port.'+id)}),count=Object.keys(w.mates).length
     const aboard=MATE_IDS.filter(id=>w.mates[id]).map(id=>person(id,`<p>${nextPart(w,id)?t(w.tales[id]?'taleAt':'tale.first',place(nextPart(w,id).at)):t('bond')}</p>${here?k.act(t('part',place(MATES[id].home)),{type:'part',mate:id},{cls:'tell',ask:t('part.sure',place(MATES[id].home)),key:'part-'+id}):''}`)).join('')
     const willing=MATE_IDS.filter(id=>MATES[id].home===here&&!w.mates[id]&&w.tales[id]?.[2]!=='b').map(id=>person(id,`<p><i>${t('pitch.'+id)}</i></p>${k.act(t('recruit',{n:MATES[id].fee}),{type:'recruit',mate:id},{cls:'tell'})}`)).join('')
@@ -236,7 +236,7 @@ const views={
     return `${fame}${map}<h3>${t('mates')} <small>${t('cabins',{n:count,most:CABINS})}</small></h3>${aboard}${willing}${ashore}${aboard||willing?'':`<p class="hint">${t('matesNone')}</p>`}
       <h3>${t('bank')}</h3><p>${t('bankLine',{debt:w.debt,limit})}</p><p class="hint">${t('bankNote')}</p>${here?`<div class="row">${(sums.length?sums:[200]).map(n=>k.act(t('borrow',{n}),{type:'borrow',amount:n})).join('')}${half>0?k.act(t('repay',{n:half}),{type:'repay',amount:half},{key:'repay'}):''}</div>`:''}
       ${seats.length?`<h3>${t('offices')}</h3>${seats.map(id=>`<p class="entry"><b>${t('port.'+id)}</b> · ${t('policy.'+w.offices[id])} · +${officeIncome(w,id)}</p>`).join('')}`:''}${war(k)}
-      <h3>${t('houses')}</h3>${RIVALS.filter(id=>w.reports.you[COMPANIES[id].home]).map(id=>`<article class="mate">${likeness(id,'guild')}<div><b>${t('head.'+id)}</b><p class="hint">${regard(w,t,id)}</p>${w.plans[id]&&['warm','friend'].includes(mood(w,id))?`<p>${plan(w,t,id)}</p>`:''}${affairs(w).includes(id)?`<p>${matter(w,t,id)}</p>`:''}</div></article>`).join('')}`
+      <h3>${t('houses')}</h3>${RIVALS.filter(id=>w.reports.you[COMPANIES[id].home]).map(id=>`<article class="mate">${portrait(id)}<div><b>${t('head.'+id)}</b><p class="hint">${regard(w,t,id)}</p>${w.plans[id]&&['warm','friend'].includes(mood(w,id))?`<p>${plan(w,t,id)}</p>`:''}${affairs(w).includes(id)?`<p>${matter(w,t,id)}</p>`:''}</div></article>`).join('')}`
   },
   jobs(k) {
     const {w,t,dates,here}=k
@@ -420,13 +420,9 @@ function asks(t,choice) {
   return said.length?`<small class="asks">${said.join(' · ')}</small>`:''
 }
 const nextPartOf=id=>MATES[id].parts[2].at
-const CALLING={navigator:'chart',surgeon:'well',gunner:'battery',broker:'ducat',interpreter:'log',shipwright:'hull',quartermaster:'grain',surveyor:'beacon',scholar:'star',pilot:'brigantine'}
-// Someone whose portrait is not painted yet is shown by the sign of their trade.
-const likeness=(id,sign)=>portrait(id)||`<span class="face sign">${pic(sign)}</span>`
 const matter=(w,t,id)=>w.houses[id].stage===1?t('goal.house.'+id):answered(w,id)?t('goal.back',{name:t('head.'+id),port:t('port.'+COMPANIES[id].home)}):t('goal.wait',{name:t('head.'+id)})
-const HOST={bellaver:'marco',marojevic:'stijepo',esposito:'ibrahim',almeida:'amina',karim:'daud',lin:'shen'}
 const SPEAKER={pilot:'ante',witness:'ante',manifest:'ante',lantern:'ante','atlas.open':'zorzi','atlas.end':'zorzi'}
-const speakerOf=now=>now.book==='house'&&now.id.endsWith('.there')?HOST[now.who]:now.who??SPEAKER[now.id]??(now.book==='atlas'?now.id.slice(6):null)
+const speakerOf=now=>now.book==='house'&&now.id.endsWith('.there')?houseGuests[now.who]:now.who??SPEAKER[now.id]??(now.book==='atlas'?now.id.slice(6):null)
 const lack=(t,why)=>why==='cash'?t('cash'):why==='materials'?t('needs'):['hands','glut'].includes(why)?t(why):t('good.'+why)
 const span=(t,q)=>{ const d=h=>h<48?null:Math.round(h/24*10)/10; const [a,b]=[q.low,q.high]; return b>480?t('days',{n:`${Math.round(a/24)}–${Math.round(b/24)}`}):d(b)?t('days',{n:`${Math.round(a/24*10)/10}–${d(b)}`}):t('hours',{n:`${a}–${b}`}) }
 // Two sums a lender will stake on this ship and this passage.

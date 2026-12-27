@@ -1,12 +1,12 @@
 import {MATE_IDS,RIVALS,SHEETS} from '../sim/region/data.mjs'
 
 // Everyone who speaks. Portraits are painted, one file each, and fetched when shown.
-export const portraitIds=[...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi','marco','stijepo','ibrahim','amina','daud','shen']
-// People whose painting is still to come speak without one, since a drawing beside the paintings looks out of place.
-const AWAITED=['marco','stijepo','ibrahim','amina','daud','shen','salim','esohe','lan','sefer','kiku','anna','meena','xochitl','maialen','rangga','brida','kofi','quispe','maaike','yohannes','yun','araua','savva','siti',
-  'straelen','salazar','murad','wulff','zuhra','chetty','sekar','naya']
-export const painted=portraitIds.filter(id=>!AWAITED.includes(id))
-export const portrait=id=>painted.includes(id)?`<img class="face" src="./portraits/${id}.webp" width="320" height="384" alt="">`:''
+export const houseGuests={
+  bellaver:'marco',marojevic:'stijepo',esposito:'ibrahim',almeida:'amina',karim:'daud',lin:'shen',
+  straelen:'margery',salazar:'benito',murad:'netmender',wulff:'jost',zuhra:'nyasha',chetty:'abbot',sekar:'governor',naya:'zhou'
+}
+export const portraitIds=[...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi',...Object.values(houseGuests)]
+export const portrait=id=>portraitIds.includes(id)?`<img class="face" src="./portraits/${id}.webp" width="320" height="384" alt="">`:''
 
 // Shared paint: light from the upper left, a grain of pigment and a slightly unsteady hand.
 const brush=(id,seed,size)=>`<filter id="hand-${id}" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${size}" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".55 .4" numOctaves="3" seed="${seed+3}"/><feColorMatrix values="0 0 0 0 .32  0 0 0 0 .19  0 0 0 0 .1  .4 0 0 0 -.17" result="g"/><feComposite in="g" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter>`

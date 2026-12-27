@@ -280,8 +280,6 @@ details .seg{margin:6px 0}
 .mate{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
 .mate p{margin:.3em 0}
 .mate .face{margin-left:2px;width:94px}
-.face.sign{display:grid;place-items:center;aspect-ratio:5/6;background:radial-gradient(#e9cf9a,#b98a4e)}
-.sign .pic{width:70px;height:70px}
 .face,.plate-art{box-shadow:0 0 0 2px #5a3215,0 0 0 4px #d9a94f,0 0 0 5px #5a3215,0 5px 9px #0006}
 .face{width:100%;height:auto;stroke:none;display:block}
 .plate-art{width:100%;height:auto;stroke:none;display:block;margin:2px 0 14px}
