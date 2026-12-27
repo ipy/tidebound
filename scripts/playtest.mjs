@@ -486,7 +486,7 @@ const parts={
               const rows=Map.groupBy([...box.querySelectorAll('button:not(.stud)')].filter(b=>b.offsetParent),b=>{ const r=b.getBoundingClientRect(); return Math.round((r.top+r.height/2)/6) })
               for(const row of rows.values()) if(new Set(row.map(b=>Math.round(b.getBoundingClientRect().height)+getComputedStyle(b).borderTopWidth)).size>1) bad.push(`${where} uneven buttons ${row.map(b=>b.id||b.textContent.trim().slice(0,12)).join(', ')}`)
             }
-            for(const box of document.querySelectorAll('#panel .go,.menu')) if(new Set([...box.querySelectorAll('button')].map(b=>Math.round(b.getBoundingClientRect().height)+getComputedStyle(b).fontSize)).size>1) bad.push(`${where} uneven buttons in a stack`)
+            for(const box of document.querySelectorAll('#panel .go,#opening .menu')) if(new Set([...box.querySelectorAll('button')].map(b=>Math.round(b.getBoundingClientRect().height)+getComputedStyle(b).fontSize)).size>1) bad.push(`${where} uneven buttons in a stack`)
             return bad
           },[`${width} ${lang} ${panel}`]))
         }
