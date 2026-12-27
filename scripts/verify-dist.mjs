@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-import {portraitIds} from '../ui/faces.mjs'
+import {portraitIds,MEETINGS,SIGHTS} from '../ui/faces.mjs'
 import {porters,shift} from '../ui/porters.mjs'
 import {crowd} from '../ui/figures.mjs'
 import {district} from '../ui/paint.mjs'
@@ -19,7 +19,7 @@ const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
 assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','skins.webp','skins-far.webp','tower.webp','paint.webp','pictures.webp','hulls.webp',
-  ...portraitIds.map(id=>`portraits/${id}.webp`),
+  ...portraitIds.map(id=>`portraits/${id}.webp`),...[...MEETINGS,...SIGHTS].map(id=>`scenes/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).flatMap(l=>[`text/${l}.json`,`text/${l}-tales.json`])].sort())
@@ -34,6 +34,13 @@ for(const id of portraitIds) {
   assert.equal(bytes.readUInt16LE(26)&0x3fff,320,id)
   assert.equal(bytes.readUInt16LE(28)&0x3fff,384,id)
   assert.ok(bytes.length<=64*1024,id)
+}
+for(const [ids,w,h] of [[MEETINGS,352,424],[SIGHTS,720,268]]) for(const id of ids) {
+  const bytes=read(`scenes/${id}.webp`)
+  // A browser writes the extended header, where the size less one stands in three bytes.
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id)
+  assert.deepEqual([bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1],[w,h],id)
+  assert.ok(bytes.length<=48*1024,id)
 }
 // Every address a page names must be a file of this build.
 for(const page of ['index.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)

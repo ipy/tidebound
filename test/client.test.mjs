@@ -71,7 +71,8 @@ test('every port market and chart page renders, and every speaker and discovery 
   }
   for(const id of portraitIds) assert.ok(portrait(id).includes(`src="./portraits/${id}.webp"`),id)
   assert.equal(portrait('../other'),'')
-  for(const id of [...Object.keys(SITES).slice(8),...Object.keys(TREKS)]) assert.match(plate(id),/<svg/,id)
+  for(const id of [...Object.keys(SITES),...Object.keys(TREKS)]) assert.ok(plate(id).includes(`src="./scenes/${id}.webp"`),id)
+  assert.throws(()=>plate('nowhere'))
 })
 
 test('the load the chart recommends earns what it promises at unchanged prices',()=>{

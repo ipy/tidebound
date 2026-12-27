@@ -82,11 +82,12 @@ export function createInk(renderer,{solid=1}={}) {
   const first=sheet(washShader),last=sheet(fragmentShader),eye=new T.Camera(),size=new T.Vector2()
   // night, from 0 to 1, cools the shade. reach is the size of a town against one in the harbor, so that small towns keep small shade
   // and the low folds of open country take none.
-  return {draw(scene,camera,night=0,reach=1) {
+  // lens says how much one point covers and how deep the picture is, where the camera itself cannot tell.
+  return {draw(scene,camera,night=0,reach=1,lens=null) {
     uniforms.dusk.value=night; uniforms.reach.value=reach
     renderer.getDrawingBufferSize(size)
     if(page.width!==size.x||page.height!==size.y) { page.setSize(size.x,size.y); wash.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2)) }
-    uniforms.size.value.copy(size); uniforms.unit.value=(camera.top-camera.bottom)/camera.zoom/size.y; uniforms.range.value=camera.far-camera.near
+    uniforms.size.value.copy(size); uniforms.unit.value=lens?.unit??(camera.top-camera.bottom)/camera.zoom/size.y; uniforms.range.value=lens?.range??camera.far-camera.near
     renderer.setRenderTarget(page); renderer.render(scene,camera)
     renderer.setRenderTarget(wash); renderer.render(first,eye)
     renderer.setRenderTarget(null); renderer.render(last,eye)

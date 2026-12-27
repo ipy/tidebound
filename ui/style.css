@@ -307,7 +307,7 @@ details .seg{margin:6px 0}
 .mate .face{margin-left:2px;width:94px}
 .face,.plate-art{box-shadow:0 0 0 2px #5a3215,0 0 0 4px #d9a94f,0 0 0 5px #5a3215,0 5px 9px #0006}
 .face{width:100%;height:auto;stroke:none;display:block}
-.plate-art{width:100%;height:auto;stroke:none;display:block;margin:2px 0 14px}
+.plate-art{width:100%;height:auto;stroke:none;display:block;margin:2px 0 14px;background:#7d9a9c}
 .ranks{display:grid;gap:5px}
 .ranks>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
 .ranks .bar small:first-child{min-width:5em}

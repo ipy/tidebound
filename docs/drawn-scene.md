@@ -38,6 +38,14 @@ Soldiers stand in the scene and take the finish. Only the numbers above them are
 
 The moon is a cool light strong enough to model shapes and throw shadows. Only what a lamp or a window reaches keeps its color, and everything else turns toward blue. Each lamp has a small bright heart and a wide faint pool. The moon breaks on the harbor into a path of glints, and at sea the crests carry it.
 
+### Pictures of what is met
+
+Meetings at sea and great sights have a picture. It is taken in the game's own world, so the raider in the frame is the raider on the water. `art/studio.mjs` holds one sky, one sea and one light. `art/moments.mjs` poses meetings before it and `art/sights.mjs` great sights, and `scripts/scenes.mjs` renders each to its own small file in `ui/scenes/`. A picture is fetched only when it is needed.
+
+- The camera is near and low, as a person would stand, and each picture has its own hour and weather.
+- One thing is the subject. It is lit, it stands clear of its ground, and the text of the meeting names it.
+- Never an outlined or a flat colored drawing.
+
 ### Tried and rejected
 
 The owner rejected both of these:
