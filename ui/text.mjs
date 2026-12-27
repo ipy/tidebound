@@ -264,7 +264,7 @@ reply.no|“今天不谈。”|「今天不談。」|“Not today.”|「今日�
 modelFell|未采用模型回答（{why}），由常规规则作答。|未採用模型回答（{why}），由常規規則作答。|The model gave no usable answer ({why}). House rules replied instead.|モデルの返答は使えず（{why}）、通常ルールで応答した。|El modelo no dio una respuesta válida ({why}). Respondieron las reglas normales.
 pactOn|{name}在 {date} 前不碰{good}|{name}在 {date} 前不碰{good}|{name} leaves {good} alone until {date}|{name}は{date}まで{good}を扱わない|{name} deja el {good} hasta el {date}
 raidTitle|海盗逼近|海盜逼近|Raiders closing|海賊接近|Corsarios a la vista
-raidText|{who}正在靠近，共 {n} 艘，船员约 {crew} 人。你有 {mine} 人。|{who}正在靠近，共 {n} 艘，船員約 {crew} 人。你有 {mine} 人。|{who} are bearing down: {n} vessel(s), about {crew} hands. You have {mine}.|{who}が迫る。{n}隻、およそ{crew}人。こちらは{mine}人。|{who} se acercan: {n} nave(s), unos {crew} hombres. Tú tienes {mine}.
+raidText|{who}正在靠近，共 {n} 艘，船员约 {crew} 人。你有 {mine} 人。|{who}正在靠近，共 {n} 艘，船員約 {crew} 人。你有 {mine} 人。|{who} are bearing down: {n} sail, about {crew} hands. You have {mine}.|{who}が迫る。{n}隻、およそ{crew}人。こちらは{mine}人。|{who} se acercan: {n} a la vela, unos {crew} hombres. Tú tienes {mine}.
 raid.fight|迎战|迎戰|Stand and fight|応戦する|Plantar cara
 raid.flee|转舵逃脱|轉舵逃脫|Run for it|振り切る|Huir
 raid.officer|交给大副处置|交給大副處置|Leave it to the mate|航海士に任せる|Dejarlo al segundo
