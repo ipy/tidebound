@@ -48,11 +48,11 @@ townHouse|民宅|民宅|Townspeople’s house|町の人の家|Casa de vecinos
 noLane|无路可通|無路可通|No lane yet|道がない|Sin calle todavía
 buildWhat|建造什么？|建造什麼？|What will you build?|何を建てる？|¿Qué vas a construir?
 otherWork|换一种|換一種|Change|選び直す|Cambiar
-groundPick|在港口里选地。越绿越合适。|在港口裡選地。越綠越合適。|Choose ground in the harbor. Greener is better.|港で場所を選ぶ。緑が濃いほど良い。|Elige el lugar en el puerto. Cuanto más verde, mejor.
+groundPick|在港口里选地。绿色最合适，红色最差，没有颜色的地不能用。|在港口裡選地。綠色最合適，紅色最差，沒有顏色的地不能用。|Choose ground in the harbor. Green suits it best and red least. Uncolored ground is not free.|港で場所を選ぶ。緑が最適、赤は不向き。色のない場所は使えない。|Elige el lugar en el puerto. El verde es el mejor y el rojo el peor. El suelo sin color no está libre.
 yourWorks|你的产业|你的產業|Your works|自分の施設|Tus obras
 allWorks|返回全城|返回全城|Back to the town|町全体へ戻る|Volver a la ciudad
 pierPick|选择西码头或东码头。|選擇西碼頭或東碼頭。|Choose the west or the east pier.|西か東の桟橋を選ぶ。|Elige el muelle oeste o el este.
-f.land|地价 {n}|地價 {n}|The ground costs {n}|地代 {n}|El suelo cuesta {n}
+f.land|地价 {n}，已计入开工价|地價 {n}，已計入開工價|The ground costs {n}, already in the price|地代 {n}（着工費に含む）|El suelo cuesta {n}, ya incluido en el precio
 f.free|特许状内的土地，不必付钱|特許狀內的土地，不必付錢|The ground is yours by charter|特許状により土地代は不要|El suelo es tuyo por la carta
 f.home|要迁走一户人家：补偿 {n}，并损失些声望|要遷走一戶人家：補償 {n}，並損失些聲望|A household must move: {n} in compensation and a little standing|一軒の立ち退き：補償 {n}、評判も少し下がる|Hay que mudar a una familia: {n} de compensación y algo de reputación
 f.yield|日产 {n}（{share}%），搬运路程 {far}|日產 {n}（{share}%），搬運路程 {far}|Makes {n} a day ({share}%), carried {far} plots|日産 {n}（{share}%）、運搬距離 {far}|Produce {n} al día ({share} %), acarreo de {far} solares

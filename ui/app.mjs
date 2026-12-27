@@ -526,7 +526,8 @@ const uiActions={
   resume() { ui.resumed=false; arrived() },
   yes() { const {run}=ui.ask; ui.ask=null; run() },
   story(value) { ui.story=value||true },
-  goal() { const id=P.goalPort[world.story.stage]; ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
+  // Someone who still waits here speaks again. Otherwise the chart shows the way.
+  goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
   parley(value) { ui.parley=talk(value) },
   shore(value) { ui.shore={id:value,name:null,good:null} },
   toShore() { ui.at=[...MOUTH[ui.shore.id]]; ui.to=null; ui.shore=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },

@@ -375,6 +375,7 @@ noWebgl|无法启动 3D 画面。请使用支持 WebGL 2 的浏览器，并打�
 intro|买下便宜的，运到缺它的地方。扎拉盛产海盐和咸鱼，对岸的安科纳都缺。|買下便宜的，運到缺它的地方。扎拉盛產海鹽和鹹魚，對岸的安科納都缺。|Buy what is cheap and carry it where it is short. Zara has salt and fish to spare. Ancona, across the water, lacks both.|安い物を買い、足りない港へ運ぼう。ザーラは塩と塩漬け魚が豊富で、対岸のアンコーナはどちらも足りない。|Compra lo barato y llévalo donde falta. A Zara le sobran sal y pescado. A Ancona, al otro lado, le faltan ambos.
 begin|开始|開始|Begin|始める|Empezar
 e.cash|钱不够|錢不夠|Not enough money|資金不足|No hay dinero suficiente
+job.room|封好的货要占 {n} 舱位，现在空 {free}|封好的貨要佔 {n} 艙位，現在空 {free}|Takes {n} of the hold. {free} is free now|船倉を{n}使う。今の空きは{free}|Ocupa {n} de la bodega. Ahora hay {free} libres
 e.room|货舱空间不足|貨艙空間不足|Not enough room|積載余地がない|No hay espacio suficiente
 e.stock|市场存货不足|市場存貨不足|The market has too little|在庫が足りない|El mercado no tiene tanto
 e.goods|货物不符合要求|貨物不符合要求|The cargo does not match|積荷の条件が合わない|La carga no cumple lo pedido

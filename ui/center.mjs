@@ -187,7 +187,7 @@ export function quarter(mesh,x,y,z,precinct=false) {
   if(mesh==='log') {
     if(z<-38.6) return 'hill'
     if(z>-2.4&&x>9&&y>1.2) return 'bay'
-    if(z>-7.6&&x<2.6) return 'corner'
+    if(z>-7.5&&x<2.6) return 'corner'
     return z<-7&&z>-16?'head':null
   }
   if(precinct&&z<-9.6&&z>-16&&x>-.8&&x<14.6) return 'head'
