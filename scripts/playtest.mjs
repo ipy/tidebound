@@ -1,5 +1,11 @@
 // Plays the built game in Chromium. Needs Playwright on the machine and dist served at BASE.
 // Run one part by name (node scripts/playtest.mjs voyage) or all of them in parallel.
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {fileURLToPath} from 'node:url'
+import {createHost} from '../server/host.mjs'
+import {sit} from '../sim/region/seats.mjs'
+import {newShip} from '../sim/region/core.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
@@ -155,8 +161,10 @@ const parts={
     await page.click('#resume')
     // Twelve hours away under the guarded default.
     await page.click('#speed-1'); await page.evaluate(()=>tidebound.save())
-    await page.evaluate(()=>new Promise(ok=>{ const r=indexedDB.open('tidebound',1); r.onsuccess=()=>{ const tx=r.result.transaction('saves','readwrite'),s=tx.objectStore('saves'); const g=s.get('current'); g.onsuccess=()=>s.put({...g.result,at:Date.now()-12*60000},'current'); tx.oncomplete=ok } }))
-    const page2=await context.newPage(); await page.close(); await page2.goto(BASE+'?debug'); await page2.click('#resume'); await page2.waitForSelector('#card-close')
+    // The game saves as it closes, so the record is dated back from another page once it has gone.
+    const page2=await context.newPage(); await page.close(); await page2.goto(BASE+'harbor.svg')
+    await page2.evaluate(()=>new Promise(ok=>{ const r=indexedDB.open('tidebound',1); r.onsuccess=()=>{ const tx=r.result.transaction('saves','readwrite'),s=tx.objectStore('saves'); const g=s.get('current'); g.onsuccess=()=>s.put({...g.result,at:Date.now()-12*60000},'current'); tx.oncomplete=ok } }))
+    await page2.goto(BASE+'?debug'); await page2.click('#resume'); await page2.waitForSelector('#card-close')
     const hour=await page2.evaluate(()=>tidebound.world.hour)
     assert.ok(hour>=JSON.parse(before)[0]+12,'twelve minutes away should pass twelve hours')
     return 'reload, second tab, damaged save and twelve minutes away'
@@ -375,6 +383,36 @@ const parts={
     await page.click('#tab-jobs'); await page.click('#open-parley'); assert.match(await page.textContent('#card'),/keep our powder dry/); await page.keyboard.press('Escape')
     await page.click('#tab-works'); assert.match(await page.textContent('#panel'),/You are first supplier/)
     return 'expert houses, one advised by a model, one falling back, and a market won'
+  },
+  async shared(page,context) {
+    // Two captains, each in a page of their own, on a host started for this.
+    const dir=mkdtempSync(tmpdir()+'/tidebound-'),host=createHost({file:dir+'/world.json',site:fileURLToPath(new URL('../dist',import.meta.url)),names:['Ana','Bo'],seed:5})
+    await new Promise(go=>host.server.listen(0,'127.0.0.1',go))
+    const at=seat=>`http://127.0.0.1:${host.server.address().port}/?debug#seat=${host.secrets[seat]}`,other=await context.newPage()
+    try {
+      const w=host.authority.world; w.ships=w.ships.filter(s=>s.owner!=='raider'); w.omen=1e9; w.seats[1].own.omen=1e9
+      for(const [p,seat] of [[page,'seat-a'],[other,'seat-b']]) { await p.goto(at(seat)); await p.waitForFunction(()=>window.tidebound,null,{timeout:40000}); await p.keyboard.press('Escape') }
+      await page.click('#speed-0'); await other.waitForFunction(()=>tidebound.ui.shared.speed===0)
+      host.authority.world.ports.find(p=>p.id==='zara').stock.salt=6
+      const buy=p=>p.evaluate(()=>document.querySelector('#do-trade-salt-6, [data-cmd*=\'"good":"salt"\']')?.dataset.cmd??null)
+      await page.click('#tab-market'); await other.click('#tab-market'); assert.ok(await buy(page)&&await buy(other))
+      await Promise.all([page,other].map(p=>p.evaluate(()=>{ const b=[...document.querySelectorAll('[data-cmd]')].find(b=>{ const c=JSON.parse(b.dataset.cmd); return c.type==='trade'&&c.good==='salt'&&c.qty>0&&!b.disabled }); b.click() })))
+      await page.waitForTimeout(1500)
+      const holds=await Promise.all([page,other].map(p=>world(p,'w.ships.find(s=>s.id===w.you.ship).cargo.salt'))); assert.ok(holds[0]+holds[1]>0&&holds[0]+holds[1]<=6,holds.join())
+      assert.equal(await world(page,'w.ships.some(s=>s.owner==="seat-b"&&Object.values(s.cargo).some(Boolean))'),false)
+      await page.click('#tab-menu'); assert.match(await page.textContent('#panel'),/Bo/); if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/shared-menu.png'}); await page.click('#close')
+      // One is caught at sea. The other waits, and the fight is settled by the host.
+      const at2=host.authority.world; sit(at2,'seat-b'); const s=at2.ships.find(s=>s.id===at2.you.ship); s.port=null; s.x-=9; s.y-=9
+      const r=newShip(at2,'raider','fusta','barbary',[s.x+1,s.y]); Object.assign(r,{base:'barbary',cove:[s.x,s.y],stores:1e6,crew:12}); at2.pending={kind:'raid',foes:[r.id]}
+      await page.click('#speed-1'); await other.waitForSelector('#raid-fight'); await page.waitForSelector('#strip .wait')
+      const hour=await world(page,'w.hour'); await other.click('#raid-fight'); await until(other,'w.battle')
+      await other.click('#speed-3'); await other.waitForFunction(()=>tidebound.ui.outcome,null,{timeout:90000}); assert.equal(await world(page,'w.hour'),hour)
+      if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/shared-wait.png'})
+      await other.click('[data-cmd*="settle"]'); await until(other,'!w.battle&&!w.pending'); await until(page,`w.hour>${hour}`)
+      // The first captain leaves. The second now sets the pace.
+      await page.goto('about:blank'); await other.waitForFunction(()=>tidebound.ui.shared.keeper==='you'); await other.click('#speed-2'); await other.waitForFunction(()=>tidebound.ui.shared.speed===2)
+    } finally { await other.close(); await host.close(); rmSync(dir,{recursive:true}) }
+    return 'two pages, one stock, a fight the other waited for, and the pace handed on'
   },
   async layout(page) {
     await begin(page); await page.click('#speed-0')

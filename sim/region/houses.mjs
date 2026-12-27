@@ -54,3 +54,8 @@ export function housesDay(w) {
     for(const key in w.sold) if(w.sold[key]<w.hour-240) delete w.sold[key]
   }
 }
+// How a house answers an offer by its own rules, given the least it would take.
+export function houseReply(floor,price) {
+  if(price>=floor) return {answer:'yes',price}
+  return price>=floor*.5?{answer:'counter',price:floor}:{answer:'no'}
+}

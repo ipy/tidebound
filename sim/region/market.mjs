@@ -1,5 +1,6 @@
 // Marginal quotes, physical stock and town life.
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,RIVALS,rangeOf,trades} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,RIVALS,rangeOf,trades,worksAt} from './data.mjs'
+import {anyone} from './seats.mjs'
 import {housing,spot,leave} from './ground.mjs'
 
 const RESERVE_DAYS=26
@@ -68,8 +69,8 @@ export function make(store,rest,[good,rate,inputs],scale) {
   return {made,used,missing}
 }
 // What the captain chose about the channel off Zara still shapes its trade.
-const lantern=(w,p)=>p.id==='zara'&&w.story.light?1.25:1
-const coasters=(w,p)=>w.story.sold&&(p.id==='zara'||p.id==='spalato')?2:1
+const lantern=(w,p)=>p.id==='zara'&&anyone(w,o=>o.story.light)?1.25:1
+const coasters=(w,p)=>(p.id==='zara'||p.id==='spalato')&&anyone(w,o=>o.story.sold)?2:1
 // A market this full takes no more of a good.
 export const glut=(p,good)=>p.stock[good]>=2.2*target(p,good)
 export function townDay(w,p) {
@@ -77,12 +78,12 @@ export function townDay(w,p) {
   for(const recipe of PORTS[p.id].makes) {
     const [good,rate,inputs]=recipe
     if(p.stock[good]>=2.6*target(p,good)) continue
-    const {made,used}=make(p.stock,p.rest,[good,rate*season(good,day)*(good==='fish'||good==='salt'?lantern(w,p):good==='grain'&&p.id==='bari'&&['move','licence'].includes(w.houses.esposito?.way)?1.25:1),inputs],g)
+    const {made,used}=make(p.stock,p.rest,[good,rate*season(good,day)*(good==='fish'||good==='salt'?lantern(w,p):good==='grain'&&p.id==='bari'&&anyone(w,o=>['move','licence'].includes(o.houses.esposito?.way))?1.25:1),inputs],g)
     flow.made[good]+=made
     for(const k in used) flow.used[k]+=used[k]
   }
   let need=0,met=0
-  const war=w.wars.some(x=>x.a===p.flag||x.b===p.flag),shut=w.siege?.port===p.id||w.cordons.some(c=>c.port===p.id)
+  const war=w.wars.some(x=>x.a===p.flag||x.b===p.flag),shut=anyone(w,o=>o.siege?.port===p.id)||w.cordons.some(c=>c.port===p.id)
   for(const [good,rate] of Object.entries(PORTS[p.id].uses)) {
     const want=whole(p,'use:'+good,rate*g*(war&&GOODS[good].family==='yard'?1.33:1))
     const got=Math.min(want,p.stock[good])
@@ -110,7 +111,7 @@ export function townDay(w,p) {
 }
 // Residents follow goods and work, and stay only where there is a roof. See docs/living-harbor.md.
 const HOUSEHOLD=12,SHARE=.25
-const done=(p,type)=>p.works.filter(b=>b.done&&(!type||b.type===type))
+const done=(p,type)=>worksAt(p).filter(b=>b.done&&(!type||b.type===type))
 export const posts=p=>done(p).reduce((n,b)=>n+(BUILDINGS[b.type].hands||0),0)
 export const staffing=p=>Math.min(1,Math.floor(p.pop*SHARE)/Math.max(1,posts(p)))
 // Works the townspeople hold a share in are manned first.
@@ -128,8 +129,8 @@ function settle(w,p) {
 }
 function settleWeek(w,p) {
   p.trade=Math.round((p.trade*.8+p.moved*.2)*100)/100; p.moved=0
-  for(const b of p.works) if(b.done) { b.net=Math.round(b.run||0); b.run=0 }
-  const goal=Math.min(draw(p),housing(p)),pace=(p.id==='comisa'?.07:.006)*(w.offices[p.id]==='low'?1.4:1)
+  for(const b of worksAt(p)) if(b.done) { b.net=Math.round(b.run||0); b.run=0 }
+  const goal=Math.min(draw(p),housing(p)),pace=(p.id==='comisa'?.07:.006)*(anyone(w,o=>o.offices[p.id]==='low')?1.4:1)
   const change=p.supply<.4?-p.pop*.01:goal>p.pop?Math.min(goal-p.pop,Math.max(1,p.pop*pace)):Math.max(goal-p.pop,-p.pop*.006)
   p.pop=Math.max(Math.round(PORTS[p.id].pop*.5),Math.round(p.pop+change))
   settle(w,p)

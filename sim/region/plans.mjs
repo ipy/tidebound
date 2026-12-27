@@ -1,7 +1,7 @@
 // What a rival house means to do this month, and who supplies each port. See docs/contenders.md.
 import {COMPANIES,RIVALS,HULLS,GOODS,GOOD_IDS,rangeOf,trades} from './data.mjs'
 import {sellAt} from './market.mjs'
-import {need,portOf,remembered,stand,leads,part} from './core.mjs'
+import {need,portOf,remembered,leads,part} from './core.mjs'
 
 export const LEVELS=['relaxed','standard','hard','expert']
 export const REVIEW=30*24,ANSWER=5*24,LEAN=1.4
@@ -41,7 +41,6 @@ export function counsel(w,{rival,plan,since,said=''}) {
   need(plansFor(w,rival).includes(plan),'authority')
   adopt(w,rival,plan,'model',said.replace(/[<>&]/g,'').slice(0,160))
 }
-export function supplyWeek(w,p) {
-  if(leads(p,'you')) stand(w,p.id,.5)
+export function fade(p) {
   for(const id in p.brought) { p.brought[id]=Math.round(p.brought[id]*.85*10)/10; if(p.brought[id]<1) delete p.brought[id] }
 }

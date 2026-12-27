@@ -16,6 +16,7 @@ Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `n
 
 - `npm run check` checks syntax, runs the tests, builds and validates `dist/`.
 - `npm start` serves [the game](http://127.0.0.1:4173/). Stop with Ctrl+C.
+- `CAPTAINS=Ana,Bo npm run host` runs one world for two to four captains and prints a private link for each. See [shared waters](docs/shared-waters.md).
 - `python3 scripts/paint.py` rebuilds the painted atlas from `art/paint/`. It needs Pillow and NumPy.
 - `node scripts/fittings.mjs` and `node scripts/pictures.mjs` rebuild the interface's wood, gold and pictures. They need Playwright.
 - `node scripts/pacing.mjs` lets a simple newcomer play sixty days on several seeds and prints the rhythm.

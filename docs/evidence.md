@@ -191,3 +191,15 @@ Contract: [contenders](contenders.md). Same container and software rendering as 
 - Measuring this showed that one cargo of silver from Hirado to Quanzhou earned 15,000 ducats. Regional prices for silver, silk and porcelain around the China Sea were brought closer together, and the same cargo now earns 4,700.
 - Five unattended years stayed bounded on seeds 1 and 2 of the wide world and of the Adriatic alone on Standard, and on seed 3 on Relaxed and on Expert.
 - Open: the settings are judged by rival income, not by how hard a person finds them. No real model has been connected here, only a stand-in with the same interface.
+
+## R2-J | Shared waters
+
+Contract: [shared waters](shared-waters.md). Same container and software rendering as R1.
+
+- `test/shared.test.mjs` holds thirteen tests. One seat runs exactly as the single game over 60 days. The network test loses the first answer to every command and restarts the host.
+- The `shared` playtest opens two pages on one host. Both buy from the same six loads of salt, one waits while the other fights, and the pace passes on when the first page leaves.
+- Three captains over 120 days left goods balanced to the unit.
+- A first view is 55 KB of text, an hour of changes about 2 KB on average, with ships in port.
+- Running it found three faults, since fixed: a missing picture in the waiting line, a view without the empty goods ledger that previews need, and difficulty buttons that ran off a 360 pixel phone.
+- Fights are calculated again by the host. A browser whose sine and cosine differ in the last digit could show a slightly different fight from the one that counts. This was only tried in Chromium.
+- Open: no two people have played together. Connections over the internet were not tried.

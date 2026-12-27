@@ -39,7 +39,7 @@ The middle column names a concrete test in the linked chapter. Delivery column g
 | P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
 | P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
 
-### Coverage after R2-I
+### Coverage after R2-J
 
 A feature-by-feature comparison with the two named references is in the [wide world audit](wide-world.md#audit-against-the-two-references).
 
@@ -55,7 +55,7 @@ A feature-by-feature comparison with the two named references is in the [wide wo
 | C2 | Wars, commissions, cordons run with cargo, blockade, bombardment, landing by quay or beach, a fight ashore, four settlements, held ports that can be retaken. See [sea power](sea-power.md) | Prize courts, field guns, tides |
 | N1, N2 | Six rivals with bounded knowledge, a memory of the captain and a monthly plan, four settings of difficulty, an optional model per rival for conversation and for the plan. See [contenders](contenders.md) | |
 | T1 | Catch-up policies, snapshots, one writer | |
-| T2 | Static single player | Worker and network transport |
+| T2 | Static single player with time away worked out in a worker. Two to four captains in one world on a private host. See [shared waters](shared-waters.md) | Public hosting with accounts, encryption and moderation |
 | P1, P2 | Painted ports, day and night, original score, five languages | Native and accessibility review |
 
 ## Questions to settle with prototypes

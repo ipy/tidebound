@@ -11,7 +11,7 @@ import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
-assert.deepEqual(files,[...parts,'app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
+assert.deepEqual(files,[...parts,'app.js','away.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).map(l=>`text/${l}.json`)].sort())

@@ -20,4 +20,4 @@ model.last|上次计划：{by}|上次計畫：{by}|Last plan chosen by: {by}|前
 by.model|模型|模型|the model|モデル|el modelo
 by.house|商行规则|商行規則|house rules|商会の規則|las reglas de la casa
 e.late|时机已过|時機已過|Too late for that|もう間に合わない|Ya es tarde para eso
-e.authority|对方无权这样做|對方無權這樣做|That is not theirs to decide|その権限はない|No les corresponde decidirlo`
+e.authority|这由别的船长决定|這由別的船長決定|Another captain decides that|それは別の船長が決める|Eso lo decide otro capitán`

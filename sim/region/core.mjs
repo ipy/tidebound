@@ -1,6 +1,7 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
-import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS,STORE,PASSAGES} from './data.mjs'
-import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS} from './nav.mjs'
+import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt} from './data.mjs'
+import {anyone,isSeat} from './seats.mjs'
+import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS,inAdriatic} from './nav.mjs'
 import {buyAt,sellAt,target} from './market.mjs'
 
 export class Refusal extends Error { constructor(code) { super(code); this.code=code } }
@@ -22,7 +23,8 @@ export const gap=(a,b)=>{ const d=Math.abs(a.x-b.x); return Math.hypot(Math.min(
 export const consorts=(w,s)=>s.id===w.you.ship&&s.owner==='you'?w.ships.filter(o=>o.join&&o!==s&&(s.port?o.port===s.port:!o.port&&gap(s,o)<9)):[]
 export const roomIn=s=>capacity(s)-loadOf(s)
 export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
-export const built=(p,type)=>p.works.some(b=>b.type===type&&b.done)
+// Stores are private. Everything else that stands serves whoever is there.
+export const built=(p,type)=>(type==='warehouse'?p.works:worksAt(p)).some(b=>b.type===type&&b.done)
 export const storeCap=p=>STORE*p.works.filter(b=>b.done&&b.type==='warehouse').length
 export const storeRoom=p=>storeCap(p)-storeOf(p)-p.let.held
 // What a warehouse rule keeps back from captains and the market.
@@ -77,6 +79,11 @@ export function observe(w,company,p) {
 // The market as that report described it, usable by the ordinary quote functions.
 export const remembered=(id,report)=>({id,stock:report.stock,pop:Math.round(PORTS[id].pop*report.growth)})
 export const visible=(w,id)=>whereabouts(w)===id||built(portOf(w,id),'warehouse')||w.ships.some(s=>s.owner==='you'&&s.port===id)
+
+// Sight from a deck, shorter in the dark. An informer tells of raiders wherever they are.
+const told=(w,s)=>s.owner==='raider'&&w.houses.bellaver?.way==='inform'&&!RAIDER_WATERS.find(r=>r.id===s.base)?.wide
+export const sight=(w,s)=>(w.hour%24<5||w.hour%24>20?12:24)*(s&&!inAdriatic(s.x,s.y)?4:1)
+export const seen=(w,s)=>s.owner==='you'||s.id===w.you.ship||told(w,s)||(!s.port&&w.ships.some(o=>(o.owner==='you'||o.id===w.you.ship)&&!o.port&&distance([o.x,o.y],[s.x,s.y])<sight(w,o)))
 
 // Loading and landing share one queue per berth. Private berths are listed last.
 export function handle(w,p,s,qty) {
@@ -234,7 +241,7 @@ export function repair(w,s) {
 }
 export const shipValue=s=>Math.round(HULLS[s.hull].price*.62*(.35+.65*s.hp/maxHull(s))*(.7+.3*s.rig/100))+s.refit.length*70
 export function removeShip(w,s) {
-  const near=consorts(w,s)[0],house=s.owner!=='you'&&w.companies[s.owner]
+  const near=consorts(w,s)[0],house=s.owner!=='you'&&!isSeat(s.owner)&&w.companies[s.owner]
   if(house) house.lost=w.hour
   if(s.bond) note(w,'bondLost',{ship:s.name,n:s.bond.owed})
   w.ships=w.ships.filter(o=>o!==s)
@@ -251,7 +258,7 @@ export function removeShip(w,s) {
     chronicle(w,'rescued',{ship:s.name,port:deck?.port??w.you.port})
   }
 }
-export const beaconNear=(w,x,y)=>w.ports.some(p=>(built(p,'beacon')||(p.id==='zara'&&w.story.light))&&distance([x,y],MOUTH[p.id])<34)
+export const beaconNear=(w,x,y)=>w.ports.some(p=>(built(p,'beacon')||(p.id==='zara'&&anyone(w,o=>o.story.light)))&&distance([x,y],MOUTH[p.id])<34)
 export const inLee=(x,y)=>shelter(x,y)<9
 // Lenders look at hulls and finished works, never at promises.
 export const creditLimit=w=>{

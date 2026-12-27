@@ -7,6 +7,7 @@ import {waters} from './text-waters.mjs'
 import {houses} from './text-houses.mjs'
 import {company} from './text-company.mjs'
 import {contenders} from './text-contenders.mjs'
+import {shared} from './text-shared.mjs'
 import {languages,voice} from './languages.mjs'
 export {languages}
 const rows=`
@@ -382,7 +383,7 @@ e.standing|声望不足|聲望不足|Your standing is too low|評判が足りな
 e.ordered|此船正在执行航线指令|此船正在執行航線指令|This ship is under standing orders|この船は航路命令を遂行中|Este barco sigue órdenes de ruta
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
 ${world}${sea}
-${harbor}${war}${waters}${houses}${company}${contenders}`.trim().split('\n').map(line=>line.split('|'))
+${harbor}${war}${waters}${houses}${company}${contenders}${shared}`.trim().split('\n').map(line=>line.split('|'))
 export const catalog=Object.fromEntries(Object.keys(languages).map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]))
 export const malformed=rows.filter(r=>r.length!==6).map(r=>r[0])
 export const speaker=lang=>voice(catalog[lang])

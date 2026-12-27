@@ -1,4 +1,5 @@
 // War between flags, and what a captain can take from the sea. Contract: docs/sea-power.md
+import {anyone,common,others,isSeat} from './seats.mjs'
 import {PORTS,HULLS,FOUNDING,FEUDS} from './data.mjs'
 import {MOUTH,distance,route,gunsOf,inAdriatic,DOCKING,nearestPort,maxHull} from './nav.mjs'
 import {need,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn} from './core.mjs'
@@ -20,14 +21,14 @@ export const lawful=(w,flag)=>w.commission?.against===flag
 export const ransomOf=p=>Math.round(p.pop**.62*6)
 export const rewardOf=p=>800+p.guard.full*24
 export const recognition=p=>Math.round(500+p.pop**.6*8)
-export const conquerable=p=>p.id!==FOUNDING&&p.flag!=='you'
+export const conquerable=p=>p.id!==FOUNDING&&p.flag!=='you'&&!isSeat(p.flag)
 
 // ---- wars between flags ----
 export function warWeek(w) {
   w.wars=w.wars.filter(x=>{
     if(x.until>w.hour) return true
     note(w,'peace',{a:x.a,b:x.b})
-    if(w.commission&&[x.a,x.b].includes(w.commission.issuer)&&[x.a,x.b].includes(w.commission.against)) w.commission=null
+    for(const o of [w,...others(w).map(s=>s.own)]) if(o.commission&&[x.a,x.b].includes(o.commission.issuer)&&[x.a,x.b].includes(o.commission.against)) o.commission=null
     return false
   })
   for(const c of w.cordons.filter(c=>c.until<=w.hour||!atWar(w,c.by,portOf(w,c.port).flag))) lift(w,c)
@@ -45,7 +46,7 @@ export function warWeek(w) {
 function cordon(w,a,b) {
   const options=[[a,b],[b,a]].flatMap(([by,of])=>flagPorts(w,of).filter(id=>{
     const p=portOf(w,id)
-    return PORTS[id].pop<70000&&id!==FOUNDING&&(id!=='zara'||w.rank>2)&&p.id!==w.siege?.port&&flagPorts(w,by).some(o=>PORTS[o].sea===PORTS[id].sea)
+    return PORTS[id].pop<70000&&id!==FOUNDING&&(id!=='zara'||w.rank>2)&&!anyone(w,o=>o.siege?.port===p.id)&&flagPorts(w,by).some(o=>PORTS[o].sea===PORTS[id].sea)
   }).map(port=>({port,by})))
   if(!options.length) return
   const {port,by}=pick(w,options),[x,y]=MOUTH[port],c={port,by,until:w.hour+24*between(w,42,77),ships:[]}
@@ -61,12 +62,12 @@ function lift(w,c) {
   w.ships=w.ships.filter(s=>!c.ships.includes(s.id))
   note(w,'cordonOver',{port:c.port})
 }
-export const cordoned=(w,id)=>w.siege?.port===id||w.cordons.some(c=>c.port===id)
+export const cordoned=(w,id)=>anyone(w,o=>o.siege?.port===id)||w.cordons.some(c=>c.port===id)
 // Ships that watch a port may sight a stranger near it. By night they mostly do not.
 export function watchHour(w) {
   for(const c of [...w.cordons]) {
     c.ships=c.ships.filter(id=>shipOf(w,id))
-    if(!c.ships.length) { lift(w,c); continue }
+    if(!c.ships.length) { common(w,()=>lift(w,c)); continue }
     if(w.pending||w.battle) return
     const dark=w.hour%24<6||w.hour%24>19,reach=inAdriatic(...MOUTH[c.port])?8:26
     for(const s of w.ships.filter(o=>o.owner==='you'&&!o.port&&(o.spared||0)<w.hour&&distance([o.x,o.y],MOUTH[c.port])<reach)) {
@@ -89,7 +90,7 @@ export function outrage(w,flag,hard) {
 }
 export function invest(w) {
   const id=offing(w),s=flagship(w)
-  need(id,'far'); need(!w.siege,'busy')
+  need(id,'far'); need(!anyone(w,o=>o.siege?.port===id)&&!w.siege,'busy')
   const p=portOf(w,id)
   need(conquerable(p),'gone'); need(squadGuns(w,s)>=12,'weak')
   outrage(w,p.flag,55)
@@ -298,7 +299,7 @@ export function enlist(w,against) {
 export function garrisonDay(w,p) {
   const g=p.guard
   if(cordoned(w,p.id)&&p.supply<.45) g.men=Math.max(0,g.men*.955)
-  else if(p.flag!=='you'&&g.men<g.full) g.men=Math.min(g.full,g.men+g.full*.012)
+  else if(p.flag!=='you'&&!isSeat(p.flag)&&g.men<g.full) g.men=Math.min(g.full,g.men+g.full*.012)
 }
 export function garrisonWeek(w,p) {
   p.guard.full=garrison(p); p.levied=Math.max(0,(p.levied||0)-Math.ceil(musterOf(p)/4))

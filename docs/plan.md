@@ -18,7 +18,7 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | R2-G | Integrated, human playtest open | [Six houses](houses.md). Rivals with an opinion, and one matter each that changes a rule |
 | R2-H | Integrated, human playtest open | [Partners and hands](company.md). Other people's coin, holds and labor in what the captain already owns |
 | R2-I | Integrated, human playtest open | [Contenders](contenders.md). Rivals with a monthly plan, a contest over who supplies a port, difficulty, and models that may choose the plan |
-| E3.1, T2 | Planned | Separate multiplayer validation |
+| R2-J, E3.1, T2 | Integrated, test with people open | [Shared waters](shared-waters.md). Two to four captains in one world on a host one of them runs, and catching up in a worker |
 
 ## R1 open checks
 

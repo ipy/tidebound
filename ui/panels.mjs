@@ -1,12 +1,13 @@
 // Pure functions from world and interface state to markup. No DOM access, so tests can render every panel.
-import {GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsOf,listed,TREKS,VALUE,MATES,MATE_IDS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS} from '../sim/region/data.mjs'
+import {GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsOf,listed,TREKS,VALUE,MATES,MATE_IDS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
 import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
 import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
 import {step,tribute,feastCost,trekPlan} from '../sim/region/world.mjs'
 import {progress} from '../sim/region/renown.mjs'
 import {goalPort} from '../sim/region/story.mjs'
-import {portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part} from '../sim/region/core.mjs'
+import {portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen} from '../sim/region/core.mjs'
+export {sight,seen}
 import {soundable} from '../sim/region/passages.mjs'
 import {mood} from '../sim/region/houses.mjs'
 import {scenes} from '../sim/region/story.mjs'
@@ -39,11 +40,6 @@ export const dater=lang=>{
   return {full:h=>plain.format(at(h)),brief:h=>brief.format(at(h))}
 }
 // A paid informer names the raiders of the home sea.
-const told_of=(w,s)=>s.owner==='raider'&&w.houses.bellaver?.way==='inform'&&!RAIDER_WATERS.find(r=>r.id===s.base)?.wide
-// Sight from a deck, shorter in the dark.
-export const sight=(w,s)=>(w.hour%24<5||w.hour%24>20?12:24)*(s&&!inAdriatic(s.x,s.y)?4:1)
-export const seen=(w,s)=>s.owner==='you'||s.id===w.you.ship||told_of(w,s)||(!s.port&&w.ships.some(o=>(o.owner==='you'||o.id===w.you.ship)&&!o.port&&distance([o.x,o.y],[s.x,s.y])<sight(w,o)))
-
 export function kit(w,ui,t,dates) {
   const cash=purse(w,'you'),here=whereabouts(w),flag=flagship(w)
   const id=o=>Object.values(o).join('-').replace(/[^\w-]/g,'_')
@@ -255,7 +251,7 @@ const views={
     const slide=id=>`<label class="row"><span>${t(id)}</span><input type="range" min="0" max="1" step="0.05" id="vol-${id}" data-level="${id}" value="${s[id]}"></label>`
     const m=s.models[ui.rival]||{}
     return `<label class="row"><span>${t('language')}</span>${k.pick('lang',Object.entries(languages),t('language'),ui.lang)}</label>${slide('volume')}${slide('music')}${slide('effects')}
-      <label class="row"><span>${t('away')}</span>${k.pick('away',['paused','guarded','delegated'].map(id=>[id,t('away.'+id)]),t('away'),s.away)}</label><p class="hint">${t('awayRate')}</p>
+      ${ui.shared?together(k):`      <label class="row"><span>${t('away')}</span>${k.pick('away',['paused','guarded','delegated'].map(id=>[id,t('away.'+id)]),t('away'),s.away)}</label><p class="hint">${t('awayRate')}</p>
       <h3>${t('rivalry')}</h3>${rivalry(k)}<p class="hint">${t('rivalryNote')}</p>
       <p>${ui.readonly?`<b class="bad">${t('readonly')}</b>`:t('saved')}</p>
       <div class="row"><button id="export" data-ui="export">${t('export')}</button><label class="file" id="import-label">${t('import')}<input type="file" id="import" accept="application/json,.json"></label><button id="restart" data-ui="restart">${t('restart')}</button></div>
@@ -263,9 +259,14 @@ const views={
       ${[['url','url'],['name','model']].map(([label,key])=>`<label>${t('model.'+label)}<input id="model-${key}" data-model="${key}" value="${esc(m[key]||'')}" autocomplete="off" spellcheck="false"></label>`).join('')}
       <label>${t('model.key')}<input id="model-key" type="password" data-model="key" value="" placeholder="${ui.keys[ui.rival]?'••••':''}" autocomplete="off"></label>
       <label>${t('model.limit')}<input id="model-limit" type="number" min="1" max="200" data-model="limit" value="${m.limit||10}"></label>
-      <label class="row"><input id="model-steer" type="checkbox" data-model="steer"${m.steer?' checked':''}><span>${t('model.steer')}</span></label>${w.plans[ui.rival]?`<p class="hint">${t('model.last',{by:t('by.'+w.plans[ui.rival].by)})}</p>`:''}</details>
+      <label class="row"><input id="model-steer" type="checkbox" data-model="steer"${m.steer?' checked':''}><span>${t('model.steer')}</span></label>${w.plans[ui.rival]?`<p class="hint">${t('model.last',{by:t('by.'+w.plans[ui.rival].by)})}</p>`:''}</details>`}
       <p class="hint">${t('help')}</p><p><a href="./console.html">${t('console')}</a></p>`
   }
+}
+// Who else sails here. In a shared world the host keeps the save, so there is nothing else to set.
+function together({w,ui,t}) {
+  const {keeper,present}=ui.shared
+  return `<h3>${t('shared')}</h3>${w.captains.map(c=>`<p class="entry"><b>${esc(c.name)}</b><small>${t(present.includes(c.id)?'shared.here':'shared.away')}${keeper===c.id?` · ${t('shared.keeper')}`:''}</small></p>`).join('')}<p class="hint">${t('shared.note')}</p>`
 }
 // Soldiers hired in port, or moved between the squadron and walls the captain holds.
 function levy(k) {
@@ -314,7 +315,7 @@ function plots(k,p,work,lot) {
     const b=p.works.find(o=>o.lot===i),way=p.steps.includes(i),m=berth||b||way?null:merit(p,work,i)
     return plot(i,b?pic(sign(b.type)):way?pic('steps'):'',b?'mine':way?'way':(p.houses.includes(i)?'house ':'')+(m===null?'shut':'m'+Math.min(4,Math.floor(m*5))),m!==null,ground(t,p,i))
   }
-  const pier=l=>plot(l,pic('fleet'),'pier '+(p.works.some(b=>b.lot===l)?'mine':'m4'),berth&&!p.works.some(b=>b.lot===l),t('lot.'+l))
+  const pier=l=>plot(l,pic('fleet'),'pier '+(p.works.some(b=>b.lot===l)?'mine':'m4'),berth&&!worksAt(p).some(b=>b.lot===l),t('lot.'+l))
   return `<div class="plots${berth?' piers':''}">${[...Array(ROWS).keys()].reverse().map(r=>[...Array(COLS).keys()].map(c=>one(cell(r,c-6))).join('')).join('')}<div class="water">${berth?pier('west')+pier('east'):''}</div></div>`
 }
 // While a building is in hand the panel is a bar under the harbor, and the harbor is the plan.
@@ -376,7 +377,7 @@ const sign=type=>({berth:'fleet',warehouse:'hold',market:'stall',curing:'fish',s
 // What a house thinks of the captain, in one word and one cause.
 const regard=(w,t,id)=>`${t('regard.'+mood(w,id),{name:t('company.'+id)})}${w.regard[id].why?` · ${t('because.'+w.regard[id].why,words(t,w.regard[id].data))}`:''}`
 const plan=(w,t,id)=>t('plan.'+w.plans[id].kind,{port:w.plans[id].port?t('port.'+w.plans[id].port):''})
-const rivalry=k=>`<span class="seg even">${LEVELS.map((_,i)=>`<button id="rivalry-${i}" data-cmd='{"type":"rivalry","level":${i}}'${press(k.w.rivalry===i)}>${k.t('rivalry.'+i)}</button>`).join('')}</span>`
+const rivalry=k=>`<span class="seg ${k.ui.small?'grid':'even'}">${LEVELS.map((_,i)=>`<button id="rivalry-${i}" data-cmd='{"type":"rivalry","level":${i}}'${press(k.w.rivalry===i)}>${k.t('rivalry.'+i)}</button>`).join('')}</span>`
 // Who keeps this market supplied, and how much of it is the captain's doing.
 function supplier(w,t,p) {
   const first=leader(p),pc=id=>Math.round(part(p,id)*100)
@@ -457,12 +458,19 @@ export function header(k) {
     <button id="tab-menu" class="stud" data-panel="menu" title="${t('nav.menu')}" aria-label="${t('nav.menu')}"${press(ui.panel==='menu')}>${pic('menu')}</button></div>`
 }
 export const NEWS={carried:'hold',bondPaid:'cash',bondLost:'cash',bondLate:'cash',letter:'log',oath:'guild',sounded:'chart',sands:'chart',touched:'hull',ice:'chart',published:'chart',rounded:'star',arrived:'fleet',waypoint:'chart',aground:'hull',hungry:'grain',foundered:'hull',rescued:'fleet',passagePaid:'cash',bounty:'cash',battle:'battery',built:'works',arrears:'cash',accepted:'jobs',paid:'cash',failed:'jobs',found:'star',hailed:'market',deal:'jobs',joined:'guild',seated:'guild',unseated:'guild',feasted:'wine',called:'cash',refinanced:'cash',rivalShip:'fleet',rivalSold:'fleet',war:'battery',peace:'star',cordon:'battery',cordonOver:'fleet',challenged:'battery',siege:'battery',siegeOver:'battery',dry:'powder',breach:'battery',reliefSails:'fleet',returning:'fleet',reliefSeen:'fleet',defend:'battery',stormed:'star',repelled:'battery',heldOff:'star',recognized:'star',yielded:'star',settled:'star',lostPort:'battery',amended:'cash',enlisted:'star',unrest:'hull',prize:'cash',transferred:'fleet'}
+// Whom the clock is waiting for, and how long yet.
+function patience({ui,t,w}) {
+  if(!ui.shared) return ''
+  if(!ui.line) return `<p class="wait">${pic('log')}<span>${t('shared.lost')}</span></p>`
+  return ui.shared.waiting.filter(x=>x.who!=='you'||x.left<61).map(x=>`<p class="wait">${pic('log')}<span>${x.who==='you'?t('shared.think',{n:x.left}):t(x.kind==='fight'?'shared.fight':'shared.wait',{name:t('company.'+x.who),n:x.left})}</span></p>`).join('')
+}
 export function strip(k) {
   const {w,ui,t}=k
+  if(ui.shared&&(w.battle||w.assault)) return patience(k)
   if(w.battle||w.assault||ui.panel==='chart') return ''
   const notes=ui.feed.map(n=>`<p>${pic(NEWS[n.kind]??'log')}<span>${newsline(t,n)}</span></p>`).join('')
   const goal=ui.panel?'':w.cache?`<button id="goal" data-ui="cache">${pic('star')}<span>${t('goal.cache')}</span></button>`:w.story.stage<5?`<button id="goal" data-ui="goal">${pic('star')}<span>${t('goal.'+w.story.stage)}</span></button>`:w.atlas.stage<2?`<button id="goal" data-ui="quest">${pic('star')}<span>${atlasGoal(w,t)}</span></button>`:''
-  return goal+notes
+  return patience(k)+goal+notes
 }
 export const nav=({ui,t})=>PANELS.slice(0,-1).map(id=>`<button id="tab-${id}" data-panel="${id}"${press(ui.panel===id)}><span class="medal">${pic(id)}</span><span class="name">${t('nav.'+id)}</span></button>`).join('')
 export const tools=({t})=>['zoomIn','zoomOut','home','watch'].map(id=>`<button id="${id}" class="stud" data-ui="${id}" title="${t(id)}" aria-label="${t(id)}">${icon(id)}</button>`).join('')

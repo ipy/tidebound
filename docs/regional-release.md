@@ -8,7 +8,7 @@ Written before implementation and corrected where building it changed a number. 
 | --- | --- |
 | Region and date | The Adriatic from 1 March 1550. Real coastline, eight historical ports and one founding site on Lissa. |
 | E2 and E3 as separate releases | Built directly in the regional simulation. The E1 price rule is replaced by a days-of-cover curve. |
-| Worker transport (E3.1) | Deferred. `step` and `advance` are pure and synchronous, so a worker or a server can wrap them. The measured cost of a month is recorded in evidence. |
+| Worker transport (E3.1) | Deferred in R1, delivered with [shared waters](shared-waters.md). |
 | Remote tactical control | The captain commands only the engagement they are present at. Other vessels resolve with the same battle rules under delegation. |
 | City ownership | Direct construction on [open ground](open-ground.md) by the player. Residents raise and leave their own houses. |
 | Idle ratio | One real minute away is one game hour, capped at 30 days. Guarded by default. |

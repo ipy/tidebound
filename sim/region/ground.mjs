@@ -1,6 +1,6 @@
 // The ground of a port: which cells can be built on, how far goods are carried, and what a place is good for.
 // Contract: docs/open-ground.md
-import {PORTS,BUILDINGS,FOUNDING} from './data.mjs'
+import {PORTS,BUILDINGS,FOUNDING,worksAt} from './data.mjs'
 
 export const COLS=13,ROWS=6,CELLS=COLS*ROWS
 export const cell=(row,col)=>row*COLS+col+6
@@ -27,7 +27,7 @@ function first(id) {
 }
 export const OPENING=Object.fromEntries(Object.keys(PORTS).map(id=>[id,first(id)]))
 
-const finished=(p,type)=>p.works.filter(b=>b.done&&b.type===type).map(b=>b.lot)
+const finished=(p,type)=>worksAt(p).filter(b=>b.done&&b.type===type).map(b=>b.lot)
 export const stepsOf=p=>[...p.steps,...finished(p,'steps')]
 // Highest row a lane leads to.
 export function reach(p,steps=stepsOf(p)) {
@@ -63,7 +63,7 @@ export const FOUL=['curing','glassworks','battery']
 const SQUARE=cell(0,0)
 export const watered=(p,i)=>finished(p,'well').some(j=>near(i,j,3,2))||rowOf(i)<3&&Math.abs(colOf(i))<4
 export const served=(p,i)=>finished(p,'market').some(j=>near(i,j,4,2))||near(i,SQUARE,4,2)
-export const fouled=(p,i)=>p.works.filter(b=>FOUL.includes(b.type)&&near(i,b.lot,2,1)).length
+export const fouled=(p,i)=>worksAt(p).filter(b=>FOUL.includes(b.type)&&near(i,b.lot,2,1)).length
 // How many people one roof here suits, against an ordinary one.
 export const comfort=(p,i)=>Math.max(.4,.7+(watered(p,i)?.2:0)+(served(p,i)?.2:0)-.25*fouled(p,i))
 // What the ground itself gives a work, by name.
@@ -80,13 +80,13 @@ export function land(p,i) {
   const plot=p.id===FOUNDING?0:Math.round((30+170/(1+haul(p,i)/3))*size/5)*5
   return {plot,home:home?Math.round(240*size/10)*10:0}
 }
-export const taken=(p,i)=>RESERVED.has(i)||p.steps.includes(i)||p.works.some(b=>b.lot===i)
+export const taken=(p,i)=>RESERVED.has(i)||p.steps.includes(i)||worksAt(p).some(b=>b.lot===i)
 // Everything a builder should know about one cell before paying. why is a refusal code or null.
 export function site(p,type,i) {
   const row=rowOf(i),def=BUILDINGS[type],top=reach(p)
   const why=taken(p,i)?'lot':row>top?'road':def.shore&&row?'shore':type==='steps'&&(row<1||row>ROWS-2)?'slope':null
   if(why) return {why}
-  const {plot,home}=land(p,i),roofs=[...p.houses,...p.works.filter(b=>b.type==='homes').map(b=>b.lot)]
+  const {plot,home}=land(p,i),roofs=[...p.houses,...worksAt(p).filter(b=>b.type==='homes').map(b=>b.lot)]
   return {why,plot,home,price:def.price+plot+home,haul:haul(p,i),share:def.recipe?yields(p,type,i):null,gift:gift(p,type,i),rooms:type==='homes'?Math.round(3*roof(p.id)*comfort(p,i)):0,
     water:watered(p,i),market:served(p,i),foul:fouled(p,i),opens:type==='steps'&&row===top,
     helps:type==='well'?roofs.filter(j=>near(i,j,3,2)&&!watered(p,j)).length:type==='market'?roofs.filter(j=>near(i,j,4,2)&&!served(p,j)).length:0,
@@ -114,4 +114,4 @@ export function leave(p) {
   p.houses=p.houses.filter(i=>i!==worst)
 }
 // Would anything lose its lane if these steps went?
-export const holds=(p,i)=>{ const top=reach(p,stepsOf(p).filter(j=>j!==i)); return p.houses.some(j=>rowOf(j)>top)||p.works.some(b=>Number.isInteger(b.lot)&&rowOf(b.lot)>top) }
+export const holds=(p,i)=>{ const top=reach(p,stepsOf(p).filter(j=>j!==i)); return p.houses.some(j=>rowOf(j)>top)||worksAt(p).some(b=>Number.isInteger(b.lot)&&rowOf(b.lot)>top) }

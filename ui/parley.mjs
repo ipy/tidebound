@@ -1,8 +1,5 @@
+import {houseReply} from '../sim/region/houses.mjs'
 // Rival replies. House rules always work. A model may only pick from the same bounded answers.
-export function houseReply(floor,price) {
-  if(price>=floor) return {answer:'yes',price}
-  return price>=floor*.5?{answer:'counter',price:floor}:{answer:'no'}
-}
 // Accept only a small JSON object. Prices are clamped to what the rules allow the speaker to ask.
 export function readReply(text,floor,price) {
   const data=parse(text)
@@ -44,3 +41,4 @@ export async function advise({profile,key,facts,plans,language,fetcher=fetch}) {
     return plans.includes(data.plan)?{plan:data.plan,said:typeof data.say==='string'?data.say.slice(0,160):''}:null
   } catch { return null }
 }
+export {houseReply}

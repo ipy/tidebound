@@ -2,7 +2,7 @@
 import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {mood} from '../sim/region/houses.mjs'
-import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,HOUSES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,HOUSES,worksAt,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
@@ -18,6 +18,7 @@ import {parchment} from './parchment.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
 import {reply,advise} from './parley.mjs'
+import {join} from './remote.mjs'
 import {plansFor} from '../sim/region/plans.mjs'
 
 const $=id=>document.getElementById(id)
@@ -43,6 +44,7 @@ for(const rival of Object.keys(COMPANIES)) { const key=sessionStorage.getItem('m
 let vault=null,rotated=0,saving=Promise.resolve()
 const settings=()=>({...ui.settings,lang:ui.lang,speed:ui.speed||ui.resume,held:ui.speed===0,to:ui.to})
 function save() {
+  if(remote) { dirty=false; localStorage.setItem('tidebound-shared',JSON.stringify(ui.settings)); localStorage.setItem('tidebound-lang',ui.lang); return saving }
   if(!vault?.writable||ui.intro) return saving
   dirty=false
   const rotate=Date.now()-rotated>300_000
@@ -50,6 +52,41 @@ function save() {
   const record=seal(world,Date.now(),settings())
   saving=saving.then(()=>vault.store(record,rotate)).catch(e=>toast(t('saveFail',{why:e.message}),true))
   return saving
+}
+// ---- a shared world ----
+// The host keeps the world. This page shows what its captain may know, and plays that captain's fights itself.
+const secret=/[#&]seat=([\w-]+)/.exec(location.hash)?.[1]??null,ORDERS=['orders','signal','strike','march','officer','recall']
+let remote=null,fight=null,paceOfFight=1
+function received(next,clock) {
+  if(next!==received.last) {
+    received.last=next
+    if(next.hour!==world.hour) { previous=new Map(world.ships.map(s=>[s.id,[s.x,s.y,s.heading]])); beat=0 }
+    const b=next.battle??next.assault,own=world.battle??world.assault
+    if(!b) { if(fight&&!fight.sent) toast(t('shared.taken')); fight=null }
+    else if(fight?.id===b.seed) next[next.battle?'battle':'assault']=own
+    else { fight={id:b.seed,log:[],ticks:0,mate:null,sent:false}; paceOfFight=1; beat=0 }
+    world=next
+    if(!ui.shared) { ui.heard=world.serial; Object.assign(ui,{intro:false,resumed:false}) }
+  }
+  ui.shared=clock; ui.line=true
+  hasten(); news(); arrived(); hasten(); stale=true
+}
+// The host sets the pace, except in this captain's own fight.
+function hasten() { if(ui.shared) { ui.speed=world.battle||world.assault?paceOfFight:ui.shared.speed; ui.resume=ui.speed||1 } }
+function ask(cmd,before) {
+  const {type,...payload}=cmd,settles=['settle','landed'].includes(type)
+  if(settles) fight.sent=true
+  const sent=settles?remote.send('fought',{log:fight.log,ticks:fight.ticks}):remote.send(type,payload)
+  sent.then(answer=>{
+    if(!answer.accepted) { if(settles&&fight) fight.sent=false; toast(P.refusal(t,answer.reason),true) }
+    else done(cmd,before)
+    hasten(); render()
+  })
+}
+// Names given by whoever runs the host stand in for company and flag names.
+const named=speak=>(key,values)=>{
+  const id=/^(?:company|flag|realm)\.(seat-\w)$/.exec(key)?.[1],name=id&&world.captains?.find(c=>c.id===id)?.name
+  return name?name.replace(/[<>&"']/g,''):speak(key,values)
 }
 let session=0,asked={},advice=[]
 function adopt(record) {
@@ -65,11 +102,24 @@ function adopt(record) {
   previous=new Map()
   audio.levels(ui.settings)
 }
-function catchUp(from) {
+// A long absence is worked out beside the page. A short one, or a page that has no worker, does it here.
+const passed=(hours,mode)=>hours<48?idle(world,hours,mode):new Promise(ready=>{
+  const own=()=>ready(idle(world,hours,mode))
+  try {
+    const worker=new Worker(new URL('./away.js',import.meta.url),{type:'module'})
+    worker.onmessage=e=>{ worker.terminate(); ready(e.data) }
+    worker.onerror=e=>{ e.preventDefault(); worker.terminate(); own() }
+    worker.postMessage({world,hours,mode})
+  } catch { own() }
+})
+async function catchUp(from) {
   const hours=ui.speed===0?0:hoursAway(from,Date.now())
   if(hours<1||ui.settings.away==='paused') return
-  const report=idle(world,hours,ui.settings.away)
-  world=report.world
+  // Nothing else may touch the world meanwhile.
+  ui.away=true
+  const report=await passed(hours,ui.settings.away)
+  ui.away=false; clock=performance.now()
+  world=report.world; dirty=stale=true
   ui.heard=world.serial
   if(hours>=6) ui.back=report
 }
@@ -79,7 +129,7 @@ async function language(lang) {
   try {
     const next=await fetchSpeaker(lang)
     if(ui.lang!==lang) return
-    t=next; dates=P.dater(lang)
+    t=secret?named(next):next; dates=P.dater(lang)
   } catch(e) {
     if(!t) throw e
     ui.lang=before
@@ -138,7 +188,7 @@ function led(id) {
 }
 // Why the building in hand cannot stand on a plot, or null.
 function barred(plot) {
-  if(BUILDINGS[ui.work].berth) return /^\d/.test(plot)||portOf(world,P.planned(world,ui)).works.some(b=>b.lot===plot)?'lot':null
+  if(BUILDINGS[ui.work].berth) return /^\d/.test(plot)||worksAt(portOf(world,P.planned(world,ui))).some(b=>b.lot===plot)?'lot':null
   return /^\d/.test(plot)?site(portOf(world,P.planned(world,ui)),ui.work,Number(plot)).why:'lot'
 }
 // A second tap on the same ground lets it go.
@@ -180,7 +230,7 @@ const heel=(s,air,h,sail)=>-Math.sin(air.from-h)*Math.min(.16,air.knots*.005)*sa
 // Merit of every cell for the building in hand. Worked out again only when the port or the building changes.
 let shaded={key:'',list:null}
 function shades(p) {
-  const key=JSON.stringify([p.id,ui.work,p.houses,p.steps,p.works.map(b=>[b.type,b.lot,b.done])])
+  const key=JSON.stringify([p.id,ui.work,p.houses,p.steps,worksAt(p).map(b=>[b.type,b.lot,b.done])])
   if(key!==shaded.key) shaded={key,list:Array.from({length:CELLS},(_,i)=>merit(p,ui.work,i))}
   return shaded.list
 }
@@ -224,7 +274,7 @@ function scenery() {
     const lot=!ashore&&ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
-    harbor.update({port:at,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
+    harbor.update({port:at,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
       fight:ashore,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
@@ -306,11 +356,20 @@ function banner(id,first) {
   clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ $('banner').className='' },3600)
 }
 function command(cmd) {
+  if(ui.away) return false
   const next=step(world,cmd)
   if(next.error) { toast(P.refusal(t,next.error),true); return false }
-  const before=world.companies.you.cash,profit=cmd.type==='trade'&&cmd.qty<0?earned(world,cmd,next):null
+  if(remote&&!ORDERS.includes(cmd.type)) { ask(cmd,world); return true }
+  if(remote&&fight) fight.log.push([fight.ticks,cmd])
+  const before=world
   world=next
   dirty=true
+  done(cmd,before)
+  return true
+}
+// What the page does once a command has taken effect.
+function done(cmd,then) {
+  const before=then.companies.you.cash,profit=cmd.type==='trade'&&cmd.qty<0?earned(then,cmd,world):null
   if(cmd.type==='trade'||world.companies.you.cash!==before) audio.sound('coin')
   else if(['sail','dock','helm'].includes(cmd.type)) audio.sound('wood')
   if(cmd.type==='build') { audio.sound('wood'); ui.plot=null; ui.hover=null; if(BUILDINGS[cmd.work].single||BUILDINGS[cmd.work].berth) ui.work=null }
@@ -331,7 +390,6 @@ function command(cmd) {
   if(world.battle&&['encounter','attack','cordon','relief'].includes(cmd.type)) { ui.mate=cmd.choice!=='fight'||ui.mate; ui.outcome=false; ui.panel=''; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
   if(cmd.type==='settle') { ui.outcome=false; ui.mate=true }
   arrived()
-  return true
 }
 let visit=''
 // Offer the local story scene once a visit. It stays available under contracts.
@@ -369,6 +427,16 @@ function news() {
 }
 const talk=rival=>({rival,kind:'intel',good:'salt',price:40,reply:null,busy:false})
 async function propose() {
+  if(remote) {
+    const p=ui.parley,offer={rival:p.rival,kind:p.kind,good:p.good,price:p.price}
+    p.busy=true; render()
+    const answer=await remote.send('parley',offer)
+    if(ui.parley!==p) return
+    p.busy=false
+    if(!answer.accepted) toast(P.refusal(t,answer.reason),true)
+    else { p.reply={...answer.said,by:'house'}; if(answer.said.answer==='counter') p.price=answer.said.price; if(answer.said.answer==='yes') audio.sound('coin') }
+    return render()
+  }
   const p=ui.parley,floor=dealFloor(world,p.rival,p.kind,p.good),cmd={type:'deal',rival:p.rival,kind:p.kind,good:p.good}
   p.busy=true; render()
   const facts={speaker:t('head.'+p.rival),house:t('company.'+p.rival),request:p.kind==='intel'?'latest port prices':'stay out of trading '+p.good+' for 60 days',offer:p.price,standing:Math.round(portOf(world,COMPANIES[p.rival].home).standing),opinion:mood(world,p.rival),date:dates.full(world.hour)}
@@ -483,6 +551,11 @@ game.addEventListener('change',async e=>{
 })
 game.addEventListener('input',e=>{ const id=e.target.dataset.level; if(id) { ui.settings[id]=Number(e.target.value); audio.start(); audio.levels(ui.settings); dirty=true } })
 function pace(n) {
+  if(remote) {
+    if(world.battle||world.assault) paceOfFight=n
+    else remote.send('pace',{speed:n}).then(a=>{ if(!a.accepted) toast(P.refusal(t,a.reason),true) })
+    return hasten()
+  }
   ui.speed=n
   if(n) ui.resume=n
   dirty=true
@@ -515,12 +588,14 @@ document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart?.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle&&!world.assault)
+const blocked=()=>ui.away||ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle&&!world.assault)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)
   clock=now
-  if(!blocked()) {
+  // Between two hours of the host the ships move on, and wait at the next.
+  if(remote&&!world.battle&&!world.assault) beat=Math.min(1,beat+dt*RATES[ui.speed])
+  else if(!blocked()) {
     if(world.battle) {
       const b=world.battle
       if(!b.over) {
@@ -529,6 +604,7 @@ function loop(now) {
         if(ticks) {
           beat-=ticks
           const from=b.t
+          if(fight) { if(fight.mate!==ui.mate) fight.log.push([fight.ticks,{type:'mate',on:fight.mate=ui.mate}]); fight.ticks+=ticks }
           engage(world,ticks,ui.mate)
           for(const e of b.events) if(e.t>from) { if(e.type==='volley') { sea?.broadside(e); audio.sound('cannon') } else if(e.type==='board') audio.sound('wood') }
           overAt=now; dirty=true
@@ -542,6 +618,7 @@ function loop(now) {
         if(ticks) {
           beat-=ticks
           const from=b.t
+          if(fight) fight.ticks+=ticks
           storm(world,ticks)
           let loud=0
           for(const e of b.events) if(e.t>from&&loud++<3) audio.sound(e.type==='gun'?'cannon':e.type==='shot'?'shot':'wood')
@@ -581,7 +658,7 @@ let hiddenAt=0
 addEventListener('visibilitychange',()=>{
   if(document.hidden) { hiddenAt=Date.now(); save(); audio.hush(true); return }
   audio.hush(false)
-  if(hiddenAt&&!blocked()) catchUp(hiddenAt)
+  if(hiddenAt&&!remote&&!blocked()) catchUp(hiddenAt).then(()=>{ arrived(); render() })
   hiddenAt=0; clock=performance.now(); arrived(); render()
 })
 
@@ -589,9 +666,12 @@ const painting=loadPaint()
 painting.catch(()=>{})
 let record=null,fault=null
 try {
-  vault=await createVault()
-  ui.readonly=!vault.writable
-  record=await vault.load()
+  if(secret) { Object.assign(ui.settings,JSON.parse(localStorage.getItem('tidebound-shared')??'{}')); ui.lang=localStorage.getItem('tidebound-lang')??ui.lang }
+  else {
+    vault=await createVault()
+    ui.readonly=!vault.writable
+    record=await vault.load()
+  }
 } catch(e) { if(e.message!=='version') { fault=e; vault=null } }
 try { await language(languages[record?.settings.lang]?record.settings.lang:ui.lang) }
 catch(e) {
@@ -599,8 +679,12 @@ catch(e) {
   $('boot').innerHTML='<button onclick="location.reload()" aria-label="Reload">↻</button>'
   throw e
 }
-if(record) try { adopt(record); ui.resumed=true; ui.recovered=record.recovered; rotated=0; catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false } catch(e) { fault=e; vault=null }
+if(record) try { adopt(record); ui.resumed=true; ui.recovered=record.recovered; rotated=0; await catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false } catch(e) { fault=e; vault=null }
 if(ui.readonly) toast(t('readonly'),true)
+// The first view replaces the world made for a game alone, before anything is drawn.
+if(secret) await new Promise(ready=>{
+  remote=join({secret,onView(next,clock) { received(next,clock); ready() },onLine(up,why) { if(ui.line&&!up) stale=true; ui.line=up; if(!up&&!ui.shared) toast(why?P.refusal(t,why):t('shared.lost'),true) }})
+})
 if(fault) toast(t('saveFail',{why:fault.message}),true)
 try {
   art=await painting

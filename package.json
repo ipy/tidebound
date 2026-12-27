@@ -9,7 +9,8 @@
     "test": "node --test",
     "build": "node scripts/build.mjs",
     "check": "node scripts/syntax.mjs && npm test && npm run build && node scripts/verify-dist.mjs",
-    "start": "npm run build && python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
+    "start": "npm run build && python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
+    "host": "npm run build && node server/host.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
