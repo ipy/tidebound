@@ -1,4 +1,8 @@
-# E1 integration record
+# Evidence log
+
+The E1 experiment, its trading console and its rules were removed before release. The first entries below are kept as history and can no longer be run.
+
+## E1 integration record
 
 E1-A through E1-F are integrated. This is the first internal experiment. The broader gates for warehouse comparison, curing, autonomous routes and measured long-term stability remain open.
 
@@ -255,3 +259,7 @@ The branch `art/draw-things-harbor` is merged. Earlier entries above describe it
 - Open: Marco, Stijepo, Ibrahim, Amina, Daud and Shen have briefs but no paintings. Draw Things runs only on the owner's machine. Their scenes show no portrait until then.
 - Storehouses beyond the Mediterranean now follow each port's own houses. Six ports were inspected at 1366 × 768.
 - Final build: 168 tests pass in `npm run check`, and all eighteen browser playtests pass, run two at a time.
+
+## Removal of the first trading prototype
+
+The three-port trading console, its rules, its catalog and its 43 tests are gone, with every link to them. `npm run check` passes with the remaining 125 tests. A browser without WebGL 2 now shows a notice over the opening screen that says what it needs, checked with 3D switched off.

@@ -364,8 +364,7 @@ model.name|模型名|模型名|Model name|モデル名|Modelo
 model.key|密钥|金鑰|Key|鍵|Clave
 model.limit|每次会话最多请求|每次工作階段最多請求|Most requests per session|1回の上限回数|Máximo de consultas por sesión
 help|拖动平移，滚轮或双指缩放。空格暂停，1–3 变速，M 海图，Esc 关闭。|拖動平移，滾輪或雙指縮放。空白鍵暫停，1–3 變速，M 海圖，Esc 關閉。|Drag to pan, scroll or pinch to zoom. Space pauses, 1–3 set the pace, M opens the chart, Esc closes.|ドラッグで移動、ホイールかピンチで拡大縮小。空白キーで停止、1〜3で速度、Mで海図、Escで閉じる。|Arrastra para mover y usa la rueda o pellizca para ampliar. Espacio pausa, 1–3 cambian el ritmo, M abre la carta, Esc cierra.
-console|打开旧版交易控制台|開啟舊版交易主控台|Open the first trading prototype|初期の取引試作を開く|Abrir el primer prototipo comercial
-noWebgl|无法启动 3D 画面。可改用交易控制台。|無法啟動 3D 畫面。可改用交易主控台。|The 3D view could not start. The trading console still works.|3D表示を開始できません。取引画面は利用できます。|La vista 3D no pudo iniciarse. La consola comercial sí funciona.
+noWebgl|无法启动 3D 画面。请使用支持 WebGL 2 的浏览器，并打开硬件加速。|無法啟動 3D 畫面。請使用支援 WebGL 2 的瀏覽器，並開啟硬體加速。|The 3D view could not start. Use a browser with WebGL 2 and turn on hardware acceleration.|3D表示を開始できません。WebGL 2対応のブラウザーを使い、ハードウェアアクセラレーションを有効にしてください。|La vista 3D no pudo iniciarse. Usa un navegador con WebGL 2 y activa la aceleración por hardware.
 intro|买下便宜的，运到缺它的地方。扎拉盛产海盐和咸鱼，对岸的安科纳都缺。|買下便宜的，運到缺它的地方。扎拉盛產海鹽和鹹魚，對岸的安科納都缺。|Buy what is cheap and carry it where it is short. Zara has salt and fish to spare. Ancona, across the water, lacks both.|安い物を買い、足りない港へ運ぼう。ザーラは塩と塩漬け魚が豊富で、対岸のアンコーナはどちらも足りない。|Compra lo barato y llévalo donde falta. A Zara le sobran sal y pescado. A Ancona, al otro lado, le faltan ambos.
 begin|开始|開始|Begin|始める|Empezar
 e.cash|钱不够|錢不夠|Not enough money|資金不足|No hay dinero suficiente

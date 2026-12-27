@@ -1,6 +1,6 @@
 # Tidebound
 
-A single-player Age of Sail sandbox in the browser. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade in the Adriatic or sail out of it, from Veracruz to Hirado, on one continuous sea with trade winds and monsoons. Hire companions, send expeditions inland, gather the six sheets of an unfinished map, build on the waterfront, borrow money, sit on a town council, deal with six rival houses, fight raiders and rise from skipper to legend. There is no ending you must reach and no game over. Tidebound is a working name.
+An Age of Sail sandbox in the browser, for one captain or for up to four in a shared world. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade in the Adriatic or sail out of it, from Veracruz to Hirado, on one continuous sea with trade winds and monsoons. Hire companions, send expeditions inland, gather the six sheets of an unfinished map, build on the waterfront, borrow money, sit on a town council, deal with six rival houses, fight raiders and rise from skipper to legend. There is no ending you must reach and no game over. Tidebound is a working name.
 
 ![The title over the living harbor](docs/art/title.jpg)
 
@@ -23,7 +23,7 @@ Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `n
 - `node scripts/playtest.mjs` plays the served build in Chromium. It needs Playwright on the machine.
 - For static hosting, publish only `dist/` after `npm run build`. Turn on gzip or Brotli so that a first visit stays near 0.7 MB.
 
-The main scene needs WebGL 2. The earlier [trading console](http://127.0.0.1:4173/console.html) works without it.
+The game needs a browser with WebGL 2.
 
 ## First voyage
 
@@ -53,4 +53,4 @@ The game loads only its own files. If you enter an OpenAI-compatible address for
 
 ## Not included
 
-A Pacific crossing, fleets under one command, blockade, landings, sieges, land battle and multiplayer are planned but do not exist. The [audit](docs/wide-world.md#audit-against-the-two-references) lists what is still missing next to Patrician III and Uncharted Waters IV. See the [plan](docs/plan.md), [handbook](docs/README.md) and [evidence](docs/evidence.md). Contributors start with [AGENTS.md](AGENTS.md).
+Public servers with accounts, prize courts, field guns and tides do not exist. Six people in the house stories still lack a painted portrait. The [audit](docs/wide-world.md#audit-against-the-two-references) lists what is still missing next to Patrician III and Uncharted Waters IV. See the [plan](docs/plan.md), [handbook](docs/README.md) and [evidence](docs/evidence.md). Contributors start with [AGENTS.md](AGENTS.md).

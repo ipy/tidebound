@@ -1,10 +1,10 @@
 # Delivery plan and task ownership
 
-The [register](requirements.md) defines intent. [Contracts](contracts.md) define the bounded engineering experiments. The [evidence log](evidence.md) records what was actually verified.
+The [register](requirements.md) defines intent. The [evidence log](evidence.md) records what was actually verified.
 
 | Track | Status | Exit |
 | --- | --- | --- |
-| E1 | Integrated, mechanics only | Three-port benchmark, see below |
+| E1 | Removed | Three-port mechanics experiment, replaced by the regional simulation |
 | V0 | Integrated, device matrix open | Regional and camera studies, modern comparison and technical measurements |
 | Character art | Integrated | [19 painted portraits, production workflow and runtime checks](draw-things.md) |
 | E2 | Folded into R1 | Profitable delegation and a measured choice of investment |
@@ -37,19 +37,6 @@ These need people or hardware that the build environment does not have.
 1. **Internal experiments E1–E2.** Three ports, one rival, two viable passages and a salt, fish and grain economy. Include one berth or warehouse investment, one delegated route and one rescue. Compare sailing to delegation. Prove that changing the destination, route or infrastructure can each be rational under different observable conditions.
 2. **First public regional sandbox.** Target 6–8 ports, one founding site, 12–16 goods, 3 hull roles, 2–3 rivals, one regional story, an escort encounter with manual and delegated resolution, shipless recovery, guarded offline play and an optional model connection. Include representative art, original music, five locales and save migration. Adjust counts after the experiment.
 3. **Expansion gates.** Demonstrate a second sea with different seasonal economics, long-distance logistics, coastal warfare and multiple viable sites before scaling the globe. Add authored regions and test persistent multiplayer separately.
-
-## E1 | Integrated console
-
-| Task | Owner and exclusive scope | Depends on | Exit evidence |
-| --- | --- | --- | --- |
-| E1-A | Market writer, market module and tests | Contracts | Unit ledger and production cases |
-| E1-B | Sailing writer, passage module and tests | Contracts | Weather and fare boundary cases |
-| E1-C | AI writer, rival module and tests | Contracts | Deterministic profitable decisions |
-| E1-D | Primary, world and integration tests | Contracts, A–C at runtime | Replay, loss, competition, berth |
-| E1-E | Primary, UI and catalogs | Contracts, D at runtime | Playable flow in five languages |
-| E1-F | Primary, build, gates and operator guide | Contracts, A–E for release | Clean static build and browser smoke |
-
-A–C run in parallel. D–F can be authored against frozen interfaces. Integration owns shared docs. Later tasks require a contract amendment before coding.
 
 ## Assignment boundaries
 

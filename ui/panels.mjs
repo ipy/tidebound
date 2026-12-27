@@ -260,7 +260,7 @@ const views={
       <label>${t('model.key')}<input id="model-key" type="password" data-model="key" value="" placeholder="${ui.keys[ui.rival]?'••••':''}" autocomplete="off"></label>
       <label>${t('model.limit')}<input id="model-limit" type="number" min="1" max="200" data-model="limit" value="${m.limit||10}"></label>
       <label class="row"><input id="model-steer" type="checkbox" data-model="steer"${m.steer?' checked':''}><span>${t('model.steer')}</span></label>${w.plans[ui.rival]?`<p class="hint">${t('model.last',{by:t('by.'+w.plans[ui.rival].by)})}</p>`:''}</details>`}
-      <p class="hint">${t('help')}</p><p><a href="./console.html">${t('console')}</a></p>`
+      <p class="hint">${t('help')}</p>`
   }
 }
 // Who else sails here. In a shared world the host keeps the save, so there is nothing else to set.

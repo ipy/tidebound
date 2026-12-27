@@ -1,6 +1,6 @@
 # The maritime economy
 
-The central question is where a ship, a unit of working capital or a stretch of waterfront creates the most value. A valuable trade should be able to make itself less profitable by satisfying the demand that created it. Reliable low-margin routes should also be worth preserving. The following rules are design targets. Exact E1 arithmetic lives in [contracts](contracts.md).
+The central question is where a ship, a unit of working capital or a stretch of waterfront creates the most value. A valuable trade should be able to make itself less profitable by satisfying the demand that created it. Reliable low-margin routes should also be worth preserving. The following rules are design targets.
 
 The [wide world audit](wide-world.md#audit-against-the-two-references) records which parts are playable.
 
@@ -32,8 +32,6 @@ Display days of cover as unreserved available units divided by recent daily use.
 Prototype prices respond to marginal stock. Regional prices should also respond to local purchasing power, substitutes, known supply, season and tax. Do not apply the same shortage twice. Preview the integrated total and final marginal price for a batch. Warn when quantity crosses a limit. Show the age and source of the remote quote. A captain at arrival acts on the local book. The distant owner sees the report only after information arrives.
 
 Use realized voyage contribution = proceeds for sold goods minus their cost basis, passage expenses, wages, handling, repairs attributable to this trip, duties and losses. Keep fixed overhead and financing separate. Show contribution per occupied ship-day including queuing. Unsold cargo is working capital. An order can reduce cash while leaving valuable inventory. Never describe unsold goods as realized profit.
-
-**Worked E1 benchmark.** Six salt cost 39 coins in Salt Bay. Shelter costs 8. Four days later the rival delivers ten salt before the player. Six sales yield 149. Net contribution is 102 over four days, or 25.5 per ship-day. The cash ledger reads 320 → 281 → 273 → 422. Recheck this benchmark when changing market depth or event ordering. Version a new fixture if deliberately changing the rules.
 
 **Acceptance.** Trace a shipment from production through storage, vessel, destination and consumption. Reconcile every unit and payment. A rival unloading first changes proceeds. Explain the difference between a stale report and an executable local quote.
 

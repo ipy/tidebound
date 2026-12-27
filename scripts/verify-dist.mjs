@@ -13,7 +13,7 @@ import {OPENING,RESERVED,CELLS,cell} from '../sim/region/ground.mjs'
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
-assert.deepEqual(files,[...parts,'app.js','away.js','console.html','console.js','index.html','harbor.svg','minnan.webp','tower.webp','paint.webp','pictures.webp',
+assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','minnan.webp','tower.webp','paint.webp','pictures.webp',
   ...painted.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
@@ -31,7 +31,7 @@ for(const id of painted) {
   assert.ok(bytes.length<=64*1024,id)
 }
 // Every address a page names must be a file of this build.
-for(const page of ['index.html','console.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)
+for(const page of ['index.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)
 // The page must run offline from its own files. A model address is the owner's to add.
 for(const file of ['index.html','app.js',...parts]) for(const [url] of read(file).toString().matchAll(/https?:\/\/[\w.-]+/g)) assert.match(url,/^http:\/\/www\.w3\.org$/,`${file} names ${url}`)
 // What one player downloads before the first harbor appears, compressed the way a web server sends it.

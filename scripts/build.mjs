@@ -24,8 +24,7 @@ const shaders={name:'glsl',setup(build) {
 await build({...common,plugins:[shaders],entryPoints:{app:'ui/app.mjs'},splitting:true,chunkNames:'part-[name]-[hash]',outdir:'dist'})
 // Time away runs in a worker, which cannot share the page's parts.
 await build({...common,entryPoints:{away:'ui/away.mjs'},outdir:'dist'})
-await build({...common,plugins:[shaders],entryPoints:{console:'ui/console.mjs'},outdir:'dist'})
-const styles=await build({...common,entryPoints:{app:'ui/style.css',console:'ui/console.css'},outdir:'dist',external:['*.woff2','*.svg','*.webp'],write:false})
+const styles=await build({...common,entryPoints:{app:'ui/style.css'},outdir:'dist',external:['*.woff2','*.svg','*.webp'],write:false})
 const css=name=>styles.outputFiles.find(f=>f.path.endsWith(name+'.css')).text.trim()
 function page(file,name,source,sheet) {
   let html=readFileSync(file,'utf8')
@@ -35,7 +34,6 @@ function page(file,name,source,sheet) {
   writeFileSync('dist/'+file,html.replace(/\n(?=<)/g,''))
 }
 page('index.html','app','app.mjs','style.css')
-page('console.html','console','console.mjs','console.css')
 for(const [lang,table] of Object.entries(catalog)) writeFileSync(`dist/text/${lang}.json`,JSON.stringify(table))
 cpSync('ui/tower.webp','dist/tower.webp')
 cpSync('ui/minnan.webp','dist/minnan.webp')

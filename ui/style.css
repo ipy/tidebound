@@ -390,7 +390,7 @@ details .seg{margin:6px 0}
 .quiet :is(#top,#strip,#nav,#helm,#panel,.orders){visibility:hidden}
 .quiet #tools{opacity:.6}
 .quiet #tools button:not(#watch){display:none}
-#fallback{position:absolute;top:30%;left:10%;right:10%;color:var(--ivory)}
+#fallback{position:absolute;z-index:60;top:max(12px,env(safe-area-inset-top));left:50%;translate:-50%;width:max-content;max-width:calc(100% - 24px);margin:0;padding:10px 18px;color:#3a2010;background:#f1deb5;border:2px solid #a8322a;border-radius:6px;text-align:center;box-shadow:0 5px 14px #0008}
 @media(max-height:760px) and (min-width:721px){#panel{top:112px}#panel,#panel.chart{max-height:calc(100dvh - 222px)}}
 @media(max-width:1100px) and (min-width:721px){#nav button{width:98px}.talk .card{padding-left:246px}.bust{width:180px}}
 @media(max-width:720px),(max-height:560px){

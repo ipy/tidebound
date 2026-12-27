@@ -6,7 +6,7 @@ Primary is a responsibility in the current session. Codex, Claude and other capa
 
 The active primary owns planning, architecture, cross-module decisions, review and handoff. If several primaries work concurrently, agree on file boundaries and designate one integration owner per branch. Use separate worktrees for separate branches. Hand off the base revision, task and document links, open decisions, changed paths, tests and remaining risks. Check the current worktree before taking over. Preserve uncommitted work by others.
 
-**Visual ownership.** A primary agent personally performs UI and UX design, HUD and interface implementation, scene and artwork decisions, screenshot inspection and visual QA. Do not delegate visual work to subagents. Read [presentation](docs/presentation.md) and [visual review](docs/visual-review.md) first. The E1 console tests mechanics only.
+**Visual ownership.** A primary agent personally performs UI and UX design, HUD and interface implementation, scene and artwork decisions, screenshot inspection and visual QA. Do not delegate visual work to subagents. Read [presentation](docs/presentation.md) and [visual review](docs/visual-review.md) first.
 
 ## Documents first
 

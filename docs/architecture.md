@@ -1,16 +1,16 @@
 # Architecture decisions
 
-## E1 authority
+## Authority
 
-The static client creates one in-memory simulation session. A view submits plain commands to step. Accepted commands return a new JSON-compatible world. A rejected command returns null without changing its input. The UI may preview a trade using a discarded transition. It never directly edits inventories or coin. Forecast and price are read-only shared functions. The trusted local E1 view sees the entire session, including seed and rival. Do not expose this object over a network.
+A view submits plain commands to `step` in `sim/region/world.mjs`. An accepted command returns a new world of plain JSON. A refused one returns `{error:code}` and leaves its input alone. The interface may preview a trade with a transition it throws away, and never edits inventories or coin itself. The state is independent of the player's language.
 
-The coordinator owns event ordering, fees, rescue and random sequence. Market owns goods and production. Passage owns travel quotes and loss thresholds. Rival reads a snapshot and proposes a trade. In E1 it duplicates price arithmetic for independent development. Before altering prices, extract a shared marginal quote and verify rival realization against it. UI language is independent from simulation state. Future events carry message identifiers, typed parameters and entity IDs.
+In single play the page holds the whole world, seed and rival plans included, so that object must never go over a network. In [shared waters](shared-waters.md) the host holds it and sends each captain only what that captain may see.
 
 ## Target boundary for E3 and beyond
 
 Proposed envelope fields are protocolVersion, commandId, expectedRevision, kind and payload. Derive player identity from session authority. Responses contain revision, accepted status, stable reason code and visible events. Deduplicate by session and command ID. Reject stale revisions and invalid payloads before advancing RNG. Use one serialized writer per world. A worker adapter first and an authenticated server adapter later must pass the same recorded command fixtures. Only send player-visible projections with dated reports. Keep hidden orders, seeds and credentials behind authority.
 
-One simulation clock orders dated events. The renderer interpolates positions separately. Long actions must become interruptible orders before offline play. A tick settles production, movement and arrivals in a documented stable order independent of rendering speed. Record rule version, seed, accepted external decisions and tick ordering for replay. Future changes to E1 order need a migration decision and a new golden fixture.
+One simulation clock orders dated events. The renderer interpolates positions separately. Long actions must become interruptible orders before offline play. A tick settles production, movement and arrivals in a documented stable order independent of rendering speed. Record rule version, seed, accepted external decisions and tick ordering for replay. A change to that order needs a new recorded run.
 
 ## Saves and offline progression
 

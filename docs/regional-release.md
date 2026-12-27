@@ -1,6 +1,6 @@
 # R1 | Adriatic regional release contract
 
-Written before implementation and corrected where building it changed a number. This contract opens R1 as one integrated single-player release. It folds the unfinished E2 and E3 gates into a new simulation under `sim/region/`. E1 stays runnable at `console.html` with its own rules and tests. Results live in the [evidence log](evidence.md).
+Written before implementation and corrected where building it changed a number. This contract opens R1 as one integrated single-player release. It folds the unfinished E2 and E3 gates into a new simulation under `sim/region/`. The three-port E1 experiment that came before it has been removed. Results live in the [evidence log](evidence.md).
 
 ## Decisions taken for this increment
 
