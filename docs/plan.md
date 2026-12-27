@@ -30,8 +30,6 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 | Work | State | Needs |
 | --- | --- | --- |
 | Play through by an agent that knows nothing of the project | Running on a frozen build. Findings are checked, fixed and logged | Its report |
-| Five-year runs of the wider world | Open. Four seeds, all four rivalry settings, balance of 14 houses | Machine time |
-| Founding a town in a browser test, with phone pictures | Open | The lead |
 | Portraits | 33 of 52 people unpainted. Briefs and commands are in the [portrait notes](draw-things.md) | The owner's machine with Draw Things |
 | Pull request text | Out of date. It still describes 42 ports and six houses | After the buildings |
 | Play by people who have not seen the game | Open | People |

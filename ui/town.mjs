@@ -4,6 +4,7 @@ import {mason} from './mason.mjs'
 import {WORKS,trimOf} from './works.mjs'
 import {learn,designs,house,storehouse,church,rows} from './dwellings.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
+import {isFounded} from '../sim/region/founded.mjs'
 
 // The first nine towns are drawn from this file. The architecture of every other coast follows once it is needed.
 let far=null,coming=null
@@ -251,10 +252,23 @@ export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
 // One building alone, to carry over the ground while a captain chooses.
 export const sketch=(port,type,lot)=>cellWork({type,lot,done:true,share:1},port)
 // houses and steps are cells of the townspeople. works is what the player owns, piers left out.
+// A founded town opens as a camp, becomes a village and then looks like any other port of its country.
+export const ageOf=(port,houses)=>!isFounded(port)||houses.length>11?'town':houses.length>4?'village':'camp'
+function tent(k,x,y,z,w,d,paint) {
+  const {quad,tri,pole,box}=k,h=w*.62,a=x-w/2,b=x+w/2,f=z+d/2,r=z-d/2
+  k.as('wash',()=>{
+    quad([a,y,f],[x,y+h,f],[x,y+h,r],[a,y,r],paint,[.8,1.05,1.05,.8]); quad([b,y,r],[x,y+h,r],[x,y+h,f],[b,y,f],paint,[.75,1,1,.75])
+    // The front hangs open on one side.
+    tri([a,y,f],[x-.12,y,f],[x,y+h,f],paint,[.7,.7,.95]); tri([x+w*.3,y,f],[b,y,f],[x,y+h,f],paint,[.7,.7,.95]); tri([x-.12,y,f-.05],[x+w*.3,y,f-.05],[x,y+h,f-.05],0x3b2a20,[.5,.5,.8])
+  })
+  pole([x,y,f+.03],[x,y+h+.3,f+.03],.045,timber); pole([a-.1,y+h,z].map((v,i)=>i===0?x:v),[x,y+h,f+.35],.04,timber)
+  for(const e of [-1,1]) { pole([x+e*w/2,y+.02,f],[x+e*(w/2+.35),y,f+.3],.018,0xd9c49a,.018,4); box(x+e*(w/2+.35),y+.06,f+.3,.07,.16,.07,timber) }
+}
 // Solid ground and works, houses as rows of one design each, and the painted cards for trees, carts and people.
 export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
   const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
+  const age=ageOf(port,houses),camp=age==='camp'
   const top=reach({steps,works}),lived=houses.length>12
   const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
   const k=kit(seed,{still:true}),market=kit(seed+1,{still:true})
@@ -264,7 +278,12 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   }
   const {box,random,post}=k,[style,holy,green]=manner(port)
   box(0,.04,-36,140,1.32,72,0xc3a179)
-  for(let j=0;j<24;j++) for(let i=-33;i<33;i++) {
+  if(camp) {
+    // Trodden earth, and planks on piles where the boats land.
+    box(0,.7,-7.2,140,.08,14,0xb79a6c)
+    for(let j=0;j<3;j++) for(let i=-22;i<22;i++) k.as('plank',()=>box(i*3.1+j*1.1,.72,-.38-j*.6,3.06,.1,.57,[0xa97c4f,0x9a6f45,0xb58a5c][Math.floor(random()*3)]))
+    for(let i=-44;i<44;i++) post(i*1.55,-.3,-.02,1.1,.13,timber)
+  } else for(let j=0;j<24;j++) for(let i=-33;i<33;i++) {
     const x=i*1.08+j%2*.54
     const c=stone[Math.floor(random()*4)]
     box(x,.70,-.29-j*.59,1.064,.093,.576,c)
@@ -278,7 +297,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   for(let row=1;row<=ROWS;row++) {
     const y=.75+(row-1)*.46,z=-12.5-(row-1)*6,open=row<=Math.min(top,ROWS-1)
     box(0,y-.23,z,108,.45,6,open&&lived?0xc9ad82:0xa8a068)
-    if(open) {
+    if(open&&!camp) {
       for(let i=-36;i<36;i++) for(let j=0;j<3;j++) box(i*1.08+j%2*.54,y+.005,z+2.68-j*.6,1.06,.03,.57,stone[Math.floor(random()*4)])
       for(let i=-27;i<27;i++) box(i*2+row%2,y-.2,z+3.03,1.95,.4,.1,stone[Math.floor(random()*4)])
       box(0,y+.05,z+3,108,.13,.24,0xeadcb8)
@@ -306,16 +325,31 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   }
   // Work is posted at the church, or at the landmark where there is none.
   const civic=kit(seed+2,{still:true})
-  if(port!=='valona'&&holy==='church') church(sculptor(civic),-.1,.77,-11.6)
-  industry(k,trade,place,TOWERS.has(port),port,market)
-  landmark(civic,port)
-  if(!(port in LOOK)) far.monument(civic,port,precinct)
-  for(const x of [5.96,11.96]) storehouse(sculptor(market),style,x,.75,-6)
+  if(age==='town') {
+    if(port!=='valona'&&holy==='church') church(sculptor(civic),-.1,.77,-11.6)
+    industry(k,trade,place,TOWERS.has(port),port,market)
+    landmark(civic,port)
+    if(!(port in LOOK)) far.monument(civic,port,precinct)
+    for(const x of [5.96,11.96]) storehouse(sculptor(market),style,x,.75,-6)
+  } else {
+    // The founder's hall, where work is posted.
+    storehouse(sculptor(civic),style,-.1,.77,-11.6)
+    civic.pole([2.9,.77,-9.4],[2.9,5.4,-9.4],.06,timber); civic.quad([2.95,4.4,-9.4],[4.3,4.3,-9.2],[4.3,5.1,-9.2],[2.95,5.2,-9.4],0xb23b34,[1,.85,.9,1.05])
+    if(camp) {
+      for(const [x,z,w,d,c] of [[6.4,-12.4,2.7,3,0xeadfc4],[10,-11.7,2.3,2.7,0xdccba6],[13.4,-12.6,2.6,3,0xf0e7d2]]) tent(k,x,.77,z,w,d,c)
+      tent(market,6.4,.75,-5.6,3.3,3.2,0xe6d8b8)
+      // Timber for the first houses.
+      for(let j=0;j<3;j++) for(let i=0;i<5-j;i++) market.pole([10.2,.9+j*.24,-4.8-i*.3-j*.15],[13.4,.9+j*.24,-4.8-i*.3-j*.15],.14,0x9a6f45)
+    } else {
+      storehouse(sculptor(market),style,5.96,.75,-6)
+      industry(k,trade,place,false,port,market)
+    }
+  }
   place('cypress',2.54,-4.71,2.44)
-  place('stand',-8.55,-2.03,3.21,'market')
+  if(!camp) place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')
-  place('flowers',1.77,-8.55,2.05)
-  place('horse',.14,-5.51,3.19,'market')
+  if(!camp) place('flowers',1.77,-8.55,2.05)
+  if(!camp) place('horse',.14,-5.51,3.19,'market')
   place('porter',.23,-1.83,.58,'market')
   place('porter',6.51,-.57,.57,'market')
   place('porter',9.92,-1.94,.55,'market')
@@ -348,7 +382,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
       }
     }
   }
-  crane(market,2.76,-1.77)
+  if(!camp) crane(market,2.76,-1.77)
   for(let i=0;i<12;i++) {
     const x=4.32+i%4*.57,z=-1.54-Math.floor(i/4)*.62
     post(x,.75,z,.64,.23,0xaa6e3b,.25,9)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {reef} from './relief.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
+import {TOWERS,town,precinct,sketch,cellAt,spotOf,ageOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
@@ -206,7 +206,7 @@ export function createHarbor({renderer,still},art) {
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
-      const lights=[...homes.map(h=>[h.x-.4,h.y+1.5,h.z+2]),...works.filter(b=>b.done&&typeof b.lot==='number').map(b=>{ const {x,y,z}=spotOf(b.lot); return [x-.4,y+1.4,z+2.1] }),[5.4,2.1,-4],[11.4,2.1,-4],[-1,2,-8.7]].flat()
+      const lights=[...homes.map(h=>[h.x-.4,h.y+1.5,h.z+2]),...works.filter(b=>b.done&&typeof b.lot==='number').map(b=>{ const {x,y,z}=spotOf(b.lot); return [x-.4,y+1.4,z+2.1] }),...ageOf(port,houses)==='camp'?[]:[[5.4,2.1,-4]],...ageOf(port,houses)==='town'?[[11.4,2.1,-4]]:[],[-1,2,-8.7]].flat()
       if(towers&&TOWERS.has(port)) lights.push(precinct.x+towers.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))

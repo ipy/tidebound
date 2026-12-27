@@ -291,3 +291,6 @@ Contract: [sculpted buildings](sculpted-buildings.md).
 - **Open.** No real graphics card or phone was measured.
 - **From the same player.** The route panel called the wages of a whole voyage a daily wage. The sign after a sale said profit, though dues and wages were still to come. The list of works gave no word on what each does. All three now say what they mean.
 - **Browser.** All nineteen playtests pass on this build, one at a time.
+- **Young towns.** Eighty settlers used to land beside a stone church, a bell tower and four stores. A founded town now opens as a camp of tents round a hall, becomes a village at its fifth house and a full port at its twelfth.
+- **Founding by hand.** A twentieth playtest surveys the Cape, pays the people of the shore, lands 80 settlers under a name typed by the captain, sets the weekly fund and waits for the first newcomers. It is also seen on a phone.
+- **Five years without orders.** Seeds 1 to 4, one at each rivalry setting, in the region and along the coast: towns stay fed, books balance, and no house is without both money and ships.

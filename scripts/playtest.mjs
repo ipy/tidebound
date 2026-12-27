@@ -199,6 +199,33 @@ const parts={
     await page.click('#card-close')
     return 'companion, loan, map sheet, ocean passage and inland expedition'
   },
+  // From an empty shore to a town with a name of the captain's own, by what is on screen.
+  async founding(page) {
+    await begin(page); await calm(page)
+    const shot=async n=>{ if(process.env.SHOTS) { await page.waitForTimeout(900); await page.screenshot({path:`${process.env.SHOTS}/founding-${n}.png`}) } }
+    const {anchorageNear}=await import('../sim/region/nav.mjs'),{project}=await import('../sim/region/coast.mjs'),{survey,terms}=await import('../sim/region/sites.mjs')
+    const site=anchorageNear(...project(-33.9,18.3)),[x,y]=survey(site).at,{goods}=terms(site)
+    await edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); w.companies.you.cash=20000; w.story.stage=5; Object.assign(s,{hull:'galleon',crew:60,hp:300,stores:9000,port:null,voyage:null,helm:null,x:${x},y:${y}}) }`)
+    await page.click('#do-prospect'); await page.click('#speed-3'); await until(page,`w.surveys?.['${site}']`)
+    // The report opens by itself.
+    await page.waitForSelector('#do-leave')
+    await shot('report')
+    await edit(page,`w=>{ Object.assign(w.ships.find(s=>s.id===w.you.ship).cargo,${JSON.stringify(goods)}) }`)
+    await page.click('#do-leave'); await until(page,`w.grants?.['${site}']`)
+    await edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.settlers=80; Object.assign(s.cargo,{timber:30,iron:6,grain:24}) }`)
+    await page.fill('#town-name','Baia Fosca'); await shot('landing')
+    await page.setViewportSize({width:390,height:844}); await shot('landing-phone'); await page.setViewportSize({width:1100,height:680})
+    await page.click('#do-settle-town'); await until(page,`w.ports.some(p=>p.id==='${site}'&&p.name==='Baia Fosca'&&p.founder==='you')`)
+    const mine=`w.ports.find(p=>p.id==='${site}')`,born=await world(page,mine+'.pop')
+    assert.equal(born,80)
+    await until(page,`w.ships.find(s=>s.id===w.you.ship).port==='${site}'`)
+    while(await page.isVisible('#card-close')) await page.click('#card-close')
+    await shot('harbor')
+    await page.click('#tab-works'); await page.click('#fund-80'); assert.equal(await world(page,mine+'.fund'),80); await shot('works')
+    await page.setViewportSize({width:390,height:844}); await shot('works-phone')
+    await page.click('#speed-3'); await until(page,`${mine}.pop>80`,60000)
+    return `leave from the people of the shore, 80 settlers landed, ${await world(page,mine+'.pop')} living there soon after`
+  },
   // A newcomer who only uses what is on screen: buys, sails, answers whatever comes and sells.
   async career(page) {
     await begin(page)

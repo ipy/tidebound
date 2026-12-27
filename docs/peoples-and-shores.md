@@ -87,6 +87,8 @@ Any coast can hold a town if ships can reach it. Five steps, each refused with a
 
 Comisa stays as it is: an old village with a charter, a first lesson close to home.
 
+A young town looks young. Up to four houses it is a camp: tents and a founder's hall on trodden earth, with planks at the landing. From the fifth house it is a village with a paved quay, a store and its first trade. From the twelfth it has the church, temple and landmarks of its country.
+
 ## People
 
 A companion or a house head has a storyline of three parts, heard in order at three ports. Every part asks for a decision, and the last one remembers what was chosen before. A scene that is closed waits until the captain is ready for it.
