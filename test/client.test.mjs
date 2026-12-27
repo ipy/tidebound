@@ -116,7 +116,10 @@ test('every port market and chart page renders, and every speaker and discovery 
     const k=P.kit(w,face({to:id==='zara'?'ancona':'zara'}),t,P.dater('en'))
     for(const panel of ['market','chart','works','guild','jobs']) assert.doesNotMatch(P.panel(panel,k),/undefined|NaN|Infinity/,id+panel)
   }
-  for(const id of [...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi']) assert.match(portrait(id),/<svg/,id)
+  for(const id of [...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi']) {
+    assert.ok(portrait(id).includes(`src="./portraits/${id}.webp"`),id)
+  }
+  assert.equal(portrait('../other'),'')
   for(const id of [...Object.keys(SITES).slice(8),...Object.keys(TREKS)]) assert.match(plate(id),/<svg/,id)
 })
 

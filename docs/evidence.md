@@ -136,3 +136,11 @@ The same fourteen works at Comisa for 540 days on seed 3, shelves kept supplied 
 - Saves of earlier versions are no longer converted, by the player's decision, because nothing has shipped.
 - First download: 742 KB in English and Spanish, 693 KB in Chinese and Japanese. The limit was raised from 740 to 752 KB for the plan, the book and three pictures.
 - Open: no person has played it, and the texts have had no native review.
+
+## Painted character textures
+
+The [cast sheet](art/portrait-cast.jpg) shows the 19 reviewed exports from the [local Draw Things workflow](draw-things.md). The built game uses the portraits in conversation, Company and negotiations. Discovery illustrations and sea encounters retain their separate SVG art.
+
+The full check passed 103 tests. First play including the automatic pilot conversation measured 701 KiB in Simplified Chinese, Traditional Chinese and Japanese, and 750 KiB in English and Spanish. All 19 files decoded at 320 × 384 in Chromium. Together they weigh 626,822 bytes. The contact sheet and [desktop](art/portrait-zara.jpg) and [mobile](art/portrait-ines.jpg) captures are documentation only.
+
+A separate replay of Ante with the final production script produced a byte-identical WebP on the same machine.

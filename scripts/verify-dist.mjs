@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
+import {portraitIds} from '../ui/faces.mjs'
 import {district} from '../ui/paint.mjs'
 import {town} from '../ui/town.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
@@ -10,10 +11,23 @@ import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
+  ...portraitIds.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).map(l=>`text/${l}.json`)].sort())
 const read=file=>readFileSync('dist/'+file)
+const cast=JSON.parse(readFileSync('art/portraits/cast.json','utf8'))
+assert.deepEqual(Object.keys(cast).sort(),[...portraitIds].sort())
+// Portraits are requested by the dialogue or guild, never preloaded.
+for(const id of portraitIds) {
+  const [seed,brief]=cast[id]
+  assert.ok(Number.isSafeInteger(seed)&&seed>=0&&typeof brief==='string'&&brief.trim(),id)
+  const bytes=read(`portraits/${id}.webp`)
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',id)
+  assert.equal(bytes.readUInt16LE(26)&0x3fff,320,id)
+  assert.equal(bytes.readUInt16LE(28)&0x3fff,384,id)
+  assert.ok(bytes.length<=64*1024,id)
+}
 // Every address a page names must be a file of this build.
 for(const page of ['index.html','console.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)
 // The page must run offline from its own files. A model address is the owner's to add.
@@ -21,7 +35,7 @@ for(const file of ['index.html','app.js']) for(const [url] of read(file).toStrin
 // What one player downloads before the first harbor appears, compressed the way a web server sends it.
 const weigh=list=>list.reduce((n,f)=>n+(/webp|woff2/.test(f)?read(f).length:gzipSync(read(f)).length),0)
 for(const lang of Object.keys(languages)) {
-  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp','pictures.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
+  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp','pictures.webp','portraits/ante.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
   console.log(lang,Math.round(total/1024),'KB to first play')
   assert.ok(total<752*1024,`${lang} download is ${total} bytes`)
 }

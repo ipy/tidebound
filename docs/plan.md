@@ -6,6 +6,7 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | --- | --- | --- |
 | E1 | Integrated, mechanics only | Three-port benchmark, see below |
 | V0 | Integrated, device matrix open | Regional and camera studies, modern comparison and technical measurements |
+| Character art | Integrated | [19 painted portraits, production workflow and runtime checks](draw-things.md) |
 | E2 | Folded into R1 | Profitable delegation and a measured choice of investment |
 | E3 | Folded into R1 except E3.1 worker transport | Recoverable, interruptible simulation and offline parity |
 | R1 | Integrated, external review open | [Regional release contract](regional-release.md). See the open checks below |

@@ -108,7 +108,8 @@ These rules keep the picture consistent and the first visit small.
 | Other buildings, ships, landmarks | `ui/kit.mjs`, `ui/abroad.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, with tile, stone, thatch, plank and slate drawn in the shader |
 | Frames, boards, rail, medallions, keys | `scripts/relief.mjs` lights height fields that `scripts/fittings.mjs` sculpts | `ui/fittings/*.webp`, 35 KB together, stretched as border images |
 | Goods, tools and hulls in the interface | `art/pictures.mjs`, drawn in code | `ui/pictures.webp`, one sheet of 43 made by `scripts/pictures.mjs` |
-| Portraits, sea meetings and discovery plates | `ui/faces.mjs` | SVG drawn in code |
+| Character portraits | [Draw Things production notes](draw-things.md) | Individual WebP textures in `ui/portraits`, requested on display |
+| Sea meetings and discovery plates | `ui/faces.mjs` | SVG drawn in code |
 | Parchment | `ui/parchment.mjs` | One tile generated at load, shared by panels, cards and chart |
 | Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
 | Lettering | `ui/fonts/`, subsets of EB Garamond, Cinzel for titles and IM Fell English Italic for sea names, SIL Open Font License. The Fell subset holds only the letters of the sea names, so a new name may need it cut again | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |

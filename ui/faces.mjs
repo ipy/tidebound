@@ -1,77 +1,14 @@
-// Drawn portraits and discovery plates. Everything here is original line and wash in SVG, with no image files.
-const P={
-  ines:{skin:'#d9a57c',hair:'#3a2418',cloth:'#2f5d50',trim:'#d9b86a',style:'braid',item:'compass'},
-  rahel:{skin:'#c98f68',hair:'#2a1a14',cloth:'#6b2f45',trim:'#e6d3a8',style:'scarf',veil:'#d8c08a',age:1},
-  haas:{skin:'#e2b18e',hair:'#b9793c',cloth:'#4a4238',trim:'#8a6a3c',style:'short',beard:'full',hat:'cap',cap:'#5a2b22',scar:1},
-  nasrin:{skin:'#b97f55',hair:'#1f1512',cloth:'#31508a',trim:'#e0b04c',style:'scarf',veil:'#7d3c5e',jewel:1},
-  wei:{skin:'#deb184',hair:'#17120f',cloth:'#5b6b74',trim:'#e8dcc0',style:'topknot',cross:1},
-  bellaver:{skin:'#e0b394',hair:'#7a4a2a',cloth:'#7c1f2b',trim:'#e6c070',style:'net',jewel:1},
-  marojevic:{skin:'#d8a883',hair:'#6d675f',cloth:'#1f2f3d',trim:'#b89a5c',style:'short',beard:'point',hat:'flat',cap:'#1b2229',age:1},
-  esposito:{skin:'#cf9368',hair:'#2a1a12',cloth:'#a3622a',trim:'#f0dcae',style:'curl',beard:'short'},
-  almeida:{skin:'#dba988',hair:'#241712',cloth:'#1f5a45',trim:'#f0e4c8',style:'net',ruff:1},
-  karim:{skin:'#b57a50',hair:'#1a1310',cloth:'#4f3a6b',trim:'#d9b45c',beard:'full',hat:'turban',cap:'#efe6d0'},
-  lin:{skin:'#e3ba92',hair:'#14100e',cloth:'#a53a2a',trim:'#e6c983',style:'bun',cross:1,jewel:1},
-  ante:{skin:'#cc9468',hair:'#c9c0b0',cloth:'#33505a',trim:'#c9a86a',style:'short',beard:'full',hat:'cap',cap:'#7a2a20',age:1},
-  zorzi:{skin:'#deb090',hair:'#8c8378',cloth:'#2c3a55',trim:'#e6d6ac',style:'net',age:1,item:'compass'},
-  levant:{skin:'#a96f48',hair:'#1c1310',cloth:'#4f6a58',trim:'#d8c08a',style:'scarf',veil:'#c06a3a'},
-  atlantic:{skin:'#e3b795',hair:'#4a2f1c',cloth:'#29251f',trim:'#efe6d2',style:'short',ruff:1},
-  africa:{skin:'#6b4028',hair:'#120c0a',cloth:'#b5822d',trim:'#5a1f28',style:'crown',jewel:1},
-  indies:{skin:'#c78c62',hair:'#3a2c24',cloth:'#4b4038',trim:'#d8c8a4',style:'scarf',veil:'#3a3430',age:1},
-  india:{skin:'#94603c',hair:'#d8d0c2',cloth:'#ece2ca',trim:'#b5622d',beard:'full',hat:'turban',cap:'#c96a3a',age:1},
-  cathay:{skin:'#dfb58a',hair:'#8f8a82',cloth:'#2b4a63',trim:'#d9c48c',beard:'long',hat:'scholar',cap:'#1d1b1c',cross:1,age:1}
+import {MATE_IDS,RIVALS,SHEETS} from '../sim/region/data.mjs'
+
+export const portraitIds=[...MATE_IDS,...RIVALS,...Object.keys(SHEETS),'ante','zorzi']
+
+export function portrait(id) {
+  if(!portraitIds.includes(id)) return ''
+  return `<img class="face" src="./portraits/${id}.webp" width="320" height="384" alt="">`
 }
-const line='stroke="#24120a" stroke-opacity=".55" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round"'
-const HAIR={
-  braid:h=>[`<path d="M29 58Q22 20 50 18 78 20 71 58L68 44Q52 40 42 30 36 42 32 46z" fill="${h}" ${line}/><path d="M70 50q8 14 3 30-3 8-9 12 2-12 0-20 4-10 6-22z" fill="${h}" ${line}/><path d="M66 78l7-3M67 70l7-3M66 85l6-2" ${line} fill="none"/>`,''],
-  short:h=>[`<path d="M30 52Q24 20 50 18 76 20 70 52L67 40Q50 34 36 36L33 44z" fill="${h}" ${line}/>`,''],
-  curl:h=>[`<path d="M30 54q-7-6-2-13-5-9 4-13 0-10 10-9 6-7 14-2 10-3 12 7 9 3 5 12 6 7-1 13l-3-8q-6-10-18-9-10 0-16 7z" fill="${h}" ${line}/>`,''],
-  topknot:h=>[`<path d="M30 50Q26 21 50 19 74 21 70 50L66 36Q50 28 34 36z" fill="${h}" ${line}/><ellipse cx="50" cy="13" rx="8" ry="6.5" fill="${h}" ${line}/><path d="M43 19h14" stroke="#c9a24c" stroke-width="2.4"/>`,''],
-  bun:h=>[`<path d="M29 58Q24 20 50 18 76 20 71 58L67 38Q58 34 50 24 42 34 33 38z" fill="${h}" ${line}/><path d="M34 16q2-10 16-10t16 10q-6 8-16 8t-16-8z" fill="${h}" ${line}/><path d="M28 13l44-3" stroke="#c9a24c" stroke-width="2"/><circle cx="73" cy="10" r="2.6" fill="#c23b2a"/>`,''],
-  net:h=>[`<path d="M28 60Q20 18 50 16 80 18 72 60 69 66 66 60L67 40Q56 36 50 27 44 36 33 40L34 60Q31 66 28 60z" fill="${h}" ${line}/><path d="M28 34Q50 12 72 34" stroke="#d9b86a" stroke-width="2.6" fill="none"/><path d="M50 19v6" stroke="#d9b86a" stroke-width="2"/><circle cx="50" cy="27" r="2" fill="#f4ecd8"/>`,''],
-  scarf:(h,v)=>[`<path d="M24 96Q18 16 50 13 82 16 76 96L68 74Q72 44 60 32 50 26 40 32 28 44 32 74z" fill="${v}" ${line}/><path d="M37 37q6-8 13-8t13 8" stroke="${h}" stroke-width="4" fill="none"/><path d="M27 70q3-34 14-46M73 70q-3-34-14-46M30 88q2-6 1-14" fill="none" stroke="#2b1a10" stroke-opacity=".45"/>`,''],
-  crown:h=>[`<path d="M30 48Q24 20 50 17 76 20 70 48L66 38Q50 32 34 38z" fill="${h}" ${line}/><path d="M30 34Q30 4 50 3 70 4 70 34 50 24 30 34z" fill="#a8622a" ${line}/><path d="M32 27q18-8 36 0M34 18q16-7 32 0M38 10q12-5 24 0" stroke="#efd28c" stroke-width="2" fill="none"/>`,'']
-}
-const HATS={
-  cap:c=>`<path d="M27 37Q28 12 52 12 74 12 74 36 50 26 27 37z" fill="${c}" ${line}/><path d="M26 38q24-12 49-1" stroke="${c}" stroke-width="5" fill="none"/>`,
-  flat:c=>`<path d="M22 33q4-17 30-17t28 15q-30-9-58 2z" fill="${c}" ${line}/><path d="M28 35q22-9 45-2" stroke="${c}" stroke-width="5" fill="none"/>`,
-  turban:c=>`<path d="M26 38Q18 10 50 8 82 10 74 38 50 26 26 38z" fill="${c}" ${line}/><path d="M26 33q22-22 46-20M28 22q22-12 46 8M36 12q20 2 38 22" fill="none" stroke="#2b1a10" stroke-opacity=".5"/>`,
-  scholar:c=>`<path d="M30 36V14q20-8 40 0v22q-20-9-40 0z" fill="${c}" ${line}/><path d="M30 28q20-8 40 0" stroke="#d9c48c" stroke-width="1.6" fill="none"/><path d="M29 31q-14 2-20-3 12-5 20-1zM71 31q14 2 20-3-12-5-20-1z" fill="${c}" ${line}/>`
-}
-const BEARD={
-  full:h=>`<path d="M33 60Q34 90 50 91 66 90 67 60 62 68 57 67 50 63 43 67 38 68 33 60z" fill="${h}" ${line}/>`,
-  short:h=>`<path d="M34 63Q37 82 50 83 63 82 66 63 61 70 56 68 50 65 44 68 39 70 34 63z" fill="${h}" fill-opacity=".85" ${line}/>`,
-  point:h=>`<path d="M42 67q8-5 16 0-1 14-8 21-7-7-8-21z" fill="${h}" ${line}/>`,
-  long:h=>`<path d="M41 66q9-4 18 0l-3 34q-6 8-12 0z" fill="${h}" ${line}/><path d="M47 74l1 26M53 74l-1 26" stroke="#2b1a10" stroke-opacity=".4"/>`
-}
+
 // Shared paint: light from the upper left, a grain of pigment and a slightly unsteady hand.
 const brush=(id,seed,size)=>`<filter id="hand-${id}" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${size}" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".55 .4" numOctaves="3" seed="${seed+3}"/><feColorMatrix values="0 0 0 0 .32  0 0 0 0 .19  0 0 0 0 .1  .4 0 0 0 -.17" result="g"/><feComposite in="g" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="d"/><feMergeNode in="grain"/></feMerge></filter>`
-const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
-const FACE='M32 46Q31 26 50 26 69 26 68 46 68 64 60 74 50 83 40 74 32 64 32 46z'
-export function portrait(id) {
-  const f=P[id]
-  if(!f) return ''
-  const seed=[...id].reduce((n,c)=>n*31+c.charCodeAt(0)&1023,7),dark=mix(f.skin,'#4a1f12',.45),light=mix(f.skin,'#fff0d0',.5),lip=mix(f.skin,'#8c2a22',.55)
-  const [back]=f.style?HAIR[f.style](`url(#hair-${id})`,`url(#veil-${id})`):['']
-  const behind=f.style==='scarf',brow=f.age?'#8a8278':f.hair
-  const fade=(name,from,to,way='x1="0" y1="0" x2="1" y2="1"')=>`<linearGradient id="${name}-${id}" ${way}><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`
-  const eye=x=>`<path d="M${x-5} 51q5-4.200 10 0-5 3.200-10 0z" fill="#f4ead6"/><circle cx="${x+.4}" cy="50.600" r="2.100" fill="#4a2c18"/><circle cx="${x+.4}" cy="50.600" r="1" fill="#160c07"/><circle cx="${x-.4}" cy="49.800" r=".55" fill="#fff"/><path d="M${x-5.300} 51.200q5.300-5 10.600 0" stroke="#2f1a10" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M${x-4.500} 47.800q4.500-2.800 9 0" stroke="${dark}" stroke-width=".7" stroke-opacity=".7" fill="none"/><path d="M${x-4} 53.600q4 1.600 8 0" stroke="${dark}" stroke-width=".6" stroke-opacity=".5" fill="none"/>`
-  return `<svg class="face" viewBox="0 0 100 120" aria-hidden="true"><defs>${brush(id,seed,1.6)}
-    ${fade('wall',mix(f.cloth,'#2a1c10',.8),'#0d0805')}<radialGradient id="glow-${id}" cx=".34" cy=".36" r=".6"><stop offset="0" stop-color="#b98a4a" stop-opacity=".55"/><stop offset="1" stop-color="#6a4420" stop-opacity="0"/></radialGradient><linearGradient id="dusk-${id}" x1="0" y1=".2" x2="1" y2=".55"><stop offset=".42" stop-color="#140904" stop-opacity="0"/><stop offset=".72" stop-color="#140904" stop-opacity=".42"/><stop offset="1" stop-color="#0c0502" stop-opacity=".78"/></linearGradient><filter id="soft-${id}"><feGaussianBlur stdDeviation="2.200"/></filter>${fade('skin',light,mix(f.skin,'#7a3820',.22))}${fade('hair',mix(f.hair,'#f0c890',.3),mix(f.hair,'#120a06',.25))}${fade('veil',mix(f.veil??f.hair,'#fff0d0',.3),mix(f.veil??f.hair,'#2a1410',.35))}${fade('cloth',mix(f.cloth,'#ffe8c0',.2),mix(f.cloth,'#140c0a',.4))}${f.cap?fade('cap',mix(f.cap,'#ffe8c0',.24),mix(f.cap,'#1a0e0a',.32)):''}
-    <radialGradient id="blush-${id}"><stop offset="0" stop-color="${mix(f.skin,'#c2402c',.55)}" stop-opacity=".5"/><stop offset="1" stop-color="${f.skin}" stop-opacity="0"/></radialGradient><clipPath id="head-${id}"><path d="${FACE}"/></clipPath></defs>
-    <g filter="url(#hand-${id})"><path d="M-9-9h118v138H-9z" fill="url(#wall-${id})"/><path d="M-9-9h118v138H-9z" fill="url(#glow-${id})"/>
-    <path d="M6 122Q8 98 36 92L50 100 64 92Q92 98 94 122z" fill="url(#cloth-${id})" ${line}/><path d="M20 122q0-14 8-22M80 122q0-14-8-22M34 122q-1-10-3-16M66 122q1-10 3-16" stroke="#140a06" stroke-opacity=".3" stroke-width="1.600" fill="none"/>${f.cross?`<path d="M36 92L56 122M64 92L40 122" stroke="${f.trim}" stroke-width="5" fill="none"/>`:`<path d="M36 92L50 112 64 92" stroke="${f.trim}" stroke-width="4" fill="none"/>`}
-    <path d="M41 72v20q9 9 18 0V72z" fill="url(#skin-${id})" ${line}/><path d="M41 77q9 9 18-1v9q-9 8-18 2z" fill="${dark}" fill-opacity=".5"/>
-    ${behind?back:`<path d="M32 49q-4-2-3 4t5 7M68 49q4-2 3 4t-5 7" fill="${mix(f.skin,'#7a3820',.12)}" ${line}/>`}
-    <path d="${FACE}" fill="url(#skin-${id})" ${line}/>
-    <g clip-path="url(#head-${id})"><g filter="url(#soft-${id})"><path d="M57 24Q66 40 62 56 60 72 48 86L78 90V20z" fill="${dark}" fill-opacity=".62"/><path d="M30 64q8 12 20 14 12-2 20-14v24H30z" fill="${dark}" fill-opacity=".4"/><path d="M36 45q6-4 12 1l-1 6q-6-3-11 0zM52 46q6-5 12-1v7q-5-3-11 0z" fill="${dark}" fill-opacity=".55"/><path d="M34 56q5 8 11 6l-2-8zM40 31q8-5 13 1l-1 10-10 1z" fill="${light}" fill-opacity=".55"/><path d="M53 48l4 14-6 2z" fill="${dark}" fill-opacity=".6"/><path d="M42 74q8 4 15-1v5H42z" fill="${dark}" fill-opacity=".45"/></g><path d="M36 45q5-4 12 0v5q-6-4-12 0zM52 45q7-4 12 0v5q-6-4-12 0z" fill="${dark}" fill-opacity=".22"/><circle cx="39" cy="60" r="8" fill="url(#blush-${id})"/><circle cx="61" cy="60" r="8" fill="url(#blush-${id})"/><path d="M40 32q8-5 16 0-3 6-8 6t-8-6z" fill="${light}" fill-opacity=".45"/></g>
-    <path d="M37 45.500q5-3.600 10-1.200M53 44.300q5-2.400 10 1.200" stroke="${brow}" stroke-width="1.700" fill="none" stroke-linecap="round"/>${eye(42.500)}${eye(57.500)}
-    <path d="M52 47q2 8 2.500 12-1 3-4.500 3z" fill="${dark}" fill-opacity=".35"/><path d="M46.500 60.500q1.500 2 3.500 1.200 2.500.8 4-1.200" stroke="${dark}" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M49.500 47q-.6 7 .2 11" stroke="${light}" stroke-width="1.500" stroke-opacity=".7" fill="none" stroke-linecap="round"/>
-    <path d="M44 68.500q3-2.200 6-1.200 3-1 6 1.200-6 .8-12 0z" fill="${mix(lip,'#3a1410',.2)}"/><path d="M44 68.500q6 .8 12 0-2.500 4-6 4t-6-4z" fill="${lip}"/><path d="M43.500 68.500q6.500 1.200 13 0" stroke="${mix(lip,'#1a0806',.6)}" stroke-width=".7" fill="none"/>
-    ${f.age?`<path d="M36 56q3 2 6 1.500M58 57.500q4 .5 6-1.500M42.500 63q-2.500 3-2 6M57.500 63q2.500 3 2 6M42 38q8-2 16 0M43 41q7-1.500 14 0" stroke="${dark}" stroke-opacity=".6" stroke-width=".8" fill="none"/>`:''}${f.scar?'<path d="M61 56l4 9" stroke="#8c3b2a" stroke-width="1.300"/>':''}
-    ${f.beard?BEARD[f.beard](`url(#hair-${id})`)+`<path d="M45 70q5 2 10-.5" stroke="${lip}" stroke-width="1.800" fill="none"/>`:''}${behind?'':back+`<path d="M35 36q5-11 15-13M38 38q6-9 16-10M66 42q0-9-6-15" stroke="${mix(f.hair,'#ffdca0',.45)}" stroke-width=".8" stroke-opacity=".55" fill="none"/>`}${f.hat?HATS[f.hat](`url(#cap-${id})`):''}
-    ${f.ruff?'<path d="M33 88q4-5 8 0 4-5 9 1 5-6 9-1 4-5 8 0-2 9-17 10-15-1-17-10z" fill="#f6eedb" stroke="#6a4a30" stroke-width=".8"/><path d="M38 90l2 5M45 91l1 6M55 91l-1 6M62 90l-2 5" stroke="#a08a68" stroke-width=".7"/>':''}${f.jewel?'<circle cx="31" cy="64" r="2.100" fill="#f0cf6a" stroke="#6a4a1a" stroke-width=".6"/><circle cx="69" cy="64" r="2.100" fill="#e6c25a" stroke="#6a4a1a" stroke-width=".6"/><path d="M41 93q9 9 18 0" stroke="#ecca66" stroke-width="1.700" fill="none"/>':''}
-    ${f.item==='compass'?`<path d="M82 78L72 116M82 78l9 38M76 100h11" stroke="#d9b45c" stroke-width="2" fill="none"/><circle cx="82" cy="77" r="3" fill="#e6c25a" ${line}/>`:''}<path d="M-9-9h118v138H-9z" fill="url(#dusk-${id})"/></g></svg>`
-}
 // Plates for places found: a sky, a horizon and one unmistakable shape.
 const s2='stroke="#4a2b1a" stroke-width="1.1" stroke-linejoin="round"'
 const cone=(x,w,h,c,cap='')=>{ const d=`M${x-w} 100Q${x-w*.35} ${100-h*.55} ${x-w*.13} ${100-h}L${x+w*.13} ${100-h}Q${x+w*.35} ${100-h*.55} ${x+w} 100z`; return `<path d="${d}" fill="${c}" ${s2}/>${cap}${lit(d)}<path d="M${x} ${100-h*.8}q-${w*.1} ${h*.3} -${w*.24} ${h*.5}M${x+w*.08} ${100-h*.75}q${w*.06} ${h*.3} ${w*.2} ${h*.5}M${x-w*.05} ${100-h*.5}l-${w*.05} ${h*.36}" stroke="#4a2b1a" stroke-opacity=".3" fill="none"/>` }
