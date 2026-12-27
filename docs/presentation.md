@@ -124,3 +124,7 @@ These rules keep the picture consistent and the first visit small.
 Keep the fixed orthographic harbor camera. Use the Quanzhou twin pagodas as a pilot for geometry that can be relit. Preserve their shared Contracts interaction. Bake the octagonal masonry, corner piers, tapered roof tiers, curved eaves and finials into the civic mesh. Separate material color from illumination. Paint stone courses, pigment variation, dark contact seams and pale edges in object space. Restrict fixed dark tones to recesses and undersides. Use the harbor sun and hemisphere for directional and diffuse light. Compare the same view at noon and 01:00, including shadows, roof silhouettes, draw cost and compatibility with neighboring sprites.
 
 Keep the other regional textures during evaluation. Reuse modular walls and roof profiles for future buildings only after art review. Full conversion needs separate regional silhouettes, interactive construction previews, distance detail control and frame timing on mobile hardware.
+
+### Twin tower refinement
+
+Compare the pilot with the archived painted tower at the actual game scale. Restore the pale granite mass, taller base, small arched recesses, layered gallery rails and curling eaves. Keep the 3D silhouette, shared civic mesh, ground shadows and cool night light. Match shots at noon and 01:00. Inspect both towers for clipping, repetition and loss of contrast against nearby houses. Preserve the initial transfer limit.

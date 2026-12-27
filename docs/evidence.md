@@ -158,3 +158,9 @@ A separate replay of Ante with the final production script produced a byte-ident
 [Matched crops](art/quanzhou-towers.jpg) at 1366 × 768. Left shows the former sprite, right shows the new civic mesh. Top is noon and bottom is 01:00. Clicking the nearer tower opened Contracts. The mesh uses object-space stone and roof treatments, restrained edge colors and real directional and hemisphere lighting. Night sky and ground bounce are cooler across harbor geometry. The sun direction stays fixed and changes in color and strength. Surrounding painted houses still retain their original lighting.
 
 The standard Quanzhou distribution fixture rose from 83,288 to 90,184 solid triangles. Both towers share the existing civic material. The regional texture fell from 161,848 to 133,730 bytes. These are asset and geometry measurements, without GPU timing. The narrow openings and repeated roof tiers remain visibly geometric. Review them before scaling to ordinary houses.
+
+## Twin tower refinement
+
+[Matched browser crops](art/quanzhou-refinement.jpg) show the first mesh on the left and revised towers on the right at noon and 01:00. The revised five tiers use narrower eaves, raised tips, lighter stone, gallery rails and arched reveals. The taller base has fewer doors than the upper galleries. Clicking the tower at night still opens Contracts.
+
+The Quanzhou fixture reached 99,656 solid triangles with fully modeled gallery posts and brackets. Thin parapet details and tapered bracket faces reduced that to 94,056, up 3,872 from the first mesh. The count is for the fixture, not a mobile GPU benchmark. Fine masonry still loses detail at default zoom and the two towers share one design.
