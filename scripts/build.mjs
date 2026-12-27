@@ -7,7 +7,9 @@ import {catalog} from '../ui/text.mjs'
 rmSync('dist',{force:true,recursive:true})
 for(const dir of ['text','fonts','licenses','fittings']) mkdirSync('dist/'+dir,{recursive:true})
 const common={bundle:true,minify:true,format:'esm',target:'es2022',legalComments:'none',logLevel:'warning'}
-await build({...common,entryPoints:{app:'ui/app.mjs',console:'ui/console.mjs'},outdir:'dist'})
+// The open sea is a part of its own, fetched after the first harbor appears.
+await build({...common,entryPoints:{app:'ui/app.mjs'},splitting:true,chunkNames:'part-[name]-[hash]',outdir:'dist'})
+await build({...common,entryPoints:{console:'ui/console.mjs'},outdir:'dist'})
 const styles=await build({...common,entryPoints:{app:'ui/style.css',console:'ui/console.css'},outdir:'dist',external:['*.woff2','*.svg','*.webp'],write:false})
 const css=name=>styles.outputFiles.find(f=>f.path.endsWith(name+'.css')).text.trim()
 function page(file,name,source,sheet) {

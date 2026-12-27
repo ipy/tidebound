@@ -12,7 +12,12 @@ export const mine=w=>w.ships.filter(s=>s.owner==='you')
 export const flagship=w=>w.you.ship?shipOf(w,w.you.ship):null
 export const whereabouts=w=>flagship(w)?.port??w.you.port
 export const cargoOf=s=>GOOD_IDS.reduce((n,g)=>n+s.cargo[g],0)
-export const loadOf=s=>cargoOf(s)+s.freight.reduce((n,f)=>n+f.qty,0)
+// Four soldiers take the room of one load.
+export const loadOf=s=>cargoOf(s)+s.freight.reduce((n,f)=>n+f.qty,0)+Math.ceil((s.troops||0)/4)
+export const flagOf=(w,id)=>portOf(w,id).flag
+export const flagPorts=(w,flag)=>w.ports.filter(p=>p.flag===flag).map(p=>p.id)
+// Own ships that keep company with the flagship.
+export const consorts=(w,s)=>s.id===w.you.ship&&s.owner==='you'?w.ships.filter(o=>o.join&&o!==s&&(s.port?o.port===s.port:!o.port&&distance([s.x,s.y],[o.x,o.y])<9)):[]
 export const roomIn=s=>capacity(s)-loadOf(s)
 export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
 export const built=(p,type)=>p.works.some(b=>b.type===type&&b.done)
@@ -131,7 +136,7 @@ export function estimate(w,s,points) {
 }
 // Ports that ask no dues, after what was done with the finished map.
 const KEEPERS=Object.values(SHEETS).map(s=>s.port)
-export const welcome=(w,id)=>w.atlas.end==='senate'?PORTS[id].flag==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id)
+export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))
 export function quote(w,s,to,style='direct') {
   const goal=typeof to==='string'?MOUTH[to]:to
   const path=route(s.port?MOUTH[s.port]:[s.x,s.y],goal,style,HULLS[s.hull].deep&&!w.pilot)
@@ -185,9 +190,11 @@ export function repair(w,s) {
 }
 export const shipValue=s=>Math.round(HULLS[s.hull].price*.62*(.35+.65*s.hp/maxHull(s))*(.7+.3*s.rig/100))+s.refit.length*70
 export function removeShip(w,s) {
+  const near=consorts(w,s)[0]
   w.ships=w.ships.filter(o=>o!==s)
   for(const c of w.contracts) if(c.taken&&(c.ship===s.id||c.ward===s.id)) c.broken=true
   if(w.you.ship===s.id) {
+    if(near) { w.you.ship=near.id; near.join=false; near.order=null; note(w,'transferred',{ship:near.name}); return }
     // The captain reaches a friendly deck in port, otherwise the nearest harbor that will have them.
     const deck=mine(w).find(o=>o.port&&!o.captain)
     w.you.ship=deck?.id??null

@@ -82,8 +82,9 @@ export function townDay(w,p) {
     for(const k in used) flow.used[k]+=used[k]
   }
   let need=0,met=0
+  const war=w.wars.some(x=>x.a===p.flag||x.b===p.flag),shut=w.siege?.port===p.id||w.cordons.some(c=>c.port===p.id)
   for(const [good,rate] of Object.entries(PORTS[p.id].uses)) {
-    const want=whole(p,'use:'+good,rate*g)
+    const want=whole(p,'use:'+good,rate*g*(war&&GOODS[good].family==='yard'?1.33:1))
     const got=Math.min(want,p.stock[good])
     p.stock[good]-=got
     p.unmet[good]=(p.unmet[good]||0)*.95+(want-got)
@@ -96,7 +97,7 @@ export function townDay(w,p) {
   }
   // Explicit external counterparty: caravans and small boats close five percent of a gap.
   for(const good of GOOD_IDS) if(trades(p.id,good)) {
-    const n=whole(p,'land:'+good,.05*coasters(w,p)*(target(p,good)-p.stock[good]))
+    const n=whole(p,'land:'+good,.05*(shut?.25:1)*coasters(w,p)*(target(p,good)-p.stock[good]))
     const moved=Math.max(-p.stock[good],n)
     p.stock[good]+=moved
     flow.land[good]+=moved

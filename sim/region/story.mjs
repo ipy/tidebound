@@ -1,5 +1,5 @@
 // The missing salt convoy. Text lives in the player catalogs under story.<stage>.
-import {WRECK,PORTS,SHEETS,SHEET_IDS,MATES,MATE_IDS} from './data.mjs'
+import {WRECK,SHEETS,SHEET_IDS,MATES,MATE_IDS} from './data.mjs'
 import {distance} from './nav.mjs'
 import {portOf,need,flagship,whereabouts,stand,chronicle,note,roomIn} from './core.mjs'
 
@@ -30,7 +30,7 @@ function grant(w,choice) {
   if(sheet==='take') { w.atlas.stage=1; return }
   if(['publish','senate','burn'].includes(sheet)) {
     w.atlas.stage=2; w.atlas.end=sheet
-    if(sheet==='senate') { c.cash+=9000; stand(w,'venice',30); for(const p of w.ports) if(PORTS[p.id].flag==='portugal'||PORTS[p.id].flag==='spain') stand(w,p.id,-12) }
+    if(sheet==='senate') { c.cash+=9000; stand(w,'venice',30); for(const p of w.ports) if(p.flag==='portugal'||p.flag==='spain') stand(w,p.id,-12) }
     else if(sheet==='publish') { c.cash+=1500; for(const p of w.ports) stand(w,p.id,10) }
     else for(const id of SHEET_IDS) stand(w,SHEETS[id].port,25)
     const ending='atlas.'+sheet
@@ -46,7 +46,7 @@ function grant(w,choice) {
   if(ask.site) need(w.found[ask.site],'unseen')
   if(ask.mate) need(w.mates[ask.mate],'alone')
   if(ask.cash) { need(c.cash>=ask.cash,'cash'); c.cash-=ask.cash }
-  if(ask.standing) for(const p of w.ports) if(p.id===SHEETS[sheet].port||PORTS[p.id].flag===ask.flag) stand(w,p.id,ask.standing)
+  if(ask.standing) for(const p of w.ports) if(p.id===SHEETS[sheet].port||p.flag===ask.flag) stand(w,p.id,ask.standing)
   if(!ask.standing) stand(w,SHEETS[sheet].port,12)
   w.atlas.sheets[sheet]=way
 }

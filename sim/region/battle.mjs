@@ -15,7 +15,7 @@ export function createBattle(entries,wind,seed) {
     const lane=count[side]++
     return {id:s.id,name:s.name,hull:s.hull,refit:s.refit,side,goal,load,
       x:side?84+lane*10:-14*lane,z:side?-62-lane*22:lane*20,heading:side?1.25*Math.PI:Math.PI/2,v:2,
-      sail:2,course:side?1.25*Math.PI:Math.PI/2,drill,aim:'hull',fire:true,board:false,
+      sail:2,course:side?1.25*Math.PI:Math.PI/2,drill,aim:'hull',fire:true,board:false,hand:false,
       hp:s.hp,rig:s.rig,crew:s.crew,crew0:Math.max(1,s.crew),water:0,port:0,starboard:0,state:'active',shots:0}
   })
   return {t:0,seed,wind:{...wind},ships,events:[],over:null}

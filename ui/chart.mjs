@@ -6,7 +6,7 @@ import {PORTS,PORT_IDS,RAIDER_WATERS,SITES,FAR,WRECK} from '../sim/region/data.m
 import {MOUTH,wind,isSea,inAdriatic} from '../sim/region/nav.mjs'
 
 const INK='#3d2c1c',SX=GCOLS*CW,SY=GROWS*CH,TOP=Y0
-const FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c',genoa:'#d8d2c0',spain:'#d3a02c',portugal:'#2f6f4a',england:'#c3473a',poland:'#b3455e',
+export const FLAGS={venice:'#a8332b',austria:'#c9a22f',ragusa:'#3f6fa3',ottoman:'#3f7a4c',naples:'#b5622d',papal:'#8a5a9c',genoa:'#d8d2c0',spain:'#d3a02c',portugal:'#2f6f4a',england:'#c3473a',poland:'#b3455e',you:'#23201e',
   kongo:'#4a7fa8',hormuz:'#7a4a8c',calicut:'#d07a2a',bantam:'#5b8a3a',ternate:'#2f8a86',ming:'#b8482f',japan:'#4a4a6a'}
 const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16)]
 const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[4,-36],isles:[-14,110],cathay:[16,139]}
@@ -103,9 +103,11 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     for(const [,x,y] of spots) taken.push([x-dot,y-dot,x+dot,y+dot])
     for(const [id,x,y] of spots) {
       const chosen=to===id,mine=w.ships.filter(s=>s.owner==='you'&&s.port===id).length,known=Boolean(w.reports.you[id])
-      g.beginPath(); g.arc(x,y,chosen?dot+2.5:dot,0,7); g.fillStyle=FLAGS[PORTS[id].flag]; g.globalAlpha=known?1:.45; g.fill(); g.globalAlpha=1
+      g.beginPath(); g.arc(x,y,chosen?dot+2.5:dot,0,7); g.fillStyle=FLAGS[w.ports.find(p=>p.id===id).flag]; g.globalAlpha=known?1:.45; g.fill(); g.globalAlpha=1
       g.lineWidth=chosen?3:1.5; g.strokeStyle=chosen?'#fff2c6':INK; g.stroke()
       if(chosen) { g.beginPath(); g.arc(x,y,dot+6,0,7); g.lineWidth=2; g.strokeStyle='#a8351f'; g.stroke() }
+      // A closed port is ringed by the ships that watch it.
+      if(w.siege?.port===id||w.cordons.some(c=>c.port===id)) { g.strokeStyle='#8f1f12'; g.lineWidth=2.2; for(let i=0;i<4;i++) { const a=i*Math.PI/2+.35; g.beginPath(); g.arc(x,y,dot+5,a,a+.9); g.stroke() } }
       if(marks.includes(id)) { g.save(); g.translate(x,y-dot-9); g.rotate(Math.PI/4); g.fillStyle='#a8351f'; g.fillRect(-4,-4,8,8); g.strokeStyle='#fff2c6'; g.lineWidth=1.3; g.strokeRect(-4,-4,8,8); g.restore() }
       // At world scale the Adriatic is one cluster, so only the port in play is named there.
       if(near||PORTS[id].sea!=='adriatic'||chosen||id===flagship?.port) {

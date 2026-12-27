@@ -9,6 +9,7 @@ import {paintedMeshes} from './paint.mjs'
 import {randomSource,kit} from './kit.mjs'
 import {dwelling,STYLES} from './abroad.mjs'
 import {daylight} from './stage.mjs'
+import {puffs} from './smoke.mjs'
 import {PENNANTS} from './harbor.mjs'
 
 export const OCEAN=5 // miles to a scene unit on the wide world
@@ -317,33 +318,6 @@ function wake() {
   }
   return mesh
 }
-function puffs(scene) {
-  const N=220,pos=new Float32Array(N*3),look=new Float32Array(N*4),items=[]
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('look',new T.BufferAttribute(look,4))
-  const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{unit:{value:20},tint:{value:new T.Vector3(1,1,1)}},
-    vertexShader:'attribute vec4 look;uniform float unit;varying vec4 l;void main(){l=look;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=look.x*unit;}',
-    fragmentShader:'uniform vec3 tint;varying vec4 l;void main(){float d=length(gl_PointCoord-.5)*2.;vec3 c=l.z>.5?vec3(.86,.95,.96):l.z<-.5?vec3(.12,.1,.1):mix(vec3(1.,.72,.35),vec3(.93,.91,.86),min(1.,l.w*4.));gl_FragColor=vec4(c*tint,l.y*(1.-smoothstep(.0,1.,d)));}'}))
-  points.frustumCulled=false
-  scene.add(points)
-  return {points,clear:()=>{ items.length=0 },
-    add:item=>{ if(items.length<N) items.push({age:0,vx:0,vy:0,vz:0,grow:1.5,kind:0,...item}) },
-    frame(dt,wx,wz) {
-      look.fill(0)
-      for(let i=items.length-1;i>=0;i--) if((items[i].age+=dt)>items[i].life) items.splice(i,1)
-      items.forEach((p,i)=>{
-        if(p.age<0) return
-        const drag=p.kind===0?1:0
-        p.x+=(p.vx+wx*drag)*dt; p.y+=p.vy*dt; p.z+=(p.vz+wz*drag)*dt
-        if(p.kind===0) { p.vx*=.95; p.vz*=.95 } else p.vy-=9*dt
-        const f=p.age/p.life
-        pos.set([p.x,Math.max(.1,p.y),p.z],i*3)
-        look.set([p.size+p.grow*p.age,p.kind===-1?1:.8*(1-f),p.kind,f],i*4)
-      })
-      geo.attributes.position.needsUpdate=geo.attributes.look.needsUpdate=true
-    }}
-}
-
 export function createSea({renderer},art) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x1d5872)
@@ -443,6 +417,12 @@ export function createSea({renderer},art) {
       for(let k=0;k<(hit?2:3);k++) smoke.add({kind:hit?0:1,x:x+tx,y:hit?1.6:.2,z:z+tz,vy:hit?1:4+k*2,vx:(Math.random()-.5)*2,vz:(Math.random()-.5)*2,size:.7,grow:hit?1.4:.5,life:hit?1.3:.9,age:-late-time})
     }
   }
+  // Smoke from ship to shore while walls are under fire. Both points in the units of the map.
+  function salvo(from,to) {
+    const [x,z,u,v]=[...from,...to].map(n=>n/k),l=Math.hypot(u-x,v-z)||1
+    for(let i=0;i<5;i++) smoke.add({x:x+(i-2)*.12,y:.4,z,vx:(u-x)/l*1.6,vz:(v-z)/l*1.6,vy:.15,size:.3,grow:.55,life:1.8,age:-i*.09})
+    for(let i=0;i<4;i++) smoke.add({x:u+(Math.random()-.5)*.7,y:.5,z:v+(Math.random()-.5)*.7,vy:.7,size:.35,grow:.7,life:1.6,age:-.5-i*.1})
+  }
   const ray=new T.Raycaster(),flat=new T.Plane(new T.Vector3(0,1,0),0)
   const eye=new T.Vector3()
   function aim() {
@@ -493,7 +473,7 @@ export function createSea({renderer},art) {
     renderer.render(scene,camera)
   }
   let select0=null
-  return {update,broadside,frame,follow:id=>{ select0=id },
+  return {update,broadside,salvo,frame,follow:id=>{ select0=id },
     resize(w,h) { ratio=w/h; half=h*renderer.getPixelRatio(); aim() },
     home() { offset.set(0,0,0); zoom=1 },
     zoom(f,x,y) { const a=point(x,y); zoom=T.MathUtils.clamp(zoom*f,mode==='battle'?.5:.28,3); aim(); offset.add(a.sub(point(x,y))) },

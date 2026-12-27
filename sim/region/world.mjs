@@ -8,9 +8,11 @@ import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf} from './agents.mjs'
 import {scene,choose,storyHour} from './story.mjs'
+import {fight} from './assault.mjs'
+import * as coast from './coastal.mjs'
 import {weekly,accept,deliver,overdue,arrivals,wardsOf} from './contracts.mjs'
 
 const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),loans:0})
@@ -18,9 +20,11 @@ export function start(seed=1550) {
   const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
     story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
+    wars:[],cordons:[],commission:null,siege:null,assault:null,
     mates:{},atlas:{stage:0,sheets:{}},offices:{},debt:0,trek:null,feasts:{}}
   w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,berths:Array(PORTS[id].berths).fill(0),
-    houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},news:{}}))
+    houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},news:{},flag:PORTS[id].flag,treaty:false,held:null,levied:0,guard:{men:0,full:0}}))
+  for(const p of w.ports) p.guard.men=p.guard.full=coast.garrison(p)
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
     const net=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]||0)-(PORTS[p.id].uses[g]||0)
     p.stock[g]=Math.max(3,Math.round(target(p,g)*(1+Math.sign(net)*(.35+.3*roll(w)))))
@@ -77,10 +81,25 @@ function sailHour(w,s) {
     if(lead&&!lead.port) { s.heading=lead.heading; s.x=lead.x-Math.sin(lead.heading)*1.2; s.y=lead.y+Math.cos(lead.heading)*1.2; if(!isSea(s.x,s.y)) { s.x=lead.x; s.y=lead.y } }
     return
   }
+  if(s.join) {
+    const lead=flagship(w)
+    if(lead&&!lead.port&&distance([lead.x,lead.y],[s.x,s.y])<9) {
+      const place=consorts(w,lead).indexOf(s)+1,side=place%2?1:-1,back=.7*Math.ceil(place/2)
+      s.heading=lead.heading
+      const x=lead.x-Math.sin(lead.heading)*back+Math.cos(lead.heading)*side*.6,y=lead.y+Math.cos(lead.heading)*back+Math.sin(lead.heading)*side*.6
+      if(isSea(x,y)) { s.x=x; s.y=y } else { s.x=lead.x; s.y=lead.y }
+      strain(w,s,air,lead.helm?lead.helm.sail:lead.voyage?air.knots>24?1:2:0)
+      if(s.hp<=0) sink(w,s)
+      return
+    }
+    // Parted from the flagship: the captain makes for the nearest port that will have them.
+    s.join=false
+    if(!s.voyage) setSail(w,s,nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40)),'direct')
+  }
   if(s.helm) {
     s.heading=s.helm.heading
     if(s.helm.sail) {
-      const v=knotsFor(s,s.heading,s.helm.sail,air,load)*pace(w,s),cur=current(s.x,s.y)
+      const v=Math.min(knotsFor(s,s.heading,s.helm.sail,air,load)*pace(w,s),...consorts(w,s).map(o=>knotsFor(o,s.heading,s.helm.sail,air,loadOf(o)))),cur=current(s.x,s.y)
       const x=s.x+Math.sin(s.heading)*v+cur[0],y=s.y-Math.cos(s.heading)*v+cur[1]
       // Check the whole hour's track, not only its end.
       const clear=[.25,.5,.75,1].every(t=>isSea(s.x+(x-s.x)*t,s.y+(y-s.y)*t))
@@ -99,6 +118,7 @@ function sailHour(w,s) {
       let k=Math.max(.6,knotsFor(s,s.heading,sail,air,load)*pace(w,s)+cur[0]*Math.sin(s.heading)-cur[1]*Math.cos(s.heading))
       const wards=wardsOf(w,s)
       for(const o of wards) k=Math.min(k,Math.max(.6,knotsFor(o,s.heading,sail,air,20)))
+      for(const o of consorts(w,s)) k=Math.min(k,Math.max(.6,knotsFor(o,s.heading,sail,air,loadOf(o))))
       const step=Math.min(d,k*time)
       if(d>1e-6) { s.x+=(goal[0]-s.x)*step/d; s.y+=(goal[1]-s.y)*step/d }
       time-=step/k
@@ -107,15 +127,16 @@ function sailHour(w,s) {
     strain(w,s,air,sail)
     if(v.i>=v.points.length) { if(v.to) return dock(w,s,v.to); s.voyage=null; if(s.id===w.you.ship) note(w,'waypoint',{ship:s.name}) }
   } else strain(w,s,air,0)
-  if(s.hp<=0) {
-    for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]
-    if(s.owner==='you') { note(w,'foundered',{ship:s.name}); chronicle(w,'foundered',{ship:s.name}) }
-    removeShip(w,s)
-  }
+  if(s.hp<=0) sink(w,s)
+}
+function sink(w,s) {
+  for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]
+  if(s.owner==='you') { note(w,'foundered',{ship:s.name}); chronicle(w,'foundered',{ship:s.name}) }
+  removeShip(w,s)
 }
 function dock(w,s,id) {
-  const p=portOf(w,id)
-  if(s.owner==='you'&&p.standing<=-40) { s.voyage=null; s.helm=null; note(w,'turnedAway',{ship:s.name,port:id}); return }
+  const p=portOf(w,id),line=consorts(w,s)
+  if(s.owner==='you'&&p.standing<=-40&&p.flag!=='you') { s.voyage=null; s.helm=null; note(w,'turnedAway',{ship:s.name,port:id}); return }
   s.port=id; [s.x,s.y]=MOUTH[id]
   s.voyage=null; s.helm=null; s.free=w.hour; s.berth=null; s.heading=Math.PI; s.waits=0
   if(s.trip) { s.trip.to=id; s.trip.closed=w.hour }
@@ -130,15 +151,17 @@ function dock(w,s,id) {
     w.you={ship:null,port:id}
     return
   }
+  if(s.owner==='crown') return coast.crownDocks(w,s)
   if(s.owner!=='you') return
+  for(const o of line) dock(w,o,id)
   if(s.id===w.you.ship) landfall(w,id,PORTS[id].sea!=='adriatic')
   arrivals(w,s)
-  if(w.bounty&&p.standing>-40&&PORTS[id].flag!=='ottoman') {
+  if(w.bounty&&p.standing>-40&&p.flag!=='ottoman') {
     const pay=w.bounty*140
     w.companies.you.cash+=pay; stand(w,id,4*w.bounty); w.bounty=0
     note(w,'bounty',{port:id,pay})
   }
-  if(s.id===w.you.ship||!s.order) note(w,'arrived',{ship:s.name,ref:s.id,port:id})
+  if(s.id===w.you.ship||!s.order&&!s.join) note(w,'arrived',{ship:s.name,ref:s.id,port:id})
 }
 function discoveries(w) {
   const s=flagship(w)
@@ -153,7 +176,7 @@ function contacts(w) {
     const prey=shipOf(w,r.prey)
     if(!prey||prey.port||distance([r.x,r.y],[prey.x,prey.y])>1.6) continue
     const lead=w.contracts.find(c=>c.ward===prey.id)
-    const target=lead?shipOf(w,lead.ship):prey
+    const target=lead?shipOf(w,lead.ship):prey.join&&flagship(w)&&!flagship(w).port?flagship(w):prey
     const foes=w.ships.filter(o=>o.owner==='raider'&&o.quiet<=w.hour&&distance([o.x,o.y],[r.x,r.y])<5).slice(0,2).map(o=>o.id)
     if(target.id===w.you.ship) {
       // An unknown captain draws the weakest crew. A name draws the rest.
@@ -167,17 +190,19 @@ function contacts(w) {
 }
 export function muster(w,s,foes,goal,seize=false) {
   const entry=(ship,side,goal)=>({ship,side,goal,load:loadOf(ship),drill:aboard(w,ship,'haas')?1.3:1})
-  const friends=wardsOf(w,s)
+  const friends=wardsOf(w,s),line=consorts(w,s)
   const seed=Math.floor(roll(w)*2**32)
-  return createBattle([entry(s,0,goal),...friends.map(o=>entry(o,0,'evade')),
-    ...foes.map(id=>entry(shipOf(w,id),1,seize?(HULLS[shipOf(w,id).hull].guns>12?'fight':'evade'):'seize'))],wind(w,s.x,s.y),seed)
+  const theirs=o=>o.owner==='crown'?(seize==='cordon'?'seize':'fight'):seize?(HULLS[o.hull].guns>12?'fight':'evade'):'seize'
+  return createBattle([entry(s,0,goal),...line.map(o=>entry(o,0,goal)),...friends.map(o=>entry(o,0,'evade')),
+    ...foes.map(id=>entry(shipOf(w,id),1,theirs(shipOf(w,id))))],wind(w,s.x,s.y),seed)
 }
 // Apply one finished engagement to the world exactly once.
 export function settle(w,b) {
   const of=side=>b.ships.filter(s=>s.side===side)
   const yours=of(0).find(s=>shipOf(w,s.id)?.owner==='you')
   const loot=zero()
-  let prizes=0,sunk=0,taken=0
+  const foes=of(1).map(r=>shipOf(w,r.id)).filter(Boolean).map(s=>({...s}))
+  let prizes=0,sunk=0,taken=0,bounty=0,won=0
   for(const r of b.ships) {
     const s=shipOf(w,r.id)
     if(!s) continue
@@ -185,6 +210,7 @@ export function settle(w,b) {
     s.quiet=Math.max(s.quiet,w.hour+(s.owner==='raider'?110:0)); s.spared=w.hour+40; s.prey=null
     if(r.state==='sunk') {
       for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]
+      if(s.owner==='crown') won+=yours?1:0
       if(s.owner==='raider') { sunk+=yours?1:0; w.lairs=[...(w.lairs||[]),{base:s.base,hour:w.hour+24*between(w,18,34)}] }
       if(s.owner==='you') chronicle(w,'sunk',{ship:s.name})
       removeShip(w,s)
@@ -200,6 +226,11 @@ export function settle(w,b) {
         Object.assign(s,{owner:'you',name:freshName(w),crew:hands,stores:96,order:null,captain:null,free:w.hour,quiet:0})
         const home=nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40))
         setSail(w,s,home,'direct')
+      } else if(s.owner==='crown') {
+        // A lawful prize goes before a court. Without a commission nobody will buy it.
+        won+=yours?1:0
+        if(yours&&coast.lawful(w,s.colors)) bounty+=coast.prizeOf(s)
+        removeShip(w,s)
       } else {
         // The beaten hull is stripped and released. Its people get home.
         for(const g of GOOD_IDS) {
@@ -213,20 +244,23 @@ export function settle(w,b) {
         if(s.owner!=='you') s.freight=[]
         for(const c of w.contracts) if(c.ward===s.id) c.broken=true
         const purse=w.companies[s.owner]
-        if(purse&&victorShip.owner==='raider') { const n=Math.min(400,Math.floor(purse.cash*.12)); purse.cash-=n; prizes+=n }
+        if(purse&&['raider','crown'].includes(victorShip.owner)) { const n=Math.min(400,Math.floor(purse.cash*.12)); purse.cash-=n; prizes+=n }
         s.crew=Math.max(s.crew,Math.ceil(HULLS[s.hull].crew*.45))
         s.hp=Math.max(s.hp,maxHull(s)*.2); s.rig=Math.max(s.rig,25)
       }
     }
   }
   w.bounty+=sunk+taken
-  if(yours) earn(w,(sunk+taken)*18+(b.over==='won'?6:0))
+  if(bounty) { w.companies.you.cash+=bounty; w.flow.loans+=bounty; note(w,'prize',{n:bounty}) }
+  if(yours) earn(w,(sunk+taken)*18+won*22+(b.over==='won'?6:0))
   if(yours) {
     const data={ship:yours.name,result:yours.state==='struck'?'struck':yours.state==='sunk'?'sunk':b.over,ransom:prizes,sunk,taken,loot:GOOD_IDS.reduce((n,g)=>n+loot[g],0)}
+    data.sunk+=won
     note(w,'battle',data)
     chronicle(w,'battle',data)
   }
   if(w.battle===b) { w.battle=null; w.pending=null }
+  coast.afterBattle(w,foes,b.over==='won')
 }
 function construction(w,p) {
   const c=w.companies.you
@@ -312,10 +346,11 @@ function factor(w,p) {
   }
 }
 function midnight(w) {
-  for(const p of w.ports) { townDay(w,p); construction(w,p); factor(w,p) }
+  for(const p of w.ports) { townDay(w,p); construction(w,p); factor(w,p); coast.garrisonDay(w,p) }
   for(const [id,c] of Object.entries(w.companies)) {
     let due=c.arrears
-    for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)
+    for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)+Math.ceil((s.troops||0)*.1)
+    if(id==='you') due+=w.ports.reduce((n,p)=>n+(p.held?Math.ceil(p.guard.men*.1):0),0)
     if(id==='you') due+=Object.values(w.mates).filter(m=>!m.told).length*MATE_WAGE
     const paid=Math.min(c.cash,due)
     c.cash-=paid
@@ -340,6 +375,8 @@ function midnight(w) {
     // A printed map is written on by everyone who sails with it.
     if(w.atlas.end==='publish') for(const id of Object.keys(w.landed)) observe(w,'you',portOf(w,id))
     rivalWeek(w)
+    for(const p of w.ports) coast.garrisonWeek(w,p)
+    coast.warWeek(w)
     const c=w.companies.you
     if(w.debt) {
       const due=Math.ceil(w.debt*.015),paid=Math.min(due,c.cash)
@@ -354,7 +391,7 @@ function midnight(w) {
     for(const [id,policy] of Object.entries(w.offices)) {
       c.cash+=officeIncome(w,id)
       stand(w,id,{low:1,even:-.25,high:-2}[policy])
-      if(portOf(w,id).standing<10) { delete w.offices[id]; note(w,'unseated',{port:id}) }
+      if(!portOf(w,id).held&&portOf(w,id).standing<10) { delete w.offices[id]; note(w,'unseated',{port:id}) }
     }
     if(w.charter) {
       const dues=Math.round(portOf(w,FOUNDING).pop/32)
@@ -376,7 +413,10 @@ function hourly(w) {
     }
   }
   contacts(w)
-  chanceHour(w)
+  coast.siegeHour(w)
+  if(!w.pending) coast.watchHour(w)
+  if(!w.pending) coast.crownHour(w)
+  if(!w.siege) chanceHour(w)
   discoveries(w)
   storyHour(w)
   w.hour++
@@ -392,7 +432,13 @@ export function advance(w,hours) {
 export function engage(w,ticks,delegated=false) {
   const b=w.battle
   if(!b) return
-  for(let i=0;i<ticks&&!b.over;i++) tick(b,s=>delegated||s.id!==b.mine)
+  for(let i=0;i<ticks&&!b.over;i++) tick(b,s=>delegated||s.id!==b.mine&&!s.hand)
+}
+// The same for a fight ashore. The officer leads every company without an order of its own.
+export function storm(w,ticks,delegated=false) {
+  const b=w.assault
+  if(!b) return
+  for(let i=0;i<ticks&&!b.over;i++) fight(b,u=>delegated||u.side!==b.mine||!u.hand)
 }
 
 // Leaves with the order given while the holds were still being worked.
@@ -400,9 +446,22 @@ function castOff(w,s) {
   const {goal,style}=s.cast
   s.cast=null
   // Money or a welcome can be gone by the time the hold is ready. The ship then stays and says so.
-  try { setSail(w,s,goal,style) }
-  catch(e) { if(!(e instanceof Refusal)) throw e; note(w,'kept',{ship:s.name,ref:s.id}); return }
+  try { depart(w,s,goal,style) }
+  catch(e) { if(!(e instanceof Refusal)) throw e; note(w,'kept',{ship:s.name,ref:s.id}) }
+}
+// The flagship leaves with everything that sails in its company.
+function depart(w,s,goal,style) {
+  const line=s.port?consorts(w,s):[]
+  setSail(w,s,goal,style)
+  for(const o of line) setSail(w,o,goal,style)
   for(const ward of wardsOf(w,s)) { ward.port=null; ward.x=s.x; ward.y=s.y }
+}
+
+// Fighting a flag's ships. With its enemy's commission only that flag minds.
+function defy(w,flag) {
+  const just=coast.lawful(w,flag)
+  for(const p of w.ports) if(p.flag===flag) stand(w,p.id,just?-8:-28)
+  if(!just) w.crimes=(w.crimes||0)+1
 }
 
 // ---- commands ----
@@ -447,22 +506,26 @@ const commands={
     need(PORT_IDS.includes(goal)||(Array.isArray(goal)&&goal.length===2&&goal.every(Number.isFinite)&&isSea(...goal)),'input')
     need(s.owner!=='client'||goal===s.voyage?.to,'client')
     need(goal!==s.port,'here')
+    const line=consorts(w,s)
+    if(w.siege&&s.id===w.you.ship) coast.liftSiege(w)
+    for(const o of line) s.free=Math.max(s.free,o.free)
     if(to) need(portOf(w,to).standing>-40,'refused')
     if(s.port&&s.free>w.hour) { const q=quote(w,s,goal,style); need(q,'noRoute'); need(canClear(w,'you',q.fee),'cash'); s.cast={goal,style}; return }
-    setSail(w,s,goal,style)
-    for(const ward of wardsOf(w,s)) { ward.port=null; ward.x=s.x; ward.y=s.y }
+    depart(w,s,goal,style)
   },
   helm(w,{heading,sail}) {
     const s=flagship(w)
     need(s&&!s.port,'atSea')
     need(s.owner==='you','client')
     need(Number.isFinite(heading)&&[0,1,2].includes(sail),'input')
+    if(sail) coast.liftSiege(w)
     s.voyage=null
     s.helm={heading:(heading%TAU+TAU)%TAU,sail}
   },
   dock(w) {
     const s=own(w),id=nearestPort(s.x,s.y)
     need(!s.port&&distance([s.x,s.y],MOUTH[id])<DOCKING(id),'far')
+    need(!w.siege,'busy')
     need(portOf(w,id).standing>-40,'refused')
     dock(w,s,id)
   },
@@ -499,7 +562,7 @@ const commands={
   },
   sellShip(w,{ship}) {
     const s=docked(w,ship)
-    need(!cargoOf(s)&&!s.freight.length,'goods')
+    need(!cargoOf(s)&&!s.freight.length&&!s.troops,'goods')
     need(!wardsOf(w,s).length,'busy')
     w.companies.you.cash+=shipValue(s)
     closeTrip(w,s)
@@ -519,10 +582,11 @@ const commands={
     w.companies.you.cash-=30
     s.captain=freshCaptain(w)
   },
-  dismiss(w,{ship}) { const s=docked(w,ship); need(s.captain,'input'); s.captain=null; s.order=null },
+  dismiss(w,{ship}) { const s=docked(w,ship); need(s.captain,'input'); s.captain=null; s.order=null; s.join=false },
   order(w,{ship,stops,reserve=0,margin=10,style='direct'}) {
     const s=own(w,ship)
     if(!stops) { s.order=null; return }
+    need(!s.join,'joined')
     need(s.captain,'captain')
     need(Array.isArray(stops)&&stops.length>1&&stops.length<6&&stops.every(id=>PORT_IDS.includes(id))&&stops.every((id,i)=>id!==stops[(i+1)%stops.length]),'stops')
     need(new Set(stops).size===stops.length,'stops')
@@ -549,7 +613,7 @@ const commands={
     need(COMMON_WORKS.includes(work)||def.berth||PORTS[port].yards.includes(work),'permit')
     need(!p.works.some(b=>b.lot===lot),'lot')
     need(!def.single||!p.works.some(b=>b.type===work),'gone')
-    need(port===FOUNDING?w.charter:p.standing>=3,port===FOUNDING?'charter':'standing')
+    need(port===FOUNDING?w.charter:p.treaty||p.flag==='you'||p.standing>=3,port===FOUNDING?'charter':'standing')
     const place=def.berth?{why:null,price:def.price}:site(p,work,lot)
     need(!place.why,place.why)
     need(w.companies.you.cash>=place.price,'cash')
@@ -612,12 +676,9 @@ const commands={
     const s=own(w),o=shipOf(w,ship)
     need(!s.port&&o&&!o.port&&!['you','guild','client'].includes(o.owner)&&distance([s.x,s.y],[o.x,o.y])<14,'far')
     need((o.spared||0)<w.hour,'silent')
-    if(o.owner!=='raider') {
-      const flag=PORTS[COMPANIES[o.owner].home].flag
-      for(const p of w.ports) if(PORTS[p.id].flag===flag) stand(w,p.id,-28)
-      w.crimes=(w.crimes||0)+1
-    }
-    w.battle=muster(w,s,[o.id],'seize',true)
+    if(o.owner!=='raider') defy(w,o.owner==='crown'?o.colors:flagOf(w,COMPANIES[o.owner].home))
+    const foes=o.owner==='crown'?w.ships.filter(x=>x.owner==='crown'&&x.post===o.post&&!x.port&&distance([x.x,x.y],[o.x,o.y])<6).map(x=>x.id):[o.id]
+    w.battle=muster(w,s,foes,o.owner==='crown'?'fight':'seize',true)
     w.battle.mine=s.id
     w.pending={kind:'battle'}
   },
@@ -641,9 +702,62 @@ const commands={
     w.pending={kind:'battle'}
     if(choice==='officer') settle(w,resolve(b))
   },
-  orders(w,{course,sail,aim,fire,board}) {
-    const s=w.battle?.ships.find(s=>s.id===w.battle.mine)
-    need(s?.state==='active','input')
+  // Challenged by ships that watch a port.
+  cordon(w,{choice}) {
+    need(w.pending?.kind==='cordon'&&['turn','run','fight'].includes(choice),'input')
+    const s=flagship(w),{foes,by}=w.pending
+    if(choice==='turn') { w.pending=null; s.voyage=null; s.helm=null; s.spared=w.hour+18; return }
+    if(choice==='fight') defy(w,by)
+    // By night only one of them is near enough to follow.
+    const dark=w.hour%24<6||w.hour%24>19
+    w.battle=muster(w,s,choice==='run'&&dark?foes.slice(-1):foes,choice==='run'?'evade':'fight','cordon')
+    w.battle.mine=s.id; w.pending={kind:'battle'}
+  },
+  relief(w,{choice}) {
+    need(w.pending?.kind==='relief'&&['fight','officer','withdraw'].includes(choice),'input')
+    const s=flagship(w),{foes}=w.pending
+    if(choice==='withdraw') { w.pending=null; coast.liftSiege(w); s.spared=w.hour+72; for(const id of foes) shipOf(w,id).spared=w.hour+72; return }
+    w.battle=muster(w,s,foes,'fight',true)
+    w.battle.mine=s.id; w.pending={kind:'battle'}
+    if(choice==='officer') settle(w,resolve(w.battle))
+  },
+  join(w,{ship,on=true}) {
+    const s=own(w,ship),lead=flagship(w)
+    if(!on) { s.join=false; if(!s.port) setSail(w,s,nearestPort(s.x,s.y,PORT_IDS.filter(id=>portOf(w,id).standing>-40)),'direct'); return }
+    need(s.captain,'captain'); need(lead&&lead.owner==='you'&&lead!==s,'present')
+    need(lead.port?s.port===lead.port:!s.port&&distance([s.x,s.y],[lead.x,lead.y])<9,'present')
+    need(!wardsOf(w,s).length,'busy'); need(consorts(w,lead).length<5,'many')
+    s.order=null; s.join=true; if(!s.port) { s.voyage=null; s.helm=null }
+  },
+  signal(w,{goal}) {
+    need(w.battle&&['fight','seize','evade'].includes(goal),'input')
+    for(const s of w.battle.ships) if(!s.side&&s.id!==w.battle.mine&&shipOf(w,s.id)?.owner==='you') { s.goal=goal; s.hand=false }
+  },
+  levy(w,{n}) { coast.levy(w,n) },
+  garrison(w,{n}) { coast.garrisonTo(w,n) },
+  enlist(w,{against}) { coast.enlist(w,against) },
+  resign(w) { need(w.commission,'input'); need(!w.siege,'busy'); for(const p of w.ports) if(p.flag===w.commission.issuer) stand(w,p.id,-10); w.commission=null },
+  amends(w,{flag}) { coast.amends(w,flag) },
+  recognize(w,{port}) { coast.recognize(w,port) },
+  invest(w) { coast.invest(w) },
+  raise(w) { need(w.siege,'input'); coast.liftSiege(w) },
+  bombard(w,{on}) { need(w.siege&&(!on||w.siege.walls>0),'input'); need(!on||coast.squadPowder(w,flagship(w))>0,'powder'); w.siege.fire=Boolean(on) },
+  summon(w,{ask}) { coast.summon(w,ask) },
+  land(w,{place}) { coast.land(w,place) },
+  // Send companies somewhere. to null halts them, and without units the officer has them back.
+  march(w,{units,to=null}) {
+    const b=w.assault
+    need(b&&!b.over&&Array.isArray(units)&&(to===null||Number.isInteger(to)&&to>=0&&to<CELLS),'input')
+    for(const u of b.units) if(u.side===b.mine&&units.includes(u.id)) { u.goal=to; u.hand=true }
+  },
+  officer(w) { need(w.assault,'input'); for(const u of w.assault.units) u.hand=false },
+  recall(w) { const b=w.assault; need(b&&!b.over&&b.mine===0,'input'); for(const u of b.units) if(!u.side&&u.state==='active') u.men*=.92; b.over='repelled' },
+  landed(w) { need(w.assault?.over,'input'); coast.endAssault(w,w.assault) },
+  spoils(w,{choice}) { coast.spoils(w,choice) },
+  orders(w,{ship,course,sail,aim,fire,board}) {
+    const s=w.battle?.ships.find(s=>s.id===(ship??w.battle.mine))
+    need(s?.state==='active'&&!s.side&&shipOf(w,s.id)?.owner==='you','input')
+    if(s.id!==w.battle.mine) s.hand=true
     if(course!==undefined) { need(Number.isFinite(course),'input'); s.course=(course%TAU+TAU)%TAU }
     if(sail!==undefined) { need([0,1,2].includes(sail),'input'); s.sail=sail }
     if(aim!==undefined) { need(AIMS.includes(aim),'input'); s.aim=aim }
@@ -749,8 +863,9 @@ export function dealFloor(w,rival,kind,good) {
 export function step(world,command) {
   const run=Object.hasOwn(commands,command?.type)?commands[command.type]:null
   if(!run) return {error:'input'}
-  if(world.battle&&!['orders','strike','settle'].includes(command.type)) return {error:'battle'}
-  if(world.pending&&!world.battle&&!['encounter','chance','story','later','stance'].includes(command.type)) return {error:'pending'}
+  if(world.battle&&!['orders','signal','strike','settle'].includes(command.type)) return {error:'battle'}
+  if(world.assault&&!['march','officer','recall','landed'].includes(command.type)) return {error:'battle'}
+  if(world.pending&&!world.battle&&!world.assault&&!['cordon','relief','spoils','encounter','chance','story','later','stance'].includes(command.type)) return {error:'pending'}
   const w=structuredClone(world)
   try { run(w,command); return w }
   catch(e) { if(e instanceof Refusal) return {error:e.code}; throw e }

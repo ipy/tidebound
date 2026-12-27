@@ -4,6 +4,7 @@ import {town,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
+import {createField,laneOf} from './field.mjs'
 
 function water(reflection) {
   const plane=new T.PlaneGeometry(130,100,236,182)
@@ -68,7 +69,8 @@ function water(reflection) {
 const PIERS={west:-9,east:9}
 // Roadstead positions for everyone else's ships, nearest first.
 const ROADS=[[-15,9.5,.25],[13,11.5,-.2],[1,14,.1],[-24,13,.35],[24,15,-.3],[-8,20,.15],[11,22,0]]
-export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,almeida:0x2f7d4f,karim:0x7d3c98,lin:0xd4622a,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0}
+export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposito:0xe0a526,almeida:0x2f7d4f,karim:0x7d3c98,lin:0xd4622a,raider:0x1d1b1a,guild:0x4c8a5a,client:0x8c6bb0,
+  venice:0xa8332b,austria:0xc9a22f,ragusa:0x3f6fa3,ottoman:0x3f7a4c,naples:0xb5622d,papal:0x8a5a9c,genoa:0xd8d2c0,spain:0xd3a02c,portugal:0x2f6f4a,england:0xc3473a,poland:0xb3455e,kongo:0x4a7fa8,hormuz:0x7a4a8c,calicut:0xd07a2a,bantam:0x5b8a3a,ternate:0x2f8a86,ming:0xb8482f,japan:0x4a4a6a}
 
 export function createHarbor({renderer,still},art) {
   const scene=new T.Scene()
@@ -112,6 +114,7 @@ export function createHarbor({renderer,still},art) {
   const ring=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xfff6cf,depthTest:false,transparent:true}))
   ring.visible=false; ring.renderOrder=6; ring.name='ring'
   scene.add(plan,kerbs,ring)
+  const field=createField()
   const SHADES=[[.78,.25,.14],[.88,.5,.16],[.93,.76,.25],[.6,.76,.28],[.2,.68,.36]]
   function mark(tint,chosen) {
     const xyz=[],rgba=[],cells=[],edge=[]
@@ -127,7 +130,7 @@ export function createHarbor({renderer,still},art) {
   function fade() {
     for(const m of city) if(m.material.map) {
       const own=m.name!=='town'
-      Object.assign(m.material,{transparent:plan.visible,opacity:plan.visible&&!own?.55:1,alphaTest:plan.visible&&!own?.23:.42,alphaToCoverage:!plan.visible}); m.material.needsUpdate=true
+      Object.assign(m.material,{transparent:plan.visible||fighting,opacity:fighting?.62:plan.visible&&!own?.55:1,alphaTest:fighting?.26:plan.visible&&!own?.23:.42,alphaToCoverage:!plan.visible&&!fighting}); m.material.needsUpdate=true
       m.renderOrder=plan.visible?/^cell/.test(m.name)?5:1:0
     }
   }
@@ -151,7 +154,7 @@ export function createHarbor({renderer,still},art) {
     vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night,1.);}'}))
   scene.add(lamps)
-  let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, selection='', hour=12, busy=true
+  let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose() }
   }
@@ -161,7 +164,7 @@ export function createHarbor({renderer,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null}) {
+  function update({port,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
     const nextCity=JSON.stringify([port,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
@@ -207,6 +210,9 @@ export function createHarbor({renderer,still},art) {
     const nextGhost=JSON.stringify([port,carried,hover,chosen])
     if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null) }
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
+    if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
+    field.update(fight,{steps,works},squad)
+    for(const p of people) p.visible=!fighting
     selection=select??''
     for(const mesh of [...city,...Object.values(docks)]) tone(mesh)
     dirty=true
@@ -245,7 +251,21 @@ export function createHarbor({renderer,still},art) {
     if(tall()) above(0,berth?0:-17); else center.set(berth?3:4,0,berth?9:-10)
     aim()
   }
-  function home() { center.set(0,0,-1.6); zoom=1; aim() }
+  // The whole ground of a fight, from the boats to the seat of the town.
+  function watch({seat}) {
+    const [,,z]=laneOf(seat)
+    follow=true; zoom=tall()?.62:T.MathUtils.clamp(27/(12-z*.72),.5,1.05); center.set(0,0,z*.4+(tall()?9:3)); aim()
+  }
+  // Keeps the captain's companies and the way to the seat in view, until the captain moves the view by hand.
+  function chase(dt) {
+    const h=follow&&field.heart()
+    if(!h) return
+    const [x,z]=field.seat(),pull=1-Math.exp(-dt*1.4),mid=tall()?.2:.45,to=[h[0]+(x-h[0])*mid,h[1]+(z-h[1])*mid+(tall()?10:4)]
+    if(Math.hypot(to[0]-center.x,to[1]-center.z)<.05) return
+    center.x+=(to[0]-center.x)*pull; center.z+=(to[1]-center.z)*pull; aim()
+  }
+  let follow=false
+  function home() { if(fighting) follow=true; center.set(0,0,-1.6); zoom=1; aim() }
   function resize(w,h) {
     high=h*renderer.getPixelRatio()
     renderer.getDrawingBufferSize(sea.material.uniforms.resolution.value)
@@ -263,8 +283,15 @@ export function createHarbor({renderer,still},art) {
     center.add(before.sub(point(x,y)))
     aim()
   }
-  function pan(a,b) { center.add(point(...a).sub(point(...b))); aim() }
+  function pan(a,b) { follow=false; center.add(point(...a).sub(point(...b))); aim() }
   function pick(x,y) {
+    if(field.on()) {
+      const unit=field.pick(x,y,camera,(camera.top-camera.bottom)/(camera.right-camera.left))
+      if(unit) return 'unit'+unit
+      let best=null,near=4.2
+      for(let i=0;i<CELLS;i++) { const [a,b,c]=laneOf(i); flat.constant=-b; const p=point(x,y); flat.constant=0; if(p) { const d=Math.hypot(p.x-a,(p.z-c)*1.2); if(d<near) { near=d; best=i } } }
+      return best===null?null:'cell'+best
+    }
     point(x,y)
     // With a building in hand the ground itself is what counts, not the roof in front of it.
     if(placing) {
@@ -294,6 +321,7 @@ export function createHarbor({renderer,still},art) {
       s.rotation.x=.018*Math.sin(t+i*2)
       if(s.position.z>5) s.rotation.y=s.userData.turn+.07*Math.sin(t*.21+i)
     }
+    if(field.on()) chase(dt)
     for(const p of people) p.userData.walk(busy?dt:0)
     if(dirty) {
       // Reflect the eye below sea level. Flip vertical sampling in the shader.
@@ -313,6 +341,7 @@ export function createHarbor({renderer,still},art) {
       dirty=false
     }
     renderer.render(scene,camera)
+    field.frame(renderer,camera,t,dt,daylight(hour).tint,high/(camera.top-camera.bottom)*zoom)
   }
   // Bring a place beside the open panel, which covers the right of a wide window and the foot of a tall one.
   function focus(x,z=0) {
@@ -327,5 +356,5 @@ export function createHarbor({renderer,still},art) {
     if(Math.abs(p.x)<.9&&p.y<most&&p.y>low) return
     tall()?above(x,z):center.set(x,0,z+4); aim()
   }
-  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,enter:shaded,work:on=>{ busy=on&&!still.matches }}
+  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on&&!still.matches }}
 }

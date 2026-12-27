@@ -9,7 +9,9 @@ import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
 import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
-assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
+const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
+assert.equal(parts.length,2,'the shared code and the open sea')
+assert.deepEqual(files,[...parts,'app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).map(l=>`text/${l}.json`)].sort())
@@ -17,11 +19,13 @@ const read=file=>readFileSync('dist/'+file)
 // Every address a page names must be a file of this build.
 for(const page of ['index.html','console.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)
 // The page must run offline from its own files. A model address is the owner's to add.
-for(const file of ['index.html','app.js']) for(const [url] of read(file).toString().matchAll(/https?:\/\/[\w.-]+/g)) assert.match(url,/^http:\/\/www\.w3\.org$/,`${file} names ${url}`)
+for(const file of ['index.html','app.js',...parts]) for(const [url] of read(file).toString().matchAll(/https?:\/\/[\w.-]+/g)) assert.match(url,/^http:\/\/www\.w3\.org$/,`${file} names ${url}`)
 // What one player downloads before the first harbor appears, compressed the way a web server sends it.
 const weigh=list=>list.reduce((n,f)=>n+(/webp|woff2/.test(f)?read(f).length:gzipSync(read(f)).length),0)
 for(const lang of Object.keys(languages)) {
-  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html','app.js','paint.webp','pictures.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')):[]])
+  // Code the page needs at once. The sea and its chart lettering follow after the first harbor.
+  const code=['app.js',...parts.filter(f=>new RegExp(`(from|import)\\s*"\\./${f}"`).test(read('app.js').toString()))]
+  const latin=!/^(zh|ja)/.test(lang),total=weigh(['index.html',...code,'paint.webp','pictures.webp',...files.filter(f=>f.startsWith('fittings/')),`text/${lang}.json`,...latin?files.filter(f=>f.endsWith('woff2')&&!f.includes('fell')):[]])
   console.log(lang,Math.round(total/1024),'KB to first play')
   assert.ok(total<752*1024,`${lang} download is ${total} bytes`)
 }

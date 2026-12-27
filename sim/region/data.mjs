@@ -4,7 +4,7 @@ import {project} from './coast.mjs'
 const row=(base,family)=>({base:Math.round(base*1.5),family})
 export const GOODS={
   grain:row(8,'staple'),salt:row(7,'staple'),fish:row(14,'staple'),wine:row(16,'staple'),oil:row(23,'staple'),
-  timber:row(7,'yard'),iron:row(19,'yard'),pitch:row(12,'yard'),
+  timber:row(7,'yard'),iron:row(19,'yard'),pitch:row(12,'yard'),powder:row(34,'yard'),
   wool:row(26,'craft'),hides:row(24,'craft'),wax:row(40,'craft'),cloth:row(62,'fine'),glass:row(50,'fine'),silver:row(140,'fine'),
   sugar:row(34,'exotic'),cotton:row(30,'exotic'),pepper:row(70,'exotic'),cloves:row(130,'exotic'),ivory:row(95,'exotic'),porcelain:row(90,'exotic'),silk:row(120,'exotic')
 }
@@ -18,7 +18,7 @@ const port=(lat,lon,flag,pop,berths,uses,makes,yards,sells=[],sea='adriatic',wor
 export const PORTS={
   venice:port(45.42,12.46,'venice',158000,3,
     {grain:7,salt:2.4,fish:3.4,wine:4,oil:2.2,timber:3,iron:1.4,pitch:1.1,wool:2,hides:1.6,wax:.9,cloth:.4,glass:.2,silver:.7,sugar:.9,cotton:1.1,pepper:1.4,cloves:.35,ivory:.2,porcelain:.2,silk:.7},
-    [['glass',2.1,{salt:.3,timber:.5}],['cloth',2.2,{wool:.8}]],['weaving','glassworks'],['marciliana','carrack','galleon']),
+    [['glass',2.1,{salt:.3,timber:.5}],['cloth',2.2,{wool:.8}],['powder',1.3,{}]],['weaving','glassworks'],['marciliana','carrack','galleon']),
   fiume:port(45.31,14.41,'austria',3200,1,
     {grain:2.4,salt:1.3,fish:.6,wine:1.4,oil:.8,cloth:.5,glass:.3,wax:.1,pitch:.5,wool:.4,silver:.05},
     [['timber',6.4,{}],['iron',2.8,{}],['hides',.8,{}]],['ropeyard'],['brigantine','marciliana']),
@@ -29,13 +29,13 @@ export const PORTS={
     {grain:2,salt:1.2,timber:.9,iron:.5,cloth:.6,glass:.3,pitch:.3,oil:.6,silver:.05},
     [['wine',3.2,{}],['hides',1.9,{salt:.2}],['fish',1.4,{salt:.3}],['wool',.9,{}]],['curing','press','weaving'],['brigantine']),
   ragusa:port(42.63,18.09,'ragusa',6500,2,
-    {grain:3.4,wine:1.6,oil:1.3,fish:.9,timber:2,iron:1,pitch:.9,wool:1.5,glass:.5,hides:.5,pepper:.35,sugar:.3,silk:.3},
+    {powder:0.3,grain:3.4,wine:1.6,oil:1.3,fish:.9,timber:2,iron:1,pitch:.9,wool:1.5,glass:.5,hides:.5,pepper:.35,sugar:.3,silk:.3},
     [['silver',.95,{}],['salt',2.6,{}],['cloth',1.2,{wool:.8}],['wax',.7,{}]],['weaving','saltpans'],['marciliana','carrack']),
   valona:port(40.44,19.44,'ottoman',5600,1,
     {cloth:1,glass:.6,iron:.9,timber:1.4,silver:.15,salt:.5,oil:.5,wine:.2},
     [['pitch',3.4,{}],['wax',1.2,{}],['hides',2.1,{salt:.2}],['grain',3.6,{}],['wool',1.4,{}],['salt',.9,{}]],['curing'],[]),
   bari:port(41.14,16.87,'naples',13500,2,
-    {timber:2.2,iron:1,salt:1.6,fish:1.5,cloth:.9,glass:.4,hides:.7,wax:.4,pitch:.6,silver:.1},
+    {powder:0.2,timber:2.2,iron:1,salt:1.6,fish:1.5,cloth:.9,glass:.4,hides:.7,wax:.4,pitch:.6,silver:.1},
     [['grain',9,{}],['oil',5.2,{}],['wine',2.4,{}],['wool',2.4,{}]],['press'],['brigantine']),
   ancona:port(43.63,13.5,'papal',18000,2,
     {salt:1.8,fish:1.6,oil:1.3,timber:2,iron:.9,pitch:.6,hides:1.4,wax:.6,silver:.25,wine:1.1,glass:.4,wool:.6,pepper:.35,sugar:.35,cotton:.35},
@@ -54,32 +54,32 @@ const india={pepper:.3,cotton:.5,silver:1.6,cloves:.75,ivory:1.5,glass:1.7,wax:1
 const isles={cloves:.25,pepper:.4,cotton:1.5,silver:1.6,iron:1.6,cloth:1.5,porcelain:.7,silk:.8}
 const cathay={silk:.35,porcelain:.25,silver:2,pepper:1.5,cloves:1.5,ivory:1.7,glass:2,cotton:.9}
 Object.assign(PORTS,{
-  constantinople:port(41,28.97,'ottoman',400000,3,{grain:9,salt:2,fish:3,wine:1,oil:3,timber:2,iron:1.5,cloth:1.2,glass:.4,wax:.6,silver:.3,sugar:.8,cotton:.8,porcelain:.35,pepper:.5},[['silk',1,{}],['wool',3,{}],['hides',2.5,{}]],['weaving','curing'],CARRY,'levant',{silk:.8}),
+  constantinople:port(41,28.97,'ottoman',400000,3,{grain:9,salt:2,fish:3,wine:1,oil:3,timber:2,iron:1.5,cloth:1.2,glass:.4,wax:.6,silver:.3,sugar:.8,cotton:.8,porcelain:.35,pepper:.5},[['silk',1,{}],['wool',3,{}],['hides',2.5,{}],['powder',1.8,{}]],['weaving','curing'],CARRY,'levant',{silk:.8}),
   alexandria:port(31.2,29.9,'ottoman',35000,2,{timber:4,iron:2,cloth:1.6,glass:.5,oil:1.2,silver:.5,wax:.4,wine:.4,pitch:.7},[['grain',7,{}],['pepper',1.3,{}],['cotton',3,{}],['sugar',2.2,{}],['ivory',.25,{}],['cloves',.3,{}]],['weaving'],CARRY,'levant',{pepper:.85,cloves:.85,cotton:.7,sugar:.7,timber:1.6}),
-  genoa:port(44.4,8.9,'genoa',60000,2,{grain:6,salt:2,fish:2,wine:2,wool:2,silk:.6,pepper:.6,sugar:.7,cotton:.8,timber:1.5},[['cloth',2.4,{wool:.8}],['oil',2.4,{}],['iron',1.4,{}]],['weaving','ropeyard','press'],DEEP,'levant',{pepper:1.1}),
-  seville:port(36.8,-6.4,'spain',60000,2,{grain:5,timber:2,iron:1.2,cloth:1.6,sugar:.8,pepper:.9,cloves:.25,silk:.4,hides:1,porcelain:.15},[['wine',4,{}],['oil',4,{}],['wool',2.5,{}],['salt',3,{}],['silver',.6,{}]],['press','curing'],DEEP,'atlantic',{...iberia,silver:.85}),
-  lisbon:port(38.7,-9.2,'portugal',100000,3,{grain:7,timber:2.4,iron:1.6,cloth:1.8,fish:2,pepper:1.4,cloves:.5,silk:.6,porcelain:.4,ivory:.5,cotton:.8,silver:.3},[['salt',4,{}],['wine',3,{}],['oil',2,{}],['sugar',1,{}]],['press','saltpans','ropeyard'],DEEP,'atlantic',iberia),
-  antwerp:port(51.4,3.5,'austria',90000,3,{grain:7,wine:3,oil:1.5,salt:2.2,wool:3,sugar:1.4,pepper:1.8,cloves:.5,silk:.7,cotton:.8,ivory:.3,porcelain:.4,wax:.8,silver:.6},[['cloth',4,{wool:.8}],['glass',1,{}],['fish',4,{salt:.3}]],['weaving','curing','ropeyard'],DEEP,'atlantic',north),
-  london:port(51.5,.9,'england',80000,2,{wine:3,oil:.8,salt:2,timber:2,iron:1,pitch:1,sugar:.8,pepper:.9,cloves:.25,silk:.4,cotton:.4,grain:3},[['wool',5,{}],['cloth',2.4,{wool:.8}],['hides',1.6,{}]],['weaving','ropeyard'],DEEP,'atlantic',north),
+  genoa:port(44.4,8.9,'genoa',60000,2,{grain:6,salt:2,fish:2,wine:2,wool:2,silk:.6,pepper:.6,sugar:.7,cotton:.8,timber:1.5},[['cloth',2.4,{wool:.8}],['oil',2.4,{}],['iron',1.4,{}],['powder',0.8,{}]],['weaving','ropeyard','press'],DEEP,'levant',{pepper:1.1}),
+  seville:port(36.8,-6.4,'spain',60000,2,{powder:0.6,grain:5,timber:2,iron:1.2,cloth:1.6,sugar:.8,pepper:.9,cloves:.25,silk:.4,hides:1,porcelain:.15},[['wine',4,{}],['oil',4,{}],['wool',2.5,{}],['salt',3,{}],['silver',.6,{}]],['press','curing'],DEEP,'atlantic',{...iberia,silver:.85}),
+  lisbon:port(38.7,-9.2,'portugal',100000,3,{powder:0.6,grain:7,timber:2.4,iron:1.6,cloth:1.8,fish:2,pepper:1.4,cloves:.5,silk:.6,porcelain:.4,ivory:.5,cotton:.8,silver:.3},[['salt',4,{}],['wine',3,{}],['oil',2,{}],['sugar',1,{}]],['press','saltpans','ropeyard'],DEEP,'atlantic',iberia),
+  antwerp:port(51.4,3.5,'austria',90000,3,{grain:7,wine:3,oil:1.5,salt:2.2,wool:3,sugar:1.4,pepper:1.8,cloves:.5,silk:.7,cotton:.8,ivory:.3,porcelain:.4,wax:.8,silver:.6},[['cloth',4,{wool:.8}],['glass',1,{}],['fish',4,{salt:.3}],['powder',1.2,{}]],['weaving','curing','ropeyard'],DEEP,'atlantic',north),
+  london:port(51.5,.9,'england',80000,2,{powder:0.5,wine:3,oil:.8,salt:2,timber:2,iron:1,pitch:1,sugar:.8,pepper:.9,cloves:.25,silk:.4,cotton:.4,grain:3},[['wool',5,{}],['cloth',2.4,{wool:.8}],['hides',1.6,{}]],['weaving','ropeyard'],DEEP,'atlantic',north),
   danzig:port(54.4,18.8,'poland',30000,2,{salt:4,wine:2,cloth:1.6,fish:1.5,oil:.5,pepper:.4,sugar:.4,silver:.3,glass:.3},[['grain',11,{}],['timber',7,{}],['pitch',4,{}],['wax',2,{}],['iron',2,{}]],['ropeyard'],CARRY,'atlantic',{...north,grain:.7,wax:.7,salt:1.6}),
   capeverde:port(14.9,-23.6,'portugal',1500,1,{grain:.7,wine:.5,cloth:.3,iron:.3,timber:.4,oil:.2},[['salt',2,{}],['hides',1,{}],['cotton',.8,{}]],['saltpans'],[],'africa',{cloth:1.4,wine:1.4}),
-  elmina:port(5.08,-1.35,'portugal',2500,1,{cloth:1.4,iron:1.3,glass:.7,wine:.6,cotton:.8,salt:.6,silver:.1},[['ivory',1,{}],['pepper',.5,{}],['wax',.7,{}],['grain',1.2,{}]],[],[],'africa',{ivory:.4,pepper:.8,cloth:1.6,iron:1.7,glass:1.7,cotton:1.4}),
+  elmina:port(5.08,-1.35,'portugal',2500,1,{powder:0.4,cloth:1.4,iron:1.3,glass:.7,wine:.6,cotton:.8,salt:.6,silver:.1},[['ivory',1,{}],['pepper',.5,{}],['wax',.7,{}],['grain',1.2,{}]],[],[],'africa',{ivory:.4,pepper:.8,cloth:1.6,iron:1.7,glass:1.7,cotton:1.4}),
   luanda:port(-8.8,13.2,'kongo',9000,1,{cloth:1.2,wine:.5,glass:.5,salt:.7,silk:.1,iron:.6},[['ivory',.9,{}],['hides',1,{}],['wax',.8,{}],['grain',1.4,{}]],[],[],'africa',{ivory:.4,cloth:1.7,glass:1.7,wine:1.6}),
-  mozambique:port(-15,40.7,'portugal',3000,1,{cotton:1.6,glass:.4,cloth:.5,wine:.4,grain:.5,porcelain:.1},[['ivory',1.5,{}],['wax',.7,{}],['timber',1.5,{}]],['curing'],CARRY,'india',{ivory:.35,cotton:1.5,glass:1.7,wine:1.7}),
-  santodomingo:port(18.45,-69.9,'spain',6000,1,{cloth:.9,wine:1.3,oil:.8,iron:.8,grain:1,glass:.3,fish:.7},[['sugar',4,{}],['hides',3,{}]],['ropeyard'],CARRY,'indies',west),
-  havana:port(23.15,-82.35,'spain',2500,1,{cloth:.6,wine:.9,oil:.6,iron:.8,pitch:.6,grain:.8},[['hides',2.6,{}],['timber',3,{}],['sugar',1,{}],['salt',1,{}]],['ropeyard','curing'],DEEP,'indies',west),
-  cartagena:port(10.4,-75.55,'spain',4000,1,{cloth:.9,wine:1,oil:.6,iron:.7,glass:.3,silk:.15,grain:.6},[['silver',.6,{}],['hides',1.4,{}],['cotton',1.6,{}]],[],CARRY,'indies',{...west,cotton:.6}),
+  mozambique:port(-15,40.7,'portugal',3000,1,{powder:0.3,cotton:1.6,glass:.4,cloth:.5,wine:.4,grain:.5,porcelain:.1},[['ivory',1.5,{}],['wax',.7,{}],['timber',1.5,{}]],['curing'],CARRY,'india',{ivory:.35,cotton:1.5,glass:1.7,wine:1.7}),
+  santodomingo:port(18.45,-69.9,'spain',6000,1,{powder:0.3,cloth:.9,wine:1.3,oil:.8,iron:.8,grain:1,glass:.3,fish:.7},[['sugar',4,{}],['hides',3,{}]],['ropeyard'],CARRY,'indies',west),
+  havana:port(23.15,-82.35,'spain',2500,1,{powder:0.5,cloth:.6,wine:.9,oil:.6,iron:.8,pitch:.6,grain:.8},[['hides',2.6,{}],['timber',3,{}],['sugar',1,{}],['salt',1,{}]],['ropeyard','curing'],DEEP,'indies',west),
+  cartagena:port(10.4,-75.55,'spain',4000,1,{powder:0.3,cloth:.9,wine:1,oil:.6,iron:.7,glass:.3,silk:.15,grain:.6},[['silver',.6,{}],['hides',1.4,{}],['cotton',1.6,{}]],[],CARRY,'indies',{...west,cotton:.6}),
   veracruz:port(19.2,-96.1,'spain',4500,1,{cloth:1.3,wine:1.4,oil:.8,iron:1.2,silk:.25,glass:.4,wax:.5},[['silver',1.6,{}],['hides',1.2,{}],['cotton',1.4,{}],['grain',1.4,{}]],[],[],'indies',{...west,silver:.4,silk:1.7,wax:1.6}),
   salvador:port(-13,-38.5,'portugal',1200,1,{cloth:.7,wine:.8,iron:.8,oil:.5,grain:.5,fish:.5},[['sugar',4.5,{}],['timber',2.5,{}],['cotton',1.2,{}]],['curing'],[],'indies',{...west,cotton:.6}),
-  aden:port(12.75,45,'ottoman',12000,1,{grain:1.6,cotton:1.4,iron:.7,timber:1.2,pepper:.6,silk:.25,porcelain:.2,cloves:.2},[['salt',2,{}],['wax',.9,{}],['ivory',.4,{}],['hides',1,{}]],['saltpans'],[],'india',{...india,pepper:.8,cotton:1,ivory:.8,timber:1.7}),
-  hormuz:port(27.05,56.45,'hormuz',40000,2,{grain:3,timber:1.6,cotton:1.6,pepper:.8,sugar:.7,cloves:.3,porcelain:.4,iron:.6},[['silver',.8,{}],['silk',1,{}],['wool',1.6,{}],['salt',2,{}],['wine',.6,{}]],['weaving','saltpans'],CARRY,'india',{...india,pepper:.85,silver:.9,silk:.65,cotton:1}),
-  goa:port(15.5,73.8,'portugal',60000,2,{wine:1.2,oil:.6,iron:1,cloth:.8,glass:.5,silver:.5,silk:.4,porcelain:.4,ivory:.4,cloves:.3,grain:3},[['cotton',3,{}],['pepper',1.6,{}],['timber',2,{}],['sugar',1,{}]],['weaving','ropeyard'],DEEP,'india',india),
-  calicut:port(11.25,75.75,'calicut',50000,2,{silver:.7,grain:3,iron:.8,glass:.4,ivory:.5,silk:.3,wax:.4,cloves:.2},[['pepper',4.5,{}],['cotton',3.5,{}],['timber',1.6,{}],['sugar',.8,{}]],['weaving'],CARRY,'india',india),
-  malacca:port(2.2,102.2,'portugal',40000,2,{grain:3,cotton:2,silver:.4,cloth:.5,iron:.7,silk:.5,porcelain:.5,wine:.4,salt:.8},[['pepper',1.8,{}],['timber',1.6,{}],['wax',.6,{}],['cloves',.4,{}]],['curing','ropeyard'],DEEP,'isles',{...isles,cloves:.5}),
+  aden:port(12.75,45,'ottoman',12000,1,{powder:0.3,grain:1.6,cotton:1.4,iron:.7,timber:1.2,pepper:.6,silk:.25,porcelain:.2,cloves:.2},[['salt',2,{}],['wax',.9,{}],['ivory',.4,{}],['hides',1,{}]],['saltpans'],[],'india',{...india,pepper:.8,cotton:1,ivory:.8,timber:1.7}),
+  hormuz:port(27.05,56.45,'hormuz',40000,2,{powder:0.4,grain:3,timber:1.6,cotton:1.6,pepper:.8,sugar:.7,cloves:.3,porcelain:.4,iron:.6},[['silver',.8,{}],['silk',1,{}],['wool',1.6,{}],['salt',2,{}],['wine',.6,{}]],['weaving','saltpans'],CARRY,'india',{...india,pepper:.85,silver:.9,silk:.65,cotton:1}),
+  goa:port(15.5,73.8,'portugal',60000,2,{wine:1.2,oil:.6,iron:1,cloth:.8,glass:.5,silver:.5,silk:.4,porcelain:.4,ivory:.4,cloves:.3,grain:3},[['cotton',3,{}],['pepper',1.6,{}],['timber',2,{}],['sugar',1,{}],['powder',0.8,{}]],['weaving','ropeyard'],DEEP,'india',india),
+  calicut:port(11.25,75.75,'calicut',50000,2,{powder:0.4,silver:.7,grain:3,iron:.8,glass:.4,ivory:.5,silk:.3,wax:.4,cloves:.2},[['pepper',4.5,{}],['cotton',3.5,{}],['timber',1.6,{}],['sugar',.8,{}]],['weaving'],CARRY,'india',india),
+  malacca:port(2.2,102.2,'portugal',40000,2,{powder:0.5,grain:3,cotton:2,silver:.4,cloth:.5,iron:.7,silk:.5,porcelain:.5,wine:.4,salt:.8},[['pepper',1.8,{}],['timber',1.6,{}],['wax',.6,{}],['cloves',.4,{}]],['curing','ropeyard'],DEEP,'isles',{...isles,cloves:.5}),
   bantam:port(-6,106.1,'bantam',45000,1,{cotton:1.6,iron:.8,silver:.4,salt:1.2,porcelain:.5,silk:.3,glass:.3},[['pepper',3.6,{}],['grain',4,{}],['sugar',1.2,{}]],['press'],CARRY,'isles',{...isles,porcelain:.9}),
-  ternate:port(.8,127.35,'ternate',7000,1,{grain:1.4,cotton:1.4,iron:.9,porcelain:.4,silk:.2,salt:.6,cloth:.3,silver:.2},[['cloves',2,{}],['timber',1,{}],['fish',.8,{salt:.3}]],['curing'],[],'isles',{...isles,porcelain:1,silk:1}),
-  quanzhou:port(24.8,118.7,'ming',180000,3,{grain:8,salt:3,silver:1.6,pepper:1.6,cloves:.4,ivory:.6,cotton:2,wax:.5,timber:2,glass:.4,hides:1},[['silk',2.6,{}],['porcelain',3.6,{}],['sugar',2,{}],['iron',2,{}]],['weaving','ropeyard','curing'],DEEP,'cathay',cathay),
-  hirado:port(33.35,129.5,'japan',8000,1,{silk:1.1,cotton:1,porcelain:.4,hides:.8,sugar:.5,pepper:.2,wine:.2,ivory:.1,glass:.2,grain:1.4},[['silver',1.9,{}],['iron',1.2,{}],['fish',1.6,{salt:.3}],['timber',1.6,{}]],['curing'],CARRY,'cathay',{...cathay,silver:.6,silk:1.3,porcelain:.9,sugar:1.4,hides:1.6})
+  ternate:port(.8,127.35,'ternate',7000,1,{powder:0.2,grain:1.4,cotton:1.4,iron:.9,porcelain:.4,silk:.2,salt:.6,cloth:.3,silver:.2},[['cloves',2,{}],['timber',1,{}],['fish',.8,{salt:.3}]],['curing'],[],'isles',{...isles,porcelain:1,silk:1}),
+  quanzhou:port(24.8,118.7,'ming',180000,3,{grain:8,salt:3,silver:1.6,pepper:1.6,cloves:.4,ivory:.6,cotton:2,wax:.5,timber:2,glass:.4,hides:1},[['silk',2.6,{}],['porcelain',3.6,{}],['sugar',2,{}],['iron',2,{}],['powder',1.6,{}]],['weaving','ropeyard','curing'],DEEP,'cathay',cathay),
+  hirado:port(33.35,129.5,'japan',8000,1,{powder:0.4,silk:1.1,cotton:1,porcelain:.4,hides:.8,sugar:.5,pepper:.2,wine:.2,ivory:.1,glass:.2,grain:1.4},[['silver',1.9,{}],['iron',1.2,{}],['fish',1.6,{salt:.3}],['timber',1.6,{}]],['curing'],CARRY,'cathay',{...cathay,silver:.6,silk:1.3,porcelain:.9,sugar:1.4,hides:1.6})
 })
 export const PORT_IDS=Object.keys(PORTS)
 export const SEAS=[...new Set(PORT_IDS.map(id=>PORTS[id].sea))]
@@ -137,6 +137,9 @@ export const COMPANIES={
 export const RIVALS=['bellaver','marojevic','esposito','almeida','karim','lin']
 export const rangeOf=id=>COMPANIES[id].range??ADRIATIC
 
+// Flags that go to war with each other now and then.
+export const FEUDS=[['venice','ottoman'],['spain','ottoman'],['naples','ottoman'],['genoa','ottoman'],['austria','ottoman'],['portugal','ottoman'],['england','spain'],
+  ['portugal','calicut'],['portugal','ternate'],['portugal','bantam'],['ottoman','hormuz'],['ming','japan']]
 export const RAIDER_WATERS=[
   {id:'segna',at:project(44.9,14.62),r:44,ships:2},
   {id:'strait',at:project(40.75,18.75),r:46,ships:2},
@@ -185,6 +188,6 @@ export const OFFICE={price:800,standing:30},FEAST={price:180,grain:12,wine:8,sta
 export const WRECK=project(43.74,15.24)
 export const SHIP_NAMES=['Santa Fosca','Stella','San Nicolò','Fortuna','Aquila','Speranza','San Biagio','Tramontana','Colomba','Santa Lucia','Leona','Perla','San Marco','Marta','Gabbiano','Sirena']
 export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','Bianca','Matteo','Jela','Antonio','Stipan','Orsola']
-export const SCHEMA=5
+export const SCHEMA=6
 // Renown needed for each rank and the gift that comes with it.
 export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]

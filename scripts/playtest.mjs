@@ -194,7 +194,7 @@ const parts={
   async career(page) {
     await begin(page)
     const purse=[720],seen={met:0,raid:0,rank:0,trips:0},lead='w.ships.find(s=>s.id===w.you.ship)'
-    const open=async id=>{ if(await page.evaluate(()=>tidebound.ui.panel)!==id) await page.click('#tab-'+id) }
+    const open=async id=>{ if(await page.evaluate(()=>tidebound.ui.panel)!==id) await press('#tab-'+id) }
     const answer=async()=>{
       const kind=await page.evaluate(()=>{ const b=document.querySelector('#card button'),w=tidebound.world; if(!b) return ''; const kind=tidebound.ui.rise?'rank':w.pending?.kind==='chance'?'met':w.pending?.kind==='raid'?'raid':'other'; const all=[...document.querySelectorAll('#card .stack button:not(:disabled)')]; (kind==='raid'?document.querySelector('#raid-officer'):kind==='met'?all[0]:all.at(-1))?.click(); return kind })
       if(seen[kind]!==undefined) seen[kind]++
@@ -202,13 +202,15 @@ const parts={
     }
     // The interface draws four times a second, so a card may follow a moment after the act that caused it.
     const clear=async()=>{ for(let quiet=0;quiet<2;) { quiet=await answer()?0:quiet+1; await page.waitForTimeout(350) } }
+    // Time runs in port too, so a card may open between looking and clicking. A player answers it and goes on.
+    const press=async target=>{ for(let i=0;i<8;i++) { await answer(); try { return await page.click(target,{timeout:7000}) } catch(e) { if(!await page.$('#card button')) throw e } } throw Error('cards never stop before '+target) }
     for(const to of ['ancona','zara','ancona']) {
       await clear()
       // The chart names the load that should earn most on this crossing.
       await open('chart'); await page.selectOption('#sel-to',to)
       const good=await page.evaluate(()=>document.querySelector('.tips [data-good]')?.dataset.good)
-      if(good) { await open('market'); await page.selectOption('#sel-to',to); await page.click('#set-lot-5'); for(let i=0;i<4&&await page.evaluate(g=>{ const b=document.querySelector('#buy-'+g); return b&&!b.disabled&&document.querySelector('#gain-'+g)?.className==='gain' },good);i++) await page.click('#buy-'+good) }
-      await open('chart'); await page.selectOption('#sel-to',to); await page.click('#do-sail'); await page.keyboard.press('3')
+      if(good) { await open('market'); await page.selectOption('#sel-to',to); await press('#set-lot-5'); for(let i=0;i<4&&await page.evaluate(g=>{ const b=document.querySelector('#buy-'+g); return b&&!b.disabled&&document.querySelector('#gain-'+g)?.className==='gain' },good);i++) await page.click('#buy-'+good) }
+      await open('chart'); await page.selectOption('#sel-to',to); await press('#do-sail'); await page.keyboard.press('3')
       for(let i=0;i<400;i++) {
         await answer()
         if(await world(page,`${lead}?.port==='${to}'&&!w.pending&&!w.battle`)) break
@@ -217,8 +219,8 @@ const parts={
       }
       assert.equal(await world(page,lead+'?.port'),to)
       await clear()
-      await open('market'); await page.click('#set-lot-max')
-      if(good&&await page.$('#sell-'+good+'[data-cmd]')) await page.click('#sell-'+good)
+      await open('market'); await press('#set-lot-max')
+      if(good&&await page.$('#sell-'+good+'[data-cmd]')) await press('#sell-'+good)
       seen.trips++; purse.push(await world(page,'w.companies.you.cash'))
     }
     await clear()
@@ -247,6 +249,39 @@ const parts={
     assert.ok((await page.evaluate(()=>listen()))[0]<.001,'master volume silences everything')
     return 'rms/peak '+JSON.stringify(levels)
   },
+  async war(page) {
+    await begin(page); await calm(page); await page.click('#speed-0')
+    // A commission is offered in a port at war and taken in the company book.
+    await edit(page,"w=>{ w.story.stage=5; w.rank=4; w.companies.you.cash=30000; w.wars=[{a:'venice',b:'ottoman',until:1e9}]; w.ports.find(p=>p.id==='zara').standing=30; const s=w.ships.find(s=>s.id===w.you.ship); Object.assign(s,{hull:'galleon',hp:230,crew:92,stores:9000,free:0}); s.cargo.salt=0; s.cargo.powder=12; const o=structuredClone(s); Object.assign(o,{id:'other',name:'Fortuna',captain:{name:'Marin',trait:'steady'},order:null}); w.ships.push(o) }")
+    await page.click('#tab-guild'); await page.click('#do-enlist-ottoman')
+    assert.equal(await world(page,'w.commission.issuer'),'venice')
+    await page.click('#tab-fleet'); await page.click('#do-levy-60'); await page.click('#set-ship-other'); await page.click('#do-join-other')
+    assert.equal(await world(page,"w.ships.find(s=>s.id==='other').join"),true)
+    await page.click('#tab-chart'); await page.click('#do-sail')
+    await until(page,'!w.ships.find(s=>s.id===w.you.ship).port'); await page.click('#speed-0')
+    // Off Valona, with the walls already battered, so that the test plays the choices and not the weeks.
+    await edit(page,"w=>{ const at=w.ships.find(s=>s.owner==='you'); for(const s of w.ships) if(s.owner==='you') { s.x=327; s.y=327; s.voyage=null; s.helm={heading:0,sail:0}; s.troops=150 } }")
+    const off=await page.evaluate(()=>tidebound.offing('valona')); assert.ok(off,'lies off Valona')
+    await page.click('#do-invest'); await page.click('#yes')
+    await page.click('#do-bombard'); await page.click('#speed-1'); await until(page,'w.siege.walls<90',30000); await page.click('#speed-0')
+    await edit(page,'w=>{ w.siege.relief=null; w.siege.walls=0; w.siege.fire=false }')
+    await page.click('#do-land-quay')
+    await page.click('#speed-0')
+    const first=await world(page,"w.assault.units.find(u=>u.side===0).id")
+    await page.click('#unit-'+first); await page.click('#field-seat')
+    assert.equal(await world(page,'w.assault.units[0].goal===w.assault.seat&&w.assault.units[0].hand'),true)
+    // The ground itself takes orders too.
+    const goal=await world(page,'w.assault.units[0].goal')
+    const spots=await page.evaluate(()=>[4,5,7,8,9,15,16,17].map(i=>[i,...tidebound.plot(i)]).filter(([,x,y])=>document.elementFromPoint(x,y)?.id==='view'))
+    assert.ok(spots.length>2,'the shore is in view'); await page.mouse.click(...spots[0].slice(1))
+    assert.notEqual(await world(page,'w.assault.units[0].goal'),goal)
+    await page.click('#field-officer'); await page.click('#speed-3')
+    await page.click('#landed',{timeout:45000})
+    await page.click('#do-spoils-hold')
+    assert.equal(await world(page,"w.ports.find(p=>p.id==='valona').flag"),'you')
+    await page.click('#do-dock-1',{timeout:300}).catch(()=>{})
+    return 'commission, squadron, bombardment, a landing led by hand and a port held'
+  },
   async layout(page) {
     await begin(page); await page.click('#speed-0')
     await edit(page,'w=>{ w.companies.you.cash=123456; for(const p of w.ports) p.standing=20 }')
@@ -270,8 +305,19 @@ const parts={
         }
       }
     }
+    // The siege board, the fight ashore and a squadron in action, at both sizes.
+    await edit(page,"w=>{ w.story.stage=5; w.wars=[{a:'venice',b:'ottoman',until:1e9}]; for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; const s=w.ships.find(s=>s.id===w.you.ship); Object.assign(s,{hull:'galleon',hp:230,crew:92,troops:200,port:null,voyage:null,x:327,y:327,helm:{heading:0,sail:0}}); const o=structuredClone(s); Object.assign(o,{id:'other',captain:{name:'Marin',trait:'steady'},join:true}); w.ships.push(o); w.siege={port:'valona',since:0,fire:false,walls:60,relief:null,beaten:false} }")
+    for(const mode of ['siege','field','squadron']) {
+      if(mode==='field') { await page.evaluate(()=>{ tidebound.ui.panel=''; tidebound.render() }); await page.click('#do-land-beach'); await page.click('#speed-0') }
+      if(mode==='squadron') { await edit(page,"w=>{ w.assault=null; w.siege=null; w.pending=null; const s=w.ships.find(s=>s.id===w.you.ship),r=w.ships.find(s=>s.owner==='raider'); Object.assign(r,{x:s.x,y:s.y,port:null}); w.pending={kind:'raid',foes:[r.id]} }"); await page.click('#raid-fight'); await page.click('#speed-0') }
+      for(const [width,height] of [[1366,768],[360,740]]) for(const lang of LANGS) {
+        await page.setViewportSize({width,height})
+        await page.evaluate(lang=>tidebound.speak(lang),lang)
+        problems.push(...await page.evaluate(where=>[...document.querySelectorAll('#helm *,#battle *')].flatMap(el=>{ const b=el.getBoundingClientRect(); if(!b.width||el.closest('svg')||el.matches('.plate')) return []; const name=`${where} ${el.tagName}#${el.id}.${el.className} "${el.textContent.trim().slice(0,30)}"`; return [...(b.right>innerWidth+1||b.left<-1||b.bottom>innerHeight+1?[name+' leaves the screen']:[]),...(el.scrollWidth>el.clientWidth+2&&getComputedStyle(el).display!=='inline'?[name+' clips']:[])] }),`${mode} ${width} ${lang}`))
+      }
+    }
     assert.deepEqual([...new Set(problems)],[])
-    return 'nine panels, two widths, five languages'
+    return 'nine panels, a siege, a landing and a squadron, two widths, five languages'
   }
 }
 const chosen=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts)

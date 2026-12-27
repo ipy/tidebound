@@ -10,7 +10,7 @@ The [register](requirements.md) defines intent. [Contracts](contracts.md) define
 | E3 | Folded into R1 except E3.1 worker transport | Recoverable, interruptible simulation and offline parity |
 | R1 | Integrated, external review open | [Regional release contract](regional-release.md). See the open checks below |
 | R2-A | Integrated, external review open | [Wide world contract](wide-world.md) and its audit |
-| R2-B | Next | Port control by sea power: blockade, landing and siege. Several own ships sailing and fighting as one fleet |
+| R2-B | Integrated, human playtest open | [Sea power](sea-power.md). Wars that move prices, cordons, a squadron, a landing led by hand and ports that change flag |
 | R2-C | Integrated, human playtest open | [Pace, chance and renown](pacing.md) |
 | R2-D | Integrated, human playtest open | [A harbor that answers](living-harbor.md). Existing systems act on each other |
 | R2-E | Integrated, human playtest open | [Open ground and a working network](open-ground.md). Free placement with consequences, supply between own ports |

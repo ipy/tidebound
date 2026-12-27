@@ -1,6 +1,6 @@
 # Maritime conflict and control
 
-The confirmed scope includes detailed manual and delegated naval action, coastal landings, land combat, siege and territorial outcomes. The rules below propose how to give them consequences in the same trading world. They do not introduce a second continent-wide strategy campaign.
+The confirmed scope includes detailed manual and delegated naval action, coastal landings, land combat, siege and territorial outcomes. The rules below propose how to give them consequences in the same trading world. They do not introduce a second continent-wide strategy campaign. [Sea power](sea-power.md) is the contract for the part that is built and says what it leaves out.
 
 ## C1 At sea
 

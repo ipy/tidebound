@@ -80,10 +80,10 @@ export function createAudio(levels) {
     sound(kind) {
       if(!ctx) return
       const t=ctx.currentTime
-      if(kind==='cannon'||kind==='splash') {
+      if(['cannon','splash','shot'].includes(kind)) {
         const s=ctx.createBufferSource(),q=ctx.createBiquadFilter(),g=ctx.createGain()
-        s.buffer=noise; q.type='lowpass'; q.frequency.setValueAtTime(kind==='cannon'?900:2600,t); q.frequency.exponentialRampToValueAtTime(90,t+.7)
-        envelope(g,t,.004,kind==='cannon'?.8:.2,1.1); s.connect(q).connect(g).connect(buses.effects); s.start(t,Math.random()*2); s.stop(t+1.2)
+        s.buffer=noise; q.type='lowpass'; q.frequency.setValueAtTime(kind==='cannon'?900:kind==='shot'?1700:2600,t); q.frequency.exponentialRampToValueAtTime(90,t+.7)
+        envelope(g,t,.004,kind==='cannon'?.8:.2,kind==='shot'?.4:1.1); s.connect(q).connect(g).connect(buses.effects); s.start(t,Math.random()*2); s.stop(t+1.2)
         if(kind==='cannon') drum(t,buses.effects,.8,48)
       } else if(kind==='coin') [24,31].forEach((n,i)=>pluck(t+i*.06,pitch(n),buses.effects,.07,.35))
       else if(kind==='bell') for(const [k,v] of [[1,.14],[2.01,.09],[2.76,.06],[5.4,.03]]) { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=620*k; envelope(g,t,.003,v,2.4/k**.4); o.connect(g).connect(buses.effects); o.start(t); o.stop(t+2.5) }

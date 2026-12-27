@@ -1,17 +1,17 @@
 // The primary owner's client: time, input, views, saving. Rules live in sim/region.
-import {start,step,advance,engage,scene,dealFloor} from '../sim/region/world.mjs'
+import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
+import {offing} from '../sim/region/coastal.mjs'
 import {fetchSpeaker,languages} from './languages.mjs'
 import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
 import {bustle} from './town.mjs'
-import {createSea} from './sea.mjs'
 import {loadPaint} from './paint.mjs'
 import {parchment} from './parchment.mjs'
 import {createChart,extent} from './chart.mjs'
@@ -31,7 +31,7 @@ const guess=()=>{
   return 'en'
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,work:null,hover:null,ruled:'',plans:{},
-  feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,
+  feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,target:null,readonly:false,squad:[],
   refit:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
@@ -58,7 +58,7 @@ function adopt(record) {
   if(PORT_IDS.includes(to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
-  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,feed:[],heard:world.serial})
+  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,squad:[],feed:[],heard:world.serial})
   previous=new Map()
   audio.levels(ui.settings)
 }
@@ -84,11 +84,14 @@ async function language(lang) {
   }
   if(shown) render()
   document.documentElement.lang=lang; document.title=t('title')
-  if(!/^(zh|ja)/.test(lang)) for(const face of ['16px Garamond','600 16px Garamond','16px Fell','700 16px Cinzel']) document.fonts.load(face).catch(()=>{})
+  if(!/^(zh|ja)/.test(lang)) for(const face of ['16px Garamond','600 16px Garamond','700 16px Cinzel']) document.fonts.load(face).catch(()=>{})
 }
 
 // ---- views ----
-let stage=null,harbor=null,sea=null,shown='',lit=-1
+let stage=null,harbor=null,sea=null,art=null,shown='',lit=-1
+// The open sea is fetched once the first harbor is up, or at once when the ship is already out there.
+let fetching=null,retry=0
+const openSea=()=>fetching??=import('./sea.mjs').then(m=>{ sea=m.createSea(stage,art) }).catch(e=>{ fetching=null; retry=performance.now()+4000; toast(t('saveFail',{why:e.message}),true) })
 let wide=false
 const chart=createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } }})
 function picked(id,at) {
@@ -98,6 +101,7 @@ function picked(id,at) {
     if(at&&!world.battle.over) { const me=world.battle.ships.find(s=>s.id===world.battle.mine); command({type:'orders',course:bearing([me.x,me.z],at)}); ui.mate=false; mark=at }
     return
   }
+  if(world.assault) return led(id)
   if(shown==='sea') {
     if(id&&id!==world.you.ship) { ui.target=id; ui.at=null }
     else if(!id&&at&&flagship(world)?.owner==='you') { ui.at=step(world,{type:'sail',at,style:ui.style}).error?null:at; ui.target=null }
@@ -113,6 +117,18 @@ function picked(id,at) {
   else if(id==='log') ui.panel='jobs'
   else if(shipOf(world,id)?.owner==='you') { ui.panel='fleet'; ui.ship=id }
   else if(PORTS[world.you.port??flagship(world)?.port]&&COMPANIES[shipOf(world,id)?.owner]?.home===whereabouts(world)) ui.parley=talk(shipOf(world,id).owner)
+  render()
+}
+// Ashore a tap chooses a company, and a tap on the ground sends the chosen ones, or all of them, there.
+function led(id) {
+  const b=world.assault
+  if(!id||b.over) return
+  const live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id),chosen=ui.squad.filter(u=>live.includes(u))
+  if(id.startsWith('unit')) {
+    const u=b.units.find(u=>'unit'+u.id===id)
+    if(u.side===b.mine) ui.squad=chosen.includes(u.id)?chosen.filter(o=>o!==u.id):[...chosen,u.id]
+    else command({type:'march',units:chosen.length?chosen:live,to:u.at})
+  } else command({type:'march',units:chosen.length?chosen:live,to:Number(id.slice(4))})
   render()
 }
 // Why the building in hand cannot stand on a plot, or null.
@@ -163,12 +179,14 @@ function shades(p) {
   if(key!==shaded.key) shaded={key,list:Array.from({length:CELLS},(_,i)=>merit(p,ui.work,i))}
   return shaded.list
 }
+const colors=s=>s?.owner==='crown'?s.colors:s?.owner??'raider'
 function scenery() {
   if(!stage) return
-  const flag=flagship(world),b=world.battle
+  const flag=flagship(world),b=world.battle,ashore=world.assault
   // The works of a distant port are laid out in its own harbor.
-  const visit=ui.panel==='works'&&!b?P.planned(world,ui)??null:null
+  const visit=ashore?ashore.port:ui.panel==='works'&&!b?P.planned(world,ui)??null:null
   const next=b||(!visit&&flag&&!flag.port)?'sea':'harbor'
+  if(next==='sea'&&!sea) { if(performance.now()>retry) openSea(); return }
   // The wide world is drawn at its own scale, so passing the strait changes the view.
   const open=next==='sea'&&!b&&!inAdriatic(flag.x,flag.y)
   if(next!==shown||(b?1:0)!==scenery.battle||open!==wide) {
@@ -185,25 +203,25 @@ function scenery() {
     const mine=b.ships.find(s=>s.id===b.mine)
     const foe=b.ships.filter(s=>s.side&&s.state!=='away').sort((p,q)=>Math.hypot(p.x-mine.x,p.z-mine.z)-Math.hypot(q.x-mine.x,q.z-mine.z))[0]??mine
     const gap=Math.min(110,Math.hypot(foe.x-mine.x,foe.z-mine.z)),fit={gap,x:(mine.x+foe.x)/2,z:(mine.z+foe.z)/2,span:Math.max(17,Math.min(60,11+gap*.46))}
-    sea.update({battle:true,fit,items:b.ships.filter(s=>s.state!=='away').map(s=>({id:s.id,hull:s.hull,owner:shipOf(world,s.id)?.owner??'raider',x:s.x,z:s.z,heading:s.heading,sail:s.state==='active'?s.sail:0,heel:heel(s,b.wind,s.heading,s.sail),sink:s.state==='sunk'})),
+    sea.update({battle:true,fit,items:b.ships.filter(s=>s.state!=='away').map(s=>({id:s.id,hull:s.hull,owner:colors(shipOf(world,s.id)),x:s.x,z:s.z,heading:s.heading,sail:s.state==='active'?s.sail:0,heel:heel(s,b.wind,s.heading,s.sail),sink:s.state==='sunk'})),
       select:b.mine,target:ui.mate?null:mark,path:!ui.mate&&mark?[[mine.x,mine.z],mark]:null,air:b.wind,at:world.hour})
   } else if(next==='sea') {
     const pos=drawn(flag,k),air=wind(world,flag.x,flag.y)
     sea.follow(flag.id)
     const items=world.ships.filter(s=>!s.port&&P.seen(world,s)).map(s=>{
       const [x,z,h]=drawn(s,k),local=wind(world,s.x,s.y),sail=s.helm?s.helm.sail:s.voyage?local.knots>24?1:2:s.owner==='guild'?2:0
-      return {id:s.id,hull:s.hull,owner:s.owner,x,z,heading:h,sail,heel:heel(s,local,h,sail)}
+      return {id:s.id,hull:s.hull,owner:colors(s),x,z,heading:h,sail,heel:heel(s,local,h,sail)}
     })
     const v=flag.voyage,ahead=ui.at?[[pos[0],pos[1]],ui.at]:v?[[pos[0],pos[1]],...v.points.slice(v.i)]:null
     sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
     const at=visit??whereabouts(world),p=portOf(world,at),laying=P.placing(world,ui),berth=laying&&Boolean(BUILDINGS[ui.work].berth)
-    const lot=ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
+    const lot=!ashore&&ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
     harbor.update({port:at,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
-      ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:s.owner,flag:s.id===world.you.ship})),
-      placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
+      ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
+      fight:ashore,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
     harbor.work(ui.speed>0)
     const q=Math.floor(hour*4)
@@ -222,9 +240,9 @@ function render() {
   stale=false
   ui.small=innerWidth<900&&innerHeight>innerWidth
   const k=P.kit(world,ui,t,dates)
-  const open=ui.panel&&!world.battle?ui.panel:''
-  put('top',P.header(k)); put('strip',P.strip(k)); put('nav',world.battle?'':P.nav(k)); put('tools',P.tools(k))
-  put('helm',open&&innerWidth<900||open==='works'?'':P.helm(k)); put('battle',P.battle(k))
+  const open=ui.panel&&!world.battle&&!world.assault?ui.panel:''
+  put('top',P.header(k)); put('strip',P.strip(k)); put('nav',world.battle||world.assault?'':P.nav(k)); put('tools',P.tools(k))
+  put('helm',open&&innerWidth<900||open==='works'?'':P.helm(k)); put('battle',P.battle(k)||P.assault(k))
   $('panel').hidden=!open; $('panel').className=open+(P.placing(world,ui)?' placing':'')
   game.classList.toggle('laying',P.placing(world,ui))
   const switched=last.open!==open
@@ -233,8 +251,9 @@ function render() {
   if(switched) { const body=$('panel').querySelector('.body'); if(body) body.scrollTop=0 }
   // Nothing of the scene shows behind the chart, so it is not drawn there.
   stage?.cover(open==='chart')
-  game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle)); game.classList.toggle('titled',ui.intro||ui.resumed)
+  game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle||world.assault)); game.classList.toggle('besieging',Boolean(world.siege)&&!open); game.classList.toggle('titled',ui.intro||ui.resumed)
   $('chartroom').hidden=open!=='chart'
+  if(open==='chart'&&switched) document.fonts.load('16px Fell').catch(()=>{})
   if(open==='chart') map(switched)
   const had=$('card').childElementCount
   put('card',P.card(k))
@@ -274,7 +293,7 @@ function float(text,bad) {
 let bannerTimer=0
 // The name of the port across the scene, as the ship comes in.
 function banner(id,first) {
-  $('banner').innerHTML=`<b class="title">${t('port.'+id)}</b><span>${first?t('landfall'):t('flag.'+PORTS[id].flag)}</span>`
+  $('banner').innerHTML=`<b class="title">${t('port.'+id)}</b><span>${first?t('landfall'):t('flag.'+portOf(world,id).flag)}</span>`
   $('banner').className='on'+(first?' first':'')
   clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ $('banner').className='' },3600)
 }
@@ -298,7 +317,10 @@ function command(cmd) {
   if(cmd.type==='helm') ui.at=null
   if(cmd.type==='order') delete ui.plans[cmd.ship]
   if(cmd.type==='story') ui.story=Boolean(scene(world))&&scene(world).id!=='wreck'
-  if(['encounter','attack'].includes(cmd.type)) { ui.mate=cmd.choice!=='fight'||ui.mate; ui.outcome=false; ui.panel=''; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
+  if(cmd.type==='land') { audio.sound('alarm'); ui.panel='' }
+  if(world.assault&&cmd.type!=='march'&&cmd.type!=='officer') { ui.squad=[]; ui.outcome=false; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
+  if(cmd.type==='landed') ui.outcome=false
+  if(world.battle&&['encounter','attack','cordon','relief'].includes(cmd.type)) { ui.mate=cmd.choice!=='fight'||ui.mate; ui.outcome=false; ui.panel=''; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
   if(cmd.type==='settle') { ui.outcome=false; ui.mate=true }
   arrived()
   return true
@@ -323,7 +345,7 @@ function news() {
       if(['waypoint','aground','hungry'].includes(n.kind)) { ui.speed=0; beat=0 }
       else if(n.kind==='arrived'&&ui.speed>1) ui.speed=ui.resume=1
     }
-    if(n.kind==='raid') { audio.sound('alarm'); continue }
+    if(['raid','challenged','reliefSeen','defend'].includes(n.kind)) { audio.sound('alarm'); continue }
     if(['arrived','built','paid','bounty','rescued'].includes(n.kind)) audio.sound('bell')
     if(n.kind==='found') { ui.find=n.site; audio.sound('bell'); continue }
     if(n.kind==='fate') { ui.fate=n; audio.sound(n.n&&['thanks','won','found'].includes(n.result)?'coin':'wood'); continue }
@@ -352,6 +374,7 @@ async function propose() {
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
   shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
   view(value) { value==='world'?chart.frame():chart.frame(view()) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
   quest() { ui.panel='guild' },
@@ -389,6 +412,7 @@ game.addEventListener('click',e=>{
     if(d.ask) ui.ask={text:d.ask,run:()=>command(cmd)}
     else command(cmd)
   } else if(d.order) { command({type:'orders',...JSON.parse(d.order)}); ui.mate=false }
+  else if(d.unit) led('unit'+d.unit)
   else if(d.panel) {
     ui.panel=ui.panel===d.panel?'':d.panel
     ui.work=ui.plot=null; ui.ruled=''
@@ -458,7 +482,7 @@ addEventListener('keydown',e=>{
   else if(P.placing(world,ui)&&e.key.startsWith('Arrow')) { e.preventDefault(); walk(e.key) }
   else if(P.placing(world,ui)&&e.key==='Enter'&&ui.plot!==null&&!e.target.matches('button')) { $('panel').querySelector('.main').click(); return }
   else if('123'.includes(e.key)) pace(Number(e.key))
-  else if(e.key==='m'||e.key==='M') { if(world.battle) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null }
+  else if(e.key==='m'||e.key==='M') { if(world.battle||world.assault) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null }
   else return
   render()
 })
@@ -467,7 +491,7 @@ document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle)
+const blocked=()=>ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle&&!world.assault)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)
@@ -486,6 +510,20 @@ function loop(now) {
           overAt=now; dirty=true
         }
       } else if(!ui.outcome&&now-overAt>1300) { ui.outcome=true; stale=true }
+    } else if(world.assault) {
+      const b=world.assault
+      if(!b.over) {
+        beat+=dt*BATTLE_RATES[ui.speed]*2
+        const ticks=Math.min(40,Math.floor(beat))
+        if(ticks) {
+          beat-=ticks
+          const from=b.t
+          storm(world,ticks)
+          let loud=0
+          for(const e of b.events) if(e.t>from&&loud++<3) audio.sound(e.type==='gun'?'cannon':e.type==='shot'?'shot':'wood')
+          overAt=now; dirty=true
+        }
+      } else if(!ui.outcome&&now-overAt>1300) { ui.outcome=true; stale=true }
     } else {
       // An ocean is weeks wide, so the fastest pace runs quicker out there.
       beat+=dt*RATES[ui.speed]*(wide&&ui.speed===3?3:1)
@@ -494,7 +532,9 @@ function loop(now) {
         beat-=hours
         for(let i=0;i<hours&&ui.speed&&!blocked();i++) {
           previous=new Map(world.ships.map(s=>[s.id,[s.x,s.y,s.heading]]))
+          const walls=world.siege?.walls
           if(!advance(world,1)) break
+          if(world.siege?.fire&&world.siege.walls<walls&&world.hour%3===0) { const f=flagship(world); sea?.salvo([f.x,f.y],MOUTH[world.siege.port]); audio.sound('cannon') }
           news(); arrived()
           if(ui.target&&(!shipOf(world,ui.target)||!P.seen(world,shipOf(world,ui.target)))) ui.target=null
         }
@@ -506,9 +546,9 @@ function loop(now) {
   ui.feed=ui.feed.filter(n=>n.until>now)
   if(ui.feed.length!==feed) stale=true
   scenery()
-  if((stale||world.battle)&&now-drawnAt>(world.battle?160:240)) { drawnAt=now; render() }
+  if((stale||world.battle||world.assault)&&now-drawnAt>(world.battle||world.assault?160:240)) { drawnAt=now; render() }
   const f=flagship(world)
-  audio.scene(world.battle||world.pending?.kind==='raid'?'danger':f&&!f.port?'passage':'harbor')
+  audio.scene(world.battle||world.assault||['raid','cordon','relief'].includes(world.pending?.kind)?'danger':f&&!f.port?'passage':'harbor')
   if(f) audio.weather(f.port?6:wind(world,f.x,f.y).knots,!f.port)
   if(dirty&&now-savedAt>8000) { savedAt=now; save() }
   requestAnimationFrame(loop)
@@ -539,10 +579,10 @@ if(record) try { adopt(record); ui.resumed=true; ui.recovered=record.recovered; 
 if(ui.readonly) toast(t('readonly'),true)
 if(fault) toast(t('saveFail',{why:fault.message}),true)
 try {
-  const art=await painting
+  art=await painting
   stage=createStage($('view'),{onPick:picked,onHover:hovered})
   harbor=createHarbor(stage,art)
-  sea=createSea(stage,art)
+  if(flagship(world)&&!flagship(world).port) await openSea()
 } catch(e) {
   console.error(e)
   stage=null
@@ -552,4 +592,6 @@ $('view').setAttribute('aria-label',t('help'))
 arrived(); render()
 $('boot').remove()
 requestAnimationFrame(loop)
-if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,spot:id=>chart.spot(id)}
+if(stage) requestAnimationFrame(()=>setTimeout(openSea,300))
+if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
+  plot:i=>{ const [x,y]=harbor.spot(i),b=$('view').getBoundingClientRect(); return [b.left+x*b.width,b.top+y*b.height] },offing:id=>offing(world)===id}

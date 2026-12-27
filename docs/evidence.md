@@ -131,8 +131,20 @@ The same fourteen works at Comisa for 540 days on seed 3, shelves kept supplied 
 - `test/ground.test.mjs` covers opening ground in 35 ports, each refusal, forecast against result, layouts, steps and settlers, the factor's limits, a weaving shop fed by a captain from another port and stopped by removing the rule, and two years of whole, bounded ledgers.
 - Three unattended years on seed 3 left ports between 0.85 and 1.16 of their opening population.
 - The pacing run is unchanged on seeds 1 to 6: 1,981 to 5,189 ducats after 60 days.
-- All twelve browser playtests and 103 rule tests pass. The `ground` playtest places a warehouse by pointer and salt pans by arrow keys on the harbor, a well from the phone grid, and sets a selling rule.
+- 103 rule tests pass. After the final change to placement only four browser playtests were run again: `works`, `ground`, `saves` and `layout`. The other eight had passed before it and were run again under R2-B. The `ground` playtest places a warehouse by pointer and salt pans by arrow keys on the harbor, a well from the phone grid, and sets a selling rule.
 - The first version placed buildings on a grid inside the panel. The player asked why the harbor was not used. It now is, and the grid remains only on phones.
 - Saves of earlier versions are no longer converted, by the player's decision, because nothing has shipped.
 - First download: 742 KB in English and Spanish, 693 KB in Chinese and Japanese. The limit was raised from 740 to 752 KB for the plan, the book and three pictures.
 - Open: no person has played it, and the texts have had no native review.
+
+## R2-B | Sea power
+
+Contract: [sea power](sea-power.md). Same container and software rendering as R1.
+
+- `test/coast.test.mjs` holds 16 tests, at least one per acceptance rule. Five unattended years with wars stayed supplied, whole and bounded on seeds 1, 2 and 3.
+- The contract first said two light traders beat any raider pair. They do not: against two fustas they lost 39 of 40 duels, against one they won 28 of 40. The contract was corrected to say so, not the numbers tuned to fit it.
+- The `war` playtest takes a commission, joins a second ship, bombards Valona, orders a company by its card and by the ground, leaves the rest to the officer and holds the port. It sets up the fleet, the position and the fallen walls directly, so it proves the choices work, not that a player reaches them at a good pace.
+- `layout` now also measures the siege board, the fight ashore and a squadron in action at two widths in five languages.
+- Looking at the first captures found faults the rules could not: the harbor stopped drawing when a landing began, companies stood on top of each other, the camera left the fight behind, and signal buttons ran off a phone. All were fixed.
+- Two playtests were wrong, not the game. `career` clicked while a promotion card was opening. It now answers the card as a player would.
+- Open: no person has played it, native readers have not seen the texts, and real graphics hardware has not drawn the field.

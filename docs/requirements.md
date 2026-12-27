@@ -39,7 +39,7 @@ The middle column names a concrete test in the linked chapter. Delivery column g
 | P1 D1 D6 | [Art, music, accessibility](presentation.md#p1-sensory-direction) | One original static vector → V0–V2, R1.7–8 |
 | P2 D1 | [Five locales](presentation.md#p2-language) | Five prototype catalogs → every UI increment, R1.9 |
 
-### Coverage after R2-A
+### Coverage after R2-B
 
 A feature-by-feature comparison with the two named references is in the [wide world audit](wide-world.md#audit-against-the-two-references).
 
@@ -51,8 +51,8 @@ A feature-by-feature comparison with the two named references is in the [wide wo
 | W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings | Regional stories, rivals as characters |
 | M1, M2, M3 | 21 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat | Warehousing fees, resident investors. Rotatable buildings. See [a harbor that answers](living-harbor.md) and [open ground](open-ground.md) |
 | M4 | Five-year unattended runs of the wide world, ten of the Adriatic alone | Player economy over years, by observation |
-| C1 | Wind, broadsides, boarding, capture, mate or manual | Command of more than the flagship |
-| C2 | | Blockade, landing, siege, port control |
+| C1 | Wind, broadsides, boarding, capture, mate or manual, a squadron under three signals | Hands on the pumps slowing the guns |
+| C2 | Wars, commissions, cordons run with cargo, blockade, bombardment, landing by quay or beach, a fight ashore, four settlements, held ports that can be retaken. See [sea power](sea-power.md) | Prize courts, field guns, tides |
 | N1, N2 | Six rivals with bounded knowledge, optional model per rival | Models steering company strategy |
 | T1 | Catch-up policies, snapshots, one writer | |
 | T2 | Static single player | Worker and network transport |

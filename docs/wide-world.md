@@ -36,7 +36,7 @@ The player asked for economic systems at least as deep as Patrician III and a gl
 | Discoveries | 18 places seen from the sea and eight inland expeditions, sold to mapmakers | Present |
 | Several protagonists | One captain, by the player's decision D4 | Excluded |
 | Named duels, equipment, taverns, languages | None | Missing |
-| Blockade, landing, siege and control of ports | None | Missing, specified in [conflict C2](conflict.md#c2-on-the-coast) |
+| Blockade, landing, siege and control of ports | Wars, cordons, a squadron, blockade, landing and four settlements, see [sea power](sea-power.md) | Built after this audit. No person has played it |
 
 Open commitments from our own chapters: control of ports by sea power, and several own ships sailing as one fleet.
 

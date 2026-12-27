@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,step,advance,engage} from '../sim/region/world.mjs'
+import {start,step,advance,engage,storm} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {seal,unseal,hoursAway} from '../ui/save.mjs'
 import {houseReply,readReply,reply} from '../ui/parley.mjs'
@@ -95,12 +95,23 @@ test('every panel and card renders in every language from many states',()=>{
   for(const {port} of Object.values(SHEETS)) states.push(place(port,sheets))
   let ended=place('venice',v=>{ v.atlas={stage:1,sheets:Object.fromEntries(Object.keys(SHEETS).map(s=>[s,'coin']))} }); states.push(ended)
   ended=ok(step(ended,{type:'story',choice:'atlas.publish'})); states.push(ended)
+  // War: a commission offered, a cordon, a siege, a landing on both sides and what follows.
+  const strong=place('valona',(v,s)=>{ Object.assign(s,{hull:'galleon',hp:230,crew:92,troops:160}); s.cargo.powder=9; v.wars=[{a:'venice',b:'ottoman',until:1e9}]; v.cordons=[{port:'spalato',by:'ottoman',until:1e9,ships:[]}]; v.rank=4; for(const p of v.ports) if(p.flag==='ottoman') p.standing=-60
+    const guard=structuredClone(s); Object.assign(guard,{id:'crown1',owner:'crown',colors:'ottoman',port:null,post:'valona',troops:90,stores:1e7}); v.ships.push(guard) })
+  states.push(strong)
+  const outside=structuredClone(strong); for(const s of outside.ships) if(s.id===outside.you.ship) s.port=null; outside.commission={issuer:'venice',against:'ottoman',since:0}; states.push(outside)
+  for(const pending of [{kind:'cordon',port:'valona',by:'ottoman',foes:['crown1']},{kind:'relief',port:'valona',foes:['crown1']}]) states.push({...structuredClone(outside),pending})
+  const siege=ok(step(outside,{type:'invest'})); states.push(siege)
+  const ashore=ok(step(siege,{type:'land',place:'quay'})); states.push(ashore)
+  const taken=structuredClone(ashore); storm(taken,4000,true); states.push(taken)
+  const spoils=ok(step(taken,{type:'landed'})); states.push(spoils)
+  const mineNow=structuredClone(siege); mineNow.pending={kind:'spoils',port:'valona'}; states.push(ok(step(mineNow,{type:'spoils',choice:'hold'})))
   for(const lang of Object.keys(languages)) for(const w of states) {
     const t=speaker(lang),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
     for(const ui of [face(),face({ship:mine[0],plot:'0',refit:true,models:true,lot:'max'}),face({ship:mine[1],plot:'west',to:null,at:[150,150],target:raider.id,story:true,outcome:true}),face({plot:'3',intro:true}),
       face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({find:'fuji'}),face({echo:{scene:'tale.wei',choice:'stand.wei'}}),face({echo:{scene:'atlas.end',choice:'atlas.burn',ending:'atlas.burn'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
       const k=P.kit(w,{...ui,lang},t,P.dater(lang))
-      const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')
+      const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.assault(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')
       assert.doesNotMatch(html,/undefined|NaN|\[object|Infinity/)
       const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
       for(const m of html.matchAll(/data-(?:cmd|order)='([^']*)'/g)) JSON.parse(m[1].replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c)))

@@ -3,7 +3,8 @@ import {GOOD_IDS,GOODS,HULLS,PORT_IDS,COMPANIES,RIVALS,RAIDER_WATERS,CAPTAIN_NAM
 import {MOUTH,route,wind,distance,bearing,isSea,maxHull,shelter} from './nav.mjs'
 import {buyAt,sellAt} from './market.mjs'
 import {roll,pick,between} from './random.mjs'
-import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow} from './core.mjs'
+import {cordoned} from './coastal.mjs'
+import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow,consorts,flagship} from './core.mjs'
 
 // Best cargo from here to one destination. Mixed holds are filled greedily.
 export function bestCargo(w,s,to,{reserve=0,margin=0}={}) {
@@ -101,6 +102,7 @@ export function captainHour(w,s) {
   if(stormy(w,s,s.captain.trait==='bold'?34:27)) return
   const to=o.stops[o.i]
   if(to===s.port) return suspend(w,s,'stops')
+  if(cordoned(w,to)) return
   const sent=supply(w,s,o.reserve),plan=bestCargo(w,s,to,limits)
   if(plan&&plan.gain>0) { takeCargo(w,s,plan); o.idle=0 }
   else if(sent) o.idle=0
@@ -125,8 +127,8 @@ export function rivalHour(w,s) {
     return
   }
   mend(w,s,0)
-  if(s.free>w.hour||stormy(w,s,30)) return
-  let options=rangeOf(s.owner).filter(id=>id!==s.port).map(id=>bestCargo(w,s,id,{reserve:60+(w.companies[s.owner].arrears||0)})).filter(Boolean)
+  if(s.free>w.hour||stormy(w,s,30)||cordoned(w,s.port)) return
+  let options=rangeOf(s.owner).filter(id=>id!==s.port&&!cordoned(w,id)).map(id=>bestCargo(w,s,id,{reserve:60+(w.companies[s.owner].arrears||0)})).filter(Boolean)
   // Skilled houses discount markets their own ships already head for, and compare by the day.
   const bound=id=>w.ships.filter(o=>o!==s&&o.owner===s.owner&&o.voyage?.to===id).length
   const score=o=>(skill>1?o.gain/(o.hours+30):o.gain)*(skill>2?1/(1+bound(o.to)):1)*(1+(roll(w)-.5)*(4-skill)*.12)
@@ -145,7 +147,8 @@ export function departures(w,s) {
   if(s.owner==='you'&&s.order?.phase==='sail'&&!s.order.why&&s.captain) {
     try { setSail(w,s,s.order.stops[s.order.i],s.order.style); s.order.phase='land' }
     catch(e) { if(!e.code) throw e; suspend(w,s,'funds') }
-  } else if(RIVALS.includes(s.owner)&&s.next&&s.next!==s.port) {
+  } else if(RIVALS.includes(s.owner)&&s.next&&s.next!==s.port&&!cordoned(w,s.port)) {
+    if(cordoned(w,s.next)) { s.next=null; return }
     const q=quote(w,s,s.next,COMPANIES[s.owner].skill>2?'wide':'direct')
     if(q&&cash(w,s.owner)>=q.fee) { setSail(w,s,s.next,COMPANIES[s.owner].skill>2?'wide':'direct'); s.next=null; s.landed=false }
     else s.quiet=w.hour+48
@@ -201,11 +204,11 @@ export function raiderHour(w,s) {
     return
   }
   // Out on the wide sea a pack stirs only when some ship could possibly cross its path.
-  if(water.wide&&!w.ships.some(o=>!o.port&&o.owner!=='raider'&&distance([o.x,o.y],water.at)<water.r+260)) { s.prey=null; s.voyage=null; return }
+  if(water.wide&&!w.ships.some(o=>!o.port&&!['raider','crown'].includes(o.owner)&&distance([o.x,o.y],water.at)<water.r+260)) { s.prey=null; s.voyage=null; return }
   const sight=(dark?6:13)*(air.knots>26?.6:1)*(water.wide?2:1)
   const safe=o=>w.ports.some(p=>distance([o.x,o.y],MOUTH[p.id])<(built(p,'battery')?20:p.id==='comisa'?2:6))
-  const prey=w.ships.filter(o=>!o.port&&o.owner!=='raider'&&o.owner!=='client'&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
-    .filter(o=>distance([o.x,o.y],water.at)<water.r+16&&HULLS[o.hull].guns<20)
+  const prey=w.ships.filter(o=>!o.port&&!['raider','client','crown'].includes(o.owner)&&(o.spared||0)<w.hour&&distance([s.x,s.y],[o.x,o.y])<sight&&!safe(o))
+    .filter(o=>distance([o.x,o.y],water.at)<water.r+16&&strength(w,o)<20)
     .sort((a,b)=>distance([s.x,s.y],[a.x,a.y])-distance([s.x,s.y],[b.x,b.y]))[0]
   s.prey=prey?.id??null
   if(prey) {
@@ -221,6 +224,8 @@ export function raiderHour(w,s) {
     }
   }
 }
+// A squadron counts as one target.
+const strength=(w,o)=>{ const lead=o.join?flagship(w):o; return lead?[lead,...consorts(w,lead)].reduce((n,s)=>n+HULLS[s.hull].guns,0):HULLS[o.hull].guns }
 export const facing=(s)=>s.voyage?bearing([s.x,s.y],s.voyage.points[s.voyage.i]):s.heading
 export const valueOf=s=>GOOD_IDS.reduce((n,g)=>n+s.cargo[g]*GOODS[g].base,0)
 export {closeTrip}
