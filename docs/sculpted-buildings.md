@@ -41,3 +41,9 @@ The camera never turns. Faces turned away from both the eye and the sun are left
 
 - `scripts/verify-dist.mjs` counts triangles, checks every work in every port, and fails on a missing swatch or a collapsed face.
 - The lead looks at each manner close up, every monument, and whole harbors at noon, dusk and night, on a desktop and a phone, and records what was changed.
+
+## Night lighting of openings
+
+Bloom belongs to a physical source. At midnight in Quanzhou and Elmina a light showed over bare paving because the renderer assumed every town had the same church door. Retire the standard offsets for houses, works, stores and the church. A sculpted lit opening or wall lantern records a local point at its face. Transform these points with each dwelling instance, including height variation, only when rebuilding the town. Keep depth testing and a soft halo so the painted glass remains legible. The tower gate keeps its bespoke source. No point is implied by a building category or construction stage.
+
+Check a dark and a lit opening, repeated instances of different heights, an empty civic square, and a church. Compare the same midnight views before and after, then verify noon, dusk and close zoom. Keep one point draw call and preserve the triangle and transfer budgets.

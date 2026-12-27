@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {lightPositions} from './kit.mjs'
 import {reef} from './relief.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {TOWERS,town,precinct,sketch,cellAt,spotOf,ageOf} from './town.mjs'
+import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
@@ -182,7 +183,7 @@ export function createHarbor({renderer,still},art) {
   const lamps=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{night:{value:0},size:{value:1}},
     vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
-    fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night,1.);}'}))
+    fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night*.52,1.);}'}))
   scene.add(lamps)
   let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
@@ -200,13 +201,13 @@ export function createHarbor({renderer,still},art) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,houses:built,homes,anchors}=town(port,{houses,steps,bustle,works})
+      const {terrain,houses:built,anchors}=town(port,{houses,steps,bustle,works})
       coast.draw(anchors)
       city=[...terrain,...built,...paintedMeshes(anchors,art)]
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
-      const lights=[...homes.map(h=>[h.x-.4,h.y+1.5,h.z+2]),...works.filter(b=>b.done&&typeof b.lot==='number').map(b=>{ const {x,y,z}=spotOf(b.lot); return [x-.4,y+1.4,z+2.1] }),...ageOf(port,houses)==='camp'?[]:[[5.4,2.1,-4]],...ageOf(port,houses)==='town'?[[11.4,2.1,-4]]:[],[-1,2,-8.7]].flat()
+      const lights=lightPositions([...terrain,...built])
       if(towers&&TOWERS.has(port)) lights.push(precinct.x+towers.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))

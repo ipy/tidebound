@@ -29,6 +29,7 @@ export function sculptor(k,{coarse=false}={}) {
     const n=cross(right,[0,1,0]),{x,y,w,h,deep=.16,face,lit=false,arch=0,trim=CREAM,sill=true,lintel=true,jambs=false,shutters=null,box:flowers=false,glow=lit}=s
     const p=(u,v,d=0)=>add(add([o[0],o[1]+v,o[2]],right,u),n,d)
     const spring=h-arch*w/2,head=t=>arch?spring+Math.sqrt(Math.max(0,1-(2*t-1)**2))*w/2*arch*(s.point?1+.35*(1-Math.abs(2*t-1)):1):h,top=arch?head(.5):h,STEPS=arch?10:1
+    if(face&&glow) k.lights.push(p(x+w/2,y+top/2,.03))
     if(face&&s.bare&&arch) {
       // On a wall without a hole the picture itself takes the shape of the arch.
       const [layer,X,Y,W,H]=PARTS[face],m=(t,v)=>[X+W*t,Y+H*(1-v/top)],kind=glow?2:1
@@ -233,9 +234,14 @@ export function sculptor(k,{coarse=false}={}) {
       else for(let i=0;i<w/.13;i++) box(x-w/2+.08+i*.13,y+.33,z+d-.04,.028,.42,.028,paint)
     })
   }
-  function lamp(x,y,z) { if(coarse) return; pole([x,y+.16,z-.02],[x,y+.16,z+.3],.018,INK,.018,4); post(x,y-.14,z+.28,.2,.05,0xffd27a,.08,6); post(x,y+.06,z+.28,.1,.1,INK,.02,6) }
+  function lamp(x,y,z) {
+    if(coarse) return
+    k.lights.push([x,y-.04,z+.36])
+    pole([x,y+.16,z-.02],[x,y+.16,z+.3],.018,INK,.018,4); post(x,y-.14,z+.28,.2,.05,0xffd27a,.08,6); post(x,y+.06,z+.28,.1,.1,INK,.02,6)
+  }
   // A round picture set in a wall, with a stone ring: a rose window or a clock.
   function round(name,at,right,r,{ring=CREAM,lit=false,n=20}={}) {
+    if(lit) k.lights.push(add(at,cross(right,[0,1,0]),.04))
     const [layer,x,y,w,h]=PARTS[name],n0=cross(right,[0,1,0]),p=(a,q,d)=>add(add([at[0],at[1]+Math.sin(a)*q,at[2]],right,Math.cos(a)*q),n0,d)
     for(let i=0;i<n;i++) {
       const a=i/n*6.2832,b=(i+1)/n*6.2832,m=t=>[x+w*(.5+Math.cos(t)*.36),y+h*(.5-Math.sin(t)*.36)]

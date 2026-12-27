@@ -25,7 +25,7 @@ const hidden=([x,y,z])=>24*x+43*y+52*z<=.5&&-19*x+30*y+14*z<=.5
 // still is for things that never turn: sides hidden from both the eye and the sun are left out.
 export function kit(seed = 1,{still=false} = {}) {
   const random = randomSource(seed)
-  const position=[],normal=[],color=[],skin=[],palette=new Map()
+  const lights=[],position=[],normal=[],color=[],skin=[],palette=new Map()
   let swatch=null
   const pigment=c=>{
     let row=palette.get(c)
@@ -99,6 +99,7 @@ export function kit(seed = 1,{still=false} = {}) {
   function geometry() {
     const geo=new T.BufferGeometry()
     for(const [name,list,size] of [['position',position,3],['normal',normal,3],['color',color,3],['skin',skin,4]]) geo.setAttribute(name,new T.Float32BufferAttribute(list,size))
+    geo.userData.lights=lights
     return geo
   }
   function finish(name) {
@@ -107,7 +108,7 @@ export function kit(seed = 1,{still=false} = {}) {
     mesh.name=name
     return mesh
   }
-  return {random,as,tri,quad,part,box,pole,post,geometry,finish}
+  return {lights,random,as,tri,quad,part,box,pole,post,geometry,finish}
 }
 
 // Pigment times swatch. The second number of a face tells a repeating swatch from a single picture, and a lit window from a dark one.
@@ -125,4 +126,19 @@ export function surface() {
   }
   material.customProgramCacheKey=()=>'painted solid'
   return material
+}
+
+// The static town is built in world coordinates. Repeated houses share local geometry.
+export function lightPositions(meshes) {
+  const points=[],matrix=new T.Matrix4(),point=new T.Vector3()
+  for(const mesh of meshes) {
+    const sources=mesh.geometry.userData.lights
+    if(!sources?.length) continue
+    if(!mesh.isInstancedMesh) { for(const source of sources) points.push(...source); continue }
+    for(let i=0;i<mesh.count;i++) {
+      mesh.getMatrixAt(i,matrix)
+      for(const source of sources) point.fromArray(source).applyMatrix4(matrix).toArray(points,points.length)
+    }
+  }
+  return points
 }
