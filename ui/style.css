@@ -205,9 +205,8 @@ article .name .pic{width:66px;height:66px;margin:-4px 0}
 .about .gain{color:#b9e59a}
 .about .loss{color:#ffb08e}
 .about .tip{color:#ffe4a6;font:600 19px/1.25 var(--text,inherit);margin-bottom:3px}
-.go{display:grid;gap:4px;min-width:0;grid-template-columns:minmax(0,1fr)}
-#panel .go button{box-sizing:border-box;width:100%;min-width:0;margin:0;min-height:44px}
-#panel .go .main{min-height:46px;border-width:15px;border-image-width:15px;font-size:15px;line-height:1.1;padding:0;letter-spacing:0}
+.go{display:grid;gap:4px;min-width:0;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}
+#panel .go button{box-sizing:border-box;width:100%;min-width:0;margin:0;min-height:44px;font-size:15px;line-height:1.1;padding:0}
 .plots{--gap:2px;display:grid;grid-template-columns:repeat(13,1fr);gap:var(--gap);padding:6px;border-radius:5px;background:#d8c08c;box-shadow:inset 0 0 0 1.500px #7b5327,inset 0 0 12px #6b3f1a88}
 #panel .plots>:is(button,i){all:unset;box-sizing:border-box;height:21px;display:grid;place-items:center;border-radius:2px;background:var(--m,#b7ab7a);box-shadow:inset 0 0 0 1px #5b371a40;position:relative}
 #panel .plots>.shut{background:#a39a72;opacity:.55}
@@ -457,7 +456,7 @@ details .seg{margin:6px 0}
   .about{grid-column:1/-1;border:0;padding:0;min-height:80px;justify-content:flex-start}
   .about>small{display:none}
   .plots{grid-column:1/-1}
-  #panel .go .main{font-size:14px;letter-spacing:0}
+  #panel .go button{font-size:14px}
   .hand{grid-row:3}.go{grid-row:3}
   .about .facts{grid-template-columns:1fr;font-size:14.500px}
   .about .tip{font-size:17px}

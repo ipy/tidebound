@@ -312,3 +312,4 @@ A player could not tell why a tower stood in the street at Venice, and asked tha
 - **Finish.** [The drawn scene](drawn-scene.md) describes the shapes and the ink pass. The fullest port measures 253,545 triangles, less than the 259,165 before, because grass became blades. The five main hulls now take about 5,000 to 11,000 triangles.
 - **Keys.** The red key had a rim, height and lettering of its own. All keys now share one shape. A new check in the `layout` playtest compares every row of buttons at two sizes in five languages. It found nine uneven pairs in the list of rival houses, since fixed.
 - From the notes of the agent playing without any knowledge of the project: the order to build now states the cost of materials beside its price, and "Not now" says where the offer waits.
+- The stated cost of materials was compared with what six buildings at Zara really paid, on two seeds: within 6 ducats of 541 to 670.

@@ -31,7 +31,9 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 | --- | --- | --- |
 | Play through by an agent that knows nothing of the project | Running on a frozen build. Findings are checked, fixed and logged | Its report |
 | Play by people who have not seen the game | Open | People |
-| Frame time on a real graphics processor and a low-end phone | Open | Hardware |
+| Frame time on a real graphics processor and a low-end phone, above all the ink pass of the [drawn scene](drawn-scene.md) | Open. In software rendering a frame takes about 30% longer than before it | Hardware |
+| Town view on a phone | Open. The first view shows little of the skyline | A better opening frame on narrow screens |
+| Quays that show each port's own trade | Open. Cargo and awnings are alike everywhere | Drawing |
 | Firefox and Safari | Open | Those browsers |
 | Native reading of the five languages | Open | Native readers |
 | A historian's reading of ports, cultures and founding rules | Open. Lines were written from general knowledge | A historian |

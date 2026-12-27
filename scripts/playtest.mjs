@@ -123,7 +123,7 @@ const parts={
     for(at of [[300,300],[260,280],[220,300],[340,320],[160,250],[400,200]]) { await page.mouse.move(...at); await page.waitForTimeout(300); over=await ui('hover'); if(over!==null) break }
     assert.ok(Number.isInteger(over),'ground answers the pointer'); assert.ok(await page.locator('.about .facts li').count()>0,'with a forecast'); assert.equal(await ui('plot'),null)
     await page.mouse.click(...at); await page.waitForTimeout(300); assert.equal(await ui('plot'),String(over)); await shot('forecast')
-    const told=Number((await page.textContent('#do-build-zara-warehouse')).replace(/\D/g,'')),cash=await world(page,'w.companies.you.cash')
+    const told=Number((await page.textContent('#do-build-zara-warehouse')).match(/\d+/)[0]),cash=await world(page,'w.companies.you.cash')
     await page.click('#do-build-zara-warehouse')
     assert.equal(cash-await world(page,'w.companies.you.cash'),told); assert.equal(await world(page,works+'[0].lot'),over)
     // Arrow keys and Enter alone.
@@ -486,6 +486,7 @@ const parts={
               const rows=Map.groupBy([...box.querySelectorAll('button:not(.stud)')].filter(b=>b.offsetParent),b=>{ const r=b.getBoundingClientRect(); return Math.round((r.top+r.height/2)/6) })
               for(const row of rows.values()) if(new Set(row.map(b=>Math.round(b.getBoundingClientRect().height)+getComputedStyle(b).borderTopWidth)).size>1) bad.push(`${where} uneven buttons ${row.map(b=>b.id||b.textContent.trim().slice(0,12)).join(', ')}`)
             }
+            for(const box of document.querySelectorAll('#panel .go,.menu')) if(new Set([...box.querySelectorAll('button')].map(b=>Math.round(b.getBoundingClientRect().height)+getComputedStyle(b).fontSize)).size>1) bad.push(`${where} uneven buttons in a stack`)
             return bad
           },[`${width} ${lang} ${panel}`]))
         }
