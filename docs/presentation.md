@@ -108,9 +108,9 @@ These rules keep the picture consistent and the first visit small.
 | Buildings | Shapes in `ui/sculpt.mjs`, `ui/adriatic.mjs`, `ui/homes.mjs`, `ui/works.mjs` and `ui/abroad.mjs`. Paint from the project's own pictures through `scripts/swatches.py`, see [sculpted buildings](sculpted-buildings.md) | Geometry built at load, with `skins.webp` for the first harbor and `skins-far.webp` for the wide world |
 | Ships, quays | `ui/kit.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, painted with the same swatches |
 | Frames, boards, rail, medallions, keys (one shape for all three keys, see below) | `scripts/relief.mjs` lights height fields that `scripts/fittings.mjs` sculpts | `ui/fittings/*.webp`, 35 KB together, stretched as border images |
-| Goods, tools and hulls in the interface | `art/pictures.mjs`, drawn in code | `ui/pictures.webp`, one sheet of 43 made by `scripts/pictures.mjs` |
+| Goods, tools and signs in the interface | `art/keepsakes.mjs`, still lifes built from the game's own shapes and paint | `ui/pictures.webp`, one sheet of 42 made by `scripts/pictures.mjs` |
 | Character portraits | [Draw Things production notes](draw-things.md) | Individual WebP textures in `ui/portraits`, requested on display |
-| Sea meetings and discovery plates | `ui/faces.mjs` | SVG drawn in code |
+| Sea meetings and discovery plates | `art/moments.mjs` and `art/sights.mjs`, posed in `art/studio.mjs` | `ui/scenes/*.webp` made by `scripts/scenes.mjs`, each requested on display |
 | Parchment | `ui/parchment.mjs` | One tile generated at load, shared by panels, cards and chart |
 | Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
 | Lettering | `ui/fonts/`, subsets of EB Garamond, Cinzel for titles and IM Fell English Italic for sea names, SIL Open Font License. The Fell subset holds only the letters of the sea names, so a new name may need it cut again | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |

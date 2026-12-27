@@ -174,7 +174,17 @@ export async function studio(scale=2) {
   await Promise.all([loadSkins(),loadFarSkins()])
   const g=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); g.shadowMap.enabled=true; g.shadowMap.type=T.PCFSoftShadowMap
   const ink=createInk(g),mirror=new T.WebGLRenderTarget(1,1,{samples:4}); mirror.isXRRenderTarget=true; Object.assign(mirror.texture,{colorSpace:T.SRGBColorSpace,internalFormat:'RGBA8'})
-  return function paint(s,W,H) {
+  // One thing on nothing: painted before a plain ground, then cut out by its own outline and framed to fill the square.
+  const still=(s,W)=>{
+    const canvas=paint({fov:32,eye:[-1.7,2.5,6.6],at:[0,.8,0],sun:[-.55,.72,.85],light:[0xfff0d6,3.1],shade:[0xfaf4e8,0xb8987a,2.15],wide:4,...s,dark:s.back??0x4a3220},W,W),n=canvas.width,copy=()=>{ const c=document.createElement('canvas'); c.width=c.height=n; const d=c.getContext('2d',{willReadFrequently:true}); d.drawImage(canvas,0,0); return [c,d] }
+    const [picture,d]=copy(),{scene,cam}=paint.last; scene.background=new T.Color(0); scene.overrideMaterial=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}); scene.traverse(o=>{ if(o.name==='glow') o.visible=false }); g.setRenderTarget(null); g.render(scene,cam)
+    const mask=copy()[1].getImageData(0,0,n,n).data,all=d.getImageData(0,0,n,n); let x0=n,x1=0,y0=n,y1=0
+    for(let i=0;i<n*n;i++) { const a=mask[i*4]; all.data[i*4+3]=a; if(a>40) { const x=i%n,y=i/n|0; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y) } }
+    if(x0<=0||y0<=0||x1>=n-1||y1>=n-1) throw Error('The pose leaves the picture')
+    d.putImageData(all,0,0); return {picture,box:[x0,y0,x1-x0+1,y1-y0+1]}
+  }
+  return Object.assign(paint,{still})
+  function paint(s,W,H) {
     g.setSize(W*scale,H*scale); mirror.setSize(W*scale,H*scale)
     const scene=new T.Scene(),world=new T.Group(),cam=new T.PerspectiveCamera(s.fov,W/H,.5,400),night=s.night??0
     cam.position.set(...s.eye); cam.lookAt(...s.at)
@@ -194,6 +204,6 @@ export async function studio(scale=2) {
     }
     const far=Math.hypot(...s.eye.map((v,i)=>v-s.at[i])),high=2*far*Math.tan(s.fov*Math.PI/360)
     ink.draw(scene,cam,night,.8,{unit:high/(H*scale),range:far*far*(cam.far-cam.near)/(cam.far*cam.near)})
-    return g.domElement
+    paint.last={scene,cam}; return g.domElement
   }
 }

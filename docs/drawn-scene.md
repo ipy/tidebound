@@ -46,6 +46,14 @@ Meetings at sea and great sights have a picture. It is taken in the game's own w
 - One thing is the subject. It is lit, it stands clear of its ground, and the text of the meeting names it.
 - Never an outlined or a flat colored drawing.
 
+### Small pictures
+
+Goods, tools and signs in boards, books and medallions are still lifes from the same studio, so a barrel in the market list is made and lit like a barrel on the quay. `art/keepsakes.mjs` poses them and `scripts/pictures.mjs` renders one sheet, `ui/pictures.webp`.
+
+- One thing or one small group with a clear silhouette. It must be known at 32 pixels.
+- No drawn outline and no ground. The thing is cut out by its own edge.
+- A town work shows the building that stands in the harbor.
+
 ### Tried and rejected
 
 The owner rejected both of these:

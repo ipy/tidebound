@@ -267,9 +267,9 @@ raid.flee|转舵逃脱|轉舵逃脫|Run for it|振り切る|Huir
 raid.officer|交给大副处置|交給大副處置|Leave it to the mate|航海士に任せる|Dejarlo al segundo
 raid.pay|交出买路钱 −{n}|交出買路錢 −{n}|Pay them off −{n}|金で済ませる −{n}|Pagar −{n}
 aim|瞄准|瞄準|Aim at|照準|Apuntar a
-aim.hull|船体|船體|hull|船体|casco
-aim.rig|帆索|帆索|rigging|索具|aparejo
-aim.crew|船员|船員|crew|乗組員|tripulación
+aim.hull|船体|船體|Hull|船体|Casco
+aim.rig|帆索|帆索|Rigging|索具|Aparejo
+aim.crew|船员|船員|Crew|乗組員|Tripulación
 hold.fire|开火|開火|Fire at will|射撃|Fuego a discreción
 grapple|接舷|接舷|Board them|接舷|Abordar
 strike|降旗|降旗|Strike colors|降伏|Rendirse
