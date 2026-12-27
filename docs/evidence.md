@@ -164,3 +164,9 @@ The standard Quanzhou distribution fixture rose from 83,288 to 90,184 solid tria
 [Matched browser crops](art/quanzhou-refinement.jpg) show the first mesh on the left and revised towers on the right at noon and 01:00. The revised five tiers use narrower eaves, raised tips, lighter stone, gallery rails and arched reveals. The taller base has fewer doors than the upper galleries. Clicking the tower at night still opens Contracts.
 
 The Quanzhou fixture reached 99,656 solid triangles with fully modeled gallery posts and brackets. Thin parapet details and tapered bracket faces reduced that to 94,056, up 3,872 from the first mesh. The count is for the fixture, not a mobile GPU benchmark. Fine masonry still loses detail at default zoom and the two towers share one design.
+
+## Painted Quanzhou landmark
+
+[Matched comparison](art/quanzhou-painted-comparison.jpg) shows the previous refined mesh on the left and the painted surface pass on the right. Top is noon and bottom is 01:00. [Daylight detail](art/quanzhou-painted-day.jpg) and [20:00 detail](art/quanzhou-painted-evening.jpg) are crops from the zoomed 1366 × 768 browser view. The debug visit relocates a ship and sets the hour. Picking the tower opened Contracts. The console reported no errors. The source material atlas reproduced byte for byte on the same machine.
+
+The separate Quanzhou landmark module and atlas total 40,470 bytes before transport compression. First play stayed under 752 KiB across all five languages. The distribution check imports the shipped model, checks vertex data, UV bounds and atlas dimensions, and counts 88,512 solid triangles including the landmark in the Quanzhou fixture. The earlier fixture had 94,056. All 103 tests passed. Repetition of the five arcade tiers is visible at high magnification. No mobile frame rate measurement was made.

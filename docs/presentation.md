@@ -128,3 +128,11 @@ Keep the other regional textures during evaluation. Reuse modular walls and roof
 ### Twin tower refinement
 
 Compare the pilot with the archived painted tower at the actual game scale. Restore the pale granite mass, taller base, small arched recesses, layered gallery rails and curling eaves. Keep the 3D silhouette, shared civic mesh, ground shadows and cool night light. Match shots at noon and 01:00. Inspect both towers for clipping, repetition and loss of contrast against nearby houses. Preserve the initial transfer limit.
+
+### Painted surfaces on the Quanzhou towers
+
+Keep true octagonal geometry, separate roof and wall planes, real-time lighting and contract picking. Replace alternating roof colors and flat arch shapes with a local material atlas sampled from the approved stoneTower painting. Rectify individual details from a single face, remove directional shading across the wall and use the same pigment on every orientation. Build curved roof strips and gallery returns, preserving the hand-drawn tips. Leave daylight and night intensity to the harbor lights. Use an independent regional module and texture loaded only at Quanzhou. Check the full view, matching noon and night crops, nearby details, model bounds and the download ceiling. Keep all art generation offline.
+
+The gate between the towers should use the same material treatment. Reuse the reviewed manor for woodwork, roof tile courses, lanterns and panels. Fit its material patches to a raised ridge, flared eaves and recessed central entrance. The original civic foundation remains selectable even during regional loading.
+
+Use the same continuous night factor as the harbor lamps. Limit warm emission to the openings in selected arcade panels and the lantern paint. Keep the stone cool, leave unlit recesses, and use the existing point glow only at the threshold.

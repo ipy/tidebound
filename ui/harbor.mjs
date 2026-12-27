@@ -126,7 +126,7 @@ export function createHarbor({renderer,still},art) {
   }
   // While a building is in hand the town steps back, so the ground shows through it. What the captain owns stays solid.
   function fade() {
-    for(const m of city) if(m.material.map) {
+    for(const m of city) if(m.userData.opaque) {
       const own=m.name!=='town'
       Object.assign(m.material,{transparent:plan.visible,opacity:plan.visible&&!own?.55:1,alphaTest:plan.visible&&!own?.23:.42,alphaToCoverage:!plan.visible}); m.material.needsUpdate=true
       m.renderOrder=plan.visible?/^cell/.test(m.name)?5:1:0
@@ -174,9 +174,11 @@ export function createHarbor({renderer,still},art) {
       drop([...city,...people])
       const {terrain,anchors}=town(port,{minnan:!!minnan,houses,steps,bustle,works})
       city=[...terrain,...buildings(anchors,minnan)]
+      if(minnan) city.push(minnan.landmark(lamps.material.uniforms.night))
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
       const lights=anchors.filter(a=>['home','minnan','depot','manor','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
+      if(minnan) lights.push(.18,1.72,-7.94)
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
       if(moved) home()

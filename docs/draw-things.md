@@ -70,3 +70,11 @@ Run `node scripts/quanzhou.mjs depot manor tower` only to commission new candida
 ## Tower pilot supersedes the octagonal cutout
 
 The former tower remains available as a source reference in art/buildings. The runtime atlas now packs only rectangular houses and warehouses. Both towers use the same procedural civic geometry before and after the regional atlas loads. See the [architecture pilot](presentation.md#painted-3d-architecture-pilot).
+
+## Painted 3D material atlas
+
+The current towers reuse the original tower and manor as surface samples. No new inference is needed. Run `node scripts/tower-paint.mjs` from the repository root with ImageMagick 7. It rectifies 16 quadrilaterals into a 384 × 384 WebP. Each swatch has six pixels of edge padding. The tower coordinates use the original artwork enlarged twofold, and the gate coordinates use the manor at native size. Changes to the swatch order also require updating the UV assignments and light masks in `ui/towers.mjs`.
+
+The roof strips follow the curved eaves. The base, parapets, arcades, piers, finial and gate use separate UV regions. The mesh receives the harbor lights and casts shadows. A shared night uniform makes only selected niches and lantern pigments luminous. The camera stays orthographic. The material still contains small painted contact shadows. Broad directional lighting comes from the scene.
+
+The module and material load with the Quanzhou residences, in a separate request from the initial harbor. Regenerate the atlas twice and compare the files on the same toolchain. Run npm run check and inspect both towers after zooming, at noon, dusk and night.

@@ -6,7 +6,26 @@ import {regional,regionWidth,regionHeight} from './minnan.mjs'
 
 const ATLAS={...base,...regional}
 const elevation=Math.hypot(24,43,52),sin=43/elevation,cos=Math.hypot(24,52)/elevation
-export const loadMinnan=()=>loadPaint('minnan',regionWidth,regionHeight)
+export async function loadMinnan() {
+  const [homes,stone,{towers,illuminate}]=await Promise.all([
+    loadPaint('minnan',regionWidth,regionHeight),loadPaint('tower',384,384),import('./towers.mjs')
+  ])
+  const {xyz,uv,rgb}=towers()
+  return {...homes,landmark(night) {
+    const geometry=new T.BufferGeometry()
+    geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+    geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+    geometry.computeVertexNormals()
+    const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({
+      map:stone.map,vertexColors:true,side:T.DoubleSide,roughness:1
+    }))
+    illuminate(mesh.material,night)
+    mesh.castShadow=mesh.receiveShadow=true
+    mesh.name='log'
+    return mesh
+  }}
+}
 
 // The outline a painted building really covers on level ground. The view is fixed, so each
 // pixel above the baseline is a known step away from the eye.

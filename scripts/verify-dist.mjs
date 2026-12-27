@@ -11,7 +11,7 @@ import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
 import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
-assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','minnan.webp','paint.webp','pictures.webp',
+assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','minnan.webp','tower.webp','towers.mjs','paint.webp','pictures.webp',
   ...portraitIds.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
@@ -51,6 +51,18 @@ const triangles = mesh => {
   return position.count/3
 }
 const count=object=>{ let n=0; object.traverse(o=>{ if(o.isMesh) n+=triangles(o) }); return n }
+// The civic model is a separate regional download. Count the shipped geometry too.
+const {towers}=await import('../dist/towers.mjs')
+const {xyz,uv,rgb}=towers()
+assert.ok(xyz.length>0 && xyz.length%9===0 && xyz.every(Number.isFinite))
+assert.ok(rgb.length===xyz.length && rgb.every(v=>Number.isFinite(v)&&v>=0))
+assert.ok(uv.length*1.5===xyz.length && uv.every(v=>v>0&&v<1))
+const bounds=axis=>xyz.filter((_,i)=>i%3===axis)
+assert.ok(Math.min(...bounds(1))>=.75 && Math.max(...bounds(1))<10)
+assert.ok(Math.min(...bounds(0)) < -4 && Math.max(...bounds(0)) > 5)
+const skin=read('tower.webp')
+assert.equal(skin.toString('ascii',8,16),'WEBPVP8 ')
+for(const offset of [26,28]) assert.equal(skin.readUInt16LE(offset)&0x3fff,384)
 const layouts=new Set()
 for(const port of ['quanzhou','hirado','zara']) {
   const houses=town(port,{minnan:true}).anchors.filter(a=>regional[a.kind])
@@ -90,7 +102,7 @@ for (const port of PORT_IDS) {
     }
     if(done) {
       layouts.add(JSON.stringify(anchors.map(a=>[a.kind,Math.round(a.x),Math.round(a.z)])))
-      console.log(port,terrain.reduce((n,m)=>n+count(m),0),'solid triangles and',anchors.length,'painted instances')
+      console.log(port,terrain.reduce((n,m)=>n+count(m),port==='quanzhou'?xyz.length/9:0),'solid triangles and',anchors.length,'painted instances')
     }
   }
 }
