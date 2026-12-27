@@ -326,7 +326,7 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     if(fujian) place(h<.55?'minnan':'manor',x,z+2.1,4.8+h*.6,'town',y,[0xffffff,0xf4eada,0xf3f2ee][i%3],i)
     else if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
     else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,'town',y,tones[i%4],i) }
-    if(rowOf(i)) plant(x-2.9,y+.03,z+1.8,i)
+    if(rowOf(i)) plant(x-2.9,y+.03,z+2.45,i)
   }
   for(let i=0;i<CELLS;i++) if(!RESERVED.has(i)&&!works.some(w=>w.lot===i)) {
     const {x,y,z}=spotOf(i)
@@ -361,15 +361,16 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
   for(const [least,kind,x,z,width] of [[0,'cart',-1.62,-2.18,1.63],[1,'cart',-13.6,-1.5,1.76],[1,'team',7.52,-1.3,2.65],[2,'cart',12.46,-3.04,1.8],[2,'team',-20,-1,2.51],
     [3,'cart',15.6,-1.35,1.7],[3,'merchants',-10.9,-1.1,1],[3,'team',-16.6,-1.9,2.5],[3,'porter',3.9,-.62,.56]]) if(stir>=least) place(kind,x,z,width,'market')
   for(const [x,z,w] of [[-14,3.4,2.73],[5.76,6.54,2.65]])
-    place('skiff',x,z,w,'market',.12)
+    place('skiff',x,z,w,'market',-.115)
   for(const side of [-1,1]) {
     for(let i=0;i<10;i++) {
       const x=side*(18.3+i*3.8)
       // A sea wall or lighthouse stands here in some ports.
       if(side>0&&i<4&&SEAWARD.has(port)) continue
       const z=i===0?1.45:2+Math.sin(i*1.43)*1.46+random()*1.8
-      place('rock',x,z,i===0?3.73:3.54+random()*3.13,'shore',.08,tones[i%4])
-      if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'shore',.08,0xd4d8cd)
+      const width=i===0?3.73:3.54+random()*3.13
+      place('rock',x,Math.max(z,width*.36),width,'shore',0,tones[i%4])
+      if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'shore',0,0xd4d8cd)
       if(i%2===0) place('olive',x,-.44,3.07)
     }
   }

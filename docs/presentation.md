@@ -142,3 +142,13 @@ Use the same continuous night factor as the harbor lamps. Limit warm emission to
 Anchor the gate to the middle of the three reserved first-terrace cells. Put both towers on the same raised stone platform behind the three courses of lane paving. Keep the full base and roof extents inside the reservation and the stairs clear of the lane. Move the threshold light with the gate. Test actual shipped vertices against the terrace and lane bounds. Do not change player plots or simulation data.
 
 Keep Quanzhou's dye racks on the reserved quay west of the stores. Check the warehouse paving against the outer curb as well as the tower bases against the inner lane edge.
+
+## Harbor surfaces and waterline
+
+Migrate the existing painted home, shop, courtyard, storehouse, church, stair house and Minnan housing and warehouse variants to folded surfaces. Keep the painted projection and alpha edges at the fixed eye, align both walls to the registered footing and return the upper surface toward the ridge. Keep interaction IDs for every face pair, including previews. Use the same geometry builder across ports. Small props with no reliable footing can keep cutouts.
+
+Replace the hovering reef cards with irregular volumes whose bases extend below the lowest wave. Use local stone pigments, underwater contact shading and a narrow broken surf band. No flat elliptical shadow floating above the water. Keep the shore action and clearance for seaward monuments. Inspect harbor and sailing views, daytime and night, and validate geometry, alpha picking, submersion and the existing first-play limit. Preserve simulation data.
+
+Build the surf from a local coverage mask derived from the same reef cross sections used by the geometry. Sample it on the moving water surface. Keep the original compressed transfer accounting. If necessary compact whitespace and line comments in the engine's bundled GLSL strings while preserving preprocessor lines and shader includes.
+
+The market stall, freight handcart, loading team, salt stockpile and moored skiff use measured lower contours and a second depth return at the canopy, cargo or gunwale. Keep people and foliage as illustrated cutouts. Sink the lower hull into the wave envelope, keep the oar and crew visible and avoid the dry-land shadow ellipse on the boat.

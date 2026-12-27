@@ -1,3 +1,4 @@
+import {surfaces,reef,contacts} from './relief.mjs'
 import * as T from 'three'
 
 import {ATLAS as base,WIDTH,HEIGHT} from './atlas.mjs'
@@ -58,26 +59,35 @@ export async function loadPaint(name='paint',w=WIDTH,h=HEIGHT) {
   return {map,alpha}
 }
 
-// Build one vertex-colored cutout batch per action. The horizontal
-// axis is parallel to the screen, but the up axis stays vertical in the world.
+// Batch by interaction and lighting. Picking stores the lot for each triangle.
 export function district(anchors,sw=WIDTH,sh=HEIGHT) {
-  const batches=new Map()
-  const shadows=[]
-  const norm=Math.hypot(24,52)
-  for(const {kind,x,y,z,width,action='town',tint=0xffffff,cell=null} of anchors) {
-    const [left,top,w,h]=ATLAS[kind]
-    const height=width*h/w/cos
-    if(!batches.has(action)) batches.set(action,{action,xyz:[],uv:[],rgb:[],cells:[]})
-    batches.get(action).cells.push(cell)
-    const {xyz,uv,rgb}=batches.get(action)
-    const tone=new T.Color(tint)
-    for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
-      const side=(u-.5)*width
-      xyz.push(x+side*52/norm,y+v*height,z-side*24/norm)
-      uv.push((left+u*w)/sw,1-(top+(1-v)*h)/sh)
-      rgb.push(...tone.toArray())
+  const batches=new Map(),shadows=[],norm=Math.hypot(24,52)
+  for(const anchor of anchors) {
+    const {kind,x,y,z,width,action='town',tint=0xffffff,cell=null}=anchor
+    const [left,top,w,h,feet=contacts[kind]]=ATLAS[kind],height=width*h/w/cos
+    const rock=kind==='rock',lit=rock||!!feet,key=action+(rock?':reef':lit?':lit':':flat')
+    if(!batches.has(key)) batches.set(key,{action,lit,rock,xyz:[],uv:[],rgb:[],cells:[]})
+    const {xyz,uv,rgb,cells}=batches.get(key),tone=new T.Color(tint)
+    function emit(a,b,c,d) {
+      cells.push(cell)
+      if(d) cells.push(cell)
+      for(const [X,Y,Z,u,v,shade] of d?[a,b,c,a,c,d]:[a,b,c]) {
+        xyz.push(X,Y,Z)
+        uv.push((left+u*w)/sw,1-(top+(1-v)*h)/sh)
+        rgb.push(tone.r*shade,tone.g*shade,tone.b*shade)
+      }
     }
-    shadows.push({x,y,z,width,kind,height})
+    if(rock) { reef(anchor,emit); continue }
+    surfaces(kind,w,h,feet,(a,b,depth,bottom=0,upper=1)=>{
+      const point=(u,row)=>{
+        const v=typeof row==='number'?row:row(u),offset=depth(u,v)
+        const side=(u-.5)*width,away=offset*height*cos/sin
+        return [x+(side*52-away*24)/norm,y+(v-offset)*height+(lit ? .033 : 0),
+          z-(side*24+away*52)/norm,u,v,lit?1.16:1]
+      }
+      emit(point(a,bottom),point(b,bottom),point(b,upper),point(a,upper))
+    })
+    if(kind!=='skiff') shadows.push({x,y,z,width,kind,height})
   }
   return {batches:[...batches.values()],shadows}
 }
@@ -85,16 +95,19 @@ export function district(anchors,sw=WIDTH,sh=HEIGHT) {
 export function paintedMeshes(anchors,{map,alpha}) {
   const {width,height}=map.image
   const {batches,shadows}=district(anchors,width,height)
-  const objects=batches.map(({action,xyz,uv,rgb,cells})=>{
+  const objects=batches.map(({action,lit,rock,xyz,uv,rgb,cells})=>{
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
     geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-    const material=new T.MeshBasicMaterial({map,alphaTest:.42,alphaToCoverage:true,vertexColors:true,side:T.DoubleSide})
+    const options={map,alphaTest:rock?0:.42,alphaToCoverage:!rock,vertexColors:true,side:T.DoubleSide}
+    if(lit) geometry.computeVertexNormals()
+    const material=lit?new T.MeshStandardMaterial(options):new T.MeshBasicMaterial(options)
     const mesh=new T.Mesh(geometry,material)
+    mesh.castShadow=mesh.receiveShadow=lit
     mesh.name=action
     mesh.userData.cells=cells
-    mesh.userData.opaque=({x,y})=>alpha[Math.min(height-1,Math.floor((1-y)*height))*width+Math.min(width-1,Math.floor(x*width))]>=107
+    if(!rock) mesh.userData.opaque=({x,y})=>alpha[Math.min(height-1,Math.floor((1-y)*height))*width+Math.min(width-1,Math.floor(x*width))]>=107
     return mesh
   })
   const pos=[],uv=[],dark=[]
@@ -110,8 +123,8 @@ export function paintedMeshes(anchors,{map,alpha}) {
       for(const [i,j] of [[1,2],[2,3]]) band(base[i],base[j],lean(base[j]),lean(base[i]),y+.03,.42,.2)
       continue
     }
-    const water=kind==='skiff'||kind==='rock',tree=kind==='olive'||kind==='cypress'
-    const half=width*(water?.55:tree?.34:.46),depth=width*(water?.2:.17)
+    const water=kind==='skiff',tree=kind==='olive'||kind==='cypress'
+    const half=width*(tree?.34:.46),depth=width*.17
     for(const [a,b] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]) {
       pos.push(x+a*half+width*.05,y+.022,z+depth*b-width*.07)
       uv.push(a,b); dark.push(tree?.5:.66)

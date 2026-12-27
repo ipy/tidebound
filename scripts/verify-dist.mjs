@@ -101,12 +101,24 @@ for (const port of PORT_IDS) {
     const {batches}=district(anchors)
     const names=new Set([...terrain.map(mesh=>mesh.name),...batches.map(b=>b.action)])
     for(const name of ['town','market','log',...works.map(w=>'cell'+w.lot)]) assert.ok(names.has(name),`${port} lacks ${name}`)
-    for(const {uv,xyz,rgb} of batches) {
+    for(const {uv,xyz,rgb,cells,rock} of batches) {
       assert.ok(uv.length && uv.length%12===0 && uv.every(n=>n>0&&n<1))
       assert.equal(xyz.length,uv.length*1.5)
       assert.equal(rgb.length,xyz.length)
       assert.ok(xyz.every(Number.isFinite))
-      for(let i=0;i<uv.length;i+=12) assert.ok(uv[i+2]>uv[i] && uv[i+5]>uv[i+1])
+      assert.equal(cells.length,xyz.length/9,'one pick target per triangle')
+      if(rock) {
+        // Reef UVs wrap around individual boulders, not rectangular sprites.
+        for(let i=0;i<xyz.length;i+=9) {
+          const [a,b,c,d,e,f,g,h,j]=xyz.slice(i,i+9)
+          const area=Math.hypot((e-b)*(j-c)-(f-c)*(h-b),(f-c)*(g-a)-(d-a)*(j-c),(d-a)*(h-b)-(e-b)*(g-a))
+          assert.ok(area>1e-8,port+' collapsed reef face')
+        }
+      } else {
+        for(let i=0;i<uv.length;i+=12) {
+          assert.ok(uv[i+2]>uv[i] && uv[i+5]>uv[i+3] && uv[i+11]>uv[i+1])
+        }
+      }
     }
     if(done) {
       layouts.add(JSON.stringify(anchors.map(a=>[a.kind,Math.round(a.x),Math.round(a.z)])))

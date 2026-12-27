@@ -7,7 +7,20 @@ import {catalog} from '../ui/text.mjs'
 rmSync('dist',{force:true,recursive:true})
 for(const dir of ['text','fonts','licenses','fittings']) mkdirSync('dist/'+dir,{recursive:true})
 const common={bundle:true,minify:true,format:'esm',target:'es2022',legalComments:'none',logLevel:'warning'}
-await build({...common,external:['./towers.mjs'],entryPoints:{app:'ui/app.mjs',console:'ui/console.mjs'},outdir:'dist'})
+// esbuild cannot see inside the bundled Three.js shader literals. Preserve
+// directives, loop markers, token spacing and newlines used by the preprocessor.
+const shaders={name:'glsl',setup(build) {
+  build.onLoad({filter:/\/three\/build\/three\.module\.js$/},({path})=>{
+    const contents=readFileSync(path,'utf8').replace(/^(var \w+ = )(".*");$/gm,(match,prefix,text)=>{
+      const code=JSON.parse(text)
+      if(!code.includes('\n')) return match
+      const clean=code.split('\n').map(line=>line.replace(/\/\/.*/,'').trim()).join('\n')
+      return prefix+JSON.stringify(clean)+';'
+    })
+    return {contents}
+  })
+}}
+await build({...common,plugins:[shaders],external:['./towers.mjs'],entryPoints:{app:'ui/app.mjs',console:'ui/console.mjs'},outdir:'dist'})
 const styles=await build({...common,entryPoints:{app:'ui/style.css',console:'ui/console.css'},outdir:'dist',external:['*.woff2','*.svg','*.webp'],write:false})
 const css=name=>styles.outputFiles.find(f=>f.path.endsWith(name+'.css')).text.trim()
 function page(file,name,source,sheet) {
