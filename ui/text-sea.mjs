@@ -74,8 +74,8 @@ cast.sea|货装好就出海|貨裝好就出海|Putting to sea once the hold is s
 cast.stay|先不走|先不走|Stay in port|出港を取りやめる|Quedarse en puerto
 note.kept|{ship} 没能启程|{ship} 沒能啟程|{ship} could not cast off|{ship}は出港できなかった|{ship} no pudo zarpar
 landfall|首次到访|首次到訪|First landfall|初めての寄港|Primera arribada
-profit|获利|獲利|Profit|利益|Ganancia
-loss|亏损|虧損|Loss|損失|Pérdida
+profit|高于进价|高於進價|Above cost|仕入れ値より|Sobre el coste
+loss|低于进价|低於進價|Below cost|仕入れ値より|Bajo el coste
 renown|声名|聲名|Renown|名声|Renombre
 rank.next|再得 {n} 点声名，成为{rank}|再得 {n} 點聲名，成為{rank}|{n} more renown to become {rank}|名声あと{n}で{rank}|{n} de renombre más para ser {rank}
 rank.up|你的名字传开了|你的名字傳開了|Your name is spreading|あなたの名が広まっている|Vuestro nombre se extiende

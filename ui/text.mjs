@@ -82,6 +82,7 @@ stores|给养|給養|Stores|糧食|Víveres
 guns|火炮|火砲|Guns|大砲|Cañones
 speed|航速|航速|Speed|船速|Velocidad
 wage|日薪|日薪|Daily wage|日給|Paga diaria
+voyageWages|全程工钱|全程工錢|Wages for the voyage|航海中の給金|Salarios del viaje
 knots|{n} 节|{n} 節|{n} kn|{n} ノット|{n} nudos
 days|{n} 天|{n} 天|{n} days|{n} 日|{n} días
 hours|{n} 小时|{n} 小時|{n} h|{n} 時間|{n} h

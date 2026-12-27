@@ -159,7 +159,7 @@ const views={
       if(!q) return `<button disabled><b>${t('style.'+id)}</b><small>${t(tight?'e.shoal':'e.noRoute')}</small></button>`
       const storm=q.points.some(p=>wind(w,...p).knots>28)
       return `<button id="set-style-${id}" data-set="style" data-value="${id}"${press(ui.style===id)}><b>${t('style.'+id)}</b><span>${t('miles',{n:Math.round(q.length).toLocaleString(ui.lang)})} · ${span(t,q)}</span>
-        <small>${s.port?`${t('quoteFee')} −${q.fee} · `:''}${t('wage')} −${q.wages}</small>${q.wary>.02?`<small class="bad">${t('quoteWary')} ${Math.round(q.wary*100)}%</small>`:''}${storm?`<small class="bad">${t('gale')}</small>`:''}${q.iced?`<small class="bad">${t('icebound')}</small>`:''}${q.uses.length?`<small>${t('via',{passage:q.uses.map(id=>t('passage.'+id)).join(', ')})}</small>`:''}</button>`
+        <small>${s.port?`${t('quoteFee')} −${q.fee} · `:''}${t('voyageWages')} −${q.wages}</small>${q.wary>.02?`<small class="bad">${t('quoteWary')} ${Math.round(q.wary*100)}%</small>`:''}${storm?`<small class="bad">${t('gale')}</small>`:''}${q.iced?`<small class="bad">${t('icebound')}</small>`:''}${q.uses.length?`<small>${t('via',{passage:q.uses.map(id=>t('passage.'+id)).join(', ')})}</small>`:''}</button>`
     }).join('')
     const chosen=quote(w,s,goal||at,ui.style),far=chosen&&chosen.high>HULLS[s.hull].days*24?`<p class="hint bad">${t('longHaul')}</p>`:''
     const cmd=goal?{type:'sail',ship:s.id,to:goal,style:ui.style}:{type:'sail',ship:s.id,at,style:ui.style}
@@ -208,7 +208,7 @@ const views={
     if(b) detail=`<h3>${t('work.'+b.type)}</h3><p>${t('workNote.'+b.type)}</p><p>${state(b)}${b.made?` · ${t('produced',{n:b.made})}`:''}</p>${b.done&&mans(b)?`<p class="hint">${t('staffed',{n:Math.floor(mans(b)*manned(p,b)),all:mans(b)})}${(BUILDINGS[b.type].recipe||b.type==='warehouse')&&b.net!==undefined?` · ${t('weekNet',{n:signed(b.net)})}`:''}</p>`:''}${b.type==='warehouse'&&b.done?rules(k,p)+rooms(k,p):''}${b.done?shares(k,p,b):carriers(k,p,b)}${k.act(t('raze'),{type:'raze',port:id,lot},{ask:t('razeSure')})}`
     else if(may) {
       const kinds=[...PORTS[id].yards,...COMMON_WORKS,'berth'].filter(type=>!BUILDINGS[type].single||!p.works.some(o=>o.type===type))
-      detail=`${lot===undefined?'':`<p class="hint">${ground(t,p,lot)}</p>`}<h3>${t('buildWhat')}</h3><div class="kinds">${kinds.map(type=>`<button id="set-work-${type}" data-set="work" data-value="${type}">${pic(sign(type))}<b>${t('work.'+type)}</b><small>${BUILDINGS[type].price}</small></button>`).join('')}</div>`
+      detail=`${lot===undefined?'':`<p class="hint">${ground(t,p,lot)}</p>`}<h3>${t('buildWhat')}</h3><div class="kinds">${kinds.map(type=>`<button id="set-work-${type}" data-set="work" data-value="${type}">${pic(sign(type))}<span><b>${t('work.'+type)}</b><small>${t('workNote.'+type)}</small></span><b>${BUILDINGS[type].price}</b></button>`).join('')}</div>`
     }
     // Everything built here. A row brings its building into view.
     const own=p.works.length?`<h3>${t('yourWorks')}</h3><div class="stack holdings">${p.works.map(o=>`<button id="set-plot-${o.lot}" data-set="plot" data-value="${o.lot}">${pic(sign(o.type))}<span><b>${t('work.'+o.type)}</b><small>${state(o)}</small></span></button>`).join('')}</div>`:''

@@ -289,3 +289,5 @@ Contract: [sculpted buildings](sculpted-buildings.md).
 - **Size.** First play fell from 760 to 657 KB in English and from 723 to 620 KB in Chinese and Japanese.
 - **Triangles.** The fullest port has 259,000, above the first target of 160,000. Leaving out faces that neither the eye nor the sun can reach changed fewer than one pixel in two thousand in 24 compared views.
 - **Open.** No real graphics card or phone was measured.
+- **From the same player.** The route panel called the wages of a whole voyage a daily wage. The sign after a sale said profit, though dues and wages were still to come. The list of works gave no word on what each does. All three now say what they mean.
+- **Browser.** All nineteen playtests pass on this build, one at a time.
