@@ -45,7 +45,7 @@ A feature-by-feature comparison with the two named references is in the [wide wo
 
 | ID | Playable now | Still open |
 | --- | --- | --- |
-| W1 | Fine Adriatic coast joined to a sheet that goes round the world with 42 ports, seasonal winds and ice, two rivers, soundings to keep or sell, 30 findings. See [far waters](far-waters.md) | |
+| W1 | Fine Adriatic coast joined to a sheet that goes round the world with 127 ports of seventeen cultures, towns founded on any coast, seasonal winds and ice, two rivers, soundings to keep or sell, 30 findings. See [far waters](far-waters.md) | |
 | W2 | Harbor, open sea, chart, helm, five hulls | |
 | W3 | One captain, hired captains, rescue, client passage, errands, 24 companions in ten callings, each with a story in three parts. See [people](peoples-and-shores.md#people) | |
 | W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings, 14 house matters in three parts with three or four ways each, rivals who hold an opinion of the captain. See [houses](houses.md) | |

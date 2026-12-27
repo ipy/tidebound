@@ -10,7 +10,7 @@ The player asked for economic systems at least as deep as Patrician III and a gl
 
 | Reference feature | Tidebound now | State |
 | --- | --- | --- |
-| Many towns making and lacking different goods | 42 ports in nine seas, 23 goods, each port deals in its own list | Present |
+| Many towns making and lacking different goods | 42 ports in nine seas, since grown to 127 in 16, 23 goods, each port deals in its own list | Present |
 | Prices that move with stock | Marginal price per load, daily use, overland trade | Present |
 | City layout | Free placement on 71 cells a port. Lanes, haulage, land price, water, market and smoke change output and housing. Residents build and leave houses | Present, one facing, no walls |
 | Production chains | Works use up real inputs, bought locally or brought from own ports by rule | Partial, chains are short |
@@ -30,7 +30,7 @@ The player asked for economic systems at least as deep as Patrician III and a gl
 | World map | One continuous sea around the world, without loading or level gates. See [far waters](far-waters.md) | Present |
 | Winds and seasons | Trade winds, westerlies and a monsoon that turns with the year | Present |
 | Ports with local character | House styles and a landmark for each port abroad, period-inspired | Partial, warehouses, quays and people are shared |
-| Companions with skills and stories | Five companions, each with a skill, a portrait and a scene that can end with them leaving, and a part in one rival house's matter | Two scenes each, see [six houses](houses.md) |
+| Companions with skills and stories | Five companions, each with a skill, a portrait and a scene that can end with them leaving, and a part in one rival house's matter | Now 24 with three parts each, see [people](peoples-and-shores.md#people) |
 | Rival fleets with territory | Six houses, three abroad with their own waters, each with an opinion of the captain, a story and a monthly plan. The first supplier of a port sails free of dues, see [contenders](contenders.md) | Done |
 | A main quest across the world | *The Unfinished Map*: six sheets in any order, two ways to win each, three endings | Present, shorter than the reference |
 | Discoveries | 21 places seen from the sea and nine inland expeditions, sold to mapmakers | Present |

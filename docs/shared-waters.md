@@ -17,7 +17,7 @@ The rules are written for one captain, called `you`. A shared world keeps a seat
 | Treasury, debt, ledger, journal, notices | Stock, prices, population, houses of residents |
 | Reports, charts, findings, story, companions | Weather, wars, blockades, raiders, depths |
 | Standing, stores, terms, works, offices, pacts | Ground: a cell built on by one is taken for all |
-| Regard of the six houses, commission, siege | Rivals and their plans, first supplier of a port |
+| Regard of the houses, commission, siege | Rivals and their plans, first supplier of a port |
 
 - A captain's works, wells and beacons serve the town whoever looks. Stores, private berths and income belong to the owner.
 - Only one captain can hold the charter of Comisa, and only one can hold a taken port.

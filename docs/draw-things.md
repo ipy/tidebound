@@ -24,7 +24,7 @@ Inspect the prompt, raw PNG and WebP under `art/portraits/staging/`. Use quality
 
 ## Portraits still to paint
 
-Six people of the [house stories](houses.md) joined after the series: Marco, Stijepo, Ibrahim, Amina, Daud and Shen. Their briefs are in the ledger. Until each is painted, their scenes show the text without a portrait, because a drawn face beside the paintings looked out of place. To finish one, run `node scripts/portraits.mjs marco`, review it with the set, copy the WebP into `ui/portraits/` and take the name out of `AWAITED` in `ui/faces.mjs`. The distribution check fails if the two disagree.
+33 people joined after the series: Marco, Stijepo, Ibrahim, Amina, Daud and Shen of the first [house stories](houses.md), then the 19 companions and 8 heads of house of [peoples and shores](peoples-and-shores.md#people). Their briefs are in the ledger. Until each is painted, the company panel shows the sign of their calling and their scenes show the text without a portrait, because a drawn face beside the paintings looked out of place. To finish one, run `node scripts/portraits.mjs marco`, review it with the set, copy the WebP into `ui/portraits/` and take the name out of `AWAITED` in `ui/faces.mjs`. The distribution check fails if the two disagree.
 
 ## Review procedure
 
