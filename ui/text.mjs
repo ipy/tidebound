@@ -172,9 +172,9 @@ why.repair|付不起修理费|付不起修理費|Repairs cost more than allowed|
 why.noRoute|没有可行航路|沒有可行航路|No navigable route|航路がない|No hay ruta navegable
 why.refused|港口拒绝入港|港口拒絕入港|The port refused entry|入港を拒否された|El puerto negó la entrada
 why.stops|停靠港无效|停靠港無效|The stops are not valid|寄港地が無効|Escalas no válidas
-stance|遇袭时，其余船只|遇襲時，其餘船隻|If attacked, other vessels|襲われたとき、他の船は|Si las atacan, las demás naves
-stance.evade|设法逃脱|設法逃脫|try to escape|逃走を図る|intentan huir
-stance.fight|应战|應戰|stand and fight|応戦する|plantan cara
+stance|遇袭时，其余船只|遇襲時，其餘船隻|If attacked, your other vessels|襲われたとき、他の船は|Si las atacan, las demás naves
+stance.evade|设法逃脱|設法逃脫|Try to escape|逃走を図る|Intentan huir
+stance.fight|应战|應戰|Stand and fight|応戦する|Plantan cara
 ledger|最近航次|最近航次|Recent voyages|最近の航海|Viajes recientes
 ledgerCols|销售 {sales} · 成本 {cost} · 费用 {fees} · 薪资 {wages}|銷售 {sales} · 成本 {cost} · 費用 {fees} · 薪資 {wages}|Sales {sales} · cost {cost} · fees {fees} · wages {wages}|売上 {sales}・仕入 {cost}・諸費用 {fees}・賃金 {wages}|Ventas {sales} · coste {cost} · gastos {fees} · pagas {wages}
 perDay|每日 {n}|每日 {n}|{n} a day|一日 {n}|{n} al día

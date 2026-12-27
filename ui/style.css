@@ -199,7 +199,8 @@ article p{margin:.25em 0}
 .ware{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
 .ware>.ship{width:96px}
 .deal{display:grid;grid-template-columns:1fr auto;gap:3px 14px;align-items:center}
-.deal>span .pic{width:36px;height:36px;margin-right:8px}
+.deal>span:has(.pic){position:relative;padding-left:46px;min-height:38px;align-content:center;text-wrap:balance}
+.deal>span .pic{position:absolute;left:0;top:calc(50% - 18px);width:36px;height:36px;margin:0}
 .deal>.price{justify-self:end;font-size:20px;color:var(--green)}
 .deal>.hint{margin:0}
 #panel .deal>button{justify-self:end;min-width:92px}
