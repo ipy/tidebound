@@ -14,7 +14,7 @@ import {createInk} from './ui/ink.mjs'
 window.paint=(ids,W,H,COLS,rows,review)=>{
   const g=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); g.setSize(W*2,H*2); g.outputColorSpace=T.SRGBColorSpace; g.toneMapping=T.ACESFilmicToneMapping; g.toneMappingExposure=1.15
   const c=document.createElement('canvas'); c.width=W*COLS; c.height=H*rows; const d=c.getContext('2d'); d.imageSmoothingQuality='high'
-  const ink=createInk(g,{solid:0})
+  const ink=createInk(g,{solid:0,pen:2.4})
   if(review) { d.fillStyle='#d9c49a'; d.fillRect(0,0,c.width,c.height) }
   ids.forEach((id,i)=>{
     const s=new T.Scene(),sun=new T.DirectionalLight(0xffe7c2,3.2); sun.position.set(4,7,8); s.add(sun,new T.HemisphereLight(0xdbe8ea,0x8a6a48,1.6))
@@ -26,7 +26,7 @@ window.paint=(ids,W,H,COLS,rows,review)=>{
     ink.draw(s,cam); d.drawImage(g.domElement,i%COLS*W,Math.floor(i/COLS)*H,W,H)
     if(review) { d.fillStyle='#2b1a10'; d.font='15px serif'; d.fillText(id,i%COLS*W+6,Math.floor(i/COLS)*H+16) }
   })
-  return c.toDataURL(review?'image/png':'image/webp',.72)
+  return c.toDataURL(review?'image/png':'image/webp',.6)
 }`},bundle:true,format:'iife',write:false})
 const browser=await chromium.launch(),page=await browser.newPage()
 page.on('pageerror',e=>{ throw e })

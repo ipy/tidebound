@@ -1,5 +1,6 @@
 // The middle of a town: street, square and the yard of its trade. See docs/town-center.md.
 import {OAK} from './sculpt.mjs'
+import {turned} from './quay.mjs'
 import {KIN,WORKS,shop,trimOf,drying} from './works.mjs'
 
 // Where things stand. The head of the square faces the water, the corner is at its left.
@@ -40,24 +41,62 @@ export function paving(k,tones,style,{square:open=true}={}) {
     box(west+c*w+(m+.5)*w/2,.70,near-(r+(n+.5)/4)*d,w/2-.02,.093,d/4-.02,pick(field))
 }
 
+// One course of cut stones round a middle. Each side has its own whole stones, mitred at the corners, a joint apart.
+// out is the half width of the course over the flat sides, depth how far its top reaches in. A turn of 0 sets one side square to the quay.
+export function course(s,x,y,z,{sides=8,out,h,depth=.3,stones=2,paint=0xeadbbd,gap=.012,inner=false}) {
+  const step=Math.PI*2/sides,reach=Math.tan(step/2),tones=[1,.94,1.05,.97,1.02,.92,1.04]
+  s.as('wash',()=>{
+    for(let i=0;i<sides;i++) {
+      const a=Math.PI/2-i*step,n=[Math.cos(a),Math.sin(a)],r=[Math.sin(a),-Math.cos(a)],at=(u,d,v)=>[x+n[0]*d+r[0]*u,y+v,z+n[1]*d+r[1]*u],back=out-depth
+      for(let j=0;j<stones;j++) {
+        const t=[-1+2*j/stones,-1+2*(j+1)/stones],e=[j?gap:gap/2,j<stones-1?gap:gap/2],o=[t[0]*out*reach+e[0],t[1]*out*reach-e[1]],q=[t[0]*back*reach+e[0],t[1]*back*reach-e[1]],tone=tones[(i*3+j*2)%7],b=.016
+        // A small bevel catches the light on the upper edge.
+        s.quad(at(o[0],out,0),at(o[1],out,0),at(o[1],out,h-b),at(o[0],out,h-b),paint,[.8*tone,.8*tone,.98*tone,.98*tone])
+        s.quad(at(o[0],out,h-b),at(o[1],out,h-b),at(o[1],out-b,h),at(o[0],out-b,h),paint,1.16*tone)
+        s.quad(at(o[0],out-b,h),at(o[1],out-b,h),at(q[1],back,h),at(q[0],back,h),paint,1.04*tone)
+        if(inner) s.quad(at(q[1],back,h-inner),at(q[0],back,h-inner),at(q[0],back,h),at(q[1],back,h),paint,[.55,.55,.8,.8])
+      }
+      // The bed under the joints.
+      s.quad(at(-out*reach,out-.02,0),at(out*reach,out-.02,0),at(out*reach,out-.02,h-.02),at(-out*reach,out-.02,h-.02),paint,.5); s.quad(at(-out*reach,out-.02,h-.012),at(out*reach,out-.02,h-.012),at(back*reach,back,h-.012),at(-back*reach,back,h-.012),paint,.55)
+    }
+  })
+}
+// A turned form: rings of [height, radius] with one soft skin.
+const lathe=(s,x,y,z,rings,paint,n=16)=>s.soft(()=>{ for(let i=1;i<rings.length;i++) s.post(x,y+rings[i-1][0],z,rings[i][0]-rings[i-1][0],rings[i-1][1],paint,rings[i][1],n) })
+const WATER=0x4f8f93,FOAM=0xe6f1ea
+
 // What stands in the middle of the square.
 const MIDDLE={
   fountain(s,t,x,y,z) {
-    s.as('block',()=>{ s.post(x,y,z,.14,1.55,0xf0dfbe,1.55,8); s.post(x,y+.14,z,.5,1.12,0xffe9c6,1.08,8); s.post(x,y+.64,z,.09,1.2,0xffeac8,1.2,8); s.post(x,y+.6,z,.85,.2,0xffeac8,.15,8); s.post(x,y+1.4,z,.16,.2,0xf6e4c0,.5,10) })
-    s.post(x,y+.735,z,.01,1.02,0x5b98a0,1.02,8); s.post(x,y+1.56,z,.02,.42,0x6aa5ab,.42,10); s.post(x,y+1.56,z,.3,.07,0xffeac8,.05,6)
+    const stone=0xeadbbd,white=0xf6ead2
+    course(s,x,y,z,{out:1.62,h:.13,depth:.5,stones:3,paint:0xd9c8a6}); course(s,x,y+.13,z,{out:1.22,h:.1,depth:.2,stones:2,paint:stone})
+    // Each side of the basin is one slab with a raised border, between corner piers.
+    for(let i=0;i<8;i++) {
+      const o=turned(s,[x,y+.23,z],i*Math.PI/4),w=.9
+      o.as('wash',()=>{ o.box(0,.2,1.02,w,.4,.16,stone); for(const v of [.045,.355]) o.box(0,v,1.115,w-.14,.05,.03,white); for(const u of [-1,1]) o.box(u*(w/2-.095),.2,1.115,.05,.36,.03,white); o.box(0,.2,1.11,.16,.16,.03,white) })
+      o.as('wash',()=>o.post(.452,0,1.092,.4,.075,white,.075,7))
+    }
+    course(s,x,y+.63,z,{out:1.3,h:.11,depth:.32,stones:2,paint:white,inner:.16})
+    s.post(x,y+.64,z,.012,1.04,WATER,1.04,16)
+    lathe(s,x,y+.6,z,[[0,.3],[.09,.3],[.13,.2],[.2,.15],[.36,.19],[.5,.13],[.68,.11],[.74,.17],[.78,.17]],white,14)
+    lathe(s,x,y+1.36,z,[[0,.14],[.05,.3],[.12,.46],[.17,.52],[.21,.52],[.22,.47]],white,18)
+    s.post(x,y+1.575,z,.012,.465,WATER,.465,18); lathe(s,x,y+1.56,z,[[0,.1],[.08,.06],[.16,.09],[.24,.02]],white,10)
+    // Water falls from the lip in thin threads.
+    for(let i=0;i<6;i++) { const a=i*Math.PI/3+.52,p=(r,v)=>[x+Math.cos(a)*r,y+v,z+Math.sin(a)*r]; s.pole(p(.52,1.57),p(.59,1.3),.03,FOAM,.035,6); s.pole(p(.59,1.3),p(.63,.67),.035,FOAM,.05,6); s.post(p(.63,0)[0],y+.655,p(.63,0)[2],.006,.07,FOAM,.07,8) }
   },
   cross(s,t,x,y,z) {
-    s.as('block',()=>{ for(let i=0;i<3;i++) s.post(x,y+i*.17,z,.18,1.35-i*.36,[0xc9bfae,0xd6ccba,0xc9bfae][i],1.35-i*.36,8); s.post(x,y+.5,z,2.1,.15,0xd8cebd,.12,8) })
+    for(let i=0;i<3;i++) course(s,x,y+i*.17,z,{out:1.35-i*.36,h:.17,depth:i<2?.4:.63,stones:3-i,paint:[0xc9bfae,0xd6ccba,0xc9bfae][i]})
+    lathe(s,x,y+.5,z,[[0,.24],[.14,.24],[.2,.15],[2.1,.12]],0xd8cebd,12)
     s.post(x,y+2.6,z,.14,.14,0xd8cebd,.26,8); s.box(x,y+3.02,z,.12,.62,.12,0xe4dac8); s.box(x,y+3.1,z,.46,.12,.12,0xe4dac8)
   },
   kiosk(s,t,x,y,z) {
-    s.as('block',()=>{ s.post(x,y,z,.16,1.3,0xe9d7b2,1.3,8); s.post(x,y+.16,z,.44,.62,0xf6e6c6,.62,8) }); s.post(x,y+.6,z,.02,.5,0x5b98a0,.5,8)
-    for(let i=0;i<4;i++) { const a=Math.PI/4+i*Math.PI/2; s.post(x+Math.cos(a)*1.05,y+.16,z+Math.sin(a)*1.05,1.5,.09,0xfaf0da,.08,8) }
-    s.box(x,y+1.74,z,1.85,.2,1.85,0xf6e8cc); for(let i=0;i<4;i++) s.post(x,y+1.84+i*.2,z,.2,.82*Math.cos(i*.36),0x5f9a94,.82*Math.cos((i+1)*.36),14); s.post(x,y+2.6,z,.36,.04,0xe6b44c,.02,6)
+    course(s,x,y,z,{out:1.35,h:.16,depth:.8,stones:3,paint:0xe9d7b2}); for(let i=0;i<2;i++) course(s,x,y+.16+i*.17,z,{out:.62,h:.17,depth:.2,stones:1+i,paint:0xf6e6c6}); course(s,x,y+.5,z,{out:.67,h:.09,depth:.18,stones:1,paint:0xfaf0da,inner:.1}); s.post(x,y+.52,z,.012,.5,WATER,.5,14)
+    for(let i=0;i<4;i++) { const a=Math.PI/4+i*Math.PI/2; lathe(s,x+Math.cos(a)*1.05,y+.16,z+Math.sin(a)*1.05,[[0,.14],[.1,.14],[.15,.09],[1.34,.075],[1.42,.13],[1.5,.13]],0xfaf0da,10) }
+    s.box(x,y+1.74,z,1.85,.2,1.85,0xf6e8cc); lathe(s,x,y+1.84,z,[0,1,2,3,4].map(i=>[i*.2,.82*Math.cos(i*.36)]),0x5f9a94,18); s.post(x,y+2.6,z,.36,.04,0xe6b44c,.02,6)
   },
   tree(s,t,x,y,z) {
-    s.as('block',()=>s.post(x,y,z,.32,1.25,0xc9a57c,1.25,12)); s.post(x,y+.3,z,.05,1,0x9a7048,1,12); s.pole([x,y+.3,z],[x+.12,y+1.5,z],.2,0x7a5636,.13,7)
-    for(const [a,b,c] of [[-.75,2.15,.1],[.85,2.2,0],[.1,2.6,-.2]]) { s.pole([x+.12,y+1.4,z],[x+a*.7,y+b-.15,z+c],.08,0x7a5636,.05,5); s.leaves([x+a,y+b,z+c],[.95,.5,.85],64,[0x5f8f42,0x7aa350,0x4b7a38],.2) }
+    course(s,x,y,z,{sides:12,out:1.27,h:.2,depth:.2,stones:1,paint:0xc9a57c}); course(s,x,y+.2,z,{sides:12,out:1.31,h:.1,depth:.27,stones:1,paint:0xdcc19a}); s.post(x,y+.2,z,.06,1.06,0x9a7048,1.06,12); s.pole([x,y+.24,z],[x+.12,y+1.5,z],.2,0x7a5636,.13,9)
+    for(const [a,b,c] of [[-.75,2.15,.1],[.85,2.2,0],[.1,2.6,-.2]]) { s.pole([x+.12,y+1.4,z],[x+a*.7,y+b-.15,z+c],.08,0x7a5636,.05,6); s.leaves([x+a,y+b,z+c],[.95,.5,.85],64,[0x5f8f42,0x7aa350,0x4b7a38],.2) }
   },
   lanterns(s,t,x,y,z) {
     s.as('block',()=>{ s.box(x,y+.12,z,1.3,.24,1,0xd3ccbc); for(const e of [-1.7,1.7]) { s.box(x+e,y+.1,z,.62,.2,.62,0xc6bfb0); s.post(x+e,y+.2,z,.95,.13,0xcfc8b9,.11,8); s.box(x+e,y+1.36,z,.46,.4,.46,0xddd6c6); s.post(x+e,y+1.56,z,.3,.5,0xb9b2a4,.05,4) } })

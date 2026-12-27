@@ -317,7 +317,7 @@ function scenery() {
       requestedTowers=true
       loadTowers(precinct).then(kit=>{ towers=kit; scenery() }).catch(error=>console.error('Regional buildings',error))
     }
-    harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
+    harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),berths:p.berths,stock:p.stock,now:world.hour,works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
       fight:ashore,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})

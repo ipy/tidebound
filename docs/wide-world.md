@@ -33,7 +33,7 @@ The player asked for economic systems at least as deep as Patrician III and a gl
 | Companions with skills and stories | Five companions, each with a skill, a portrait and a scene that can end with them leaving, and a part in one rival house's matter | Now 24 with three parts each, see [people](peoples-and-shores.md#people) |
 | Rival fleets with territory | Six houses, three abroad with their own waters, each with an opinion of the captain, a story and a monthly plan. The first supplier of a port sails free of dues, see [contenders](contenders.md) | Done |
 | A main quest across the world | *The Unfinished Map*: six sheets in any order, two ways to win each, three endings | Present, shorter than the reference |
-| Discoveries | 21 places seen from the sea and nine inland expeditions, sold to mapmakers | Present |
+| Discoveries | 21 places seen from the sea and nine inland expeditions, sold to mapmakers. High mountains are seen from further off: Teide from 90 miles, so the way into Las Palmas shows it | Present |
 | Several protagonists | One captain, by the player's decision D4 | Excluded |
 | Named duels, equipment, taverns, languages | None | Missing |
 | Blockade, landing, siege and control of ports | Wars, cordons, a squadron, blockade, landing and four settlements, see [sea power](sea-power.md) | Built after this audit. No person has played it |

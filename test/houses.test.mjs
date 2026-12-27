@@ -141,3 +141,9 @@ test('what a settled companion does for their town follows from their calling',(
   }
   for(const id of MATE_IDS) { const [without,having]=pair(id).map(w=>there[MATES[id].role](w,lead(w),portOf(w,MATES[id].parts[2].at))); assert.ok(having<without,`${id}: ${having} against ${without}`) }
 })
+
+test('the way into Las Palmas shows Teide, which the keeper at Lisbon asks about',()=>{
+  let w=at(ready(),'funchal'); w=ok(w,{type:'sail',ship:lead(w).id,to:'laspalmas'})
+  for(let h=0;h<900&&lead(w).port!=='laspalmas';h++) { w.pending=null; advance(w,1) }
+  assert.equal(lead(w).port,'laspalmas'); assert.ok(w.found.teide,'Teide was not seen')
+})

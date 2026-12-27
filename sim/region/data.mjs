@@ -125,6 +125,9 @@ export const TREKS={
   zimbabwe:{port:'mozambique',days:34,cost:800},teotihuacan:{port:'veracruz',days:18,cost:560},vijayanagara:{port:'goa',days:16,cost:480},borobudur:{port:'bantam',days:14,cost:460},cuzco:{port:'callao',days:26,cost:700}
 }
 export const FAR=Object.keys(SITES).slice(8)
+// How many miles off a place is seen. High mountains stand over the horizon.
+const PEAKS={teide:90,etna:75,fuji:85,krakatoa:55,cattaro:9}
+export const sightOf=id=>PEAKS[id]??(FAR.includes(id)?42:6)
 // What a mapmaker pays for an account of each place.
 export const VALUE={etna:260,santorini:320,teide:420,causeway:480,goodhope:1200,northcape:900,horn:2300,galapagos:2800,sugarloaf:1100,adamsbridge:1300,krakatoa:1700,halong:1900,fuji:2400,
   giza:900,petra:1500,alhambra:700,timbuktu:2600,zimbabwe:2300,teotihuacan:2200,vijayanagara:1900,borobudur:2100,cuzco:2500}

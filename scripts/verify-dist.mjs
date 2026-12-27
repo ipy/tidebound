@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {portraitIds} from '../ui/faces.mjs'
+import {porters,shift} from '../ui/porters.mjs'
+import {crowd} from '../ui/figures.mjs'
 import {district} from '../ui/paint.mjs'
 import {town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
 import {designs,house} from '../ui/dwellings.mjs'
@@ -111,8 +113,8 @@ for (const port of PORT_IDS) {
   const cells=[...Array(CELLS).keys()].filter(i=>!RESERVED.has(i)&&!OPENING[port].steps.includes(i))
   for(const done of [true,false]) {
     const works=kinds.map((type,n)=>({type,lot:cells[n*5%cells.length],done,share:.5}))
-    const {terrain,houses,anchors}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
-    const {batches}=district(anchors)
+    const {terrain,houses,anchors,folk,coast}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
+    const batches=district(anchors)
     terrain.forEach(skins)
     if(OPENING[port].houses.length) assert.ok(houses.some(m=>m.userData.cells.some(i=>OPENING[port].houses.includes(i))),port+' lacks houses')
     const names=new Set([...terrain.map(mesh=>mesh.name),...batches.map(b=>b.action)])
@@ -138,13 +140,16 @@ for (const port of PORT_IDS) {
     }
     if(done) {
       layouts.add(JSON.stringify(anchors.map(a=>[a.kind,Math.round(a.x),Math.round(a.z)])))
-      const solid=terrain.reduce((n,m)=>n+count(m),precincts[port]??0),lived=houses.reduce((n,m)=>n+triangles(m)*m.count,0)
+      const people=triangles(crowd(folk.map(p=>({...p,coast})),3))
+      const solid=people+terrain.reduce((n,m)=>n+count(m),precincts[port]??0),lived=houses.reduce((n,m)=>n+triangles(m)*m.count,0)
       most=Math.max(most,solid+lived)
-      console.log(port,solid,'+',lived,'solid triangles and',anchors.length,'painted instances')
+      console.log(port,solid,'+',lived,'solid triangles and',anchors.length,'painted trees and rocks')
     }
   }
 }
-console.log('fullest port',most,'triangles')
-assert.ok(most<=265000,'too many triangles in a port')
+const crewCost=porters('west',3,.77,shift()).meshes.filter(m=>m.name!=='shadows').reduce((n,m)=>n+triangles(m)*(m.isInstancedMesh?m.count:1),0)
+most+=crewCost
+console.log('fullest port',most,'triangles including',crewCost,'for the busiest crew')
+assert.ok(most<=285000,'too many triangles in a port')
 assert.equal(layouts.size,PORT_IDS.length,'each port has its own layout')
 console.log(Object.keys(HULLS).map(h=>`${h} ${count(vessel(h,0xffffff))}`).join(', '),'triangles, pier',count(pier()))

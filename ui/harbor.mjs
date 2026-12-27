@@ -1,8 +1,10 @@
 import * as T from 'three'
-import {STROKES} from './ink.mjs'
+import {SWELLS,chance} from './ink.mjs'
 import {lightPositions} from './kit.mjs'
 import {reef} from './relief.mjs'
-import {paintedMeshes,walkers} from './paint.mjs'
+import {porters,shift,stockBook} from './porters.mjs'
+import {crowd,IDLE} from './figures.mjs'
+import {paintedMeshes} from './paint.mjs'
 import {quarter} from './center.mjs'
 import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,RESERVED,rowOf,OPENING} from '../sim/region/ground.mjs'
@@ -37,7 +39,7 @@ function water(reflection,mask) {
   plane.rotateX(-Math.PI/2)
   plane.translate(0,0,48)
   const material=new T.ShaderMaterial({
-    uniforms:{reefMask:{value:mask},moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},tint:{value:new T.Vector3(1,1,1)}},
+    uniforms:{chance:{value:chance()},reefMask:{value:mask},moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},tint:{value:new T.Vector3(1,1,1)}},
     vertexShader:`
       uniform float time;
       varying vec3 p;
@@ -63,7 +65,7 @@ function water(reflection,mask) {
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
                    mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
       }
-      ${STROKES}
+      ${SWELLS}
       void main(){
         vec2 uv=p.xz;
         float t=time*.32;
@@ -73,16 +75,19 @@ function water(reflection,mask) {
         float sparkle=noise(waves*2.44-t);
         float light=noise(uv*.19+swell*.41);
         float shallows=1.-smoothstep(0.,13.,p.z+4.*light-2.);
-        vec3 c=mix(vec3(.14,.36,.53),vec3(.37,.65,.66),shallows*.64+light*.4);
-        c+=vec3(.045,.062,.06)*(r+swell+sparkle-1.48);
-        c=mix(c,vec3(.80,.90,.87),strokes(uv,t)*(.34+.3*light));
+        // The wind comes in from the open water, so the swells lie along the quay.
+        vec3 w=swells(vec2(uv.y*1.5+uv.x*.42,uv.x*.95-uv.y*.3)*.92,t*1.25);
+        vec3 c=lit(w,mix(vec3(.10,.275,.35),vec3(.20,.45,.45),shallows*.62+light*.3),vec3(.56,.72,.75),.35+.4*light);
         float hull=moored ? length((uv-vec2(-1.6,2.)) / vec2(4.95,1.52)) : 100.;
         c*=.64+.36*smoothstep(.85,1.32,hull+r*.14);
         c*=.65+.35*smoothstep(.12,1.65,p.z+.42*r);
         vec2 uvScreen=gl_FragCoord.xy/resolution;
         uvScreen.y=1.-uvScreen.y;
-        vec2 distortion=vec2(.01*(swell-.5)+.009*(r-.5),.026*(r-.5)+.006*(sparkle-.5));
-        vec4 refl=texture2D(reflection,uvScreen+distortion);
+        // Ripples pull a reflection apart up and down, so it is read as a long soft smear, never as single points.
+        vec2 distortion=vec2(.008*(swell-.5)+.003*(r-.5),.012*(r-.5))+vec2(.003,.008)*w.yz*.5;
+        vec4 refl=vec4(0.);
+        for(float i=-3.;i<=3.;i++) { vec4 q=texture2D(reflection,uvScreen+distortion+vec2(.0011*i*(r-.5)*2.,.0052*i)); refl+=vec4(q.rgb*q.a,q.a)*(4.-abs(i))/16.; }
+        refl.rgb/=max(refl.a,.001);
         c=mix(c,refl.rgb*vec3(.75,.9,1.)+.04,refl.a*(.43-.21*light));
         float edge=texture2D(reefMask,vec2(p.x/128.+.5,p.z/12.)).a*(1.-smoothstep(11.2,11.9,p.z));
         c*=1.-.48*smoothstep(.025,.45,edge);
@@ -109,7 +114,7 @@ export function createHarbor({renderer,ink,still},art) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x9cc6c1)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,180)
-  const sun=new T.DirectionalLight(0xffefcf,2.35)
+  const sun=new T.DirectionalLight(0xffe9c4,2.35)
   sun.position.set(-19,30,14)
   Object.assign(sun.shadow.camera,{left:-38,right:38,top:34,bottom:-34,far:100})
   sun.shadow.mapSize.set(2048,2048)
@@ -190,27 +195,34 @@ export function createHarbor({renderer,ink,still},art) {
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night*.52,1.);}'}))
   scene.add(lamps)
   const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
-  let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
+  const stageStock=stockBook()
+  let fleet=[], city=[], people=[], folk=null, hands=null, crew, quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
   }
   const shaded=()=>{ dirty=true; renderer.shadowMap.needsUpdate=true }
   function tone(mesh) {
-    const lit=mesh.name===selection
-    if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
-    else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
+    const lit=mesh.name===selection||mesh.name==='goods'&&selection==='market'
+    if(mesh.material.emissive&&!mesh.material.userData.foliage) mesh.material.emissive.set(lit?0x3a2508:0)
+    else if(mesh.material.color) { const d=daylight(hour),k=mesh.material.userData.foliage?1-.5*d.night:1; mesh.material.color.setRGB(...d.tint.map((v,i)=>v*k*(lit?[1.2,1.1,.84][i]:1))) }
   }
-  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
+  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
     const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,houses:built,anchors}=town(port,{houses,steps,bustle,works})
+      const {terrain,houses:built,anchors,folk:standing,coast:custom}=town(port,{houses,steps,bustle,works})
       coast.draw(anchors)
       city=[...terrain,...built,...paintedMeshes(anchors,art)]
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
-      people=walkers(art,4+bustle*3)
+      if(moved) crew=shift()
+      const mesh=crowd(standing.map(p=>({...p,coast:custom})),port.length*7+3)
+      mesh.castShadow=true
+      folk=t=>standing.forEach((p,i)=>mesh.userData.set(i,p,IDLE[p.act](t+i*2.7)))
+      hands=porters(custom,bustle,.77,crew)
+      people=[mesh,...hands.meshes]
+      folk(quayTime); hands.pose(quayTime); hands.tone(daylight(hour))
       scene.add(...city,...people)
       const lights=lightPositions([...terrain,...built])
       if(towers&&TOWERS.has(port)) lights.push(precinct.x+towers.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
@@ -251,9 +263,10 @@ export function createHarbor({renderer,ink,still},art) {
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
     if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
     field.update(fight,{steps,works},squad)
+    crew.observe(berths,now,bustle,stageStock(port,now,stock))
     for(const p of people) p.visible=!fighting
     selection=select??''
-    for(const mesh of [...city,...Object.values(docks)]) tone(mesh)
+    for(const mesh of [...city,...Object.values(docks)]) if(mesh.name!=='shadows') tone(mesh)
     dirty=true
   }
   function light(next) {
@@ -265,7 +278,8 @@ export function createHarbor({renderer,ink,still},art) {
     sea.material.uniforms.tint.value.set(...d.tint)
     scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
     lamps.material.uniforms.night.value=dusk.value=d.night
-    for(const mesh of [...city,...people]) if(mesh.name!=='shadows') tone(mesh)
+    for(const mesh of city) if(mesh.name!=='shadows') tone(mesh)
+    hands?.tone(d)
     dirty=true
   }
 
@@ -306,7 +320,7 @@ export function createHarbor({renderer,ink,still},art) {
     center.x+=(to[0]-center.x)*pull; center.z+=(to[1]-center.z)*pull; aim()
   }
   let follow=false
-  function home() { if(fighting) follow=true; center.set(0,0,-1.6); zoom=1; aim() }
+  function home() { if(fighting) follow=true; if(tall()) { center.set(-2.6,0,-7.6); zoom=.84 } else { center.set(0,0,-1.6); zoom=1 } aim() }
   function resize(w,h) {
     high=h*renderer.getPixelRatio()
     renderer.getDrawingBufferSize(sea.material.uniforms.resolution.value)
@@ -357,9 +371,10 @@ export function createHarbor({renderer,ink,still},art) {
       return 'cell'+i
     }
     const name=hit.parent?.isGroup?hit.parent.name:hit.name
+    if(name==='goods') { const {x,z}=found.point; seen=Math.hypot(x-7.1,z+3.4)<2.2?'stall':null; return 'market' }
     if(['market','log'].includes(name)) {
       const {x,y,z}=found.point
-      seen=hit.userData.opaque?Math.hypot(x-7.1,z+3.4)<2.2?'stall':null:quarter(name,x,y,z)
+      seen=quarter(name,x,y,z)
       // Work is posted at the head of the square only.
       if(name==='log'&&seen!=='head') return null
     }
@@ -373,13 +388,18 @@ export function createHarbor({renderer,ink,still},art) {
       if(s.position.z>5) s.rotation.y=s.userData.turn+.07*Math.sin(t*.21+i)
     }
     if(field.on()) chase(dt)
-    for(const p of people) p.userData.walk(busy?dt:0)
+    if(busy&&!still.matches&&!fighting&&Number.isFinite(dt)&&dt>0) {
+      quayTime+=dt
+      crew.advance(dt)
+      folk(quayTime); hands.pose(quayTime)
+    }
     if(dirty) {
       // Reflect the eye below sea level. Flip vertical sampling in the shader.
       mirror.copy(camera)
       mirror.position.y*=-1
       mirror.lookAt(center)
       sea.visible=lamps.visible=false
+      const moving=hands?.meshes??[]; for(const m of moving) m.visible=false
       const bg=scene.background
       scene.background=null
       renderer.setClearColor(0,0)
@@ -389,9 +409,10 @@ export function createHarbor({renderer,ink,still},art) {
       renderer.setRenderTarget(null)
       scene.background=bg
       sea.visible=lamps.visible=true
+      for(const m of moving) m.visible=!fighting
       dirty=false
     }
-    ink.draw(scene,camera)
+    ink.draw(scene,camera,daylight(hour).night)
     field.frame(renderer,camera,t,dt,daylight(hour).tint,high/(camera.top-camera.bottom)*zoom)
   }
   // Bring a place beside the open panel, which covers the right of a wide window and the foot of a tall one.
@@ -407,5 +428,5 @@ export function createHarbor({renderer,ink,still},art) {
     if(Math.abs(p.x)<.9&&p.y<most&&p.y>low) return
     tall()?above(x,z):center.set(x,0,z+4); aim()
   }
-  return {update,light,home,seen:()=>seen,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on&&!still.matches }}
+  return {update,light,home,seen:()=>seen,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on }}
 }

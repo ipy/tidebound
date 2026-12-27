@@ -147,10 +147,14 @@ Keep Quanzhou's dye racks on the reserved quay west of the stores. Check the war
 
 ## Harbor surfaces and waterline
 
-Buildings are [sculpted models](sculpted-buildings.md). Small props with no reliable footing are cutouts.
+Buildings are [sculpted models](sculpted-buildings.md). People, carts, stalls and boats are [solid too](quay-life.md). Only trees are painted cards.
 
 Replace the hovering reef cards with irregular volumes whose bases extend below the lowest wave. Use local stone pigments, underwater contact shading and a narrow broken surf band. No flat elliptical shadow floating above the water. Keep the shore action and clearance for seaward monuments. Inspect harbor and sailing views, daytime and night, and validate geometry, alpha picking, submersion and the existing first-play limit. Preserve simulation data.
 
 Build the surf from a local coverage mask derived from the same reef cross sections used by the geometry. Sample it on the moving water surface. Keep the original compressed transfer accounting. If necessary compact whitespace and line comments in the engine's bundled GLSL strings while preserving preprocessor lines and shader includes.
 
-The market stall, freight handcart, loading team, salt stockpile and moored skiff use measured lower contours and a second depth return at the canopy, cargo or gunwale. Keep people and foliage as illustrated cutouts. Sink the lower hull into the wave envelope, keep the oar and crew visible and avoid the dry-land shadow ellipse on the boat.
+The market stall, handcarts, wagons and skiffs are solids built with the kit. Painted stand-ins folded into depth were tried first and showed straight cuts of light. See [life on the quay](quay-life.md).
+
+## Quay workers in motion
+
+See [life on the quay](quay-life.md).

@@ -1,24 +1,3 @@
-// Camera-space elevation profiles. Each depth displacement is parallel to
-// the viewing ray, so that painted edges and registered feet stay together.
-const slope={stand:.28,cart:.49,team:.58,heaps:.61,skiff:.57}
-// Left, near and right contact points of things that stand on the ground.
-export const contacts={
-  stand:[[17,175],[162,202],[197,157]],cart:[[3,96],[99,108],[122,74]],
-  team:[[8,129],[92,137],[168,101]],heaps:[[4,93],[106,119],[154,95]],
-  skiff:[[0,80],[144,107],[179,96]]
-}
-export function surfaces(kind,w,h,feet,emit) {
-  if(!feet) return emit(0,1,()=>0)
-  const [left,corner,right]=feet
-  for(const [a,b,[x,y],[X,Y]] of [[0,corner[0]/w,left,corner],[corner[0]/w,1,corner,right]]) {
-    const base=u=>Math.max(.004,(h-y-(Y-y)*(u*w-x)/(X-x))/h)
-    const eave=u=>base(u)+(1-slope[kind])*(1-base(u))
-    emit(a,b,(u,v)=>v,0,base)
-    emit(a,b,base,base,eave)
-    emit(a,b,(u,v)=>base(u)+.72*(v-eave(u)),eave,1)
-  }
-}
-
 // Closed rings meet below the wave trough. Only the opaque inner stone
 // of the source is sampled, so no isolated pieces hang above the surface.
 export function reef({x,z,width},emit,outline) {

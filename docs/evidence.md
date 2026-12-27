@@ -313,3 +313,32 @@ A player could not tell why a tower stood in the street at Venice, and asked tha
 - **Keys.** The red key had a rim, height and lettering of its own. All keys now share one shape. A new check in the `layout` playtest compares every row of buttons at two sizes in five languages. It found nine uneven pairs in the list of rival houses, since fixed.
 - From the notes of the agent playing without any knowledge of the project: the order to build now states the cost of materials beside its price, and "Not now" says where the offer waits.
 - The stated cost of materials was compared with what six buildings at Zara really paid, on two seeds: within 6 ducats of 541 to 670.
+
+## A clear, painted scene and people who work
+
+The owner found the porter's walk wrong (same arm and leg together, a stoop with empty hands, sacks from nowhere), the cutouts hard-edged and out of the light, and the fountain's masonry wrong. A first answer, a watercolor finish, was judged far worse because it was not clear. It was removed. The mark is now the scene art of Uncharted Waters IV.
+
+- **Causes.** [Life on the quay](quay-life.md) names each one. Straight cuts of light came from paintings folded into flat planes, each with a single brightness.
+- **People.** `test/porters.test.mjs` plays every lane frame by frame. The right hand goes with the left foot. Without a load the back leans less than five degrees. All six sacks exist in every frame, none moves more than 0.09 units in a sixtieth of a second, and a moving sack is always at a hand or shoulder. The test found that a sack laid down jumped back to its old pile until the porter had straightened. That is fixed.
+- **Finish.** [The drawn scene](drawn-scene.md) describes the shade in corners, contour, grade and water, and the rejected trial.
+- **Masonry.** Fountain, cross, kiosk, tree bench and tower steps are laid stone by stone. The bell tower of Venice has brick in running bond. The crane is a braced treadwheel with rope and sling.
+- **Size.** First play is 599 KB in Chinese and Japanese, 637 KB in English and Spanish, about 30 KB less than before, because the painted cutouts left the sheet. The limit for triangles in a port rose from 265,000 to 285,000.
+- **Water.** Reflections broke into dark specks because each ripple moved single points. They are now read as a soft upright smear.
+- **Phone.** The harbor opened with more than half the screen on empty water. It now opens on the square, the church and the first streets, with the ship below them.
+- Seen in Venice, Lisbon, Naples, Alexandria and Quanzhou, by day and at night, at sea, on the chart and on a phone, in Chromium with software rendering. No real graphics processor has drawn it.
+
+## Painted dock labor, superseded
+
+The chapter above replaces this design. The record stays because the clip shows what was judged.
+
+[Zara, a complete delivery](art/porter-delivery.webp) shows a hand lifting a sack beside the cart, walking to the receiving point by the crane, setting the sack down and returning empty. This cropped recording uses 166 consecutive canvas frames from the built client, from a fresh game with the normal simulation running and no berth edits. Playback is ten frames per second and the clip loops. Changing light reflects the game clock during software capture. The clip is outside the shipped site.
+
+The [quay workers](presentation.md#quay-workers-in-motion) replace the solid prototype in 625dd2a. The upper body, sleeve and parcel come from the team in the original quay painting and the leg and boot from the porter in the cargo painting. Both are in paint.webp. Different parts turn at their joints while the stance foot stays planted. I checked pickup, the loaded stride, the drop and empty return against the stationary merchants at close zoom through the ink pass. The crane remains scenery. A sack represents handling activity in either direction. The berth clock does not identify a specific good or a receiving ship. Workers have fixed stations and the visible backlog is limited to two trips per hand.
+
+The earlier berth-driven version passed 150 tests. The simulation's handling function triggered one trip in the test. Repeated snapshots did not commission extra work. The busiest crew uses 316 triangles including contact marks. The fullest port with that crew measures 253,861 triangles. First play ranges from 631 to 669 KiB. This is a Chromium visual check and does not measure mobile GPU performance.
+
+### Opening work and overlap regression
+
+The earlier demonstration advanced a berth manually. In an unmodified start with the default seed, Zara had stock but no berth advance during the first 50 simulated hours. The updated recording above uses the normal Begin and Promise actions, then resumes at speed one after zooming. The hand leaves the cart without an order from the player. Stock staging is a presentation decision, limited to one observation per day and subject to a change in stock after the first visit.
+
+The vertical offset between layers left them on one plane. The corrected layers separate along the camera ray. A test checks the distinct planes through 150 pose updates. In Chromium with SwiftShader, 12 paused captures of the 96 by 96 pixel worker crop were pixel-identical. I inspected the moving sequence at the cart, across the quay, at the receiving point and on the way back. This checks one renderer, without physical device coverage. The full gate passed all 152 tests.

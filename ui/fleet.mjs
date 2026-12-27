@@ -130,7 +130,7 @@ export function shape(id,pennant) {
     post(x-1.05,y+1.1,0,.55,.05,GOLD); post(x-1.05,y+1.6,0,.3,.13,0xffd881,.1,8)
   }
   if(plan.ram) { const e=ends[1]; pole([e[0]-.3,e[3]-.15,0],[e[0]+plan.ram,e[3]-.05,0],.13,WOOD,.05,6); box(e[0]-.9,e[3]+.2,0,1.3,.14,1.1,WOOD); if(plan.guns) for(const z of [-.3,0,.3]) pole([e[0]-1.3,e[3]+.42,z],[e[0]+.1,e[3]+.44,z],.085,0x4a4640,.06,7) }
-  if(plan.eyes) for(const s of [-1,1]) { const e=plan.stations.at(-2),y=lerp(e[2],e[3],.62),z=s*(e[1]*1.05); box(e[0]+.25,y,z,.5,.42,.05,0xf6f0dc); box(e[0]+.32,y,z+s*.03,.22,.22,.04,0x1d1a18) }
+  if(plan.eyes) for(const s of [-1,1]) { const e=plan.stations.at(-2),y=lerp(e[2],e[3],.62),z=s*(e[1]*1.05); pole([e[0]+.25,y,z-s*.03],[e[0]+.25,y,z+s*.03],.23,0xf6f0dc,.23,16); pole([e[0]+.31,y,z],[e[0]+.31,y,z+s*.05],.11,0x1d1a18,.11,12) }
   if(plan.prow) for(const e of ends) { const d=Math.sign(e[0]); pole([e[0]-d*.1,e[3]-.3,0],[e[0]+d*.55,e[3]+.95,0],.1,plan.sides.at(-1),.05,6); if(plan.sewn) { for(let i=0;i<3;i++) box(e[0]+d*(.05+i*.12),e[3]+.05+i*.24,0,.16,.09,.24,0xb8413a) } }
   if(plan.hut) { const [x,y,l]=plan.hut,b=plan.stations?rail(plan,x)[1]:1.2; for(const s of [-1,1]) for(const u of [-l/2,l/2]) post(x+u,y-.3,s*b*.7,1.1,.05,WOOD,.05,5); as('thatch',()=>box(x,y+.3,0,l,.7,b*1.35,0xb8935a)); roof(k,x,y+.72,l+.4,b*1.9,.6,0xc9a45c,'thatch') }
   if(plan.leeboards) for(const s of [-1,1]) { const [y,b]=rail(plan,.4); quad([-.4,y-.1,s*(b+.09)],[.9,y-.1,s*(b+.09)],[.6,y-1.15,s*(b+.16)],[-.9,y-1.05,s*(b+.16)],0x7a5432) }

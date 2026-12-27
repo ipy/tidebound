@@ -1,8 +1,11 @@
 import {kit} from './kit.mjs'
+import {LANES,REACH} from './porters.mjs'
+import {cart,wagon,stall,skiff,pallet,sack} from './quay.mjs'
+import {coastOf} from './figures.mjs'
 import {sculptor} from './sculpt.mjs'
 import {mason} from './mason.mjs'
 import {WORKS,trimOf} from './works.mjs'
-import {CORNER,HEAD,STORES,middle,paving,yard} from './center.mjs'
+import {course,CORNER,HEAD,STORES,middle,paving,yard} from './center.mjs'
 import {learn,designs,house,storehouse,church,rows} from './dwellings.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
@@ -19,25 +22,31 @@ const design=(port,style,n)=>{ const own=LOCAL[port]; return own?own[Math.floor(
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
 
-function crane(k,x,z) {
-  const {box,pole,post}=k
-  const beam=(a,b,r)=>pole([a[0]+x,a[1]+.76,a[2]+z],[b[0]+x,b[1]+.76,b[2]+z],r,timber,r,5)
-  for(const side of [-.57,.57]) {
-    box(x+side,.89,z,.28,.27,2.3,timber)
-    for(const end of [-1,1]) beam([side,.12,end],[side,2.97,0],.16)
-    for(let i=0;i<14;i++) {
-      const point=t=>[side,1.51+1.26*Math.cos(t),1.26*Math.sin(t)]
-      beam(point(i*Math.PI/7),point((i+1)*Math.PI/7),.11)
-      if(i%2===0) beam([side,1.51,0],point(i*Math.PI/7),.07)
-      beam(point(i*Math.PI/7),[-side,...point(i*Math.PI/7).slice(1)],.053)
-    }
+// The treadwheel crane: a braced frame, a wheel men walk in, a jib with an iron-bound tip, and a net of bales on the hook.
+function crane(plain,x,z) {
+  const s=sculptor(plain),y=.76,oak=0xa87a4a,pale=0xc09258,dark=0x6b4a30,iron=0x4a4039,at=([a,b,c])=>[a+x,b+y,c+z]
+  const beam=(a,b,r,c=oak,n=7)=>s.pole(at(a),at(b),r,c,r*.92,n)
+  s.as('board',()=>{ for(const e of [-.62,.62]) s.box(x+e,y+.1,z,.2,.2,2.5,oak); for(const e of [-1.05,1.05]) s.box(x,y+.12,z+e,1.4,.16,.18,oak) })
+  for(const e of [-.62,.62]) {
+    for(const d of [-1,1]) { beam([e,.18,d],[e,3.05,0],.095); beam([e,.95,d*.72],[e,.95,-d*.05],.05,dark) }
+    s.pole(at([e-.13,1.5,0]),at([e+.13,1.5,0]),.13,iron,.13,10)
   }
-  beam([-.85,1.5,0],[.85,1.5,0],.19)
-  beam([0,2.85,-.86],[-1.66,4.47,3.1],.19)
-  beam([0,1.5,.32],[-1.36,4.32,2.48],.1)
-  post(x-1.66,3,z+3.1,2.15,.032,shade)
-  box(x-1.66,2.68,z+3.1,.72,.68,.75,0xb68347)
-  for(const dx of [-.25,.25]) box(x-1.66+dx,2.68,z+3.1,.06,.7,.77,timber)
+  // Rims, treads and spokes.
+  const n=20,p=(e,i,r)=>{ const t=i/n*Math.PI*2; return [e,1.5+r*Math.cos(t),r*Math.sin(t)] }
+  s.as('wood',()=>{ for(const e of [-.42,.42]) for(let i=0;i<n;i++) { s.quad(at(p(e+.05,i,1.24)),at(p(e+.05,i+1,1.24)),at(p(e+.05,i+1,1.06)),at(p(e+.05,i,1.06)),pale); s.quad(at(p(e-.05,i,1.06)),at(p(e-.05,i+1,1.06)),at(p(e-.05,i+1,1.24)),at(p(e-.05,i,1.24)),pale); s.quad(at(p(e-.05,i,1.24)),at(p(e-.05,i+1,1.24)),at(p(e+.05,i+1,1.24)),at(p(e+.05,i,1.24)),pale); s.quad(at(p(e+.05,i,1.06)),at(p(e+.05,i+1,1.06)),at(p(e-.05,i+1,1.06)),at(p(e-.05,i,1.06)),dark) } })
+  s.as('board',()=>{ for(let i=0;i<n*2;i+=1) { const a=p(-.4,i/2+.04,1.1),b=p(-.4,i/2+.4,1.1),q=v=>[-v[0],v[1],v[2]]; s.quad(at(b),at(a),at(q(a)),at(q(b)),i%2?pale:oak,.8); s.quad(at(a),at(b),at(q(b)),at(q(a)),i%2?pale:oak) } })
+  for(const e of [-.42,.42]) for(let i=0;i<3;i++) beam(p(e,i*3.33+1,1.08),p(e,i*3.33+11,1.08),.04,dark,5)
+  beam([-.8,1.5,0],[.8,1.5,0],.085,dark,8)
+  // The jib reaches over the water side of the quay.
+  const foot=[0,2.75,-.9],tip=[-1.7,4.45,3.05]
+  beam(foot,tip,.12,oak,8); beam([0,1.9,.35],[-1.02,3.72,1.42],.07); beam([-.62,3,0],[.62,3,0],.1)
+  for(const t of [.12,.55,.94]) { const a=foot.map((v,i)=>v+(tip[i]-v)*t),b=foot.map((v,i)=>v+(tip[i]-v)*(t+.02)); s.pole(at(a),at(b),.135,iron,.135,8) }
+  s.pole(at([tip[0]-.05,4.36,3.02]),at([tip[0]+.05,4.36,3.02]),.13,dark,.13,12)
+  const rope=0xcdb27a; s.pole(at([0,1.62,0]),at([tip[0],4.5,3.0]),.022,rope,.022,5); s.pole(at([tip[0],4.34,3.14]),at([tip[0],1.62,3.14]),.022,rope,.022,5)
+  // A sling board with a chest and two bales.
+  const [u,v]=[x+tip[0],z+3.14],bed=y+1.0
+  for(const a of [-1,1]) for(const b of [-1,1]) s.pole([u,y+1.62,v],[u+a*.36,bed,v+b*.3],.014,rope,.014,4)
+  s.as('board',()=>s.box(u,bed,v,.8,.06,.68,oak)); s.crate(u-.17,bed+.03,v,.4); sack(s,u+.2,bed+.03,v-.02); sack(s,u+.16,bed+.17,v)
 }
 
 // Civic silhouettes. These are period-inspired inventions, not surveys of real buildings.
@@ -47,15 +56,18 @@ function landmark(plain,port) {
   const merlons=(x,y,z,r,n)=>{ for(let i=0;i<n;i++) { const a=i/n*2*Math.PI; box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.55,.7,.55,0xd9bf97) } }
   if(port==='venice') {
     const [x,z]=CORNER
-    for(let i=0;i<3;i++) box(x,.9+i*.22,z,3.3-i*.25,.22,3.3-i*.25,i%2?0xe2d3b0:pale)
-    // Brick in courses, with raised pilasters, slit windows and a white string course.
-    const brick=[0xd08a68,0xc67d5c,0xd79573,0xbd7453]
-    for(let r=0;r<18;r++) for(let j=0;j<4;j++) {
-      const s=-.93+j*.62+(r%2?.1:-.1)
-      box(x+s,1.65+r*.25,z+1.1,.6,.235,.12,brick[(r*3+j)%4]); box(x+1.1,1.65+r*.25,z+s,.12,.235,.6,brick[(r+j*3)%4])
+    for(let i=0;i<3;i++) course(plain,x,.77+i*.23,z,{sides:4,out:1.68-i*.16,h:.23,depth:.5,stones:4,paint:i%2?0xe2d3b0:0xeadcbd})
+    // Brick in running bond on the two faces in view, between raised strips that meet in small arches, with slit windows.
+    const brick=[0xc98263,0xc0775a,0xd08d6c,0xb87053,0xca8868],top=6,out=1.12
+    box(x,3.75,z,2.2,4.5,2.2,0xa9694f)
+    const lay=(u,v,w,h,d,c,t)=>{ const q=(a,b)=>[x+a,b,z+d],r=(a,b)=>[x+d,b,z-a]; k.quad(q(u,v),q(u+w,v),q(u+w,v+h),q(u,v+h),c,t); k.quad(r(u,v),r(u+w,v),r(u+w,v+h),r(u,v+h),c,t*.97) }
+    for(let r=0;r<30;r++) for(let j=0;j<8;j++) {
+      const w=.285,u=Math.max(-1.1,-1.24+j*w+(r%2)*w/2),e=Math.min(1.1,-1.24+(j+1)*w+(r%2)*w/2)
+      if(e-u>.05) lay(u,1.5+r*.15,e-u-.014,.136,out,brick[(r*3+j*7+(r*j)%4)%5],.95+((r*5+j*3)%7)*.018)
     }
-    box(x,3.75,z,2.2,4.5,2.2,0xc07a5a)
-    for(const d of [-1.08,-.36,.36,1.08]) { box(x+d,3.75,z+1.2,.2,4.5,.1,0xdca07e); box(x+1.2,3.75,z+d,.1,4.5,.2,0xdca07e) }
+    for(const d of [-1.02,-.34,.34,1.02]) { box(x+d,3.6,z+1.14,.17,4.2,.09,0xd29474); box(x+1.14,3.6,z+d,.09,4.2,.17,0xd29474) }
+    for(let i=0;i<3;i++) for(let n=0;n<8;n++) { const c=-.68+i*.68,p=t=>[c-Math.cos(t)*.255,5.66+Math.sin(t)*.255],[a,b]=[p(n*Math.PI/8),p((n+1)*Math.PI/8)]
+      k.quad([x+a[0],a[1],z+1.185],[x+b[0],b[1],z+1.185],[x+b[0],top,z+1.185],[x+a[0],top,z+1.185],0xd29474,1); k.quad([x+1.185,a[1],z-a[0]],[x+1.185,b[1],z-b[0]],[x+1.185,top,z-b[0]],[x+1.185,top,z-a[0]],0xd29474,.97) }
     for(let i=0;i<3;i++) { box(x,2.5+i*1.35,z+1.2,.2,.55,.06,shade); box(x+1.2,2.5+i*1.35,z,.06,.55,.2,shade) }
     box(x,6.12,z,2.8,.2,2.8,pale); box(x,6.3,z,2.55,.18,2.55,0xe2d3b0)
     box(x,7.05,z,1.5,1.4,1.5,0x4b3b34)
@@ -204,7 +216,7 @@ function tent(k,x,y,z,w,d,paint) {
   pole([x,y,f+.03],[x,y+h+.3,f+.03],.045,timber); pole([a-.1,y+h,z].map((v,i)=>i===0?x:v),[x,y+h,f+.35],.04,timber)
   for(const e of [-1,1]) { pole([x+e*w/2,y+.02,f],[x+e*(w/2+.35),y,f+.3],.018,0xd9c49a,.018,4); box(x+e*(w/2+.35),y+.06,f+.3,.07,.16,.07,timber) }
 }
-// Solid ground and works, houses as rows of one design each, and the painted cards for trees, carts and people.
+// Solid ground and works, houses as rows of one design each, painted cards for trees, and where people stand.
 export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
   const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
@@ -212,7 +224,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   const top=reach({steps,works}),lived=houses.length>12
   const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
   const k=kit(seed,{still:true}),market=kit(seed+1,{still:true})
-  const anchors=[],homes=[]
+  const anchors=[],homes=[],folk=[],goods=kit(seed+3,{still:true}),pair=(x,z,yaw)=>{ const [c,s]=[Math.cos(yaw)*.3,Math.sin(yaw)*.3]; folk.push({role:'merchant',x:x-c,y:.77,z:z+s,yaw:yaw-.35,act:'talk'},{role:'merchant',x:x+c,y:.77,z:z-s,yaw:yaw+Math.PI+.35,act:'listen'}) }
   const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff,at=null)=>{
     anchors.push({kind,x,y,z,width,action,tint,cell:at})
   }
@@ -283,21 +295,18 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   }
   if(!camp) {
     yard(sculptor(market),trade,style); middle(sculptor(k),style)
-    place('stand',7.1,-3.35,3.05,'market')
     if(!TOWERS.has(port)) { place('cypress',.2,-9.75,2.1); place('cypress',8.75,-9.75,2.1) }
-    place('horse',-12.4,-7.9,3,'market')
-    place('merchants',2.1,-4.3,.97)
+    stall(sculptor(goods),7.1,.77,-3.5,[0xf4ead4,hash(port,7)<.5?0xc8503c:0x4f7f8a])
+    folk.push({role:'keeper',x:7.1,y:.77,z:-3.98,yaw:-1.57,act:'sell'},{role:'woman',x:6.55,y:.77,z:-2.5,yaw:1.7,act:'browse'},{role:'merchant',x:7.55,y:.77,z:-2.45,yaw:1.2,act:'listen'})
+    pair(2.4,-4.2,.4); wagon(sculptor(goods),-14.2,.79,-8.1,0); folk.push({role:'driver',x:-12.4,y:.79,z:-7.5,yaw:-1.9,act:'lead'})
   }
-  place('merchants',1.5,-1.5,.97,'market')
-  place('porter',-.3,-1.75,.58,'market')
-  place('porter',-6.9,-.8,.57,'market')
-  place('porter',9.3,-1.2,.55,'market')
-  place('merchants',7.6,-.75,1.02,'market')
-  // Carts and teams gather as cargo does.
-  for(const [least,kind,x,z,width] of [[0,'cart',-2,-1.7,1.63],[1,'cart',-13.6,-1.5,1.76],[1,'team',18.4,-1.2,2.65],[2,'cart',5.1,-1.35,1.7],[2,'team',-20,-1,2.51],
-    [3,'cart',-9.4,-1.6,1.7],[3,'merchants',-10.9,-1.1,1],[3,'team',-16.6,-1.9,2.5],[3,'porter',3.9,-.62,.56]]) if(stir>=least) place(kind,x,z,width,'market')
-  for(const [x,z,w] of [[-14,3.4,2.73],[5.76,6.54,2.65]])
-    place('skiff',x,z,w,'market',-.115)
+  pair(1.4,-1.75,-.2)
+  // Carts and wagons gather as cargo does. The bare carts are those the hands work at.
+  LANES.slice(0,stir+1).forEach(({cart:x,pallet:to,z})=>{ const d=Math.sign(to-x); cart(sculptor(goods),x-d*(REACH+.12),.77,z,d>0?Math.PI:0); pallet(sculptor(goods),to+d*(REACH+.18),.77,z) })
+  if(stir>0) { wagon(sculptor(goods),19.6,.77,-1.35,0,{coat:0x6a4a3a,load:'casks'}); folk.push({role:'driver',x:21.3,y:.77,z:-.75,yaw:-1.7,act:'lead'}) }
+  if(stir>1&&!camp) { wagon(sculptor(goods),16.6,.79,-8.1,0,{coat:0xb08a62}); cart(sculptor(goods),-8.1,.77,-1.6,.25,{load:'casks'}) }
+  if(stir>2) pair(-11.8,-1.75,.3)
+  for(const [x,z,turn] of [[-14,3.4,.1],[5.76,6.54,-.12]]) { skiff(sculptor(goods),x,-.12,z,turn); const [a,b]=[Math.cos(turn),Math.sin(turn)]; folk.push({role:'fisher',x:x-.42*a,y:-.2,z:z+.42*b,yaw:turn,act:'mend'}) }
   for(const side of [-1,1]) {
     for(let i=0;i<10;i++) {
       const x=side*(18.3+i*3.8)
@@ -327,5 +336,5 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     post(x,.75,z,.64,.23,0xaa6e3b,.25,9)
     for(const y of [.87,1.26]) post(x,y,z,.048,.255,shade,.255,9)
   }
-  return {terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),...lots],houses:rows(homes,'town'),homes,anchors}
+  return {terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),goods.finish('goods'),...lots],houses:rows(homes,'town'),homes,anchors,folk,coast:coastOf(style)}
 }

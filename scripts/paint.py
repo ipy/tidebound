@@ -3,10 +3,7 @@
 
 Writes ui/paint.webp and ui/atlas.mjs. Needs Pillow 10+ and NumPy. Run it only when a painting changes.
 
-The camera never turns, so ground lines have fixed slopes on screen: a wall along the quay falls 0.277
-pixels per pixel to the right and a wall running inland rises 1.30. The paintings were drawn at other angles.
-The horse and its cart are sheared so that their front matches the quay exactly, and stretched part of the way
-toward the inland slope. Uprights stay upright.
+Only trees and rock are painted. Everything else in the harbor is solid: see docs/quay-life.md.
 """
 import json, math
 from pathlib import Path
@@ -14,51 +11,24 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-AX, AZ, SIN = 24, 52, .6
-NORM = math.hypot(AX, AZ)
-FRONT, SIDE = AX / AZ * SIN, AZ / AX * SIN
 # Pixels of the packed sheet per source pixel follow from how large each thing is ever drawn.
-# name: sheet, bounds, scale, [front slope, side slope], mirrored
+# name: sheet, bounds, scale
 ITEMS = {
-    'olive': ('quay', (8, 27, 509, 501), .42), 'cypress': ('quay', (576, 5, 935, 505), .46),
-    'rock': ('quay', (1032, 95, 1525, 460), .52), 'stand': ('quay', (10, 534, 483, 1004), .46),
-    'team': ('quay', (515, 568, 1014, 977), .36), 'skiff': ('quay', (1040, 621, 1521, 920), .4),
-    'heaps': ('cargo', (10, 54, 495, 431), .34), 'horse': ('cargo', (517, 97, 1022, 409), .42, (.12, 1.3)),
-    'porter': ('cargo', (1126, 31, 1452, 483), .2), 'merchants': ('cargo', (43, 522, 467, 1008), .22),
-    'cart': ('cargo', (517, 546, 982, 960), .28), 'flowers': ('cargo', (1034, 537, 1526, 976), .34, None, True),
+    'olive': ('quay', (8, 27, 509, 501), .56), 'cypress': ('quay', (576, 5, 935, 505), .56),
+    'rock': ('quay', (1032, 95, 1525, 460), .52),
 }
-WIDTH, GAP = 1024, 6
+WIDTH, GAP = 768, 6
 
 
-def cut(sheets, name, sheet, box, scale, walls=None, mirror=False):
-    image = sheets[sheet].crop(box)
-    rgba = np.asarray(image, np.float32) / 255
+def cut(sheets, sheet, box, scale):
+    rgba = np.asarray(sheets[sheet].crop(box), np.float32) / 255
     rgba[..., :3] *= rgba[..., 3:]
-    if mirror:
-        rgba = rgba[:, ::-1]
     h, w = rgba.shape[:2]
-    shear, tall = 0, 1
-    if walls:
-        front, side = walls
-        tall = ((FRONT + SIDE) / (front + side)) ** .4
-        shear = FRONT - tall * front
-    W, extra = round(w * scale), math.ceil(abs(shear) * w * scale)
-    H = math.ceil(h * scale * tall) + extra
-    lift = max(0, -shear * w * scale)
-    # Supersample through the inverse map, then average down, which keeps fine painted lines clean.
-    S = 4
-    planes = []
-    for c in range(4):
-        plane = Image.fromarray(rgba[..., c])
-        k = 1 / (scale * S)
-        plane = plane.transform((W * S, H * S), Image.AFFINE,
-                                (k, 0, 0, -shear * k / tall, k / tall, -lift / scale / tall), Image.BICUBIC)
-        planes.append(np.asarray(plane.resize((W, H), Image.BOX)))
-    out = np.clip(np.stack(planes, -1), 0, 1)
+    size = round(w * scale), round(h * scale)
+    out = np.clip(np.stack([np.asarray(Image.fromarray(rgba[..., c]).resize(size, Image.LANCZOS)) for c in range(4)], -1), 0, 1)
     solid = out[..., 3] > .42
     ys, xs = np.where(solid.any(1))[0], np.where(solid.any(0))[0]
-    t, b, l, r = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
-    return out[t:b, l:r]
+    return out[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]
 
 
 def spread(rgba):
@@ -79,8 +49,8 @@ def spread(rgba):
 
 
 def main():
-    sheets = {n: Image.open(ROOT / f'art/paint/{n}.png').convert('RGBA') for n in ('quay', 'cargo')}
-    cuts = {name: cut(sheets, name, *spec) for name, spec in ITEMS.items()}
+    sheets = {n: Image.open(ROOT / f'art/paint/{n}.png').convert('RGBA') for n in ('quay',)}
+    cuts = {name: cut(sheets, *spec) for name, spec in ITEMS.items()}
     # Shelf packing, tallest first.
     x = y = GAP
     shelf, spots = 0, {}

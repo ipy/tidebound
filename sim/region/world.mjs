@@ -1,7 +1,7 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,sightOf,VALUE,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING,wrap,jump,TURN,frozen,PASSAGE_IDS} from './nav.mjs'
 import {sound,soundHour,buyChart,sellChart,shiftSands,touch,openPort} from './passages.mjs'
 import {townDay,make,target,buyAt,sellAt,growth,manned,glut,USUAL,total} from './market.mjs'
@@ -189,7 +189,7 @@ function dock(w,s,id) {
 function discoveries(w) {
   const s=flagship(w)
   if(!s||s.port) return
-  for(const [id,at] of Object.entries(SITES)) if(!w.found[id]&&distance([s.x,s.y],at)<(id==='cattaro'?9:FAR.includes(id)?42:6)) {
+  for(const [id,at] of Object.entries(SITES)) if(!w.found[id]&&distance([s.x,s.y],at)<sightOf(id)) {
     w.found[id]={hour:w.hour,sold:false}
     note(w,'found',{site:id}); chronicle(w,'found',{site:id}); earn(w,15)
   }

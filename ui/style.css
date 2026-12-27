@@ -127,6 +127,11 @@ h3{font:700 17px/1.2 var(--title);margin:17px 0 5px;color:var(--red)}
 .gain{color:var(--green)}
 .why{display:block;color:var(--red);margin-top:4px}
 
+/* Wood lies under the nine pieces of a frame, so that no paper shows through their joints at odd zoom levels. */
+:is(#panel,.card,#helm,.orders,.spot,#opening) button:not(:where(.stud,.name,#close)),.file{background:linear-gradient(var(--under,#5d402b) 0 0) center/calc(100% - 10px) calc(100% - 10px) no-repeat border-box}
+:is(#panel,.card,#helm,.orders,#opening) button[aria-pressed=true]{--under:#1d4348}
+:is(#panel,.card,#opening) button.main{--under:#7c2a22}
+:is(.board,#panel.placing,#helm:not(:empty),.plate,.orders){background:linear-gradient(#573a28 0 0) center/calc(100% - 36px) calc(100% - 24px) no-repeat border-box}
 /* ---- keys ----
    One key, three sizes: 44px, 34px with a finer rim for rows of figures, and 52px for entries of a list. Color alone marks the main order. */
 :is(#panel,.card,#helm,.orders,.spot,#opening) button:not(:where(.stud,.name,#close)),.file{border:13px solid transparent;border-image:var(--key);padding:0 5px;min-height:44px;line-height:1.15;color:var(--ivory);text-shadow:0 1px 2px #140703;font-weight:600;transition:filter .12s,transform .08s}
@@ -190,9 +195,9 @@ article .name .pic{width:66px;height:66px;margin:-4px 0}
 .bar{display:flex;align-items:center;gap:6px;min-width:0}
 .bar small:first-child{min-width:3.6em}
 .bar small:last-child{min-width:2em;text-align:right}
-.bar i,.gun i{flex:1;height:11px;background:#2b150a;border:1.500px solid #c6923f;border-radius:6px;overflow:hidden;min-width:30px;box-shadow:0 1px 1px #fff6,inset 0 1px 3px #000}
-.bar b,.gun b{display:block;height:100%;background:linear-gradient(#a6dca0,#3d8d62 45%,#1f5a45);transition:width .3s}
-.bar.low b{background:linear-gradient(#f3a07a,#c23a22 45%,#7a1c12)}
+.bar i,.gun i{flex:1;height:11px;background:#4a3324;border:1.500px solid #a5834c;border-radius:6px;overflow:hidden;min-width:30px;box-shadow:inset 0 1px 2px #0008}
+.bar b,.gun b{display:block;height:100%;background:linear-gradient(#8fae8a,#557f68 50%,#40634f);transition:width .3s}
+.bar.low b{background:linear-gradient(#d08a6a,#a3402c 50%,#77291c)}
 #panel.placing{top:auto;right:auto;left:50%;bottom:112px;width:min(940px,96vw);max-height:none;transform:translateX(-50%);padding:0;color:var(--ivory);background:none;border:21px solid transparent;border-image:var(--board);filter:drop-shadow(0 6px 9px #000a);animation:none}
 #panel.placing::before{display:none}
 #panel.placing .body{display:grid;grid-template-columns:225px minmax(0,1fr) 224px;gap:6px 20px;align-items:center;min-height:92px;padding:0 4px;margin:-9px 0;overflow:visible}
@@ -382,7 +387,8 @@ details .seg{margin:6px 0}
 .many .choice.last:nth-child(odd){grid-column:1/-1}
 .choice .why{display:block;text-align:center;margin-top:2px}
 .choice .main:disabled{opacity:.75}
-.choice .asks{display:block;text-align:center;margin-top:2px;color:#5f4526}
+.choice .asks{color:#5f4526}
+.choice>small{display:block;text-align:center}
 .talk .stack .stack{margin:0;grid-column:1/-1}
 .bust{position:absolute;left:36px;bottom:26px;width:226px;z-index:3;background:#33200f}
 .bust .face{box-shadow:none}

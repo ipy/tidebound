@@ -8,6 +8,10 @@ A rival house is a few ships and a price list until it has a memory. Each head n
 
 Excluded: gifts to raise an opinion, daily visits, romance, a branching main plot, any house that must be destroyed.
 
+## What a choice says before it is made
+
+Every choice in a house's matter, a map sheet or a companion's story states under its button what it costs and pays, which companion it needs and where they sign on, where a place can be sighted, and whose standing it lowers. What people do about it later is left to the story.
+
 ## Regard
 
 A number from −100 to 100 per house, starting at 0. The parley card and the company panel show it as one of five words with the latest cause.

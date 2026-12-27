@@ -724,6 +724,9 @@ goal.back|{name}在{port}等你再去一趟|{name}在{port}等你再去一趟|{n
 goal.wait|{name}的事还没有结果，过些日子再看|{name}的事還沒有結果，過些日子再看|{name}’s affair needs some weeks to bear fruit|{name}の件は、結果が出るまでしばらくかかる|El asunto de {name} tardará unas semanas en dar fruto
 ask.cost|付 {n}|付 {n}|You pay {n}|{n} を払う|Pagas {n}
 ask.pay|得 {n}|得 {n}|You receive {n}|{n} を得る|Recibes {n}
+ask.mate|需要{name}同行，可在{port}招募|需要{name}同行，可在{port}招募|Needs {name}, who can be signed on in {port}|{name}の同行が必要。{port}で仲間にできる|Hace falta {name}, a quien se contrata en {port}
+ask.see|在{port}附近的海上就能望见|在{port}附近的海上就能望見|It can be seen from the sea near {port}|{port}近くの海から見える|Se ve desde el mar cerca de {port}
+ask.grudge|{who}会记恨你|{who}會記恨你|{who} will hold it against you|{who}の恨みを買う|Te guardarán rencor: {who}
 ask.goods|交出 {what}|交出 {what}|You hand over {what}|{what} を渡す|Entregas {what}
 about.venice|兵工厂一天能装好一艘战船，全城没有一条能走马车的路。|兵工廠一天能裝好一艘戰船，全城沒有一條能走馬車的路。|The Arsenal can fit out a galley in a day, and there is not a road in the city for a cart.|造船所は一日でガレー船を仕上げる。馬車の通れる道は一本もない。|El Arsenal apresta una galera en un día, y no hay en la ciudad una calle para un carro.
 about.fiume|哈布斯堡家在亚得里亚海的一扇小门，山上的铁从这里下海。|哈布斯堡家在亞得里亞海的一扇小門，山上的鐵從這裡下海。|A small Habsburg door on the Adriatic. Iron from the hills goes to sea here.|ハプスブルク家がアドリア海に開いた小さな戸口。山の鉄がここから海へ出る。|Una pequeña puerta de los Habsburgo al Adriático. El hierro de los montes sale aquí al mar.

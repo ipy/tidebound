@@ -1,5 +1,5 @@
 // Pure functions from world and interface state to markup. No DOM access, so tests can render every panel.
-import {GOOD_IDS,PORTS,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
+import {GOOD_IDS,PORTS,PORT_IDS,SITES,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
 import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
 import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
@@ -46,10 +46,10 @@ export const dater=lang=>{
 export function kit(w,ui,t,dates) {
   const cash=purse(w,'you'),here=whereabouts(w),flag=flagship(w)
   const id=o=>Object.values(o).join('-').replace(/[^\w-]/g,'_')
-  // A button that issues one command. A refusal shows its reason.
-  const act=(label,cmd,{cls='',ask='',key=id(cmd)}={})=>{
-    const error=step(w,cmd).error
-    return `<button id="do-${key}" class="${cls}" data-cmd='${esc(JSON.stringify(cmd))}'${ask?` data-ask="${esc(ask)}"`:''}${error?` disabled title="${esc(refusal(t,error))}"`:''}>${label}</button>${error&&/main|tell/.test(cls)?`<small class="why">${refusal(t,error)}</small>`:''}`
+  // A button that issues one command. A refusal shows its reason. Terms stand below, and replace a reason they already explain.
+  const act=(label,cmd,{cls='',ask='',key=id(cmd),terms=null}={})=>{
+    const error=step(w,cmd).error,under=[error&&/main|tell/.test(cls)&&!terms?.explains.includes(error)&&refusal(t,error),terms?.text&&`<span class="asks">${terms.text}</span>`].filter(Boolean)
+    return `<button id="do-${key}" class="${cls}" data-cmd='${esc(JSON.stringify(cmd))}'${ask?` data-ask="${esc(ask)}"`:''}${error?` disabled title="${esc(refusal(t,error))}"`:''}>${label}</button>${under.length?`<small class="why">${under.join('<br>')}</small>`:''}`
   }
   const set=(label,key,value,{cls='',on=ui[key]===value}={})=>`<button id="set-${key}-${value}" class="${cls}" data-set="${key}" data-value="${esc(value)}"${press(on)}>${label}</button>`
   const pick=(key,options,name,value=ui[key])=>`<select id="sel-${key}" data-set="${key}" aria-label="${esc(name)}">${options.map(([v,l,dead])=>Array.isArray(l)?`<optgroup label="${esc(v)}">${l.map(o=>`<option value="${esc(o[0])}"${o[0]===value?' selected':''}>${o[1]}</option>`).join('')}</optgroup>`:`<option value="${esc(v)}"${v===value?' selected':''}${off(dead)}>${l}</option>`).join('')}</select>`
@@ -412,12 +412,17 @@ function lasting(t,choice) {
   return EFFECT[choice]?t('effect.'+EFFECT[choice]):null
 }
 // What a companion's choice asks at once. House matters name their price in the choice itself.
-function asks(t,choice) {
-  const [book,who,way]=choice.split('.')
-  if(book!=='tale') return ''
-  const {cost,pay,goods}=MATES[who].parts[way[0]-1][way[1]]
-  const said=[cost&&t('ask.cost',{n:cost}),pay&&t('ask.pay',{n:pay}),goods&&t('ask.goods',{what:Object.entries(goods).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})].filter(Boolean)
-  return said.length?`<small class="asks">${said.join(' · ')}</small>`:''
+// What a choice costs and gives, whom it needs, and who will remember it. A captain should not learn that afterwards.
+function asks(w,t,choice) {
+  const [book,who,way]=choice.split('.'),said=[],explains=[],port=id=>t('port.'+id)
+  const deal=book==='tale'?MATES[who].parts[way[0]-1][way[1]]:book==='house'?HOUSES[who].ways[way]:book==='atlas'?SHEETS[who]?.ways[way]:null
+  if(book==='tale') { const {cost,pay,goods}=deal
+    if(cost) said.push(t('ask.cost',{n:cost})); if(pay) said.push(t('ask.pay',{n:pay})); if(goods) said.push(t('ask.goods',{what:Object.entries(goods).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})) }
+  if(deal?.mate&&!w.mates[deal.mate]) explains.push('alone'),said.push(t('ask.mate',{name:t('mate.'+deal.mate),port:port(MATES[deal.mate].home)}))
+  if(deal?.site&&!w.found[deal.site]) explains.push('unseen'),said.push(t('ask.see',{port:port(nearestPort(...SITES[deal.site],PORT_IDS))}))
+  const angry=choice==='atlas.senate'?['portugal','spain'].map(f=>realm(t,f)):deal?.standing<0?[deal.flag?realm(t,deal.flag):port(SHEETS[who].port)]:Object.entries(deal?.stand??{}).filter(([,n])=>n<0&&book==='house').map(([id])=>port(id))
+  if(angry.length) said.push(t('ask.grudge',{who:angry.join(', ')}))
+  return {explains,text:said.join(' · ')}
 }
 const nextPartOf=id=>MATES[id].parts[2].at
 const matter=(w,t,id)=>w.houses[id].stage===1?t('goal.house.'+id):answered(w,id)?t('goal.back',{name:t('head.'+id),port:t('port.'+COMPANIES[id].home)}):t('goal.wait',{name:t('head.'+id)})
@@ -587,7 +592,7 @@ export function card(k) {
   if(ui.rise) return wrap(t('rank.'+ui.rise.rank),`<div class="laurel">${pic('star')}</div><p><b>${t('rank.up')}</b></p><p>${t('rank.gift',{gift:ui.rise.gift})}</p>`,`<button id="card-close" class="main" data-ui="shut">${t('continue')}</button>`,'honor')
   if(ui.find) return wrap(t('discovery'),`${plate(ui.find)}<p>${t('site.'+ui.find)}</p><p class="hint">${t('sellFind',{n:accountValue(w,ui.find)})} · ${t('e.mapmaker')}</p>`,shut(t('continue')),'find')
   const here=scenes(w),now=here.find(s=>s.id===ui.story)??here[0]
-  if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>${now.recall?`<p>${t('story.'+(now.book==='mate'?`tale.${now.who}.r`:now.id+'.')+now.recall)}</p>`:''}`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main'})}${asks(t,c)}</div>`).join('')+`<div class="choice last">${now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:`${shut(t('do.later'))}<small class="asks">${t('later.note')}</small>`}</div>`,now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
+  if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>${now.recall?`<p>${t('story.'+(now.book==='mate'?`tale.${now.who}.r`:now.id+'.')+now.recall)}</p>`:''}`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main',terms:asks(k.w,t,c)})}</div>`).join('')+`<div class="choice last">${now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:`${shut(t('do.later'))}<small class="asks">${t('later.note')}</small>`}</div>`,now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
   if(ui.shore) return F.shoreCard(k,wrap,shut)
   if(ui.parley) {
     const {rival,kind,good,price,reply,busy}=ui.parley,name=t('head.'+rival),pact=w.pacts.find(p=>p.rival===rival)
