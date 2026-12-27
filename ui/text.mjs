@@ -287,7 +287,7 @@ continue|继续|繼續|Continue|続ける|Continuar
 note.arrived|{ship} 抵达{port}|{ship} 抵達{port}|{ship} reached {port}|{ship}が{port}に入港|{ship} llegó a {port}
 note.waypoint|{ship} 到达航点|{ship} 到達航點|{ship} is at the waypoint|{ship}が針路点に到達|{ship} está en el punto fijado
 note.aground|{ship} 触岸停住|{ship} 觸岸停住|{ship} touched ground|{ship}が座礁しかけた|{ship} tocó fondo
-note.hungry|{ship} 给养耗尽|{ship} 給養耗盡|{ship} is out of stores|{ship}の糧食が尽きた|{ship} se quedó sin víveres
+note.hungry|{ship}给养耗尽，船员开始病倒|{ship}給養耗盡，船員開始病倒|{ship} is out of stores and hands are falling sick|{ship}の糧食が尽き、船員が倒れ始めた|{ship} se quedó sin víveres y la tripulación enferma
 note.foundered|{ship} 在风暴中沉没|{ship} 在風暴中沉沒|{ship} foundered in the gale|{ship}が荒天で沈没|{ship} se hundió en el temporal
 note.rescued|你获救后抵达{port}|你獲救後抵達{port}|You were brought safe to {port}|救助され{port}に着いた|Te llevaron a salvo a {port}
 note.turnedAway|{port}拒绝 {ship} 入港|{port}拒絕 {ship} 入港|{port} turned {ship} away|{port}が{ship}の入港を拒否|{port} rechazó al {ship}

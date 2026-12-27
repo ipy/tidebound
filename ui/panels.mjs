@@ -142,7 +142,7 @@ const views={
     const {w,ui,t,dates}=k
     if(!k.flag&&!mine(w).length) return `<p>${t('passageNote')}</p><div class="stack">${portsIn(w,PORTS[k.here].sea).filter(id=>id!==k.here).map(id=>k.act(t('passage',{to:t('port.'+id)}),{type:'passage',to:id})).join('')}</div>`
     const s=mover(w,ui),wide=!inAdriatic(s.x,s.y)
-    const zoom=`<span class="seg even">${['sea','world'].map(id=>`<button id="view-${id}" data-ui="view" data-value="${id}">${t('view.'+id)}</button>`).join('')}</span><label class="row"><span>${t('destination')}</span>${k.pick('to',[['','·'],...bySea(t,w.ports.map(p=>p.id).filter(id=>id!==s.port),PORTS[s.port??nearestPort(s.x,s.y,w.ports.map(p=>p.id))].sea)],t('destination'),ui.at?'':ui.to??'')}</label>`
+    const zoom=`<span class="seg even">${['sea','world'].map(id=>`<button id="view-${id}" data-ui="view" data-value="${id}">${t('view.'+id)}</button>`).join('')}</span><label class="row"><span>${t('destination')}</span>${k.pick('to',[['',ui.at?t('waypoint'):'·'],...bySea(t,w.ports.map(p=>p.id).filter(id=>id!==s.port),PORTS[s.port??nearestPort(s.x,s.y,w.ports.map(p=>p.id))].sea)],t('destination'),ui.at?'':ui.to??'')}</label>`
     const list=mine(w).length>1?`<label class="row">${k.pick('mover',mine(w).map(o=>[o.id,`${esc(o.name)} · ${place(w,o,t)}`]),t('nav.fleet'),s.id)}</label>`:''
     const now=zoom+(list?'':`<p class="route"><b>${esc(s.name)}</b> · ${place(w,s,t)} · ${t('draught',{n:draught(s)})}</p>`)
     const ahead=wide?`<p class="hint">${t('seasons')}</p>`:`<p class="hint">${t('forecast',{wind:t('wind.'+w.weather.next),n:t('hours',{n:Math.max(1,w.weather.until-w.hour)})})}</p>`

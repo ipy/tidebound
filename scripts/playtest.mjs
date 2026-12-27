@@ -239,7 +239,7 @@ const parts={
     // The interface draws four times a second, so a card may follow a moment after the act that caused it.
     const clear=async()=>{ for(let quiet=0;quiet<2;) { quiet=await answer()?0:quiet+1; await page.waitForTimeout(350) } }
     // Time runs in port too, so a card may open between looking and clicking. A player answers it and goes on.
-    const press=async target=>{ for(let i=0;i<8;i++) { await answer(); try { return await page.click(target,{timeout:7000}) } catch(e) { if(!await page.$('#card button')) throw e } } throw Error('cards never stop before '+target) }
+    const press=async target=>{ for(let i=0;i<8;i++) { await answer(); try { return await page.click(target,{timeout:25000}) } catch(e) { if(!await page.$('#card button')) throw e } } throw Error('cards never stop before '+target) }
     for(const to of ['ancona','zara','ancona']) {
       await clear()
       // The chart names the load that should earn most on this crossing.

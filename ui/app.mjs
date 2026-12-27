@@ -3,7 +3,7 @@ import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/wor
 import {idle} from '../sim/region/idle.mjs'
 import {mood} from '../sim/region/houses.mjs'
 import {awaiting} from '../sim/region/story.mjs'
-import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,worksAt} from '../sim/region/data.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,worksAt,WRECK} from '../sim/region/data.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
@@ -527,7 +527,7 @@ const uiActions={
   yes() { const {run}=ui.ask; ui.ask=null; run() },
   story(value) { ui.story=value||true },
   // Someone who still waits here speaks again. Otherwise the chart shows the way.
-  goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } },
+  goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } else if(world.story.stage===1) { ui.at=[...WRECK]; ui.to=null } },
   parley(value) { ui.parley=talk(value) },
   shore(value) { ui.shore={id:value,name:null,good:null} },
   toShore() { ui.at=[...MOUTH[ui.shore.id]]; ui.to=null; ui.shore=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },

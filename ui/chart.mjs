@@ -110,13 +110,18 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
       if(w.found[id]) star(x,y,5,'#2b5f6d')
       else if(FAR.includes(id)) { g.font=`italic 600 ${near?17:13}px ${font}`; g.fillStyle='#2b5f6dc0'; g.fillText('?',x,y) }
     }
-    if(w.story.stage===1) { const [x,y]=on(...WRECK); g.strokeStyle='#a8351f'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x-6,y-6); g.lineTo(x+6,y+6); g.moveTo(x+6,y-6); g.lineTo(x-6,y+6); g.stroke() }
-    if(w.cache) { const [x,y]=on(...w.cache); g.strokeStyle='#a8351f'; g.lineWidth=4; g.beginPath(); g.moveTo(x-8,y-8); g.lineTo(x+8,y+8); g.moveTo(x+8,y-8); g.lineTo(x-8,y+8); g.stroke() }
     const right=Math.min(W,left+SX*scale),foot=Math.min(H-(phone?0:86),top+SY*scale),edge=Math.max(0,left)
     const taken=[[edge,foot-64,edge+150,foot]],free=b=>b[0]>2&&b[2]<W-2&&!taken.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])
     const order=w.ports.map(p=>p.id).sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)
     const spots=order.map(id=>[id,...on(...MOUTH[id])]).filter(([,x,y])=>x>-20&&y>-20&&x<W+20&&y<H+20)
     const dot=near?6.5:phone?4.2:5
+    // Places to search: a red cross. A click near one sets the course on it exactly.
+    for(const at of [w.story.stage===1&&WRECK,w.cache].filter(Boolean)) {
+      const [x,y]=on(...at),r=9; taken.push([x-r-3,y-r-3,x+r+3,y+r+3]); hits.push({x,y,r:phone?24:20,at})
+      g.lineCap='round'
+      for(const [ink,wide] of [['#f6e6c3',8],['#a8241a',4]]) { g.strokeStyle=ink; g.lineWidth=wide; g.beginPath(); g.moveTo(x-r,y-r); g.lineTo(x+r,y+r); g.moveTo(x+r,y-r); g.lineTo(x-r,y+r); g.stroke() }
+      g.lineCap='butt'
+    }
     // Shores already surveyed: a peg with a strip of cloth.
     for(const [id,at] of shores) {
       const [x,y]=on(...at); taken.push([x-7,y-12,x+9,y+4])
@@ -252,6 +257,7 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
     if(hit?.port) onPort(hit.port)
     else if(hit?.ship) onShip(hit.ship)
     else if(hit?.shore) onShore(hit.shore)
+    else if(hit?.at) onSea([...hit.at])
     else { const at=[(x-ox)/scale,(y-oy)/scale]; if(isSea(...at)) onSea(at) }
   }
   return {extent,show(next,box) { model=next; resize(); frame(box); draw() },frame(box) { resize(); frame(box); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() },

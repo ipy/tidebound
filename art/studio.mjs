@@ -59,7 +59,7 @@ function water(u,s,mirror) {
         vec2 uv=gl_FragCoord.xy/size+slope*vec2(.05,.07); vec4 m=vec4(0.); for(float i=-3.;i<=3.;i++){ vec4 q=texture2D(mirror,uv+vec2(w.y*.004,.006)*i); m+=vec4(q.rgb*q.a,q.a)/7.; }
         c=mix(c,m.rgb/max(m.a,.001)*vec3(.72,.84,.9),m.a*.62);
         float s=max(dot(r,normalize(sun)),0.); c+=sunColor*(pow(s,90.)*.75+pow(s,12.)*.10);
-        for(int i=0;i<4;i++) if(lampAt[i].w>0.) { vec3 l=lampAt[i].xyz-at; float d=length(l); c+=vec3(1.,.62,.24)*lampAt[i].w*(pow(max(dot(r,l/d),0.),26.)*1.1+.35/(1.+d*d)); }
+        for(int i=0;i<4;i++) if(lampAt[i].w>0.) { vec3 l=lampAt[i].xyz-at; float d=length(l); c+=vec3(1.,.62,.24)*lampAt[i].w*(pow(max(dot(r,l/d),0.),120.)*.35+.22/(1.+d*d)); }
         float white=smoothstep(.72,1.02,h+w.x*.55+.12*soft(a*9.))*fade*smoothstep(.12,.4,tall);
         float lace=soft(a*7.+w.yz)*.6+soft(a*17.)*.4;
         for(int i=0;i<8;i++) { float d=within(a+(lace-.5)*.25,foam[i],foamTurn[i]); float near=smoothstep(1.55,.9,d),fine=soft(a*31.)*.5+soft(a*13.+w.yz)*.5; white=max(white,near*smoothstep(.62-.5*near,.95-.3*near,lace*.55+fine*.55)); }
@@ -111,10 +111,12 @@ export function parcel(k,w,h,d,paint=0xd9b787) {
   k.soft(()=>k.as('lime',()=>{ for(let j=0;j<m;j++) for(let i=0;i<n;i++) k.quad(p(j,i),p(j+1,i),p(j+1,i+1),p(j,i+1),paint) }),80)
   for(const t of tie) for(const o of [-.45,.45]) k.soft(()=>{ const j=(t*2+1)/2*m+o; for(let i=0;i<n;i++) k.pole(p(j,i,.03),p(j,i+1,.03),.021,0x8a6a40,.021,6) })
 }
+// A sea-worn boulder: a fine mesh with rounded ledges and seams, dark and wet at the waterline.
 export function rock(k,x,y,z,w,h,d,seed) {
-  const r=randomSource(seed),n=26,phase=[r()*6,r()*6,r()*6],rows=Array.from({length:12},(_,j)=>{ const t=j/11; return [Math.max(0,Math.cos(t*1.5708))**.55,-.35+1.4*t] }),rough=rows.map(([,v])=>Array.from({length:n},(_,i)=>{ const a=i/n*6.2832; return 1+.16*Math.sin(3*a+phase[0]+v*1.7)+.1*Math.sin(5*a+phase[1]-v*4)+.07*Math.sin(9*a+phase[2]+v*9)+(r()-.5)*.07 }))
-  const p=(i,j)=>{ const t=i%n/n*6.2832,e=rows[j][0]*rough[j][i%n]; return [x+Math.cos(t)*w*e,y+h*(rows[j][1]+(rough[j][i%n]-1)*.24),z+Math.sin(t)*d*e] }
-  k.soft(()=>k.as('coral',()=>{ for(let j=1;j<rows.length;j++) for(let i=0;i<n;i++) k.quad(p(i,j-1),p(i+1,j-1),p(i+1,j),p(i,j),[0x4f4a42,0x5d5548,0x7d6d56,0x9c8768,0xb39a76,0xc2aa84,0xcbb48e,0xd2bc97,0xd6c19c,0xd8c4a0,0xdac6a2][j-1]) }),62)
+  const r=randomSource(seed),n=72,m=30,phase=Array.from({length:6},()=>r()*6.28),wave=(a,v)=>.15*Math.sin(2*a+phase[0]+v*1.2)+.09*Math.sin(3*a+phase[1]-v*2.4)+.05*Math.sin(5*a+phase[2]+v*4)-.05*Math.abs(Math.sin(4*a+phase[3]+v*2.2))**.5-.035*Math.abs(Math.sin(v*7+phase[4]+.7*Math.sin(2*a+phase[5])))**.4
+  const p=(i,j)=>{ const a=i%n/n*6.2832,t=j/m,v=-.35+1.4*t,e=Math.max(0,Math.cos(t*1.5708))**.55*(1+wave(a,v)); return [x+Math.cos(a)*w*e,y+h*(v+wave(a,v)*.3*(1-t*t)),z+Math.sin(a)*d*e] }
+  const stops=[0x3f4238,0x565345,0x8a7c65,0xb19d80,0xc7b494,0xd3c2a2],tone=(i,j)=>{ const v=Math.min(4.999,Math.max(0,j/m*6.4+wave(i/n*6.2832,j/m)*5)),q=Math.floor(v); return new T.Color(stops[q]).lerp(new T.Color(stops[q+1]),v-q).getHex() }
+  k.soft(()=>k.as('wash',()=>{ for(let j=1;j<=m;j++) for(let i=0;i<n;i++) k.quad(p(i,j-1),p(i+1,j-1),p(i+1,j),p(i,j),tone(i,j)) }),80)
 }
 export const boards=(k,{w,h,z,tone=0x7a5230,row=.42,skin='wood'})=>{ for(let y=0,i=0;y<h;y+=row,i++) { const c=new T.Color(tone).multiplyScalar(.9+((i*7)%5)*.05).getHex(); k.as(skin,()=>k.box(0,y+row/2,z,w,row-.025,.12,c)) } }
 
