@@ -41,7 +41,7 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
     scale=Math.max(fit,Math.min(9,Math.min(w/(x1-x0),h/(y1-y0))))
     // A small sheet cannot show the whole home sea legibly, so it closes in on the leg ahead.
     const lane=model?.paths[model.style]
-    if(small()&&x1-x0<=WIDTH&&lane) {
+    if(small()&&x1-x0<=WIDTH&&lane?.every(p=>p[0]>=x0&&p[0]<=x1&&p[1]>=y0&&p[1]<=y1)) {
       const xs=lane.map(p=>p[0]),ys=lane.map(p=>p[1]),[l,r,t,b]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]
       scale=Math.max(scale,Math.min(canvas.clientWidth/250,(w-60)/(r-l),h/(b-t))); return look((l+r)/2,(t+b)/2)
     }

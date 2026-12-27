@@ -535,7 +535,7 @@ export function helm(k) {
 export function battle(k) {
   const {w,ui,t}=k,b=w.battle
   if(!b) return ''
-  const me=b.ships.find(s=>s.id===b.mine),plate=s=>`<div class="plate ${s.side?'foe':'own'} ${s.state!=='active'&&s.state!=='held'?'out':''}"><b>${s.side&&shipOf(w,s.id)?.owner==='raider'?t('raider.'+shipOf(w,s.id).base):esc(s.name)}</b>${s.state!=='active'&&s.state!=='held'?`<small>${t(s.state==='away'?'result.parted':'result.'+s.state)}</small>`:''}${k.bar(t('hullState'),s.hp,maxHull(s))}${k.bar(t('rigState'),s.rig,100)}${k.bar(t('crew'),s.crew,s.crew0,.45)}</div>`
+  const me=b.ships.find(s=>s.id===b.mine),plate=s=>`<div class="plate ${s.side?'foe':'own'} ${s.state!=='active'&&s.state!=='held'?'out':''}"><b>${s.side&&shipOf(w,s.id)?.owner==='raider'?t('raider.'+shipOf(w,s.id).base):esc(s.name)}</b>${s.state!=='active'&&s.state!=='held'?`<small>${t(s.state==='away'?'result.parted':'result.'+s.state)}</small>`:''}${k.bar(t('hullState'),s.hp,maxHull(s))}${k.bar(t('rigState'),s.rig,100)}${k.bar(t('crew'),s.crew,s.crew0,.45)}${s.hands0>s.crew0?k.bar(t('levy.title'),s.troops,s.hands0-s.crew0,.45):''}</div>`
   const full=11
   const gun=side=>`<span class="gun ${me[side]?'':'ready'}"><small>${t(side)}</small><i><b style="width:${Math.round(100*(1-Math.min(1,me[side]/full)))}%"></b></i></span>`
   const order=(label,data,on,id)=>`<button id="${id}" data-order='${JSON.stringify(data)}'${press(on)}>${label}</button>`
@@ -577,7 +577,7 @@ export function card(k) {
   }
   if(w.pending?.kind==='raid') {
     const foes=w.pending.foes.map(id=>shipOf(w,id)),me=flagship(w)
-    return wrap(t('raidTitle'),`<p>${t('raidText',{who:t('raider.'+foes[0].base),n:foes.length,crew:foes.reduce((n,s)=>n+Math.round(s.crew),0),mine:Math.round(me.crew)})}</p><p class="hint">${t('guns')} ${gunsOf(me)} · ${t('hullState')} ${Math.round(me.hp)}/${maxHull(me)}</p>`,
+    return wrap(t('raidTitle'),`<p>${t('raidText',{who:t('raider.'+foes[0].base),n:foes.length,crew:foes.reduce((n,s)=>n+Math.round(s.crew),0),mine:Math.round(me.crew)})}</p><p class="hint">${t('guns')} ${gunsOf(me)} · ${t('hullState')} ${Math.round(me.hp)}/${maxHull(me)}${me.troops?` · ${t('levy.title')} ${me.troops}`:''}</p>`,
       `${['fight','flee','officer'].map(c=>`<button id="raid-${c}" data-cmd='${JSON.stringify({type:'encounter',choice:c})}'>${t('raid.'+c)}</button>`).join('')}${k.act(t('raid.pay',{n:tribute(w)}),{type:'encounter',choice:'pay'})}`,'',vignette('raid'))
   }
   if(w.pending?.kind==='chance') {

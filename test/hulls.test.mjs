@@ -46,3 +46,11 @@ test('houses and rulers sail hulls that exist, from ports that sell some of thei
   for(const id of Object.keys(CULTURES)) for(const list of Object.values(FLEETS[id])) for(const h of list) assert.ok(HULLS[h],id+' '+h)
   for(const id of PORT_IDS) for(const h of PORTS[id].sells) assert.ok(HULLS[h],id+' '+h)
 })
+test('soldiers hold the rail beside a thin crew, and fall beside it',()=>{
+  const ship=(id,hull)=>({id,name:id,hull,refit:[],hp:HULLS[hull].hp,rig:100,crew:HULLS[hull].crew})
+  const fight=troops=>{ let won=0,lost=0; for(let seed=1;seed<=20;seed++) {
+    const b=resolve(createBattle([{ship:{...ship('a','brigantine'),crew:8,troops},side:0,goal:'fight'},{ship:{...ship('b','fusta'),crew:24},side:1,goal:'seize'}],{from:seed,knots:12},seed)),me=b.ships[0]
+    won+=me.state!=='struck'&&me.state!=='sunk'; lost+=troops-me.troops; assert.ok(me.troops>=0&&me.troops<=troops&&me.crew>=0)
+  } return {won,lost} }
+  const bare=fight(0),held=fight(40); assert.ok(held.won>=bare.won+5); assert.ok(held.lost>0)
+})

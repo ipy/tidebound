@@ -24,7 +24,7 @@ War stays on ports and their approaches. No inland map, no land empire, no victo
 
 | Step | Rule |
 | --- | --- |
-| Soldiers | Hired in ports, limited by their size. Four to a unit of hold. They draw wages |
+| Soldiers | Hired in ports, limited by their size. Four to a unit of hold. They draw wages. At sea they fight beside the crew when ships are boarded, and share the losses, but do not work sails or guns |
 | Strength | Garrison grows with population. Walls grow with the garrison. A battery helps its owner |
 | Blockade | Needs 12 guns off the harbor mouth. Rivals stay away and overland supply falls to a quarter, so real stock runs down. A starving garrison shrinks. The besieger eats its own stores |
 | Bombardment | By day, uses powder. Breaks walls. The walls shoot back until they fall |

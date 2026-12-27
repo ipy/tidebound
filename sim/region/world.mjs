@@ -245,6 +245,7 @@ export function settle(w,b) {
     const s=shipOf(w,r.id)
     if(!s) continue
     s.hp=Math.max(1,Math.round(r.hp)); s.rig=Math.max(5,Math.round(r.rig)); s.crew=Math.max(2,Math.round(r.crew+(aboard(w,s,'surgeon')&&r.state!=='sunk'?Math.max(0,s.crew-r.crew)/2:0)))
+    if(s.troops) s.troops=Math.round(r.troops)
     s.quiet=Math.max(s.quiet,w.hour+(s.owner==='raider'?110:0)); s.spared=w.hour+40; s.prey=null
     if(r.state==='sunk') {
       for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]

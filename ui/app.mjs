@@ -370,9 +370,9 @@ function map(fresh) {
   if(!fresh) return chart.update(model)
   chart.show(model,view())
 }
-// The page the chart opens on: the sea around the ship, stretched to hold a far destination.
-function view() {
-  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y,world.ports.map(p=>p.id)),goal=ui.at||(ui.to&&MOUTH[ui.to]),box=chart.extent(PORTS[at].sea)
+// The page the chart opens on: the sea around the ship, stretched to hold a far destination unless the sea alone is asked for.
+function view(stretch=true) {
+  const s=mine(world).length||flagship(world)?P.mover(world,ui):null,at=s?.port??whereabouts(world)??nearestPort(s.x,s.y,world.ports.map(p=>p.id)),goal=stretch&&(ui.at||(ui.to&&MOUTH[ui.to])),box=chart.extent(PORTS[at].sea)
   const spots=[s?[s.x,s.y]:MOUTH[at],...(goal?[goal]:[]),...(s&&goal?quote(world,s,goal,ui.style)?.points??[]:[])]
   const m=box[2]<500&&spots.every(p=>inAdriatic(...p))?0:180
   return [Math.min(box[0],...spots.map(p=>p[0]-m)),Math.min(box[1],...spots.map(p=>p[1]-m)),Math.max(box[2],...spots.map(p=>p[0]+m)),Math.max(box[3],...spots.map(p=>p[1]+m))]
@@ -429,9 +429,10 @@ function done(cmd,then) {
   if(cmd.type==='order') delete ui.plans[cmd.ship]
   if(cmd.type==='story') ui.story=false
   if(cmd.type==='land') { audio.sound('alarm'); ui.panel='' }
-  if(world.assault&&cmd.type!=='march'&&cmd.type!=='officer') { ui.squad=[]; ui.outcome=false; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
+  // A fight never starts at the pace of the voyage before it.
+  if(world.assault&&cmd.type!=='march'&&cmd.type!=='officer') { ui.squad=[]; ui.outcome=false; ui.target=null; if(!ui.shared&&(!ui.speed||cmd.type==='land')) ui.speed=1; beat=0 }
   if(cmd.type==='landed') ui.outcome=false
-  if(world.battle&&['encounter','attack','cordon','relief'].includes(cmd.type)) { ui.mate=cmd.choice!=='fight'||ui.mate; ui.outcome=false; ui.panel=''; ui.target=null; if(!ui.speed) ui.speed=1; beat=0 }
+  if(world.battle&&['encounter','attack','cordon','relief'].includes(cmd.type)) { ui.mate=cmd.choice!=='fight'||ui.mate; ui.outcome=false; ui.panel=''; ui.target=null; if(!ui.shared) ui.speed=1; beat=0 }
   if(cmd.type==='settle') { ui.outcome=false; ui.mate=true }
   arrived()
 }
@@ -519,7 +520,7 @@ const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
   shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
-  view(value) { if(chart) value==='world'?chart.frame():chart.frame(view()) },
+  view(value) { if(chart) value==='world'?chart.frame():chart.frame(view(false)) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null },
   quest() { ui.panel='guild' },
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },

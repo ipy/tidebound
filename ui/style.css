@@ -348,7 +348,7 @@ details .seg{margin:6px 0}
 .wheel>button svg{width:24px;height:24px}
 .spot{position:absolute;bottom:calc(100% + 26px);left:50%;transform:translateX(-50%);background:var(--paper);color:var(--brown);border-radius:3px 14px;padding:6px 14px;box-shadow:0 4px 10px #0007,inset 0 0 0 1px #fff3d0,inset 0 0 16px #a9732a66;display:flex;gap:8px;align-items:center}
 #battle{inset:0}
-.plates{position:absolute;top:92px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:9px;align-items:start}
+.plates{position:absolute;top:106px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:9px;align-items:start}
 .plate{pointer-events:auto;width:232px;border:21px solid transparent;border-image:var(--board);filter:drop-shadow(0 4px 6px #0009);display:grid;gap:2px;font-size:16px;transition:opacity .4s}
 .plate>*{margin-inline:-7px}
 .plate>b{font:700 16px/1.2 var(--title);color:var(--gold);margin-top:-7px}
