@@ -1,6 +1,6 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
 import {OPENING} from './ground.mjs'
-import {GOOD_IDS,PORTS,CULTURES,FOUNDING,fairNow,HULLS,FLEETS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt,MATES,MATE_IDS,RIVALS,COMPANIES} from './data.mjs'
+import {MAPMAKERS,GOOD_IDS,PORTS,CULTURES,FOUNDING,fairNow,HULLS,FLEETS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt,MATES,MATE_IDS,RIVALS,COMPANIES} from './data.mjs'
 import {anyone,isSeat} from './seats.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS,inAdriatic} from './nav.mjs'
 import {buyAt,sellAt,target,growth,USUAL} from './market.mjs'
@@ -122,6 +122,7 @@ export function sell(w,s,good,qty) {
   const p=portOf(w,s.port),c=w.companies[s.owner]
   let gain=0
   for(let i=0;i<qty;i++) gain+=sellAt(p,good,p.stock[good]+i)
+  if(s.owner==='you') gain+=favor(w,p.id,gain)
   const share=qty===s.cargo[good]?s.basis[good]:Math.round(s.basis[good]*qty/s.cargo[good])
   p.stock[good]+=qty; c.cash+=gain
   s.cargo[good]-=qty; s.basis[good]-=share
@@ -147,9 +148,18 @@ export function closeTrip(w,s) {
 
 // Callings do not add up: one good navigator is enough for a ship.
 export const skilled=(w,role)=>MATE_IDS.some(id=>w.mates[id]&&MATES[id].role===role)
+// A companion who settled ashore keeps helping where they live. Contract: docs/peoples-and-shores.md#people
+const HAVENS=Object.fromEntries(MATE_IDS.map(id=>[id,MATES[id].parts[2].at]))
+export const havenOf=(w,role)=>MATE_IDS.filter(id=>MATES[id].role===role&&w.tales[id]?.[2]==='b').map(id=>HAVENS[id])
+export const resident=(w,role,id)=>havenOf(w,role).includes(id)
+// Coin a sale brings above the quote.
+export const favor=(w,id,gain)=>resident(w,'broker',id)?Math.round(gain*.05):0
+export const mapmaker=(w,id)=>MAPMAKERS.includes(id)||resident(w,'scholar',id)
+// What a builder pays, from the price of the ground and the work.
+export const buildCost=(w,id,price)=>resident(w,'surveyor',id)?Math.round(price*.75):price
 export const aboard=(w,s,role)=>s.id===w.you.ship&&s.owner==='you'&&skilled(w,role)
 // A navigator reads the water better than the log does.
-export const pace=(w,s)=>aboard(w,s,'navigator')?1.08:1
+export const pace=(w,s)=>(aboard(w,s,'navigator')?1.08:1)*(s.owner==='you'&&resident(w,'navigator',s.port??s.trip?.from)?1.08:1)
 // Feet of water a ship needs now, or would need with this many loads aboard.
 export const draught=(s,load=loadOf(s))=>Math.round((HULLS[s.hull].draught[0]+HULLS[s.hull].draught[1]*Math.min(1.2,load/HULLS[s.hull].cap))*10)/10
 // A client's ship carries a pilot of its own.
@@ -188,7 +198,7 @@ export function estimate(w,s,points) {
 export const strangers=p=>p.standing<10&&p.flag!=='you'?CULTURES[PORTS[p.id].culture].strangers:1
 // Ports that ask no dues, after what was done with the finished map.
 const KEEPERS=Object.values(SHEETS).map(s=>s.port)
-export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))||Object.entries(w.tales).some(([who,way])=>way[2]==='b'&&MATES[who].parts[2].at===id)||RIVALS.some(r=>w.houses[r]?.end==='harbor'&&COMPANIES[r].home===id)||id==='ragusa'&&ended(w,'marojevic','feed','rahel')||['mozambique','luanda','elmina'].includes(id)&&ended(w,'almeida','truth','ines')
+export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))||RIVALS.some(r=>w.houses[r]?.end==='harbor'&&COMPANIES[r].home===id)||id==='ragusa'&&ended(w,'marojevic','feed','rahel')||['mozambique','luanda','elmina'].includes(id)&&ended(w,'almeida','truth','ines')
 export function quote(w,s,to,style='direct') {
   const goal=typeof to==='string'?MOUTH[to]:to
   const from=s.port?MOUTH[s.port]:[s.x,s.y],keelDeep=HULLS[s.hull].deep&&!w.pilot,open=passable(w,s)
@@ -200,7 +210,7 @@ export function quote(w,s,to,style='direct') {
   // Provision half as long again as the forecast plus two days.
   const want=Math.min(most,Math.ceil(hours*1.5+48))
   const add=s.port?Math.max(0,want-s.stores):0
-  const stores=Math.ceil(add/24*HULLS[s.hull].crew/11)
+  const stores=Math.ceil(add/24*HULLS[s.hull].crew/11*(s.owner==='you'&&resident(w,'quartermaster',s.port)?.5:1))
   const dues=!s.port||leads(portOf(w,s.port),s.owner)||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14)*(s.owner==='you'?strangers(portOf(w,s.port)):1))
   const typical=length/(HULLS[s.hull].speed*.66)
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
@@ -243,9 +253,9 @@ export function setSail(w,s,to,style) {
   return q
 }
 export const repairQuote=(w,s)=>{
-  const p=portOf(w,s.port),yard=(built(p,'ropeyard')?.7:1)*(aboard(w,s,'shipwright')?.75:1)
+  const p=portOf(w,s.port),yard=(built(p,'ropeyard')?.7:1)*(aboard(w,s,'shipwright')?.75:1)*(s.owner==='you'&&resident(w,'shipwright',s.port)?.5:1)
   const hull=maxHull(s)-s.hp,rig=100-s.rig,hands=HULLS[s.hull].crew-s.crew
-  return {hull,rig,hands,price:Math.ceil(yard*(hull*1.5+rig*.7*HULLS[s.hull].cap/40)+hands*4),hours:Math.ceil(yard*(hull*.35+rig*.25))}
+  return {hull,rig,hands,price:Math.ceil(yard*(hull*1.5+rig*.7*HULLS[s.hull].cap/40)+hands*(s.owner==='you'&&resident(w,'quartermaster',s.port)?2:4)),hours:Math.ceil(yard*(hull*.35+rig*.25))}
 }
 export function repair(w,s) {
   const q=repairQuote(w,s)

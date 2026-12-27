@@ -206,6 +206,7 @@ workNote.beacon|减轻附近船只的风暴损伤。|減輕附近船隻的風暴
 workNote.battery|扩大海盗不敢进入的水域。|擴大海盜不敢進入的水域。|Widens the water raiders will not enter.|海賊が近寄れない海域を広げる。|Amplía las aguas que los corsarios evitan.
 build|开工 −{n}|開工 −{n}|Begin work −{n}|着工 −{n}|Empezar obra −{n}
 needs|需要|需要|Needs|必要資材|Requiere
+matsCost|材料约 {n}，随工程逐日支付|材料約 {n}，隨工程逐日支付|Materials about {n}, paid as the work goes on|資材は約 {n}、工事の進みに応じて支払う|Materiales: unos {n}, que se pagan según avanza la obra
 progress|还需 {n} 个工作日|還需 {n} 個工作日|{n} working days left|残り作業 {n} 日|Faltan {n} días de obra
 stalled|停工：缺{what}|停工：缺{what}|Stalled for want of {what}|停滞：{what}不足|Parado por falta de {what}
 running|运转中，日支 {n}|運轉中，日支 {n}|Running, {n} a day|稼働中、日費 {n}|En marcha, {n} al día

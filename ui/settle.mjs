@@ -2,8 +2,8 @@
 import {PORTS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
-import {survey,closed,terms,openPrice,LANDING} from '../sim/region/sites.mjs'
-import {granted,interpreter,settlersOf,aboardOf,shoreBy,breadDays,PASSAGE} from '../sim/region/found.mjs'
+import {survey,closed,openPrice,LANDING} from '../sim/region/sites.mjs'
+import {granted,settlersOf,aboardOf,shoreBy,breadDays,PASSAGE,asking} from '../sim/region/found.mjs'
 import {portOf} from '../sim/region/core.mjs'
 import {musterOf} from '../sim/region/coastal.mjs'
 import {draw} from '../sim/region/market.mjs'
@@ -21,7 +21,7 @@ export function byShore({w,ui,t,act,flag}) {
   return w.surveys?.[near]?`<button id="open-shore" data-ui="shore" data-value="${near}">${t('found.open')}</button>`:act(t('found.survey'),{type:'prospect'})
 }
 export function shoreCard(k,wrap,shut) {
-  const {w,ui,t,act,bar,dates}=k,{id}=ui.shore,r=survey(id),{shore}=r,ask=terms(id,interpreter(w)),free=granted(w,id),why=closed(w,id)
+  const {w,ui,t,act,bar,dates}=k,{id}=ui.shore,r=survey(id),{shore}=r,ask=asking(w,id),free=granted(w,id),why=closed(w,id)
   const holder=shore.crown?t('found.holder',{flag:t('realm.'+shore.crown)}):shore.people?t('found.folk',{who:t('folk.'+shore.id)}):t('found.empty')
   const facts=[r.river&&t('found.river',{river:t('river.'+r.river)}),r.ice>0&&t('found.ice',{n:r.ice}),r.near>0&&t('found.near',{n:r.near}),t('found.most',{n:r.most.toLocaleString(ui.lang)})].filter(Boolean)
   const report=`<p class="hint">${degrees(r)} · ${holder}${shore.claim?`<br>${t('found.claim',{flag:t('realm.'+shore.claim)})}`:''}</p>

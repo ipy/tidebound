@@ -1,4 +1,5 @@
 // Marginal quotes, physical stock and town life.
+import {resident} from './core.mjs'
 import {withFounded} from './founded.mjs'
 import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,STAPLES,fairNow,BUILDINGS,RIVALS,rangeOf,trades,worksAt} from './data.mjs'
 import {anyone} from './seats.mjs'
@@ -142,7 +143,7 @@ function settle(w,p) {
 function settleWeek(w,p) {
   p.trade=Math.round((p.trade*.8+p.moved*.2)*100)/100; p.moved=0
   for(const b of worksAt(p)) if(b.done) { b.net=Math.round(b.run||0); b.run=0 }
-  const goal=Math.min(draw(p),housing(p)),pace=(PORTS[p.id].young?.pace??.006)*(anyone(w,o=>o.offices[p.id]==='low')?1.4:1)
+  const goal=Math.min(draw(p),housing(p)),pace=(PORTS[p.id].young?.pace??.006)*(anyone(w,o=>o.offices[p.id]==='low')?1.4:1)*(anyone(w,o=>resident(o,'surgeon',p.id))?1.5:1)
   const change=p.supply<.4?-p.pop*(p.born===undefined?.01:.04):goal>p.pop?Math.min(goal-p.pop,Math.max(1,p.pop*pace)):Math.max(goal-p.pop,-p.pop*.006)
   p.pop=Math.max(Math.round(PORTS[p.id].pop*.5),Math.round(p.pop+change))
   settle(w,p)

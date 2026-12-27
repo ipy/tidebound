@@ -358,7 +358,7 @@ const parts={
     assert.equal(await world(page,'w.tales.ines'),'aaa'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel .mate'),/without wages/)
     // One who settles frees a cabin and opens the harbor.
     await put('benin',"w.mates.esohe={since:w.hour}; w.tales.esohe='ab'"); await page.click('#do-story-tale_esohe_3b')
-    assert.match(await page.textContent('#card .effect'),/harbor dues/); await page.click('#card-close'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel'),/Settled in Benin/)
+    assert.match(await page.textContent('#card .effect'),/Benin grows half as fast again/); await page.click('#card-close'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel'),/Settled in Benin/)
     return 'a companion hired, sent home, asked again, heard three times and kept, and another settled ashore'
   },
   async company(page) {

@@ -2,7 +2,7 @@
 import {anyone,common,others,isSeat} from './seats.mjs'
 import {PORTS,HULLS,FEUDS} from './data.mjs'
 import {MOUTH,distance,route,gunsOf,inAdriatic,DOCKING,nearestPort,maxHull} from './nav.mjs'
-import {need,harbors,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn,warships} from './core.mjs'
+import {need,harbors,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn,warships,resident} from './core.mjs'
 import {createAssault,fight,standing as afoot} from './assault.mjs'
 import {freshName} from './agents.mjs'
 import {between,pick,roll} from './random.mjs'
@@ -302,7 +302,7 @@ export function garrisonDay(w,p) {
   else if(p.flag!=='you'&&!isSeat(p.flag)&&g.men<g.full) g.men=Math.min(g.full,g.men+g.full*.012)
 }
 export function garrisonWeek(w,p) {
-  p.guard.full=garrison(p); p.levied=Math.max(0,(p.levied||0)-Math.ceil(musterOf(p)/4))
+  p.guard.full=Math.round(garrison(p)*(anyone(w,o=>resident(o,'gunner',p.id))?1.5:1)); p.levied=Math.max(0,(p.levied||0)-Math.ceil(musterOf(p)/4))
   // A crown that claims this shore hears of the town in time, and counts it as taken from it.
   if(p.claim&&p.claim.at<=w.hour&&p.flag==='you') {
     p.held={foe:p.claim.by,since:w.hour,next:w.hour+24*between(w,60,110),beaten:0,known:false}

@@ -21,11 +21,13 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 | Fleet tactics and coastal campaigns | [Conflict](conflict.md) |
 | AI, models, time and multiplayer | [Operations](operations.md) |
 | Portrait production, model settings and review | [Draw Things](draw-things.md) |
+| How every building is modelled and painted | [Sculpted buildings](sculpted-buildings.md) |
+| Everything still to do | [Pending work](plan.md#pending-work) |
 | Scene, interaction, music and language | [Presentation](presentation.md) |
 | Visual milestones | [Review protocol](visual-review.md) and [art studies](harbor-study.md) and [fixed-camera runtime](harbor-runtime.md) |
 
 ## Engineering
 
-The playable game follows the [regional release contract](regional-release.md), extended by the [wide world contract](wide-world.md), the [pace, chance and renown contract](pacing.md), [a harbor that answers](living-harbor.md), [open ground and a working network](open-ground.md), [sea power](sea-power.md), [far waters](far-waters.md), [six houses](houses.md), [partners and hands](company.md), [contenders](contenders.md) [shared waters](shared-waters.md) and [peoples and shores](peoples-and-shores.md). Consult the [architecture decisions](architecture.md) for system boundaries and the [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
+The playable game follows the [regional release contract](regional-release.md), extended by the [wide world contract](wide-world.md), the [pace, chance and renown contract](pacing.md), [a harbor that answers](living-harbor.md), [open ground and a working network](open-ground.md), [sea power](sea-power.md), [far waters](far-waters.md), [six houses](houses.md), [partners and hands](company.md), [contenders](contenders.md), [shared waters](shared-waters.md) and [peoples and shores](peoples-and-shores.md). Consult the [architecture decisions](architecture.md) for system boundaries and the [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
 
 Archived [initial proposal](archive/design-proposal.md) and [second discussion](archive/design-directions.md) record how the ideas evolved. Do not implement from the archive.

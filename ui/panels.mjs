@@ -1,11 +1,11 @@
 // Pure functions from world and interface state to markup. No DOM access, so tests can render every panel.
-import {GOOD_IDS,PORTS,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,VALUE,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
+import {GOOD_IDS,PORTS,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
 import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
 import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
-import {step,tribute,feastCost,feastOf,trekPlan} from '../sim/region/world.mjs'
+import {step,tribute,feastCost,feastOf,trekPlan,accountValue} from '../sim/region/world.mjs'
 import {progress} from '../sim/region/renown.mjs'
-import {mayBuild,portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers} from '../sim/region/core.mjs'
+import {mayBuild,portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers,mapmaker,buildCost,favor,resident} from '../sim/region/core.mjs'
 export {sight,seen}
 import {soundable} from '../sim/region/passages.mjs'
 import {mood,answered} from '../sim/region/houses.mjs'
@@ -119,7 +119,7 @@ const views={
       const deal=buying=>{
         if(!ship||!deals) return ''
         const top=most(w,p,ship,g,buying),n=ui.lot==='max'?top:Math.min(Number(ui.lot),Math.max(top,1)),fine=n>0&&n<=top
-        const total=fine?sum(n,i=>buying?buyAt(p,g,p.stock[g]-i):sellAt(p,g,p.stock[g]+i)):buying?buyAt(p,g):sellAt(p,g)
+        const quoted=fine?sum(n,i=>buying?buyAt(p,g,p.stock[g]-i):sellAt(p,g,p.stock[g]+i)):buying?buyAt(p,g):sellAt(p,g),total=buying?quoted:quoted+favor(w,p.id,quoted)
         if(!buying&&!ship.cargo[g]) return `<span class="rate">${total}</span>`
         const cmd={type:'trade',ship:ship.id,good:g,qty:buying?n:-n}
         return `<button id="${buying?'buy':'sell'}-${g}" class="${buying?'':'sell'}" data-cmd='${JSON.stringify(cmd)}' aria-label="${t(buying?'buy':'sell')} ${t('good.'+g)} ${n}"${off(!fine||p.standing<=-40)}>${fine&&n>1&&n!==Number(ui.lot)?`<small>${n} ·</small> `:''}${buying?'−':'+'}${total}</button>`
@@ -228,7 +228,7 @@ const views={
     const place=id=>({port:t('port.'+id)}),count=Object.keys(w.mates).length
     const aboard=MATE_IDS.filter(id=>w.mates[id]).map(id=>person(id,`<p>${nextPart(w,id)?t(w.tales[id]?'taleAt':'tale.first',place(nextPart(w,id).at)):t('bond')}</p>${here?k.act(t('part',place(MATES[id].home)),{type:'part',mate:id},{cls:'tell',ask:t('part.sure',place(MATES[id].home)),key:'part-'+id}):''}`)).join('')
     const willing=MATE_IDS.filter(id=>MATES[id].home===here&&!w.mates[id]&&w.tales[id]?.[2]!=='b').map(id=>person(id,`<p><i>${t('pitch.'+id)}</i></p>${k.act(t('recruit',{n:MATES[id].fee}),{type:'recruit',mate:id},{cls:'tell'})}`)).join('')
-    const ashore=MATE_IDS.filter(id=>w.tales[id]?.[2]==='b').map(id=>`<p class="entry"><b>${t('mate.'+id)}</b> · ${t('settledAt',place(nextPartOf(id)))}</p>`).join('')
+    const ashore=MATE_IDS.filter(id=>w.tales[id]?.[2]==='b').map(id=>`<p class="entry"><b>${t('mate.'+id)}</b> · ${t('settledAt',place(nextPartOf(id)))}<small>${t('home.'+MATES[id].role,place(nextPartOf(id)))}</small></p>`).join('')
     const a=w.atlas,got=SHEET_IDS.filter(id=>a.sheets[id]).length
     const map=a.stage===2?'':`<h3>${t('atlas.title')}</h3><p>${a.stage===0?t('goal.atlas0'):got===6?t('goal.atlas2'):t('goal.atlas1',{n:got})}</p>${a.stage===1?`<ul class="sheets">${SHEET_IDS.map(id=>`<li class="${a.sheets[id]?'got':''}"><b>${t('port.'+SHEETS[id].port)}</b><small>${t('sea.'+PORTS[SHEETS[id].port].sea)}</small></li>`).join('')}</ul>`:''}`
     const seats=Object.keys(w.offices)
@@ -251,7 +251,7 @@ const views={
       ${here?`<h3>${t('offers')}</h3>${offers.length?offers.map(c=>`<article class="deal"><span>${pic(c.good||'jobs')}${text(c)}</span><b class="price">+${c.pay}</b><p class="hint">${t('within',{n:c.days})}</p>${k.act(t('accept'),{type:'accept',contract:c.id},{cls:'tell'})}</article>`).join(''):`<p class="hint">${t('offersNone')}</p>`}`:''}
       ${rival?`<button id="open-parley" data-ui="parley" data-value="${rival}">${t('parley',{name:t('head.'+rival)})}</button>`:''}
       ${here==='zara'&&!w.pilot?k.act(t('pilot'),{type:'pilotage'}):w.pilot?`<p class="hint">${t('pilotHave')}</p>`:''}
-      ${charts(k)}${finds.length?`<h3>${t('finds')}</h3><p class="hint">${t('e.mapmaker')}</p>${finds.map(([id,f])=>`<article class="deal"><span>${t('site.'+id)}</span>${f.sold?'✓':k.act(t('sellFind',{n:VALUE[id]??110}),{type:'sellFinding',site:id})}</article>`).join('')}`:''}`
+      ${charts(k)}${finds.length?`<h3>${t('finds')}</h3><p class="hint">${t('e.mapmaker')}</p>${finds.map(([id,f])=>`<article class="deal"><span>${t('site.'+id)}</span>${f.sold?'✓':k.act(t('sellFind',{n:accountValue(w,id)}),{type:'sellFinding',site:id})}</article>`).join('')}`:''}`
   },
   log(k) {
     const {w,t,dates}=k
@@ -335,10 +335,10 @@ function bar(k,p,work,lot) {
   const {ui,t}=k,def=BUILDINGS[work],over=lot??(ui.hover===null?undefined:ui.hover),fits=over!==undefined&&(def.berth||!site(p,work,over).why)
   const needs=Object.entries(def.mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')
   const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over,staffing(p))}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b><small>${t('workNote.'+work)}</small>`
-  const price=fits&&!def.berth?site(p,work,over).price:def.price
-  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}</small></div></div>
+  const price=fits&&!def.berth?site(p,work,over).price:def.price,due=buildCost(k.w,p.id,price)
+  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}<br>${t('matsCost',{n:matsCost(p,def)})}</small></div></div>
     ${ui.small?plots(k,p,work,lot):''}<div class="about" aria-live="polite">${about}</div>
-    <div class="go">${lot===undefined?`<button class="main" disabled>${t('build',{n:price})}</button>`:k.act(t('build',{n:price}),{type:'build',port:p.id,work,lot},{cls:'main',key:`build-${p.id}-${work}`})}${k.set(t('otherWork'),'work',work,{on:false})}</div>`
+    <div class="go">${lot===undefined?`<button class="main" disabled>${t('build',{n:due})}</button>`:k.act(t('build',{n:due}),{type:'build',port:p.id,work,lot},{cls:'main',key:`build-${p.id}-${work}`})}${k.set(t('otherWork'),'work',work,{on:false})}</div>`
 }
 // What a building would do here, each reason on its own line. Good lines first.
 function forecast(t,p,work,i,crew) {
@@ -406,8 +406,8 @@ const EFFECT={light:'light',chart:'chart','atlas.publish':'publish','atlas.senat
 // What a settled matter changed for good, in words.
 function lasting(t,choice) {
   const [book,who,way]=choice.split('.')
-  if(book==='tale') return way==='3a'?t('effect.bond'):way==='3b'?t('effect.settled',{port:t('port.'+MATES[who].parts[2].at)}):null
-  if(book==='house'&&way==='harbor') return t('effect.settled',{port:t('port.'+COMPANIES[who].home)})
+  if(book==='tale') return way==='3a'?t('effect.bond'):way==='3b'?t('home.'+MATES[who].role,{port:t('port.'+MATES[who].parts[2].at)}):null
+  if(book==='house'&&way==='harbor') return t('effect.harbor',{name:t('head.'+who),port:t('port.'+COMPANIES[who].home)})
   if(book==='house'&&way==='letters') return t('effect.letters',{name:t('head.'+who)})
   return EFFECT[choice]?t('effect.'+EFFECT[choice]):null
 }
@@ -436,7 +436,9 @@ function loan(k,s,to) {
   const sums=[...new Set([Math.max(50,Math.floor(most/100)*50),most])]
   return `<details${ui.loan?' open':''}><summary id="set-loan" data-toggle="loan">${t('bond.title')}</summary><p class="hint">${t('bond.note')}</p>${sums.map(n=>k.act(t('bond.take',{n,owed:Math.ceil(n*(1+premium(q)/100)),port:t('port.'+to)}),{type:'pledge',ship:s.id,to,amount:n},{cls:'tell',key:'loan-'+n})).join('')}</details>`
 }
-const refitCost=(w,s,r)=>{ const p=portOf(w,s.port); return r.price+['timber','iron','pitch'].reduce((n,g)=>n+sum(r[g]||0,i=>buyAt(p,g,p.stock[g]-i)),0) }
+// Timber, iron and pitch are bought as the work goes on, less what the captain keeps in store there.
+const matsCost=(p,def)=>Object.entries(def.mats).reduce((n,[g,m])=>n+sum(Math.max(0,m-p.store[g]),i=>buyAt(p,g,Math.max(1,p.stock[g]-i))),0)
+const refitCost=(w,s,r)=>{ const p=portOf(w,s.port); const cost=r.price+['timber','iron','pitch'].reduce((n,g)=>n+sum(r[g]||0,i=>buyAt(p,g,p.stock[g]-i)),0); return resident(w,'shipwright',p.id)?Math.ceil(cost/2):cost }
 export const mover=(w,ui)=>mine(w).find(s=>s.id===ui.mover)||flagship(w)||mine(w)[0]
 // Shoal passages within reach: what is known of them and what can be learned.
 function waters(k) {
@@ -452,7 +454,7 @@ function waters(k) {
 // Soundings of one's own that a mapmaker would pay for.
 function charts(k) {
   const {w,t}=k,own=Object.keys(w.charts).filter(id=>w.charts[id].from==='own'&&!w.published.includes(id))
-  return own.length?`<h3>${t('waters')}</h3><p class="hint">${t('sellChartNote')}${MAPMAKERS.includes(k.here)?'':` ${t('e.mapmaker')}`}</p>${own.map(id=>`<article class="deal"><span>${t('passage.'+id)}</span>${k.act(t('do.sellChart',{n:PASSAGES[id].value}),{type:'sellChart',passage:id})}</article>`).join('')}`:''
+  return own.length?`<h3>${t('waters')}</h3><p class="hint">${t('sellChartNote')}${mapmaker(k.w,k.here)?'':` ${t('e.mapmaker')}`}</p>${own.map(id=>`<article class="deal"><span>${t('passage.'+id)}</span>${k.act(t('do.sellChart',{n:PASSAGES[id].value}),{type:'sellChart',passage:id})}</article>`).join('')}`:''
 }
 const stopSea=(w,ui,s)=>ui.stopSea||PORTS[s.port??nearestPort(s.x,s.y,w.ports.map(p=>p.id))].sea
 function orders(k,s) {
@@ -587,7 +589,7 @@ export function card(k) {
     return wrap(sceneTitle(t,sceneOf(id)),`<p>${t(ending?'ending.'+ending:'after.'+choice)}</p>${effect?`<p class="effect">${pic('star')}<span>${effect}</span></p>`:''}`,shut(t('continue')),'',who?portrait(who):'')
   }
   if(ui.rise) return wrap(t('rank.'+ui.rise.rank),`<div class="laurel">${pic('star')}</div><p><b>${t('rank.up')}</b></p><p>${t('rank.gift',{gift:ui.rise.gift})}</p>`,`<button id="card-close" class="main" data-ui="shut">${t('continue')}</button>`,'honor')
-  if(ui.find) return wrap(t('discovery'),`${plate(ui.find)}<p>${t('site.'+ui.find)}</p><p class="hint">${t('sellFind',{n:VALUE[ui.find]??110})} · ${t('e.mapmaker')}</p>`,shut(t('continue')),'find')
+  if(ui.find) return wrap(t('discovery'),`${plate(ui.find)}<p>${t('site.'+ui.find)}</p><p class="hint">${t('sellFind',{n:accountValue(w,ui.find)})} · ${t('e.mapmaker')}</p>`,shut(t('continue')),'find')
   const here=scenes(w),now=here.find(s=>s.id===ui.story)??here[0]
   if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>${now.recall?`<p>${t('story.'+(now.book==='mate'?`tale.${now.who}.r`:now.id+'.')+now.recall)}</p>`:''}`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main'})}${asks(t,c)}</div>`).join('')+(now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:shut(t('do.later'))),now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
   if(ui.shore) return F.shoreCard(k,wrap,shut)

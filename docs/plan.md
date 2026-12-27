@@ -23,6 +23,25 @@ The [register](requirements.md) defines intent. The [evidence log](evidence.md) 
 | R2-K | Integrated, six portraits open | [Painted characters and regional buildings](draw-things.md) joined with the wide world: Nanjing and Hirado share the regional kit, and seven ports that opened almost empty have their towns |
 | R2-L | Rules integrated, portraits open | [Peoples and shores](peoples-and-shores.md): 127 ports of seventeen cultures, 26 hulls, towns founded on any coast, 24 companions and 14 houses with stories in three parts, a line about every port. 27 new portrait briefs wait for the owner's machine |
 
+## Pending work
+
+The complete list, kept current. A line leaves it only when its evidence is in the [log](evidence.md).
+
+| Work | State | Needs |
+| --- | --- | --- |
+| [Sculpted buildings](sculpted-buildings.md) | In progress. Every dwelling, store, work and monument in one method | The lead, no outside help |
+| Play through by an agent that knows nothing of the project | Running on a frozen build. Findings are checked, fixed and logged | Its report |
+| Five-year runs of the wider world | Open. Four seeds, all four rivalry settings, balance of 14 houses | Machine time |
+| Founding a town in a browser test, with phone pictures | Open | The lead |
+| Portraits | 33 of 52 people unpainted. Briefs and commands are in the [portrait notes](draw-things.md) | The owner's machine with Draw Things |
+| Pull request text | Out of date. It still describes 42 ports and six houses | After the buildings |
+| Play by people who have not seen the game | Open | People |
+| Frame time on a real graphics processor and a low-end phone | Open | Hardware |
+| Firefox and Safari | Open | Those browsers |
+| Native reading of the five languages | Open | Native readers |
+| A historian's reading of ports, cultures and founding rules | Open. Lines were written from general knowledge | A historian |
+| A listening review of the music | Open | Listeners |
+
 ## R1 open checks
 
 These need people or hardware that the build environment does not have.

@@ -1,9 +1,9 @@
 // Founding a town: survey, leave, settlers, landing and the first years. Contract: docs/peoples-and-shores.md
 import {PORTS} from './data.mjs'
-import {anchorageNear,distance} from './nav.mjs'
+import {anchorageNear,distance,MOUTH} from './nav.mjs'
 import {isFounded} from './founded.mjs'
 import {survey,closed,terms,openPrice,OPENING_WORK,LANDING} from './sites.mjs'
-import {need,portOf,flagship,whereabouts,consorts,roomIn,freshPort,note,chronicle,flagPorts,observe,zero,skilled} from './core.mjs'
+import {need,portOf,flagship,whereabouts,consorts,roomIn,freshPort,note,chronicle,flagPorts,observe,zero,skilled,havenOf} from './core.mjs'
 import {musterOf} from './coastal.mjs'
 import {housing,hunger,growth} from './market.mjs'
 import {enter} from './seats.mjs'
@@ -13,6 +13,12 @@ import {earn} from './renown.mjs'
 export const PASSAGE=6,LEAVE_DAYS=730,CARE=8
 export const surveyHours=w=>skilled(w,'surveyor')?18:36
 export const interpreter=w=>skilled(w,'interpreter')
+// What leave costs this captain here. A friend who speaks for them nearby lowers it.
+export function asking(w,id) {
+  const ask=terms(id,interpreter(w)),at=survey(id).at
+  if(!havenOf(w,'interpreter').some(p=>distance(MOUTH[p],at)<600)) return ask
+  return {...ask,...ask.cash?{cash:Math.round(ask.cash*.06)*10}:{},...ask.goods?{goods:Object.fromEntries(Object.entries(ask.goods).map(([g,n])=>[g,Math.max(1,Math.ceil(n*.6))]))}:{}}
+}
 const squad=w=>{ const s=flagship(w); return s?[s,...consorts(w,s)]:[] }
 export const settlersOf=w=>squad(w).reduce((n,s)=>n+(s.settlers||0),0)
 export const aboardOf=(w,good)=>squad(w).reduce((n,s)=>n+s.cargo[good],0)
@@ -48,7 +54,7 @@ export const granted=(w,id)=>survey(id).shore.crown||survey(id).shore.people?w.g
 export function leave(w,id) {
   need(w.surveys?.[id],'survey'); need(!granted(w,id),'gone')
   const why=closed(w,id); need(!why,why)
-  const ask=terms(id,interpreter(w)),c=w.companies.you
+  const ask=asking(w,id),c=w.companies.you
   if(ask.by==='crown') {
     const at=whereabouts(w); need(at&&portOf(w,at).flag===ask.flag,'crown')
     need(portOf(w,at).standing>=ask.standing,'standing'); need(c.cash>=ask.cash,'cash')

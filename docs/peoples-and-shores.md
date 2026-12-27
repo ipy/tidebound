@@ -106,7 +106,24 @@ A companion or a house head has a storyline of three parts, heard in order at th
 | Scholar | Mapmakers pay 30% more for accounts | Yohannes, Mocha. Yun, Busan |
 | Pilot | Half the damage from grounding, afloat again in a third of the time | Araua, São Vicente. Savva, Kholmogory. Siti, Cebu |
 
-**How a companion's story ends.** Either they stay for good and take no more wages, or they settle in the port of the last part, leave their cabin free, and that port never charges the captain harbor dues again. A companion sent home before the end can be asked again there and has not forgotten what was said.
+**How a companion's story ends.** Either they stay for good and take no more wages, or they settle in the port of the last part and leave their cabin free. A companion sent home before the end can be asked again there and has not forgotten what was said.
+
+**What a settled friend does.** The gift follows from the work they do in that town, never from a general favor. The scene says why, and the result card and the company panel say what it is worth.
+
+| Calling | In the port where they live |
+| --- | --- |
+| Navigator | Any voyage that starts there is 8% faster |
+| Surgeon | The town's people grow half as fast again |
+| Gunner | The garrison is half as strong again |
+| Broker | Sales bring 5% more, and the prices arrive every week |
+| Interpreter | Leave to found a town within 600 miles costs 40% less |
+| Shipwright | Repairs and refits cost half |
+| Quartermaster | Stores and new hands cost half |
+| Surveyor | Building costs a quarter less |
+| Scholar | Buys accounts of discoveries, at half as much again as a mapmaker |
+| Pilot | Storms within 300 miles do half the damage |
+
+Free harbor dues belong to the heads of rival houses alone, who have the influence in their home port to arrange it. The card names them.
 
 **Houses.** 14 houses, each trading in its own waters with ships of that coast. The first part is told at home, the second is looked into elsewhere in one of three or four ways ([houses](houses.md)), and the third is answered for at home at least thirty days later. It ends with an open harbor there, or with a letter each month carrying the prices of every port the house trades in.
 

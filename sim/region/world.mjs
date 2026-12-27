@@ -1,7 +1,7 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING,wrap,jump,TURN,frozen,PASSAGE_IDS} from './nav.mjs'
 import {sound,soundHour,buyChart,sellChart,shiftSands,touch,openPort} from './passages.mjs'
 import {townDay,make,target,buyAt,sellAt,growth,manned,glut,USUAL,total} from './market.mjs'
@@ -9,7 +9,7 @@ import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,skilled,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,skilled,resident,havenOf,favor,mapmaker,buildCost,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,PACK,valueOf,lull} from './agents.mjs'
 import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
@@ -66,9 +66,9 @@ function weatherHour(w) {
   if(next===kind) next='breeze'===kind?'maestral':'breeze'
   w.weather={kind,from:kind==='breeze'?roll(w)*TAU:WINDS[kind].from+(roll(w)-.5)*.3,knots,until:w.hour+between(w,14,kind==='bora'?46:58),next}
 }
-function strain(w,s,air,sail) {
+export function strain(w,s,air,sail) {
   if(air.knots<=28||sail===0&&air.knots<36) return
-  const force=(air.knots-28)*(sail===2?.075:.026)*(inLee(s.x,s.y)?.45:1)*(beaconNear(w,s.x,s.y)?.6:1)*(HULLS[s.hull].storm??1)
+  const force=(air.knots-28)*(sail===2?.075:.026)*(inLee(s.x,s.y)?.45:1)*(beaconNear(w,s.x,s.y)?.6:1)*(HULLS[s.hull].storm??1)*(s.owner==='you'&&havenOf(w,'pilot').some(id=>distance([s.x,s.y],MOUTH[id])<300)?.5:1)
   s.hp=Math.max(0,s.hp-force)
   s.rig=Math.max(5,s.rig-force*1.5)
 }
@@ -348,7 +348,7 @@ function construction(w,p) {
     // Output leaves by the market when there is nowhere to keep it.
     const spill=stocked?Math.max(0,-storeRoom(p)):made
     for(let i=0;i<spill&&p.store[good]>0;i++) {
-      const gain=sellAt(p,good)
+      const gain=sellAt(p,good)+favor(w,p.id,sellAt(p,good))
       c.cash+=gain
       p.storeCost[good]-=Math.round(p.storeCost[good]/p.store[good])
       p.store[good]--; p.stock[good]++
@@ -367,7 +367,7 @@ function factor(w,p) {
       c.cash-=cost; p.stock[g]--; p.store[g]++; p.storeCost[g]+=cost
     }
     if(mode==='sell') while(p.store[g]>keep) {
-      const gain=sellAt(p,g),basis=Math.round(p.storeCost[g]/p.store[g])
+      const gain=sellAt(p,g)+favor(w,p.id,sellAt(p,g)),basis=Math.round(p.storeCost[g]/p.store[g])
       if(gain<price) break
       c.cash+=gain; p.storeCost[g]-=basis; p.store[g]--; p.stock[g]++; landed(p,'you',1); store.run=(store.run||0)+gain-basis
     }
@@ -402,6 +402,7 @@ function captainDay(w) {
 }
 function captainWeek(w) {
   for(const p of w.ports) { weekly(w,p); partnersWeek(w,p); if(leads(p,'you')) stand(w,p.id,.5) }
+  for(const id of havenOf(w,'broker')) observe(w,'you',portOf(w,id))
   // A printed map is written on by everyone who sails with it.
   if(w.atlas.end==='publish') for(const id of Object.keys(w.landed)) observe(w,'you',portOf(w,id))
   const c=w.companies.you
@@ -600,6 +601,7 @@ const commands={
     if(kind==='guns') need(roomIn(s)>=6,'room')
     let cost=r.price
     for(const g of ['timber','iron','pitch']) for(let i=0;i<(r[g]||0);i++) { need(p.stock[g]>0,'stock'); cost+=buyAt(p,g); p.stock[g]--; w.flow.used[g]++ }
+    if(resident(w,'shipwright',p.id)) cost=Math.ceil(cost/2)
     need(w.companies.you.cash>=cost,'cash')
     w.companies.you.cash-=cost
     const share=s.hp/maxHull(s)
@@ -675,10 +677,11 @@ const commands={
     need(mayBuild(p),port===FOUNDING?'charter':'standing')
     const place=def.berth?{why:null,price:def.price}:site(p,work,lot)
     need(!place.why,place.why)
-    need(w.companies.you.cash>=place.price,'cash')
-    w.companies.you.cash-=place.price
+    const price=buildCost(w,port,place.price)
+    need(w.companies.you.cash>=price,'cash')
+    w.companies.you.cash-=price
     if(place.home) { p.houses=p.houses.filter(i=>i!==lot); stand(w,port,-1) }
-    p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:place.price,why:null})
+    p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:price,why:null})
   },
   raze(w,{port,lot}) {
     const p=portOf(w,port),b=p?.works.find(b=>b.lot===lot)
@@ -846,7 +849,7 @@ const commands={
   later(w) { need(w.pending?.kind==='wreck','input'); w.pending=null; w.story.wait=w.hour+24 },
   sellFinding(w,{site}) {
     need(w.found[site]&&!w.found[site].sold,'input')
-    need(MAPMAKERS.includes(whereabouts(w)),'mapmaker')
+    need(mapmaker(w,whereabouts(w)),'mapmaker')
     w.found[site].sold=true
     w.companies.you.cash+=accountValue(w,site)
     stand(w,whereabouts(w),3)
@@ -939,7 +942,7 @@ const commands={
 }
 export const feastOf=id=>CULTURES[PORTS[id].culture].feast
 export const feastCost=p=>FEAST.price+Object.entries(feastOf(p.id)).reduce((sum,[g,n])=>sum+total(p,g,Math.min(n,p.stock[g])),0)
-export const accountValue=(w,site)=>Math.round((VALUE[site]??110)*(skilled(w,'scholar')?1.3:1))
+export const accountValue=(w,site)=>Math.round((VALUE[site]??110)*(skilled(w,'scholar')?1.3:1)*(resident(w,'scholar',whereabouts(w))?1.5:1))
 export const trekPlan=(w,site)=>{ const {days,cost}=TREKS[site],eased=skilled(w,'interpreter')?.7:1; return {days:Math.round(days*eased),cost:Math.round(cost*eased)} }
 export const tribute=w=>{ const s=flagship(w); return Math.max(60,Math.round(valueOf(s)*.3+Math.min(300,w.companies.you.cash*.06))) }
 // The least a conventional head of house will take. A model cannot go below it.

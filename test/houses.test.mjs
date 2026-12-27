@@ -1,14 +1,16 @@
 // The houses contract: what a rival remembers, and matters that can be settled more than one way.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,step,advance,dealFloor} from '../sim/region/world.mjs'
+import {start,step,advance,strain,dealFloor} from '../sim/region/world.mjs'
 import {scenes} from '../sim/region/story.mjs'
 import {HOUSES,COMPANIES,RIVALS,GOOD_IDS,MATES,MATE_IDS,rangeOf} from '../sim/region/data.mjs'
-import {MOUTH} from '../sim/region/nav.mjs'
+import {MOUTH,anchorageNear} from '../sim/region/nav.mjs'
 import {mood,regardOf} from '../sim/region/houses.mjs'
-import {portOf,welcome,esteem,sell,repairQuote} from '../sim/region/core.mjs'
+import {resident,quote,portOf,welcome,esteem,sell,repairQuote} from '../sim/region/core.mjs'
 import {raiderHour,lull} from '../sim/region/agents.mjs'
 import {townDay} from '../sim/region/market.mjs'
+import {garrisonWeek} from '../sim/region/coastal.mjs'
+import {asking} from '../sim/region/found.mjs'
 import {seal,unseal} from '../ui/save.mjs'
 
 const lead=w=>w.ships.find(s=>s.id===w.you.ship)
@@ -115,10 +117,27 @@ test('callings do what they say',()=>{
   const paid=id=>{ const [w]=having(id); at(w,'venice'); w.found.giza={hour:1,sold:false}; const c=w.companies.you.cash; return ok(w,{type:'sellFinding',site:'giza'}).companies.you.cash-c }
   assert.equal(paid('yun'),Math.round(paid(null)*1.3))
 })
-test('a companion who settles leaves the ship and opens the port, one who stays asks no wages',()=>{
+test('a companion who settles leaves the ship and lives in the port, one who stays asks no wages',()=>{
   for(const id of MATE_IDS) for(const end of ['a','b']) {
     const w=ready(),port=MATES[id].parts[2].at; at(w,port); w.mates[id]={since:0}; w.tales[id]='ab'; portOf(w,port).treaty=false
     const n=ok(w,{type:'story',choice:`tale.${id}.3${end}`})
-    assert.equal(Boolean(n.mates[id]),end==='a'); if(end==='b') { assert.ok(welcome(n,port)); at(n,MATES[id].home); assert.equal(step(n,{type:'recruit',mate:id}).error,'gone') }
+    assert.equal(Boolean(n.mates[id]),end==='a'); if(end==='b') { assert.ok(resident(n,MATES[id].role,port)); assert.equal(welcome(n,port),false); at(n,MATES[id].home); assert.equal(step(n,{type:'recruit',mate:id}).error,'gone') }
   }
+})
+test('what a settled companion does for their town follows from their calling',()=>{
+  // The same world with and without them, once for each of the 24.
+  const pair=id=>[null,id].map(who=>{ const w=ready(),port=MATES[id].parts[2].at; w.companies.you.cash=50000; if(who) w.tales[who]='abb'; at(w,port); return w })
+  const there={
+    navigator:(w,s,p)=>quote(w,s,p.id==='lisbon'?'seville':'hormuz').hours,
+    shipwright:(w,s)=>{ s.hp=20; s.rig=40; return repairQuote(w,s).price },
+    quartermaster:(w,s,p)=>{ s.stores=0; return quote(w,s,p.id==='bergen'?'leith':'arguin').stores },
+    broker:(w,s,p)=>{ s.cargo.salt=12; const c=w.companies.you.cash; return -(ok(w,{type:'trade',ship:s.id,good:'salt',qty:-12}).companies.you.cash-c) },
+    surveyor:(w,s,p)=>{ p.standing=50; const c=w.companies.you.cash; for(let lot=0;lot<71;lot++) { const n=step(w,{type:'build',port:p.id,work:'warehouse',lot}); if(!n.error) return c-n.companies.you.cash } throw Error('no ground') },
+    scholar:(w,s)=>{ w.found.giza={hour:1,sold:false}; const n=step(w,{type:'sellFinding',site:'giza'}); return n.error?0:-(n.companies.you.cash-w.companies.you.cash) },
+    surgeon:(w,s,p)=>{ const a=p.pop; for(let d=0;d<140;d++) { p.stock=Object.fromEntries(GOOD_IDS.map(g=>[g,999])); p.ease=1; p.trade=900; townDay(w,p); w.hour+=24 } return -(p.pop-a) },
+    gunner:(w,s,p)=>{ garrisonWeek(w,p); return -p.guard.full },
+    pilot:(w,s)=>{ s.hp=1000; s.port=null; strain(w,s,{knots:50},1); return 1000-s.hp },
+    interpreter:(w,s,p)=>{ const near=anchorageNear(...MOUTH[p.id]); const a=asking(w,near); return a.cash??Object.values(a.goods??{zero:0}).reduce((x,y)=>x+y,0) }
+  }
+  for(const id of MATE_IDS) { const [without,having]=pair(id).map(w=>there[MATES[id].role](w,lead(w),portOf(w,MATES[id].parts[2].at))); assert.ok(having<without,`${id}: ${having} against ${without}`) }
 })

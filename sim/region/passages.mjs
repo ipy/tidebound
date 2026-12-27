@@ -1,7 +1,7 @@
 // Shoal passages: who knows their depth, who may use them, and what happens to a ship that is too deep.
-import {HULLS,PASSAGES,MAPMAKERS} from './data.mjs'
+import {HULLS,PASSAGES} from './data.mjs'
 import {PASSAGE_IDS,distance,wind,passageAt,nearestPort} from './nav.mjs'
-import {need,note,chronicle,flagship,whereabouts,stand,havens,skilled,aboard} from './core.mjs'
+import {need,note,chronicle,flagship,whereabouts,stand,havens,skilled,aboard,mapmaker} from './core.mjs'
 import {roll} from './random.mjs'
 import {earn} from './renown.mjs'
 
@@ -41,7 +41,7 @@ export function buyChart(w,id) {
 }
 export function sellChart(w,id) {
   const c=w.charts[id],at=whereabouts(w)
-  need(c?.from==='own'&&!c.sold&&!w.published.includes(id),'input'); need(MAPMAKERS.includes(at),'mapmaker')
+  need(c?.from==='own'&&!c.sold&&!w.published.includes(id),'input'); need(mapmaker(w,at),'mapmaker')
   c.sold=true; w.published.push(id); w.companies.you.cash+=PASSAGES[id].value; stand(w,at,4)
   note(w,'published',{passage:id}); chronicle(w,'published',{passage:id})
 }
