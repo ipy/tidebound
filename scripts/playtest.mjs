@@ -148,6 +148,7 @@ const parts={
     await land('lisbon','w.atlas.stage=1; for(const p of w.ports) p.standing=30')
     await page.click('[role=dialog] [id*="forge"]')
     assert.equal(await world(page,'w.atlas.sheets.atlantic'),'forge')
+    assert.match(await page.textContent('[role=dialog]'),/wrong drawer/); await page.click('#card-close')
     await page.click('#tab-guild'); await page.click('#panel [id^="do-recruit"]'); await page.click('#panel [id^="do-borrow"]')
     assert.equal(await world(page,'Object.keys(w.mates).length===1&&w.debt>0'),true)
     await page.click('#tab-chart'); await page.click('#view-world'); await page.selectOption('#sel-to','seville'); await page.click('#do-sail')
