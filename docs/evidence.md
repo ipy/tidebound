@@ -303,3 +303,12 @@ The [60-person sheet](art/portrait-cast-60.jpg) follows the [ledger](../art/port
 A fresh Chromium session requested no portrait at the title and only Ante at Begin. Using debug replies for Lan and Zhou, I checked the requested image, decoded size, screen bounds, text overflow and Continue action in both Chinese scripts, Japanese and Spanish at 390 × 844, and English at 1366 × 768. The frame extends beyond the card by design. The text and viewport did not scroll horizontally. See [Lan on mobile](art/portrait-lan-mobile.jpg) and [Zhou on desktop](art/portrait-zhou-desktop.jpg). The scene fixtures reuse the opening harbor.
 
 The full check passed 146 tests, including specific portrait paths for companion and house dialogue across all languages. First play was 618 KiB in both Chinese scripts and Japanese, 655 KiB in English and 656 KiB in Spanish. The fullest port measured 259,165 triangles. See the [harbor review](visual-review.md#harbor-findings-on-the-expanded-world) for lighting, framing and follow-up priorities.
+
+## Town centers, the drawn finish and one key
+
+A player could not tell why a tower stood in the street at Venice, and asked that nothing look like low-poly geometry and that buttons line up. All three had one cause each.
+
+- **Centers.** The plan in [the middle of a town](town-center.md) now holds in all 127 ports. `test/center.test.mjs` reads the solids of every port: none stands on a plot or in the street, each has a yard, a head of the square, stores and a crane, and each landmark has a name. It found four ports whose fort, temple steps or wall still reached onto a plot, and they were moved.
+- **Finish.** [The drawn scene](drawn-scene.md) describes the shapes and the ink pass. The fullest port measures 253,545 triangles, less than the 259,165 before, because grass became blades. The five main hulls now take about 5,000 to 11,000 triangles.
+- **Keys.** The red key had a rim, height and lettering of its own. All keys now share one shape. A new check in the `layout` playtest compares every row of buttons at two sizes in five languages. It found nine uneven pairs in the list of rival houses, since fixed.
+- From the notes of the agent playing without any knowledge of the project: the order to build now states the cost of materials beside its price, and "Not now" says where the offer waits.

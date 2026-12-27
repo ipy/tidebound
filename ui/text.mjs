@@ -208,7 +208,6 @@ workNote.beacon|减轻附近船只的风暴损伤。|減輕附近船隻的風暴
 workNote.battery|扩大海盗不敢进入的水域。|擴大海盜不敢進入的水域。|Widens the water raiders will not enter.|海賊が近寄れない海域を広げる。|Amplía las aguas que los corsarios evitan.
 build|开工 −{n}|開工 −{n}|Begin work −{n}|着工 −{n}|Empezar obra −{n}
 needs|需要|需要|Needs|必要資材|Requiere
-matsCost|材料约 {n}，随工程逐日支付|材料約 {n}，隨工程逐日支付|Materials about {n}, paid as the work goes on|資材は約 {n}、工事の進みに応じて支払う|Materiales: unos {n}, que se pagan según avanza la obra
 progress|还需 {n} 个工作日|還需 {n} 個工作日|{n} working days left|残り作業 {n} 日|Faltan {n} días de obra
 stalled|停工：缺{what}|停工：缺{what}|Stalled for want of {what}|停滞：{what}不足|Parado por falta de {what}
 running|运转中，日支 {n}|運轉中，日支 {n}|Running, {n} a day|稼働中、日費 {n}|En marcha, {n} al día
@@ -335,6 +334,8 @@ do.ledger|花 90 买下账本|花 90 買下帳本|Buy the ledger for 90|90で帳
 do.threaten|威胁把灯交给总督|威脅把燈交給總督|Threaten to show the lantern to the count|灯籠を総督に突き出すと脅す|Amenazar con llevar el farol al conde
 do.light|交出木材与铁，重立灯塔|交出木材與鐵，重立燈塔|Give the timber and iron and raise the light|木材と鉄を渡し灯を立てる|Entregar madera y hierro y alzar la luz
 do.chart|卖掉航道图 +650|賣掉航道圖 +650|Sell the channel chart +650|水路図を売る +650|Vender la carta del canal +650
+buildThen|开工 −{n}，材料另约 −{more}|開工 −{n}，材料另約 −{more}|Begin work −{n}, then about −{more} for materials|着工 −{n}、資材に約 −{more}|Empezar obra −{n}; luego unos −{more} en materiales
+later.note|以后可以在“委托”里再谈|以後可以在「委託」裡再談|You can take this up again under Contracts|あとで「依頼」からまた話せる|Puedes retomarlo en Encargos
 do.later|稍后再说|稍後再說|Not now|今はやめておく|Ahora no
 goal.0|去扎拉码头听听领航员的消息。|去扎拉碼頭聽聽領航員的消息。|Hear what the pilot at Zara has to say.|ザーラの岸壁で水先人の話を聞く。|Escucha al práctico de Zara.
 goal.1|到因科罗纳塔外的水道搜寻，海图上有标记。|到因科羅納塔外的水道搜尋，海圖上有標記。|Search the channel off Incoronata. It is marked on the chart.|インコロナータ沖の水路を探す。海図に印がある。|Busca en el canal de Incoronata. Está marcado en la carta.

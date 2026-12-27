@@ -145,8 +145,8 @@ option{color:var(--ink);background:#fff8e6}
 label.row span:first-child,.tools .row>span:first-child{margin-right:auto}
 .seg{width:max-content;max-width:100%}
 .seg button+button{margin-left:-3px!important}
-.seg.grid{display:grid;grid-template-columns:repeat(2,1fr);width:100%;gap:2px}
-.even{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%!important;margin:4px 0}
+.seg.grid{align-items:stretch;display:grid;grid-template-columns:repeat(2,1fr);width:100%;gap:2px}
+.even{align-items:stretch!important;display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%!important;margin:4px 0}
 .tools{border-bottom:1px solid var(--rule);margin-bottom:2px}
 .tools .row{margin:4px 0}
 .stack{display:grid;gap:6px;margin:8px 0}

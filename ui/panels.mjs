@@ -335,10 +335,10 @@ function bar(k,p,work,lot) {
   const {ui,t}=k,def=BUILDINGS[work],over=lot??(ui.hover===null?undefined:ui.hover),fits=over!==undefined&&(def.berth||!site(p,work,over).why)
   const needs=Object.entries(def.mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')
   const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over,staffing(p))}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b><small>${t('workNote.'+work)}</small>`
-  const price=fits&&!def.berth?site(p,work,over).price:def.price,due=buildCost(k.w,p.id,price)
-  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}<br>${t('matsCost',{n:matsCost(p,def)})}</small></div></div>
+  const price=fits&&!def.berth?site(p,work,over).price:def.price,label=t('buildThen',{n:buildCost(k.w,p.id,price),more:matsCost(p,def)})
+  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}</small></div></div>
     ${ui.small?plots(k,p,work,lot):''}<div class="about" aria-live="polite">${about}</div>
-    <div class="go">${lot===undefined?`<button class="main" disabled>${t('build',{n:due})}</button>`:k.act(t('build',{n:due}),{type:'build',port:p.id,work,lot},{cls:'main',key:`build-${p.id}-${work}`})}${k.set(t('otherWork'),'work',work,{on:false})}</div>`
+    <div class="go">${lot===undefined?`<button class="main" disabled>${label}</button>`:k.act(label,{type:'build',port:p.id,work,lot},{cls:'main',key:`build-${p.id}-${work}`})}${k.set(t('otherWork'),'work',work,{on:false})}</div>`
 }
 // What a building would do here, each reason on its own line. Good lines first.
 function forecast(t,p,work,i,crew) {
@@ -587,7 +587,7 @@ export function card(k) {
   if(ui.rise) return wrap(t('rank.'+ui.rise.rank),`<div class="laurel">${pic('star')}</div><p><b>${t('rank.up')}</b></p><p>${t('rank.gift',{gift:ui.rise.gift})}</p>`,`<button id="card-close" class="main" data-ui="shut">${t('continue')}</button>`,'honor')
   if(ui.find) return wrap(t('discovery'),`${plate(ui.find)}<p>${t('site.'+ui.find)}</p><p class="hint">${t('sellFind',{n:accountValue(w,ui.find)})} · ${t('e.mapmaker')}</p>`,shut(t('continue')),'find')
   const here=scenes(w),now=here.find(s=>s.id===ui.story)??here[0]
-  if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>${now.recall?`<p>${t('story.'+(now.book==='mate'?`tale.${now.who}.r`:now.id+'.')+now.recall)}</p>`:''}`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main'})}${asks(t,c)}</div>`).join('')+`<div class="choice last">${now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:shut(t('do.later'))}</div>`,now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
+  if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>${now.recall?`<p>${t('story.'+(now.book==='mate'?`tale.${now.who}.r`:now.id+'.')+now.recall)}</p>`:''}`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main'})}${asks(t,c)}</div>`).join('')+`<div class="choice last">${now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:`${shut(t('do.later'))}<small class="asks">${t('later.note')}</small>`}</div>`,now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
   if(ui.shore) return F.shoreCard(k,wrap,shut)
   if(ui.parley) {
     const {rival,kind,good,price,reply,busy}=ui.parley,name=t('head.'+rival),pact=w.pacts.find(p=>p.rival===rival)
