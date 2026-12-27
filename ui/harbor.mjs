@@ -1,9 +1,11 @@
 import * as T from 'three'
+import {STROKES} from './ink.mjs'
 import {lightPositions} from './kit.mjs'
 import {reef} from './relief.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
+import {quarter} from './center.mjs'
 import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
-import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
+import {CELLS,COLS,ROWS,RESERVED,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
 import {createField,laneOf} from './field.mjs'
@@ -61,6 +63,7 @@ function water(reflection,mask) {
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
                    mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
       }
+      ${STROKES}
       void main(){
         vec2 uv=p.xz;
         float t=time*.32;
@@ -71,7 +74,8 @@ function water(reflection,mask) {
         float light=noise(uv*.19+swell*.41);
         float shallows=1.-smoothstep(0.,13.,p.z+4.*light-2.);
         vec3 c=mix(vec3(.14,.36,.53),vec3(.37,.65,.66),shallows*.64+light*.4);
-        c+=vec3(.06,.083,.081)*(r+swell+sparkle-1.48);
+        c+=vec3(.045,.062,.06)*(r+swell+sparkle-1.48);
+        c=mix(c,vec3(.80,.90,.87),strokes(uv,t)*(.34+.3*light));
         float hull=moored ? length((uv-vec2(-1.6,2.)) / vec2(4.95,1.52)) : 100.;
         c*=.64+.36*smoothstep(.85,1.32,hull+r*.14);
         c*=.65+.35*smoothstep(.12,1.65,p.z+.42*r);
@@ -80,13 +84,13 @@ function water(reflection,mask) {
         vec2 distortion=vec2(.01*(swell-.5)+.009*(r-.5),.026*(r-.5)+.006*(sparkle-.5));
         vec4 refl=texture2D(reflection,uvScreen+distortion);
         c=mix(c,refl.rgb*vec3(.75,.9,1.)+.04,refl.a*(.43-.21*light));
-        float edge=texture2D(reefMask,vec2(p.x/128.+.5,p.z/12.)).a;
+        float edge=texture2D(reefMask,vec2(p.x/128.+.5,p.z/12.)).a*(1.-smoothstep(11.2,11.9,p.z));
         c*=1.-.48*smoothstep(.025,.45,edge);
         float foam=smoothstep(.08,.55,edge+.4*(r-.5))*smoothstep(.35,.92,sparkle+.25*swell);
         c+=vec3(.57,.71,.66)*foam;
         float surf=min(p.z,abs(hull-1.)*2.);
         c+=vec3(.25,.27,.23)*(1.-smoothstep(.05,.39,surf))*(.24+.76*r);
-        c+=vec3(1.,.96,.73)*smoothstep(1.24,1.52,r+.54*sparkle)*(.2+light);
+        c+=vec3(1.,.96,.73)*smoothstep(1.38,1.6,r+.54*sparkle)*(.1+.5*light);
         gl_FragColor=vec4(c*tint,1.);
       }`
   })
@@ -101,7 +105,7 @@ export const PENNANTS={you:0xcc3221,bellaver:0x2e5c9e,marojevic:0xf2efe2,esposit
   venice:0xa8332b,austria:0xc9a22f,ragusa:0x3f6fa3,ottoman:0x3f7a4c,naples:0xb5622d,papal:0x8a5a9c,genoa:0xd8d2c0,spain:0xd3a02c,portugal:0x2f6f4a,england:0xc3473a,poland:0xb3455e,kongo:0x4a7fa8,hormuz:0x7a4a8c,calicut:0xd07a2a,bantam:0x5b8a3a,ternate:0x2f8a86,muscovy:0x6a7f9a,golconda:0xa8782f,tondo:0xb8622f,ming:0xb8482f,japan:0x4a4a6a,
   'seat-a':0x1f8f8a,'seat-b':0xd8579a,'seat-c':0x8fb52e,'seat-d':0x5a4fc4}
 
-export function createHarbor({renderer,still},art) {
+export function createHarbor({renderer,ink,still},art) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x9cc6c1)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,180)
@@ -185,6 +189,7 @@ export function createHarbor({renderer,still},art) {
     vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night*.52,1.);}'}))
   scene.add(lamps)
+  const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
   let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
@@ -270,7 +275,7 @@ export function createHarbor({renderer,still},art) {
   function aim() {
     dirty=true
     center.x=T.MathUtils.clamp(center.x,-27,placing&&tall()?46:27)
-    center.z=T.MathUtils.clamp(center.z,-26,placing&&tall()?46:12)
+    center.z=T.MathUtils.clamp(center.z,-33,placing&&tall()?46:12)
     camera.position.copy(center).add(new T.Vector3(24,43,52))
     camera.lookAt(center)
     camera.zoom=zoom
@@ -320,7 +325,10 @@ export function createHarbor({renderer,still},art) {
     aim()
   }
   function pan(a,b) { follow=false; center.add(point(...a).sub(point(...b))); aim() }
+  // What the last pick touched, for the slip with its name: a part of the town, a card, or null.
+  let seen=null
   function pick(x,y) {
+    seen=null
     if(field.on()) {
       const unit=field.pick(x,y,camera,(camera.top-camera.bottom)/(camera.right-camera.left))
       if(unit) return 'unit'+unit
@@ -345,9 +353,16 @@ export function createHarbor({renderer,still},art) {
     // A house or a piece of ground stands for its cell.
     if(hit.name==='town') {
       const i=hit.userData.cells?.[found.instanceId??found.faceIndex]??cellAt(found.point.x,found.point.z-(found.point.y>1.6?1.6:0))
-      return i===null?null:'cell'+i
+      if(i===null||RESERVED.has(i)) { const {x,y,z}=found.point; seen=quarter('town',x,y,z,TOWERS.has(cityPort())); return null }
+      return 'cell'+i
     }
     const name=hit.parent?.isGroup?hit.parent.name:hit.name
+    if(['market','log'].includes(name)) {
+      const {x,y,z}=found.point
+      seen=hit.userData.opaque?Math.hypot(x-7.1,z+3.4)<2.2?'stall':null:quarter(name,x,y,z)
+      // Work is posted at the head of the square only.
+      if(name==='log'&&seen!=='head') return null
+    }
     return ['town','shore',''].includes(name)?null:name
   }
   function frame(t,dt) {
@@ -376,7 +391,7 @@ export function createHarbor({renderer,still},art) {
       sea.visible=lamps.visible=true
       dirty=false
     }
-    renderer.render(scene,camera)
+    ink.draw(scene,camera)
     field.frame(renderer,camera,t,dt,daylight(hour).tint,high/(camera.top-camera.bottom)*zoom)
   }
   // Bring a place beside the open panel, which covers the right of a wide window and the foot of a tall one.
@@ -392,5 +407,5 @@ export function createHarbor({renderer,still},art) {
     if(Math.abs(p.x)<.9&&p.y<most&&p.y>low) return
     tall()?above(x,z):center.set(x,0,z+4); aim()
   }
-  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on&&!still.matches }}
+  return {update,light,home,seen:()=>seen,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on&&!still.matches }}
 }

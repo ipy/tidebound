@@ -22,6 +22,8 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 | AI, models, time and multiplayer | [Operations](operations.md) |
 | Portrait production, model settings and review | [Draw Things](draw-things.md) |
 | How every building is modelled and painted | [Sculpted buildings](sculpted-buildings.md) |
+| What stands in the middle of every town, and its names | [The middle of a town](town-center.md) |
+| How solid forms become a drawing: line, wash, paper, water | [The drawn scene](drawn-scene.md) |
 | Everything still to do | [Pending work](plan.md#pending-work) |
 | Scene, interaction, music and language | [Presentation](presentation.md) |
 | Visual milestones | [Review protocol](visual-review.md) and [art studies](harbor-study.md) and [fixed-camera runtime](harbor-runtime.md) |

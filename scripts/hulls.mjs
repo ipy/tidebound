@@ -10,9 +10,11 @@ const {chromium}=(()=>{ try { return require('playwright') } catch { return requ
 const W=240,H=180,COLS=5,rows=Math.ceil(HULL_IDS.length/COLS)
 const {outputFiles:[code]}=await build({stdin:{resolveDir:process.cwd(),contents:`import * as T from 'three'
 import {vessel} from './ui/ship.mjs'
+import {createInk} from './ui/ink.mjs'
 window.paint=(ids,W,H,COLS,rows,review)=>{
   const g=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); g.setSize(W*2,H*2); g.outputColorSpace=T.SRGBColorSpace; g.toneMapping=T.ACESFilmicToneMapping; g.toneMappingExposure=1.15
   const c=document.createElement('canvas'); c.width=W*COLS; c.height=H*rows; const d=c.getContext('2d'); d.imageSmoothingQuality='high'
+  const ink=createInk(g,{solid:0})
   if(review) { d.fillStyle='#d9c49a'; d.fillRect(0,0,c.width,c.height) }
   ids.forEach((id,i)=>{
     const s=new T.Scene(),sun=new T.DirectionalLight(0xffe7c2,3.2); sun.position.set(4,7,8); s.add(sun,new T.HemisphereLight(0xdbe8ea,0x8a6a48,1.6))
@@ -21,7 +23,7 @@ window.paint=(ids,W,H,COLS,rows,review)=>{
     const cam=new T.OrthographicCamera(-1,1,1,-1,.1,100); cam.position.copy(m).add(new T.Vector3(9,7,26)); cam.lookAt(m); cam.updateMatrixWorld()
     let l=9,r=-9,b=9,t=-9; const p=new T.Vector3(); v.traverse(o=>{ if(!o.isMesh||!o.visible) return; const a=o.geometry.attributes.position; for(let k=0;k<a.count;k+=3) { p.fromBufferAttribute(a,k).applyMatrix4(cam.matrixWorldInverse); l=Math.min(l,p.x); r=Math.max(r,p.x); b=Math.min(b,p.y); t=Math.max(t,p.y) } })
     const k=Math.max((r-l)/W,(t-b)/H)*1.06/2,x=(l+r)/2,y=(b+t)/2; Object.assign(cam,{left:x-W*k,right:x+W*k,top:y+H*k,bottom:y-H*k}); cam.updateProjectionMatrix()
-    g.render(s,cam); d.drawImage(g.domElement,i%COLS*W,Math.floor(i/COLS)*H,W,H)
+    ink.draw(s,cam); d.drawImage(g.domElement,i%COLS*W,Math.floor(i/COLS)*H,W,H)
     if(review) { d.fillStyle='#2b1a10'; d.font='15px serif'; d.fillText(id,i%COLS*W+6,Math.floor(i/COLS)*H+16) }
   })
   return c.toDataURL(review?'image/png':'image/webp',.72)

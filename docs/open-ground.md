@@ -8,7 +8,7 @@ Two parts, both named in the chapters above. No rents, ranks, elections, plagues
 
 ## Ground
 
-- A port is 13 columns by 6 rows. Row 0 is the shore. Rows 1 to 5 are terraces, each with a lane along its front. The quay, its stores, the church and the old yard keep seven cells.
+- A port is 13 columns by 6 rows. Row 0 is the shore. Rows 1 to 5 are terraces, each with a lane along its front. The town keeps seven cells for its trade yard, square, church and stores. [The middle of a town](town-center.md) says what stands on each.
 - Every other cell can hold one building. The townspeople own houses on some of them. A captain may buy a house out and clear it, which costs more, loses that roof and a little standing.
 - The square joins the shore and the first terrace. Higher terraces need **steps**, which take a cell. No building goes where no lane leads.
 - Two piers remain, one each side of the quay.

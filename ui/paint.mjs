@@ -75,6 +75,13 @@ export function district(anchors,sw=WIDTH,sh=HEIGHT) {
   return {batches:[...batches.values()],shadows}
 }
 
+// Rounds the worn edges of a rock: corners in one place lean towards a shared normal.
+function weather(geometry) {
+  const p=geometry.attributes.position,n=geometry.attributes.normal,meet=new Map(),key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*200)).join(),v=new T.Vector3(),own=new T.Vector3()
+  for(let i=0;i<p.count;i++) { const k=key(i); if(!meet.has(k)) meet.set(k,new T.Vector3()); meet.get(k).add(v.fromBufferAttribute(n,i)) }
+  for(const sum of meet.values()) sum.normalize()
+  for(let i=0;i<p.count;i++) { own.fromBufferAttribute(n,i).lerp(meet.get(key(i)),.7).normalize(); n.setXYZ(i,own.x,own.y,own.z) }
+}
 export function paintedMeshes(anchors,{map,alpha}) {
   const {width,height}=map.image
   const {batches,shadows}=district(anchors,width,height)
@@ -85,6 +92,7 @@ export function paintedMeshes(anchors,{map,alpha}) {
     geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
     const options={map,alphaTest:rock?0:.42,alphaToCoverage:!rock,vertexColors:true,side:T.DoubleSide}
     if(lit) geometry.computeVertexNormals()
+    if(rock) weather(geometry)
     const material=lit?new T.MeshStandardMaterial(options):new T.MeshBasicMaterial(options)
     const mesh=new T.Mesh(geometry,material)
     mesh.castShadow=mesh.receiveShadow=lit

@@ -16,7 +16,7 @@ Purpose: one method for every building in the game. The earlier harbor mixed thr
 | Dwellings | 20 manners in 72 designs | `ui/homes.mjs` and `ui/adriatic.mjs`. `STYLES` names the manner of each port |
 | Storehouses | One for each manner or its neighbor | `barn` in `ui/homes.mjs` |
 | Works of the captain | 13, including steps, well and beacon | `ui/works.mjs`, dressed by `trimOf` in the manner of the port |
-| Trades of a town | Salt, grain, timber, cloth, pitch, fish | `industry` |
+| Trades of a town | Salt, grain, timber, cloth, pitch, fish | `yard` in `ui/center.mjs` |
 | Churches, mosques, temples and monuments | Every port | `monument` in `ui/abroad.mjs`, finished by `ui/mason.mjs` |
 
 ## Rules

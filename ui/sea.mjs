@@ -1,5 +1,6 @@
 // Open water: the passage view over the real coastline and the engagement view.
 import * as T from 'three'
+import {STROKES} from './ink.mjs'
 import {COAST,WIDTH,HEIGHT} from '../sim/region/coast.mjs'
 import {PORTS,PORT_IDS,ADRIATIC} from '../sim/region/data.mjs'
 import {MOUTH,landShare,atlas,X0,Y0,CW,CH,GCOLS,GROWS} from '../sim/region/nav.mjs'
@@ -275,6 +276,7 @@ function water(depth) {
       float gr(vec2 a){return texture2D(fleck,a/128.).r-.5;}
       float hash(vec2 a){vec3 q=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float noise(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+      ${STROKES}
       void main(){
         vec2 q=p.xz/scale*mix(1.,1.7,wide); vec2 side=vec2(-wind.y,wind.x);
         vec2 r=vec2(dot(q,wind),dot(q,side));
@@ -289,12 +291,13 @@ function water(depth) {
         float shoal=1.-smoothstep(.0,5.5,shore*mix(1.,1.9,wide)+1.2*(swell-.5));
         vec3 c=mix(vec3(.075,.27,.42),vec3(.14,.40,.53),swell*.75+noise(q*.05)*.35);
         c=mix(c,vec3(.33,.68,.66),shoal*.78);
-        c+=vec3(.07,.09,.09)*(ripple+fine-1.);
+        c+=vec3(.07,.09,.09)*(ripple+fine-1.)*mix(1.,.55,wide);
+        c=mix(c,vec3(.78,.89,.88),strokes(q*mix(1.,.8,wide),drift)*(.26+.25*force));
         float crest=smoothstep(1.36-.42*force,1.62-.3*force,ripple+.52*fine+.22*swell);
-        c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force)*mix(1.,.6,wide));
+        c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force)*mix(.8,.22,wide));
         float surf=(1.-smoothstep(.0,mix(.42,.6,wide),shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;
         c=mix(c,vec3(.95,.96,.9),surf*(.35+.55*ripple));
-        c+=vec3(1.,.93,.72)*smoothstep(1.42,1.6,fine+.72*ripple)*.3*(1.-force*.6);
+        c+=vec3(1.,.93,.72)*smoothstep(1.46,1.62,fine+.72*ripple)*.2*(1.-force*.6);
         gl_FragColor=vec4(c*tint,1.);
       }`
   }))
@@ -330,7 +333,7 @@ function wake() {
   }
   return mesh
 }
-export function createSea({renderer},art) {
+export function createSea({renderer,ink},art) {
   const scene=new T.Scene()
   scene.background=new T.Color(0x1d5872)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,900)
@@ -488,7 +491,7 @@ export function createSea({renderer},art) {
     ocean.material.uniforms.time.value=t
     const w=ocean.material.uniforms.wind.value
     smoke.frame(dt,w.x*2.2,w.y*2.2)
-    renderer.render(scene,camera)
+    ink.draw(scene,camera)
   }
   let select0=null
   return {update,settled,broadside,salvo,frame,follow:id=>{ select0=id },

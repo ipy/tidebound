@@ -43,7 +43,7 @@ test('every reef crosses the full wave range, clears land and has a surf outline
           assert.ok(z>0&&z<12,port)
         }
       },ring=>{
-        assert.equal(ring.length,8)
+        assert.equal(ring.length,14)
         rings++
       })
       assert.ok(rings && low<-.069 && high>.069,port)

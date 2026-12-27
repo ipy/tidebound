@@ -52,6 +52,18 @@ export function parapet(s,x,y,z,w,d,paint,skin='mud',{h=.3,merlon=null}={}) {
 
 const cask=(s,x,y,z,n)=>{ for(let i=0;i<n;i++) s.barrel(x+i*.52,y,z+(i%2)*.12,1) }
 const basket=(s,x,y,z,r=.22,fill=0xd9a441)=>{ s.as('mat',()=>s.post(x,y,z,r*1.1,r*.72,0xc49a5c,r,9)); s.leaves([x,y+r*1.15,z],[r*.75,.05,r*.75],12,[fill],.07) }
+// Bolts of cloth on a line between two posts, w wide, turned to the quay. Each hangs in soft folds from a pegged edge.
+export function drying(s,x,y,z,w,colors,h=1.95) {
+  for(const e of [-1,1]) { s.pole([x+e*w/2,y,z],[x+e*w/2,y+h+.12,z],.06,OAK,.05,6); s.pole([x+e*w/2,y+h*.62,z],[x+e*(w/2+.02),y,z-.55],.035,OAK,.035,5) }
+  const each=(w-.16)/colors.length,line=u=>y+h-.09*Math.sin(Math.PI*(u-x+w/2)/w)
+  for(let i=0;i<8;i++) { const a=x-w/2+i*w/8,b=a+w/8; s.pole([a,line(a),z],[b,line(b),z],.018,0xe6d3ac,.018,4) }
+  for(const [i,c] of colors.entries()) {
+    const from=x-w/2+.08+i*each+.05,wide=each-.1,low=y+.38+(i%2)*.13,N=8
+    const at=(n,v)=>{ const u=from+wide*n/N,fold=Math.sin(n*1.75+i)*.075*v; return [u,line(u)+(low-line(u))*v+(v===1?.05*Math.sin(n*.9+i*2):0),z+.03+fold] }
+    for(let n=0;n<N;n++) { const lit=v=>[1,.8,1.08,.9][(n+v)%4]; s.as('wash',()=>{ s.quad(at(n,1),at(n+1,1),at(n+1,.06),at(n,.06),c,[lit(0),lit(1),lit(1)*.96,lit(0)*.96]); s.quad(at(n,.06),at(n+1,.06),at(n+1,0),at(n,0),c,1.14) }) }
+    for(const n of [1,N/2,N-1]) { const p=at(n,0); s.box(p[0],p[1],p[2]+.03,.03,.1,.03,0xd9b787) }
+  }
+}
 export const WORKS={
   press(s,t,x,y,z) {
     shop(s,t,x-.7,y,z-.45,3.1,2.4,1.9,{door:.3,open:1.05})
@@ -63,8 +75,7 @@ export const WORKS={
   weaving(s,t,x,y,z) {
     shop(s,t,x-.55,y,z-.35,3.2,2.5,2,{door:.28,windows:2})
     // Dyed lengths drying on a rail, and vats of color.
-    for(const u of [1.35,2.35]) for(const e of [-1.2,1.1]) s.pole([x+u,y,z+e],[x+u,y+1.95,z+e],.05,OAK,.05,6)
-    for(const [i,u] of [1.35,2.35].entries()) { s.pole([x+u,y+1.92,z-1.25],[x+u,y+1.92,z+1.15],.04,OAK,.04,5); for(let j=0;j<3;j++) { const a=z-1.1+j*.76,c=[0xb8413a,0x2f5f86,0xd9a441,0x6b7d3f,0x8c3b5e,0xe9dcc0][i*3+j]; for(let n=0;n<4;n++) s.quad([x+u+.03+Math.sin(n*1.6)*.05,y+.5,a+n*.16],[x+u+.03+Math.sin(n*1.6+1.6)*.05,y+.5,a+n*.16+.16],[x+u,y+1.94,a+n*.16+.16],[x+u,y+1.94,a+n*.16],c,.86+n%2*.2) } }
+    drying(s,x+1.75,y,z-1.2,1.35,[0xb8413a,0xd9a441]); drying(s,x+1.75,y,z+.45,1.35,[0x2f5f86,0xe9dcc0])
     for(const [i,c] of [0x2f5f86,0xb8413a,0xd9a441].entries()) { s.as('block',()=>s.post(x-1.7+i*.8,y,z+1.6,.42,.32,STONE,.32,12)); s.post(x-1.7+i*.8,y+.36,z+1.6,.07,.27,c,.27,12) }
   },
   curing(s,t,x,y,z) {

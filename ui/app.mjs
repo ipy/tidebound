@@ -15,7 +15,7 @@ import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
-import {TOWERS,bustle,precinct,drawable,reachAbroad} from './town.mjs'
+import {TOWERS,bustle,precinct,drawable,reachAbroad,nameOf} from './town.mjs'
 import {loadPaint,loadTowers} from './paint.mjs'
 import {loadSkins,loadFarSkins} from './skin.mjs'
 import {parchment} from './parchment.mjs'
@@ -151,7 +151,8 @@ let wide=false
 // The chart carries every coastline of the world, so it follows the first harbor as well.
 let chart=null,charting=null
 const openChart=()=>charting??=import('./chart.mjs').then(m=>{ chart=m.createChart($('chart'),{skin:parchment(),onPort(id) { ui.to=id; ui.at=null; render() },onSea(at) { ui.at=at; ui.to=null; render() },onShip(id) { const s=shipOf(world,id); if(s?.owner==='you') { ui.mover=id; render() } },onShore(id) { uiActions.shore(id); render() }}); if(ui.panel==='chart') map(true) }).catch(e=>{ charting=null; toast(t('saveFail',{why:e.message}),true) })
-function picked(id,at) {
+function picked(id,at,seen,e) {
+  slip(id,seen,e?.pointerType==='touch'&&!id?e:null,true)
   if(ui.intro||ui.resumed||$('card').childElementCount) return
   if(game.classList.contains('quiet')) return
   if(world.battle) {
@@ -199,7 +200,39 @@ function choose(plot) {
   if(why) return toast(t('e.'+why),true)
   ui.plot=ui.plot===plot?null:plot
 }
-function hovered(id) {
+// A slip beside the pointer names what stands there, and says what a click does.
+let slipping=0
+function slip(id,seen,e,touched=false) {
+  const box=$('slip'),said=shown==='harbor'&&e&&!ui.intro&&!ui.resumed&&!world.assault&&!P.placing(world,ui)&&!$('card').childElementCount?told(id,seen):null
+  clearTimeout(slipping)
+  box.classList.toggle('on',Boolean(said))
+  if(!said) return
+  const [name,use]=said
+  box.innerHTML=`<b></b>${use?'<small></small>':''}`
+  box.firstChild.textContent=name
+  if(use) box.lastChild.textContent=t('use.'+use)
+  const wide=box.offsetWidth,high=box.offsetHeight,above=touched||e.clientY>innerHeight-high-40
+  box.style.left=Math.max(8,Math.min(innerWidth-wide-8,touched?e.clientX-wide/2:e.clientX+18))+'px'
+  box.style.top=Math.max(8,above?e.clientY-high-18:e.clientY+16)+'px'
+  if(touched) slipping=setTimeout(()=>box.classList.remove('on'),2600)
+}
+// The port the harbor view shows now.
+let onView=''
+function told(id,seen) {
+  const at=onView,p=portOf(world,at)
+  if(/^cell/.test(id??'')) {
+    const i=Number(id.slice(4)),work=worksAt(p).find(b=>b.lot===i)
+    if(work) return [work.done?t('work.'+work.type):t('sight.rising',{name:t('work.'+work.type)})]
+    return p.steps.includes(i)?[t('work.steps')]:p.houses.includes(i)?[t('sight.home')]:[t('sight.open'),'build']
+  }
+  const s=id&&world.ships.find(s=>s.id===id)
+  if(s) return [`${s.name} · ${t('company.'+s.owner)}`]
+  const key=seen&&nameOf(at,seen,p.houses)
+  if(key) return [t('sight.'+key),id==='log'?'jobs':id==='market'&&seen!=='crane'?'market':null]
+  return id==='market'?[t('nav.market'),'market']:null
+}
+function hovered(id,seen,e) {
+  if(e?.pointerType!=='touch') slip(id,seen,e)
   const next=P.placing(world,ui)&&!BUILDINGS[ui.work].berth&&/^cell/.test(id??'')?Number(id.slice(4)):null
   if(next===ui.hover) return
   ui.hover=next
@@ -275,6 +308,7 @@ function scenery() {
   } else {
     const at=visit??whereabouts(world)
     if(!drawable(at)) return void Promise.all([reachAbroad(),loadFarSkins()]).then(scenery,()=>{ stale=true })
+    onView=at
     const p=portOf(world,at),laying=P.placing(world,ui),berth=laying&&Boolean(BUILDINGS[ui.work].berth)
     const lot=!ashore&&ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
