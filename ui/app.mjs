@@ -10,7 +10,7 @@ import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
-import {bustle} from './town.mjs'
+import {bustle,precinct} from './town.mjs'
 import {createSea} from './sea.mjs'
 import {loadPaint,loadMinnan} from './paint.mjs'
 import {parchment} from './parchment.mjs'
@@ -204,7 +204,7 @@ function scenery() {
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
     if(at==='quanzhou'&&!requestedMinnan) {
       requestedMinnan=true
-      loadMinnan().then(texture=>{ minnan=texture; scenery() }).catch(error=>console.error('Quanzhou texture',error))
+      loadMinnan(precinct).then(texture=>{ minnan=texture; scenery() }).catch(error=>console.error('Quanzhou texture',error))
     }
     harbor.update({port:at,minnan:at==='quanzhou'?minnan:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:s.owner,flag:s.id===world.you.ship})),

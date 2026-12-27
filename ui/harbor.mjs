@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {regional as tiles} from './minnan.mjs'
 import {paintedMeshes,walkers} from './paint.mjs'
-import {town,sketch,cellAt,spotOf} from './town.mjs'
+import {town,precinct,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
@@ -178,7 +178,7 @@ export function createHarbor({renderer,still},art) {
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
       const lights=anchors.filter(a=>['home','minnan','depot','manor','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
-      if(minnan) lights.push(.18,1.72,-7.94)
+      if(minnan) lights.push(precinct.x-.42,precinct.y+.97,precinct.z+1.26)
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
       if(moved) home()

@@ -4,11 +4,11 @@ import {gzipSync} from 'node:zlib'
 import {portraitIds} from '../ui/faces.mjs'
 import {regional,regionWidth,regionHeight} from '../ui/minnan.mjs'
 import {district,footing} from '../ui/paint.mjs'
-import {town,sketch} from '../ui/town.mjs'
+import {town,sketch,spotOf,precinct} from '../ui/town.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
 import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
-import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
+import {OPENING,RESERVED,CELLS,cell} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','minnan.webp','tower.webp','towers.mjs','paint.webp','pictures.webp',
@@ -53,13 +53,20 @@ const triangles = mesh => {
 const count=object=>{ let n=0; object.traverse(o=>{ if(o.isMesh) n+=triangles(o) }); return n }
 // The civic model is a separate regional download. Count the shipped geometry too.
 const {towers}=await import('../dist/towers.mjs')
-const {xyz,uv,rgb}=towers()
+const {xyz,uv,rgb}=towers(precinct)
 assert.ok(xyz.length>0 && xyz.length%9===0 && xyz.every(Number.isFinite))
 assert.ok(rgb.length===xyz.length && rgb.every(v=>Number.isFinite(v)&&v>=0))
 assert.ok(uv.length*1.5===xyz.length && uv.every(v=>v>0&&v<1))
 const bounds=axis=>xyz.filter((_,i)=>i%3===axis)
 assert.ok(Math.min(...bounds(1))>=.75 && Math.max(...bounds(1))<10)
-assert.ok(Math.min(...bounds(0)) < -4 && Math.max(...bounds(0)) > 5)
+const terrace=spotOf(cell(1,1))
+for(const c of [0,1,2]) assert.ok(RESERVED.has(cell(1,c)))
+assert.ok(bounds(0).every(x=>Math.abs(x-terrace.x)<5.7*1.5))
+assert.ok(bounds(2).every(z=>z>terrace.z-3 && z<terrace.z+1.48-.57/2))
+for(const side of [-1,1]) {
+  const base=bounds(0).filter((x,i)=>xyz[i*3+1]===precinct.y && (x-terrace.x)*side>3)
+  assert.ok(base.length && base.every(x=>Math.abs(x-terrace.x)<7.5))
+}
 const skin=read('tower.webp')
 assert.equal(skin.toString('ascii',8,16),'WEBPVP8 ')
 for(const offset of [26,28]) assert.equal(skin.readUInt16LE(offset)&0x3fff,384)
@@ -68,6 +75,7 @@ for(const port of ['quanzhou','hirado','zara']) {
   const houses=town(port,{minnan:true}).anchors.filter(a=>regional[a.kind])
   assert.deepEqual([...new Set(houses.map(a=>a.kind))].sort(),port==='quanzhou'?Object.keys(regional).sort():[])
   for(const a of houses) {
+    if(a.kind==='depot') assert.ok(footing(a,1+.62/a.width).every(([,z])=>z>terrace.z+3.12))
     const [left,front,right]=footing(a)
     assert.ok(Math.abs(left[1]-front[1])<.001&&Math.abs(front[0]-right[0])<.001,a.kind)
   }

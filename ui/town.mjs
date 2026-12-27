@@ -29,7 +29,7 @@ function crane(k,x,z) {
 }
 
 // Working yards that identify a port from the water without a label.
-function industry(k,trade,place) {
+function industry(k,trade,place,quayCloth) {
   const {box,post,pole}=k
   const x=8.7,z=-12.53,y=1.24
   if(trade==='salt') {
@@ -61,8 +61,9 @@ function industry(k,trade,place) {
       pole([u-1.6,y+.24+r*.42,v+(j+r/2)*.5],[u+1.5,y+.24+r*.42,v+(j+r/2)*.5],.24,[0xa8703f,0x94603a,0xb98350][(r+j)%3],.22,8)
     place('team',8.6,-11.3,2.6,'market',y)
   } else if(trade==='cloth') {
+    const rack=quayCloth?{x:-6.7,z:-7.1,y:.74,gap:1.03}:{x:x-4,z,y,gap:2.1}
     for(let i=0;i<5;i++) {
-      const u=x-4+i*2.1
+      const {z,y}=rack,u=rack.x+i*rack.gap
       for(const dz of [-1.7,1.7]) post(u,y,z+dz,2.5,.07,timber)
       pole([u,y+2.45,z-1.7],[u,y+2.45,z+1.7],.05,timber)
       k.quad([u,y+2.4,z-1.55],[u,y+2.4,z+1.55],[u+.16,y+.5,z+1.5],[u+.16,y+.5,z-1.5],[0xb8413a,0x2f5f86,0xd9a441,0x6b7d3f,0x8c3b5e][i])
@@ -148,6 +149,10 @@ function landmark(k,port) {
 
 // Where a cell stands. Odd terraces are set a little to the right, so streets do not line up like a grid.
 export const spotOf=i=>{ const r=rowOf(i); return {x:colOf(i)*5.7+(r%2?1.2:0),y:r?.77+(r-1)*.46:.75,z:r?-12.5-(r-1)*6:-4.3} }
+// The front 1.805 units of the terrace are the public lane.
+const middle=spotOf(cell(1,1))
+export const precinct={x:middle.x,y:middle.y+.12,z:middle.z-.94}
+
 // The cell under a point on the ground, or null.
 export function cellAt(x,z) {
   const r=z>-7.6?0:Math.round((-12.3-z)/6)+1
@@ -336,13 +341,13 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     else if(hash(port,i)<.75) place(hash('kind',i)<.7?'olive':'cypress',x+hash('x',i)*2,z+hash('z',i)*2,2.2+hash('w',i)*1.6,'town',y,0xe6ecd2)
   }
   if(port!=='valona'&&holy==='church') place('church',-.5,-10.2,7.95,'log',.77)
-  industry(k,trade,place)
+  industry(k,trade,place,port==='quanzhou')
   // Valona has no painted church, so its landmark is where work is posted.
   const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
-  if(PORTS[port].sea!=='adriatic') monument(civic,port)
-  place(fujian?'depot':'stores',5.96,-4.42,6.81,'market')
-  place(fujian?'depot':'stores',11.96,-4.45,6.45,'market',.78,0xeee4d6)
+  if(PORTS[port].sea!=='adriatic') monument(civic,port,precinct)
+  place(fujian?'depot':'stores',5.96,fujian?-3.92:-4.42,6.81,'market')
+  place(fujian?'depot':'stores',11.96,fujian?-3.95:-4.45,6.45,'market',.78,0xeee4d6)
   place('cypress',2.54,-4.71,2.44)
   place('stand',-8.55,-2.03,3.21,'market')
   place('merchants',-5.68,-2.12,.97,'market')

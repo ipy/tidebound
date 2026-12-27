@@ -6,11 +6,11 @@ import {regional,regionWidth,regionHeight} from './minnan.mjs'
 
 const ATLAS={...base,...regional}
 const elevation=Math.hypot(24,43,52),sin=43/elevation,cos=Math.hypot(24,52)/elevation
-export async function loadMinnan() {
+export async function loadMinnan(site) {
   const [homes,stone,{towers,illuminate}]=await Promise.all([
     loadPaint('minnan',regionWidth,regionHeight),loadPaint('tower',384,384),import('./towers.mjs')
   ])
-  const {xyz,uv,rgb}=towers()
+  const {xyz,uv,rgb}=towers(site)
   return {...homes,landmark(night) {
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))

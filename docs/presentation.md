@@ -136,3 +136,9 @@ Keep true octagonal geometry, separate roof and wall planes, real-time lighting 
 The gate between the towers should use the same material treatment. Reuse the reviewed manor for woodwork, roof tile courses, lanterns and panels. Fit its material patches to a raised ridge, flared eaves and recessed central entrance. The original civic foundation remains selectable even during regional loading.
 
 Use the same continuous night factor as the harbor lamps. Limit warm emission to the openings in selected arcade panels and the lantern paint. Keep the stone cool, leave unlit recesses, and use the existing point glow only at the threshold.
+
+### Quanzhou precinct placement
+
+Anchor the gate to the middle of the three reserved first-terrace cells. Put both towers on the same raised stone platform behind the three courses of lane paving. Keep the full base and roof extents inside the reservation and the stairs clear of the lane. Move the threshold light with the gate. Test actual shipped vertices against the terrace and lane bounds. Do not change player plots or simulation data.
+
+Keep Quanzhou's dye racks on the reserved quay west of the stores. Check the warehouse paving against the outer curb as well as the tower bases against the inner lane edge.

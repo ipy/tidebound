@@ -1,11 +1,12 @@
 // UVs address the padded swatches in scripts/tower-paint.mjs. One mesh for both towers.
-export function towers() {
+export function towers(site) {
   const xyz=[],uv=[],rgb=[]
   const sector=Math.PI/4
   function strip(tile,top,bottom,steps=1,light=1,foot=light,v0=0,v1=1) {
     const row=Math.floor(tile/4),col=tile%4
     function vertex(t,lower) {
-      xyz.push(...(lower?bottom:top)(t))
+      const [x,y,z]=(lower?bottom:top)(t)
+      xyz.push(site.x+x,site.y+(y-.75),site.z+z)
       uv.push((col*96+6.5+83*t)/384,1-(row*96+6.5+83*(lower?v1:v0))/384)
       const value=lower?foot:light
       rgb.push(value,value,value)
@@ -72,16 +73,16 @@ export function towers() {
   function gate() {
     // Front, rear and the short returns around the carved entrance.
     for(const side of [-1,1]) {
-      const wall=(bay,y)=>t=>[.6+side*1.2*(bay+t-.5),y,-9.2+side]
+      const wall=(bay,y)=>t=>[side*1.2*(bay+t-.5),y,side]
       for(const bay of [-1,0,1]) {
         strip(bay?13:12,wall(bay,2.42),wall(bay,.93),1,.72,1.18)
         strip(15,wall(bay,3.15),wall(bay,2.42),1,.63,.97)
       }
-      const end=y=>t=>[.6+side*1.8,y,-9.2+side*(1-2*t)]
+      const end=y=>t=>[side*1.8,y,side*(1-2*t)]
       strip(13,end(3.14),end(.93),1,.72,1.1)
       const roof=(s,dy=0)=>t=>{
         const u=2*t-1,tip=u**6
-        return [.6+side*u*(1.88+.78*s),3.04+1.27*(1-s)**1.55+tip*(.15+.34*s)+dy,-9.2+side*1.82*s]
+        return [side*u*(1.88+.78*s),3.04+1.27*(1-s)**1.55+tip*(.15+.34*s)+dy,side*1.82*s]
       }
       for(let i=0;i<4;i++) {
         const part=s=>t=>roof(s)((i+t)/4)
@@ -95,8 +96,8 @@ export function towers() {
       }
       strip(10,crest,roof(0),16,.93)
       if(side===1) strip(11,crest,t=>{const [x,y,z]=crest(t);return [x,y,z-.116]},16,.86)
-      const hip=(s,dy=0)=>t=>[.6+side*(1.88+.78*s),
-        3.04+1.27*(1-s)**1.55+.15+.34*s-.35*s*(1-(2*t-1)**4)+dy,-9.2+side*(1-2*t)*1.82*s]
+      const hip=(s,dy=0)=>t=>[side*(1.88+.78*s),
+        3.04+1.27*(1-s)**1.55+.15+.34*s-.35*s*(1-(2*t-1)**4)+dy,side*(1-2*t)*1.82*s]
       strip(14,hip(.001),hip(.5),4,.72,.84,0,.5)
       strip(14,hip(.5),hip(1),4,.84,.67,.5,1)
       strip(6,hip(1),hip(1,-.17),4,.71)
@@ -111,8 +112,8 @@ export function towers() {
     }
   }
   gate()
-  tower(-3.4,-10.6,.83,1.24,[0x21,0x14,0x82,0x29])
-  tower(4.6,-11.4,.77,1.04,[0x42,0x19,0x24,0x84])
+  tower(-5.4,0,.82,1.24,[0x21,0x14,0x82,0x29])
+  tower(5.4,0,.77,1.04,[0x42,0x19,0x24,0x84])
   return {xyz,uv,rgb}
 }
 
