@@ -77,6 +77,22 @@ export function wagon(k,x,y,z,yaw=0,{coat=0x8a5230,load='sacks'}={}) {
   // Collar, girth and reins.
   hose(h,[[.32,.95,0,.2,.13],[.36,1.0,0,.215,.142],[.4,1.02,0,.2,.128]],0x4a2f20,10); hose(h,[[.0,.83,0,.202,.188],[.06,.83,0,.202,.186]],0x4a2f20,11)
 }
+// Goods waiting beside the crane, about 1.8 wide and 1.2 deep around x and z. Each lies as it is shipped.
+const SHIPPED={grain:['sack',0xe2cfa4],salt:['sack',0xf4f0e6],sugar:['sack',0xe9dcc4],pepper:['sack',0xa98a66],cloves:['sack',0xb08a5c],
+  wine:['cask'],fish:['cask'],pitch:['cask',0x3a2c24],powder:['cask',0x9c5a3c],oil:['jar',0xb56a42],
+  wool:['bale',0xefe6d2],cotton:['bale',0xf6f1e4],cloth:['bale',0xb5574a],silk:['bale',0xc9486a],hides:['bale',0xa9744a],furs:['bale',0x86583a],
+  timber:['log',0x9a6f45],iron:['bar',0x5c6469],silver:['bar',0xc9d0d2],glass:['crate'],porcelain:['crate'],ivory:['crate'],wax:['crate']}
+export function freight(s,good,x,y,z) {
+  const [kind,paint]=SHIPPED[good]
+  if(kind==='sack') for(let j=0,n=5;j<3;j++,n--) for(let i=0;i<n;i++) sack(s,x+(i-(n-1)/2)*.27,y+j*.15,z+.1+(i%2)*.05,paint)
+  if(kind==='sack') for(let i=0;i<4;i++) sack(s,x-.42+i*.28,y,z-.38,paint)
+  if(kind==='cask') for(let j=0;j<2;j++) for(let i=0;i<4;i++) { const a=x-.72+i*.48,b=z+.24-j*.52; if(paint) { s.as('wood',()=>s.post(a,y,b,.62,.2,paint,.2,9)); for(const u of [.08,.46]) s.post(a,y+u,b,.05,.215,0x2a221e,.215,9) } else s.barrel(a,y,b,1.08) }
+  if(kind==='jar') for(let j=0;j<2;j++) for(let i=0;i<4;i++) s.jar(x-.7+i*.46+j*.16,y,z+.26-j*.48,1.02,i%3===1?0xc98a5c:paint)
+  if(kind==='bale') { for(const [a,b,c] of [[-.45,0,.12],[.32,0,.16],[-.1,.38,.1],[.3,0,-.42],[-.5,0,-.42]]) s.bale(x+a,y+b,z+c,.72,.38,.48,paint) }
+  if(kind==='log') for(let j=0,n=4;j<3;j++,n--) for(let i=0;i<n;i++) s.as('wood',()=>s.pole([x-.92,y+.14+j*.24,z+.36-i*.28-j*.14],[x+.92,y+.14+j*.24,z+.36-i*.28-j*.14],.145,i%2?paint:0xab7d50,.135,9))
+  if(kind==='bar') { s.as('board',()=>{ for(const a of [-.5,0,.5]) s.box(x+a,y+.05,z,.12,.1,.9,DARK) }); for(let j=0,n=4;j<3;j++,n--) for(let i=0;i<n;i++) s.box(x,y+.16+j*.14,z+.33-i*.22-j*.11,1.25-j*.08,.12,.18,paint) }
+  if(kind==='crate') for(const [a,b,c] of [[-.56,0,.1],[.06,0,.14],[.66,0,.08],[-.28,.56,.1],[.36,0,-.46]]) s.crate(x+a,y+b,z+c,.55)
+}
 // The stall stands open toward the quay. Fruit is heaped in sloping trays under a striped cloth.
 export function stall(s,x,y,z,colors) {
   const w=2.1,d=.95,front=z+d/2,back=z-d/2

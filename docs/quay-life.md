@@ -39,6 +39,10 @@ A sack is always on the cart, on the pallet or in his hands, and moves without a
 
 Errands come from the port's berth times. A berth that advances asks for a few trips, at most two waiting per hand. A stocked port shows one trip on the first visit and one a day when its goods change. Otherwise he waits. Nothing here changes stock, time or saves. Movement stops during pause, reduced motion and battle.
 
+## Goods on the quay
+
+Beside the crane lie the two goods the port makes most of, so a captain sees what to buy before opening the market. Danzig stacks grain and timber, Zara salt and salt fish. `freight()` in `ui/quay.mjs` knows five ways to lie: sacks, casks, bales, jars, and logs or bars. The good colors them. Awnings are striped in the dye of their coast.
+
 ## Soldiers
 
 Companies of a [landing](sea-power.md) are the same people in livery. They stand in the scene itself, so sun, shade, finish and buildings treat them like everyone else, and only the numbers above them and the ring around a chosen company stay on top.

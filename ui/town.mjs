@@ -1,6 +1,6 @@
 import {kit} from './kit.mjs'
 import {LANES,REACH} from './porters.mjs'
-import {cart,wagon,stall,skiff,pallet,sack} from './quay.mjs'
+import {cart,wagon,stall,skiff,pallet,sack,freight} from './quay.mjs'
 import {coastOf} from './figures.mjs'
 import {sculptor} from './sculpt.mjs'
 import {mason} from './mason.mjs'
@@ -8,6 +8,7 @@ import {WORKS,trimOf} from './works.mjs'
 import {course,CORNER,HEAD,STORES,middle,paving,yard} from './center.mjs'
 import {learn,designs,house,storehouse,church,rows} from './dwellings.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
+import {PORTS} from '../sim/region/data.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
 
 // The first nine towns are drawn from this file. The architecture of every other coast follows once it is needed.
@@ -229,6 +230,8 @@ export const nameOf=(port,part,houses)=>{
   return (NEAR[port]??far.names(port))[part]??null
 }
 
+// Dyes for the cloth over a stall: madder, woad, weld, moss and plum.
+const AWNINGS=[0xc8503c,0x4f7f8a,0xd39a35,0x6f8a4a,0x8a4f6a]
 // How busy the quay looks, from 0 to 3, by loads handled in a week.
 export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
 // One building alone, to carry over the ground while a captain chooses.
@@ -328,7 +331,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   if(!camp) {
     yard(sculptor(market),trade,style); middle(sculptor(k),style)
     if(!TOWERS.has(port)) { place('cypress',.2,-9.75,2.1); place('cypress',8.75,-9.75,2.1) }
-    stall(sculptor(goods),7.1,.77,-3.5,[0xf4ead4,hash(port,7)<.5?0xc8503c:0x4f7f8a])
+    stall(sculptor(goods),7.1,.77,-3.5,[0xf4ead4,AWNINGS[Math.floor(hash(port,7)*AWNINGS.length)]])
     folk.push({role:'keeper',x:7.1,y:.77,z:-3.98,yaw:-1.57,act:'sell'},{role:'woman',x:6.55,y:.77,z:-2.5,yaw:1.7,act:'browse'},{role:'merchant',x:7.55,y:.77,z:-2.45,yaw:1.2,act:'listen'})
     pair(2.4,-4.2,.4); wagon(sculptor(goods),-14.2,.79,-8.1,0); folk.push({role:'driver',x:-12.4,y:.79,z:-7.5,yaw:-1.9,act:'lead'})
   }
@@ -352,21 +355,8 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     }
   }
   const lots=works.map(w=>cellWork(w,port))
-  for(const x of [12.75,13.37,13.99]) {
-    for(let i=0;i<2;i++) {
-      const y=1.04+i*.59
-      box(x,y,-1.7,.56,.56,.6,0xb0753e)
-      for(const side of [-1,1]) {
-        box(x,y+side*.23,-1.38,.57,.064,.062,timber)
-        box(x+side*.24,y,-1.38,.062,.5,.06,timber)
-      }
-    }
-  }
+  // What the port makes most of waits where ships load.
+  if(!camp) [...PORTS[port].makes].sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([good],i)=>freight(sculptor(k),good,[13.5,15.8][i],.75,[-1.75,-1.45][i]))
   if(!camp) crane(market,11.1,-1.45)
-  for(let i=0;i<12;i++) {
-    const x=14.95+i%4*.57,z=-1.05-Math.floor(i/4)*.6
-    post(x,.75,z,.64,.23,0xaa6e3b,.25,9)
-    for(const y of [.87,1.26]) post(x,y,z,.048,.255,shade,.255,9)
-  }
   return {terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),goods.finish('goods'),...lots],houses:rows(homes,'town'),homes,anchors,folk,coast:coastOf(style)}
 }
