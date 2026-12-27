@@ -3,15 +3,16 @@ import {PORTS} from './data.mjs'
 import {anchorageNear,distance} from './nav.mjs'
 import {isFounded} from './founded.mjs'
 import {survey,closed,terms,openPrice,OPENING_WORK,LANDING} from './sites.mjs'
-import {need,portOf,flagship,whereabouts,consorts,roomIn,freshPort,note,chronicle,flagPorts,observe,zero} from './core.mjs'
+import {need,portOf,flagship,whereabouts,consorts,roomIn,freshPort,note,chronicle,flagPorts,observe,zero,skilled} from './core.mjs'
 import {musterOf} from './coastal.mjs'
 import {housing,hunger,growth} from './market.mjs'
 import {enter} from './seats.mjs'
 import {between} from './random.mjs'
 import {earn} from './renown.mjs'
 
-export const PASSAGE=6,LEAVE_DAYS=730,SURVEY_HOURS=36,CARE=8
-export const interpreter=w=>Boolean(w.mates.wei)
+export const PASSAGE=6,LEAVE_DAYS=730,CARE=8
+export const surveyHours=w=>skilled(w,'surveyor')?18:36
+export const interpreter=w=>skilled(w,'interpreter')
 const squad=w=>{ const s=flagship(w); return s?[s,...consorts(w,s)]:[] }
 export const settlersOf=w=>squad(w).reduce((n,s)=>n+(s.settlers||0),0)
 export const aboardOf=(w,good)=>squad(w).reduce((n,s)=>n+s.cargo[good],0)
@@ -34,8 +35,8 @@ export function prospect(w) {
   const s=flagship(w),id=shoreBy(w)
   need(s&&!s.port,'atSea'); need(id,'noShore'); need(!w.prospect,'busy'); need(!w.surveys?.[id],'gone')
   const why=closed(w,id); need(!why||why==='frozen',why)
-  s.voyage=null; s.helm=null; s.hove=w.hour+SURVEY_HOURS
-  w.prospect={site:id,until:w.hour+SURVEY_HOURS}
+  s.voyage=null; s.helm=null; s.hove=w.hour+surveyHours(w)
+  w.prospect={site:id,until:w.hour+surveyHours(w)}
 }
 export function prospectHour(w) {
   if(!w.prospect||w.prospect.until>w.hour) return

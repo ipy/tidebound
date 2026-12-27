@@ -3,8 +3,8 @@
 // See docs/shared-waters.md.
 import {PORTS,GOOD_IDS,RIVALS} from './data.mjs'
 
-const OWN=['you','notes','journal','ledger','contracts','pacts','found','done','story','fame','rank','landed','omen','omens','cache','pilot','charter','bounty','pending','battle','hails','stance',
-  'charts','sounding','rounded','commission','siege','assault','mates','gone','atlas','houses','regard','sold','oath','offices','debt','trek','feasts','carts','crimes','dues','surveys','grants','prospect']
+const OWN=['you','notes','journal','ledger','contracts','pacts','found','done','story','fame','rank','landed','omen','omens','cache','pilot','bounty','pending','battle','hails','stance',
+  'charts','sounding','rounded','commission','siege','assault','mates','tales','atlas','houses','regard','sold','oath','offices','debt','trek','feasts','carts','crimes','dues','surveys','grants','prospect']
 const AT_PORT=['standing','store','storeCost','terms','let','treaty','works','held','claim']
 export const isSeat=owner=>typeof owner==='string'&&owner.startsWith('seat-')
 const move=(from,to,key)=>{ if(from[key]===undefined) delete to[key]; else to[key]=from[key]; delete from[key] }

@@ -1,6 +1,6 @@
 # R2-K | Peoples and shores
 
-Contract for a wider world: more ports, ships of every coast, towns a captain founds on any shore, and more people with stories of their own. It extends the [wide world](wide-world.md), [open ground](open-ground.md) and [six houses](houses.md), whose rules hold unless this page changes them.
+Contract for a wider world: more ports, ships of every coast, towns a captain founds on any shore, and more people with stories of their own. It extends the [wide world](wide-world.md), [open ground](open-ground.md) and [houses](houses.md), whose rules hold unless this page changes them.
 
 ## Purpose
 
@@ -83,17 +83,32 @@ Any coast can hold a town if ships can reach it. Five steps, each refused with a
 
 **What the captain decides.** One gift of the land is worked from the start. Each of the others is opened with coin, timber and time. A weekly fund pays passages for more settlers. Houses, wells, markets and works count as in every port. A town flies the flag that granted it, or the captain's own after a treaty with a people. The founder collects dues.
 
-**Places history chose later.** Some 30 anchorages were empty or small in 1550 and became great ports. Finding one is recorded, with its later name.
+**Places history chose later.** 61 anchorages were empty or small in 1550 and became great ports. Finding one is recorded, with its later name.
 
 Comisa stays as it is: an old village with a charter, a first lesson close to home.
 
 ## People
 
-A companion or a house head has a storyline of three parts, each in another place. Every part asks for a decision and the later parts remember it. None can be bought through with coin alone, and leaving someone's matter alone is an answer.
+A companion or a house head has a storyline of three parts, heard in order at three ports. Every part asks for a decision, and the last one remembers what was chosen before. A scene that is closed waits until the captain is ready for it.
 
-- 24 companions in ten callings. The table in the great cabin seats six. The others go home and can be asked again.
-- 14 houses. Each trades in its own waters with ships of that coast.
-- A companion's calling is a rule: navigator, surgeon, gunner, broker, interpreter, shipwright, quartermaster, surveyor, scholar, pilot.
+**Callings.** 24 companions share ten callings, two or three to each, so that a captain can find a calling in more than one part of the world. Two of the same calling do not add up, and the ship has six cabins, so who sails is a choice.
+
+| Calling | Rule on the flagship | Who, and where they are met |
+| --- | --- | --- |
+| Navigator | 8% faster | Inês, Lisbon. Salim, Mombasa |
+| Surgeon | Half the losses from hunger and battle | Rahel, Constantinople. Esohe, Benin. Lan, Guangzhou |
+| Gunner | Broadsides 30% heavier | Haas, Antwerp. Sefer, Algiers. Kiku, Hirado |
+| Broker | 3% more on every sale | Nasrin, Hormuz. Anna, Lübeck. Meenakshi, Nagapattinam |
+| Interpreter | Treaties without a go-between, expeditions 30% shorter and cheaper | Lian Wei, Malacca. Xochitl, Veracruz |
+| Shipwright | Repairs a quarter cheaper, rigging mended at sea | Maialen, Bordeaux. Rangga, Bantam |
+| Quartermaster | Stores last half as long again | Brida, Leith. Kofi, Elmina |
+| Surveyor | Surveys and soundings in half the time | Quispe, Callao. Maaike, Amsterdam |
+| Scholar | Mapmakers pay 30% more for accounts | Yohannes, Mocha. Yun, Busan |
+| Pilot | Half the damage from grounding, afloat again in a third of the time | Araua, São Vicente. Savva, Kholmogory. Siti, Cebu |
+
+**How a companion's story ends.** Either they stay for good and take no more wages, or they settle in the port of the last part, leave their cabin free, and that port never charges the captain harbor dues again. A companion sent home before the end can be asked again there and has not forgotten what was said.
+
+**Houses.** 14 houses, each trading in its own waters with ships of that coast. The first part is told at home, the second is looked into elsewhere in one of three or four ways ([houses](houses.md)), and the third is answered for at home at least thirty days later. It ends with an open harbor there, or with a letter each month carrying the prices of every port the house trades in.
 
 ## Inputs and outputs
 
@@ -105,6 +120,9 @@ A companion or a house head has a storyline of three parts, each in another plac
 | `settleTown {site, name, good}` | At the site, leave, settlers, goods | A port joins the world |
 | `fund {port, n}` | Own town | Weekly payment and arrivals |
 | `open {port, good}` | Own town, coin, timber | That good after some weeks |
+| `recruit {mate}` | Their home port, the fee, a free cabin | `mates[id]` |
+| `part {mate}` | In port | They go home, `tales[id]` stays |
+| `story {choice}` | The scene's port, and the coin, goods or calling the way asks for | `tales[id]` or `houses[id]` |
 
 ## Invalid cases
 

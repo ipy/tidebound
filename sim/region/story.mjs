@@ -1,7 +1,7 @@
 // The missing salt convoy. Text lives in the player catalogs under story.<stage>.
-import {WRECK,SHEETS,SHEET_IDS,MATES,MATE_IDS} from './data.mjs'
+import {WRECK,SHEETS,SHEET_IDS,MATES,MATE_IDS,HOUSES,COMPANIES} from './data.mjs'
 import {distance} from './nav.mjs'
-import {houseScenes,settleHouse} from './houses.mjs'
+import {houseScenes,settleHouse,meet,answered} from './houses.mjs'
 import {portOf,need,flagship,whereabouts,stand,chronicle,note,roomIn} from './core.mjs'
 
 // Each stage lists where it is heard and which choices it offers.
@@ -9,7 +9,7 @@ export const scene=w=>scenes(w)[0]??null
 // Everything that can be heard here. The first one speaks up by itself.
 export function scenes(w) {
   const here=whereabouts(w),main=salt(w,here)
-  return [main,...here?[affair(w,here),sheets(w,here),...houseScenes(w,here)]:[]].filter(Boolean)
+  return [main,...here?[...affairs(w,here),sheets(w,here),...houseScenes(w,here)]:[]].filter(Boolean)
 }
 function salt(w,here) {
   const s=w.story
@@ -22,9 +22,21 @@ function salt(w,here) {
   return null
 }
 // The companions' own affairs and the unfinished map, both free of any fixed order.
-function affair(w,here) {
-  for(const id of MATE_IDS) if(w.mates[id]&&!w.mates[id].told&&MATES[id].tale===here&&flagship(w)?.owner==='you') return {id:'tale.'+id,who:id,book:'mate',choices:['stand','leave']}
-  return null
+// The part of a companion's matter that comes next, counted from 0. Undefined once it is over.
+export const nextPart=(w,id)=>MATES[id].parts[w.tales[id]?.length??0]
+function affairs(w,here) {
+  if(flagship(w)?.owner!=='you') return []
+  return MATE_IDS.filter(id=>w.mates[id]&&nextPart(w,id)?.at===here).map(id=>{
+    const told=w.tales[id]??'',n=told.length+1
+    return {id:`tale.${id}.${n}`,who:id,book:'mate',...n===3?{recall:told[0]}:{},choices:['a','b'].map(way=>`tale.${id}.${n}${way}`)}
+  })
+}
+// Ports where somebody waits for the captain, for the chart and the log.
+export function awaiting(w) {
+  const sheets=SHEET_IDS.filter(id=>!w.atlas.sheets[id]).map(id=>SHEETS[id].port)
+  return [...w.atlas.stage===1?sheets.length?sheets:['venice']:w.atlas.stage===0?['venice']:[],
+    ...MATE_IDS.filter(id=>w.mates[id]&&nextPart(w,id)).map(id=>nextPart(w,id).at),
+    ...Object.keys(w.houses).flatMap(id=>w.houses[id].stage===1?[HOUSES[id].at]:answered(w,id)?[COMPANIES[id].home]:[])]
 }
 function sheets(w,here) {
   const a=w.atlas
@@ -60,22 +72,22 @@ function grant(w,choice) {
   w.atlas.sheets[sheet]=way
 }
 function tale(w,who,choice) {
-  // Standing by someone costs something now. Leaving costs their company.
-  if(choice==='leave') { delete w.mates[who]; w.gone=[...(w.gone||[]),who]; return }
-  const c=w.companies.you
-  need(c.cash>=200,'cash')
-  c.cash-=200; w.mates[who].told=true
-  stand(w,MATES[who].tale,15); stand(w,MATES[who].home,15)
+  const way=choice.at(-1),{at,[way]:deal}=nextPart(w,who)
+  meet(w,deal)
+  if(deal.stand) stand(w,at,deal.stand)
+  w.tales[who]=(w.tales[who]??'')+way
+  if(w.tales[who].length<3) return
+  stand(w,at,15)
+  if(way==='b') delete w.mates[who]
 }
 export const goalPort={0:'zara',2:'zara',3:'spalato',4:'zara'}
 export function choose(w,choice) {
   const now=scenes(w).find(s=>s.choices.includes(choice))
   need(now,'story')
   if(now.book) {
-    const answer=now.book==='mate'?choice+'.'+now.who:choice
     const ending=now.book==='mate'?tale(w,now.who,choice):now.book==='house'?settleHouse(w,choice):grant(w,choice)
-    chronicle(w,'story',{scene:now.id,choice:answer})
-    note(w,'story',{scene:now.id,choice:answer,...ending?{ending}:{}})
+    chronicle(w,'story',{scene:now.id,choice})
+    note(w,'story',{scene:now.id,choice,...ending?{ending}:{}})
     return
   }
   const s=w.story,ship=flagship(w),c=w.companies.you

@@ -9,7 +9,7 @@ import {portOf,flagship} from '../sim/region/core.mjs'
 import {OPENING,RESERVED,CELLS,cell,rowOf,reach,site,merit,housing,spot,yields} from '../sim/region/ground.mjs'
 
 const ok=(w,c)=>{ const n=step(w,c); assert.equal(n.error,undefined,JSON.stringify(c)+' '+n.error); return n }
-const fresh=(seed=3)=>{ const w=start(seed); w.companies.you.cash=1e5; w.omen=1e9; w.charter=true; for(const p of w.ports) p.standing=30; for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; return w }
+const fresh=(seed=3)=>{ const w=start(seed); w.companies.you.cash=1e5; w.omen=1e9; portOf(w,'comisa').founder='you'; for(const p of w.ports) p.standing=30; for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; return w }
 const add=(p,type,lot)=>{ p.houses=p.houses.filter(i=>i!==lot); p.works.push({type,lot,done:true,left:0,mats:{},spent:0,why:null}) }
 const run=(w,days)=>{ for(let n=24*days;n>0;) { n-=advance(w,n)||1; w.pending=null } return w }
 

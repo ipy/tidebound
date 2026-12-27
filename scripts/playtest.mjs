@@ -337,7 +337,29 @@ const parts={
     await put('ragusa'); await page.click('#tab-jobs'); await page.click('#open-parley')
     assert.match(await page.textContent('#card'),/well disposed/); await page.keyboard.press('Escape')
     await page.click('#tab-guild'); assert.match(await page.textContent('#panel'),/They remember how you settled/)
-    return 'a matter put off, taken up, refused for want of wine, settled and remembered'
+    // A month later Stijepo sends for the captain, and remembers which way it was settled.
+    await edit(page,'w=>{ w.houses.marojevic.hour-=24*31 }'); await page.waitForSelector('#do-story-house_marojevic_letters'); await page.keyboard.press('Escape'); await page.click('#tab-log'); assert.match(await page.textContent('#panel'),/call again in Ragusa/)
+    await page.click('#tab-jobs'); await page.click('#open-story'); await page.click('#do-story-house_marojevic_letters')
+    assert.match(await page.textContent('#card .effect'),/prices in all their ports/); await page.click('#card-close')
+    return 'a matter put off, taken up, refused for want of wine, settled, remembered and answered for'
+  },
+  // One companion from the first evening to the last, by way of the chart and the cabins.
+  async people(page) {
+    await begin(page); await calm(page); await page.click('#speed-0')
+    const put=(port,more='')=>edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.free=w.hour; s.voyage=null; ${more} }`)
+    await put('lisbon',"w.rank=5; w.houses.almeida={stage:3,way:'truth',end:'harbor',hour:0}; w.story.stage=5; w.atlas.stage=2; w.companies.you.cash=3000")
+    await page.click('#tab-guild'); await page.click('#do-recruit-ines'); assert.match(await page.textContent('#panel .mate'),/Seville/); assert.match(await page.textContent('#panel'),/Cabins 1 \/ 6/)
+    // Sent home and asked again, for the fee.
+    await page.click('#do-part-ines'); await page.click('#yes'); assert.equal(await world(page,'Object.keys(w.mates).length'),0); await page.click('#do-recruit-ines')
+    for(const [port,way] of [['seville','1a'],['salvador','2a'],['lisbon','3a']]) {
+      await put(port); await page.waitForSelector(`#do-story-tale_ines_${way}`); await page.click(`#do-story-tale_ines_${way}`)
+      assert.ok((await page.textContent('#card')).length>60); if(way==='3a') assert.match(await page.textContent('#card .effect'),/no wages/); await page.click('#card-close')
+    }
+    assert.equal(await world(page,'w.tales.ines'),'aaa'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel .mate'),/without wages/)
+    // One who settles frees a cabin and opens the harbor.
+    await put('benin',"w.mates.esohe={since:w.hour}; w.tales.esohe='ab'"); await page.click('#do-story-tale_esohe_3b')
+    assert.match(await page.textContent('#card .effect'),/harbor dues/); await page.click('#card-close'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel'),/Settled in Benin/)
+    return 'a companion hired, sent home, asked again, heard three times and kept, and another settled ashore'
   },
   async company(page) {
     await begin(page); await calm(page); await page.click('#speed-0')

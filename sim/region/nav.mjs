@@ -187,7 +187,7 @@ function leg(from,to,style,deep,open) {
   }
   const grid=here?FINE:WIDE,end=p=>{ const i=(here?cellAt:gcellAt)(...p); return grid.shoals[i]?i:(here?snap:gsnap)(...p) },a=end(from),b=end(to)
   if(a<0||b<0||[a,b].some(i=>grid.shoals[i]&&!open.includes(PASSAGE_IDS[grid.shoals[i]-1]))) return null
-  const key=[here,a,b,style,deep,...open].join()
+  const key=[here,a,b,style,here&&deep,...open].join()
   let found=cache.get(key)
   if(found===undefined) {
     if(cache.size>4000) cache.clear()
@@ -203,72 +203,83 @@ function leg(from,to,style,deep,open) {
   if(points.length===1) points.push([...points[0]])
   return {points,length:points.reduce((sum,p,i)=>i?sum+distance(p,points[i-1]):0,0)}
 }
-const lattice=(cells,sea,shoals,shore,centre,around,cellAt,cols,unit,shoal,coast,most)=>({sea,shoals,shore,centre,around,cellAt,cols,unit,shoal,coast,most,
+const lattice=(cells,sea,shoals,shore,centre,near,cellAt,cols,rows,unit,shoal,coast,most)=>({sea,shoals,shore,centre,near,cellAt,cols,rows,unit,shoal,coast,most,weights:{},
   cost:new Float64Array(cells),parent:new Int32Array(cells),stamp:new Uint32Array(cells),done:new Uint32Array(cells),run:0})
-const FINE=lattice(COLS*ROWS,sea,shoal,shore,centre,(i,visit)=>around(i,(j,len,dx,dy)=>visit(j,len*CELL,dx,dy)),cellAt,COLS,CELL,true,8,60)
-const WIDE=lattice(GN,gsea,gshoal,gshore,gcentre,garound,gcellAt,GCOLS,CW,false,2,90)
-function search({sea,shoals,shore,centre,around,cellAt,cols,unit,shoal,coast,most,...grid},a,b,style,deep,passages) {
-  const {cost,parent,stamp,done}=grid,run=++(shoal?FINE:WIDE).run
-  const goal=centre(b),begin=centre(a)
-  // Deep keels need a cell of clearance, except where pilots bring them in.
-  const may=new Uint8Array(PASSAGE_IDS.length+1); for(const id of passages) may[PASSAGE_IDS.indexOf(id)+1]=1
-  const wet=i=>sea[i]||may[shoals[i]]
-  const open=i=>shoals[i]&&!sea[i]?may[shoals[i]]:sea[i]&&(!deep||!shoal||shore[i]>1||distance(centre(i),goal)<11||distance(centre(i),begin)<11)
-  const weight=i=>{
-    if(style==='coastal') return shore[i]<=coast?1:1+Math.min(1.3,(shore[i]-coast)*(shoal?.14:.4))
+const FINE=lattice(COLS*ROWS,sea,shoal,shore,centre,NEAR.map(([dx,dy,len])=>[dx,dy,len*CELL]),cellAt,COLS,ROWS,CELL,true,8,60)
+const WIDE=lattice(GN,gsea,gshoal,gshore,gcentre,GNEAR,gcellAt,GCOLS,GROWS,CW,false,2,90)
+// What a mile costs in each cell for a manner of sailing. Worked out once, on first use.
+function weighed(grid,style) {
+  const {shore,centre,shoal,coast}=grid
+  return grid.weights[style]??=Float64Array.from(shore,(d,i)=>{
+    if(style==='coastal') return d<=coast?1:1+Math.min(1.3,(d-coast)*(shoal?.14:.4))
     if(style==='wide') {
       const p=centre(i)
       return 1+RAIDER_WATERS.reduce((sum,{at,r})=>sum+3*Math.max(0,1-distance(p,at)/(r+12)),0)
     }
-    return shore[i]>1?1:1.08
-  }
-  const heap=[[0,a]]
-  cost[a]=0; stamp[a]=run; parent[a]=-1
-  const push=item=>{
-    let i=heap.push(item)-1
+    return d>1?1:1.08
+  })
+}
+// The open edge of a search: a binary heap of cells by estimated length.
+let heads=new Float64Array(1<<16),bodies=new Int32Array(1<<16)
+function search(grid,a,b,style,deep,passages) {
+  const {sea,shoals,shore,centre,near,cellAt,cols,rows,unit,shoal,most,cost,parent,stamp,done}=grid,run=++grid.run,weight=weighed(grid,style)
+  const goal=centre(b),begin=centre(a),[gx,gy]=goal
+  // Deep keels need a cell of clearance, except where pilots bring them in.
+  const may=new Uint8Array(PASSAGE_IDS.length+1); for(const id of passages) may[PASSAGE_IDS.indexOf(id)+1]=1
+  const wet=i=>sea[i]||may[shoals[i]]
+  const open=i=>shoals[i]&&!sea[i]?may[shoals[i]]:sea[i]&&(!deep||!shoal||shore[i]>1||distance(centre(i),goal)<11||distance(centre(i),begin)<11)
+  const [x0,y0]=centre(0),wide=centre(1)[0]-x0,high=centre(cols)[1]-y0
+  let size=0
+  const push=(head,body)=>{
+    if(size===heads.length) { const h=new Float64Array(size*2),o=new Int32Array(size*2); h.set(heads); o.set(bodies); heads=h; bodies=o }
+    let i=size++
     while(i) {
       const p=(i-1)>>1
-      if(heap[p][0]<=item[0]) break
-      heap[i]=heap[p]; i=p
+      if(heads[p]<=head) break
+      heads[i]=heads[p]; bodies[i]=bodies[p]; i=p
     }
-    heap[i]=item
+    heads[i]=head; bodies[i]=body
   }
   const pop=()=>{
-    const top=heap[0],last=heap.pop()
-    if(heap.length) {
-      let i=0
-      for(;;) {
-        let k=2*i+1
-        if(k>=heap.length) break
-        if(k+1<heap.length&&heap[k+1][0]<heap[k][0]) k++
-        if(heap[k][0]>=last[0]) break
-        heap[i]=heap[k]; i=k
-      }
-      heap[i]=last
+    const top=bodies[0],head=heads[--size],body=bodies[size]
+    let i=0
+    for(;;) {
+      let k=2*i+1
+      if(k>=size) break
+      if(k+1<size&&heads[k+1]<heads[k]) k++
+      if(heads[k]>=head) break
+      heads[i]=heads[k]; bodies[i]=bodies[k]; i=k
     }
+    heads[i]=head; bodies[i]=body
     return top
   }
-  while(heap.length) {
-    const [,i]=pop()
+  cost[a]=0; stamp[a]=run; parent[a]=-1; push(0,a)
+  while(size) {
+    const i=pop()
     if(done[i]===run) continue
     done[i]=run
     if(i===b) break
-    around(i,(j,len,dx,dy)=>{
-      if(!open(j)||(dx&&dy&&(!wet(i+dx)||!wet(i+dy*cols)))) return
-      const next=cost[i]+len*weight(j)
-      if(stamp[j]!==run||next<cost[j]) { cost[j]=next; stamp[j]=run; parent[j]=i; push([next+distance(centre(j),goal),j]) }
-    })
+    const c=i%cols,r=(i/cols)|0
+    for(let n=0;n<8;n++) {
+      const step=near[n],dx=step[0],dy=step[1],u=c+dx,v=r+dy
+      if(u<0||u>=cols||v<0||v>=rows) continue
+      const j=v*cols+u
+      if(done[j]===run||!open(j)||(dx&&dy&&(!wet(i+dx)||!wet(i+dy*cols)))) continue
+      const next=cost[i]+step[2]*weight[j]
+      if(stamp[j]!==run||next<cost[j]) { const ex=x0+u*wide-gx,ey=y0+v*high-gy; cost[j]=next; stamp[j]=run; parent[j]=i; push(next+Math.sqrt(ex*ex+ey*ey),j) }
+    }
   }
   if(done[b]!==run) return null
   const cells=[b]
-  while(cells[0]!==a) cells.unshift(parent[cells[0]])
+  while(cells.at(-1)!==a) cells.push(parent[cells.at(-1)])
+  cells.reverse()
   // Pull the string only where it neither touches land nor changes the chosen weighting.
   const clear=(p,q)=>{
     const [px,py]=centre(p),[qx,qy]=centre(q),n=Math.ceil(Math.hypot(qx-px,qy-py)/(unit*(shoal?.4:.08)))
-    const limit=Math.max(weight(p),weight(q))+.05,m=shoal?.33:1
+    const limit=Math.max(weight[p],weight[q])+.05,m=shoal?.33:1
     for(let k=1;k<n;k++) {
       const x=px+(qx-px)*k/n,y=py+(qy-py)*k/n,i=cellAt(x,y)
-      if(!open(i)||weight(i)>limit) return false
+      if(!open(i)||weight[i]>limit) return false
       // Keep clear of cell corners that could hide between two samples: a third of a mile inshore, a mile on the wide grid.
       if(!open(cellAt(x-m,y))||!open(cellAt(x+m,y))||!open(cellAt(x,y-m))||!open(cellAt(x,y+m))) return false
     }

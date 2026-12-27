@@ -1,6 +1,6 @@
 # Tidebound
 
-An Age of Sail sandbox in the browser, for one captain or for up to four in a shared world. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade in the Adriatic or sail out of it, from Veracruz to Hirado, on one continuous sea with trade winds and monsoons. Hire companions, send expeditions inland, gather the six sheets of an unfinished map, build on the waterfront, borrow money, sit on a town council, deal with six rival houses, fight raiders and rise from skipper to legend. There is no ending you must reach and no game over. Tidebound is a working name.
+An Age of Sail sandbox in the browser, for one captain or for up to four in a shared world. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade in the Adriatic or sail out of it, from Valparaíso to Sakai, between 127 ports of seventeen cultures on one continuous sea with trade winds and monsoons. Sail the ships of every coast, 26 in all. Survey a shore of your own choosing and found a town on it. Invite 24 companions, each with a calling and a story in three parts, send expeditions inland, gather the six sheets of an unfinished map, build on the waterfront, borrow money, sit on a town council, deal with fourteen rival houses, fight raiders and rise from skipper to legend. There is no ending you must reach and no game over. Tidebound is a working name.
 
 ![The title over the living harbor](docs/art/title.jpg)
 

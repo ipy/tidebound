@@ -1,16 +1,15 @@
 // Pure functions from world and interface state to markup. No DOM access, so tests can render every panel.
-import {GOOD_IDS,PORTS,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,VALUE,MATES,MATE_IDS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
+import {GOOD_IDS,PORTS,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,VALUE,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
 import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
 import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
 import {step,tribute,feastCost,feastOf,trekPlan} from '../sim/region/world.mjs'
 import {progress} from '../sim/region/renown.mjs'
-import {goalPort} from '../sim/region/story.mjs'
 import {mayBuild,portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers} from '../sim/region/core.mjs'
 export {sight,seen}
 import {soundable} from '../sim/region/passages.mjs'
-import {mood} from '../sim/region/houses.mjs'
-import {scenes} from '../sim/region/story.mjs'
+import {mood,answered} from '../sim/region/houses.mjs'
+import {scenes,nextPart,goalPort} from '../sim/region/story.mjs'
 import {carriage,coming,missing,SHARE,sharePrice,buyBack,RENT,bondMost,premium} from '../sim/region/partners.mjs'
 import {LEAK} from '../sim/region/battle.mjs'
 import {LEVELS} from '../sim/region/plans.mjs'
@@ -58,9 +57,11 @@ export function kit(w,ui,t,dates) {
   return {w,ui,t,dates,cash,here,flag,act,set,pick,bar}
 }
 // What a stranger should know about trading here: the fair, and what the harbor asks of an unknown captain.
+// One true thing about a town as it stood around 1550. A founded town has its own story to make.
+export const about=(t,id)=>isFounded(id)?'':`<p class="lore">${t('about.'+id)}</p>`
 function customs({w,t,dates},p) {
   const {fair,strangers:rate}=CULTURES[PORTS[p.id].culture],goods=fair.goods.map(g=>t('good.'+g)).join(', ')
-  return `<p class="hint">${p.fair?`<b>${t('fair',{port:t('port.'+p.id),goods})}</b>`:t('fairWhen',{month:dates.month(nextFair(PORTS[p.id].culture,Math.floor(w.hour/24))*24),goods})}${rate>1&&strangers(p)>1?' '+t('strangers',{n:rate}):''}</p>`
+  return `${about(t,p.id)}<p class="hint">${p.fair?`<b>${t('fair',{port:t('port.'+p.id),goods})}</b>`:t('fairWhen',{month:dates.month(nextFair(PORTS[p.id].culture,Math.floor(w.hour/24))*24),goods})}${rate>1&&strangers(p)>1?' '+t('strangers',{n:rate}):''}</p>`
 }
 // Ports under the name of their sea, nearest sea first.
 const bySea=(t,ids,home)=>[...SEAS].sort((a,b)=>(b===home)-(a===home)).map(sea=>[t('sea.'+sea),ids.filter(id=>PORTS[id].sea===sea).map(id=>[id,t('port.'+id)])]).filter(g=>g[1].length)
@@ -165,7 +166,7 @@ const views={
     const bond=s.bond?`<p class="hint">${t('bond.line',{port:t('port.'+s.bond.to),n:s.bond.owed})}</p>`:goal&&s.port&&chosen?loan(k,s,goal):''
     const best=goal&&r&&s.port&&visible(w,s.port)?bestLoads(portOf(w,s.port),visible(w,goal)?port:remembered(goal,r),roomIn(s)||capacity(s),Math.max(purse(w,'you'),1)).slice(0,4):[]
     return `${list}${now}${goal?'':`<h3>${t('waypoint')}</h3>`}<div class="leg">
-      ${goal?`<p class="hint">${t('flag.'+port.flag)} · ${t('standing',{n:Math.round(port.standing)})} · ${visible(w,goal)?t('live'):r?t('seen',{date:dates.brief(r.hour)}):t('sea.'+PORTS[goal].sea)}</p>${r?'':`<p class="hint">${t('unheard')}</p>`}`:''}
+      ${goal?`<p class="hint">${t('flag.'+port.flag)} · ${t('standing',{n:Math.round(port.standing)})} · ${visible(w,goal)?t('live'):r?t('seen',{date:dates.brief(r.hour)}):t('sea.'+PORTS[goal].sea)}</p>${about(t,goal)}${r?'':`<p class="hint">${t('unheard')}</p>`}`:''}
       ${best.length?`<p class="tips">${best.map(o=>`<span data-good="${o.good}" data-count="${o.n}">${pic(o.good)}${o.n} ${t('good.'+o.good)} <b>+${o.gain}</b></span>`).join('')}</p>`:''}
       ${tight?`<p class="hint bad">${t(tight.land?'shallow.land':'shallow.keel',{passage:t('passage.'+tight.id),feet:tight.feet,draught:tight.draught,n:tight.land??0})}${tight.saves?` ${t('shallow.saves',{n:tight.saves})}`:''}</p>`:''}<div class="stack lanes">${styles}</div>${far}</div>${ahead}${k.act(t(s.port?'sail':'steer'),cmd,{cls:'main',key:'sail'})}${bond}
       ${goal&&s.port&&k.cash<40&&!loadOf(s)&&s.id===w.you.ship?`<p class="hint">${t('errandNote')}</p>${k.act(t('errand',{to:t('port.'+goal)}),{type:'errand',to:goal})}`:''}${shoals}`
@@ -216,24 +217,26 @@ const views={
     const now=pulse(p),grown=Math.round((p.pop/PORTS[id].pop-1)*100)
     const homes=`<p class="pulse ${now}">${t('pulse.'+now,{what:short})}</p><h3>${t('classes')}</h3><div class="ranks">${Object.entries(mood).map(([rank,v])=>`<div>${k.bar(t('class.'+rank),v*100,100)}<small class="hint">${lacks(rank)?t('class.lacks',{what:lacks(rank)}):'✓'}</small></div>`).join('')}</div>`
     const civic=`<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote',{goods:Object.entries(feastOf(id)).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
-    const permit=id===FOUNDING?w.charter?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:!may?`<p class="hint">${t('buildStanding')}</p>`:''
+    const permit=id===FOUNDING?p.founder==='you'?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:!may?`<p class="hint">${t('buildStanding')}</p>`:''
     return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+p.flag)}</p>
       <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · ${t('standing',{n:Math.round(p.standing)})} · ${t('berths',{n:p.berths.length})}</p>${b?'':supplier(w,t,p)}${permit}${!b&&F.seat(w,id)?F.settlement(k,p):''}${b?k.set(t('allWorks'),'plot',String(lot),{on:false})+detail:homes.slice(0,homes.indexOf('<h3>'))+detail+own+(lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic)}`
   },
   guild(k) {
     const {w,t,dates,here}=k
     const limit=creditLimit(w),sums=[200,1000].filter(n=>w.debt+n<=limit),half=Math.min(w.debt,k.cash)
-    const person=(id,extra)=>`<article class="mate">${portrait(id)}<div><b>${t('mate.'+id)}</b><p class="hint">${t('skill.'+id)}</p>${extra}</div></article>`
-    const aboard=MATE_IDS.filter(id=>w.mates[id]).map(id=>person(id,`<p>${w.mates[id].told?t('bond'):t('taleAt',{port:t('port.'+MATES[id].tale)})}</p>`)).join('')
-    const willing=MATE_IDS.filter(id=>MATES[id].home===here&&!w.mates[id]&&!w.gone?.includes(id)).map(id=>person(id,`<p><i>${t('pitch.'+id)}</i></p>${k.act(t('recruit',{n:MATES[id].fee}),{type:'recruit',mate:id},{cls:'tell'})}`)).join('')
+    const person=(id,extra)=>`<article class="mate">${likeness(id,CALLING[MATES[id].role])}<div><b>${t('mate.'+id)}</b><p class="hint">${t('skill.'+MATES[id].role)}</p>${extra}</div></article>`
+    const place=id=>({port:t('port.'+id)}),count=Object.keys(w.mates).length
+    const aboard=MATE_IDS.filter(id=>w.mates[id]).map(id=>person(id,`<p>${nextPart(w,id)?t(w.tales[id]?'taleAt':'tale.first',place(nextPart(w,id).at)):t('bond')}</p>${here?k.act(t('part',place(MATES[id].home)),{type:'part',mate:id},{cls:'tell',ask:t('part.sure',place(MATES[id].home)),key:'part-'+id}):''}`)).join('')
+    const willing=MATE_IDS.filter(id=>MATES[id].home===here&&!w.mates[id]&&w.tales[id]?.[2]!=='b').map(id=>person(id,`<p><i>${t('pitch.'+id)}</i></p>${k.act(t('recruit',{n:MATES[id].fee}),{type:'recruit',mate:id},{cls:'tell'})}`)).join('')
+    const ashore=MATE_IDS.filter(id=>w.tales[id]?.[2]==='b').map(id=>`<p class="entry"><b>${t('mate.'+id)}</b> · ${t('settledAt',place(nextPartOf(id)))}</p>`).join('')
     const a=w.atlas,got=SHEET_IDS.filter(id=>a.sheets[id]).length
     const map=a.stage===2?'':`<h3>${t('atlas.title')}</h3><p>${a.stage===0?t('goal.atlas0'):got===6?t('goal.atlas2'):t('goal.atlas1',{n:got})}</p>${a.stage===1?`<ul class="sheets">${SHEET_IDS.map(id=>`<li class="${a.sheets[id]?'got':''}"><b>${t('port.'+SHEETS[id].port)}</b><small>${t('sea.'+PORTS[SHEETS[id].port].sea)}</small></li>`).join('')}</ul>`:''}`
     const seats=Object.keys(w.offices)
     const fame=`<div class="rung">${pic('star')}<div><b>${t('rank.'+w.rank)}</b>${k.bar(t('renown'),progress(w)*100,100,0).replace(/<small>[^<]*<\/small><\/span>$/,`<small>${Math.floor(w.fame)}</small></span>`)}<p class="hint">${w.rank<RANKS.length-1?t('rank.next',{n:Math.max(1,Math.ceil(RANKS[w.rank+1].at-w.fame)),rank:t('rank.'+(w.rank+1))}):''}</p></div></div>`
-    return `${fame}${map}<h3>${t('mates')}</h3>${aboard}${willing}${aboard||willing?'':`<p class="hint">${t('matesNone')}</p>`}
+    return `${fame}${map}<h3>${t('mates')} <small>${t('cabins',{n:count,most:CABINS})}</small></h3>${aboard}${willing}${ashore}${aboard||willing?'':`<p class="hint">${t('matesNone')}</p>`}
       <h3>${t('bank')}</h3><p>${t('bankLine',{debt:w.debt,limit})}</p><p class="hint">${t('bankNote')}</p>${here?`<div class="row">${(sums.length?sums:[200]).map(n=>k.act(t('borrow',{n}),{type:'borrow',amount:n})).join('')}${half>0?k.act(t('repay',{n:half}),{type:'repay',amount:half},{key:'repay'}):''}</div>`:''}
       ${seats.length?`<h3>${t('offices')}</h3>${seats.map(id=>`<p class="entry"><b>${t('port.'+id)}</b> · ${t('policy.'+w.offices[id])} · +${officeIncome(w,id)}</p>`).join('')}`:''}${war(k)}
-      <h3>${t('houses')}</h3>${RIVALS.filter(id=>w.reports.you[COMPANIES[id].home]).map(id=>`<article class="mate">${portrait(id)}<div><b>${t('head.'+id)}</b><p class="hint">${regard(w,t,id)}</p>${w.plans[id]&&['warm','friend'].includes(mood(w,id))?`<p>${plan(w,t,id)}</p>`:''}${w.houses[id]?.stage===1?`<p>${t('goal.house.'+id)}</p>`:''}</div></article>`).join('')}`
+      <h3>${t('houses')}</h3>${RIVALS.filter(id=>w.reports.you[COMPANIES[id].home]).map(id=>`<article class="mate">${likeness(id,'guild')}<div><b>${t('head.'+id)}</b><p class="hint">${regard(w,t,id)}</p>${w.plans[id]&&['warm','friend'].includes(mood(w,id))?`<p>${plan(w,t,id)}</p>`:''}${affairs(w).includes(id)?`<p>${matter(w,t,id)}</p>`:''}</div></article>`).join('')}`
   },
   jobs(k) {
     const {w,t,dates,here}=k
@@ -252,7 +255,7 @@ const views={
   },
   log(k) {
     const {w,t,dates}=k
-    return `${w.story.stage<5?`<p class="goal"><b>${t('story.title')}</b><br>${t('goal.'+w.story.stage)}</p>`:''}${w.atlas.stage<2?`<p class="goal"><b>${t('atlas.title')}</b><br>${atlasGoal(w,t)}</p>`:''}${affairs(w).map(id=>`<p class="goal"><b>${t('company.'+id)}</b><br>${t('goal.house.'+id)}</p>`).join('')}
+    return `${w.story.stage<5?`<p class="goal"><b>${t('story.title')}</b><br>${t('goal.'+w.story.stage)}</p>`:''}${w.atlas.stage<2?`<p class="goal"><b>${t('atlas.title')}</b><br>${atlasGoal(w,t)}</p>`:''}${affairs(w).map(id=>`<p class="goal"><b>${t('company.'+id)}</b><br>${matter(w,t,id)}</p>`).join('')}${Object.keys(w.mates).filter(id=>w.tales[id]&&nextPart(w,id)).map(id=>`<p class="goal"><b>${t('mate.'+id)}</b><br>${t('taleAt',{port:t('port.'+nextPart(w,id).at)})}</p>`).join('')}
       ${[...w.journal].reverse().slice(0,70).map(e=>`<p class="entry"><small>${dates.full(e.hour)}</small>${journal(t,e)}</p>`).join('')}`
   },
   menu(k) {
@@ -393,13 +396,34 @@ function supplier(w,t,p) {
   if(first==='you') return `<p class="pulse grow">${t('supplier.mine')} (${pc('you')}%)</p>`
   return `<p class="hint">${first?t('supplier',{name:t('company.'+first),n:pc(first)}):t('supplier.none')}${pc('you')?` · ${t('supplier.you',{n:pc('you')})}`:''}</p>`
 }
-const affairs=w=>RIVALS.filter(id=>w.houses[id]?.stage===1)
+const affairs=w=>RIVALS.filter(id=>[1,2].includes(w.houses[id]?.stage))
 const atlasGoal=(w,t)=>{ const n=Object.keys(w.atlas.sheets).length; return w.atlas.stage===0?t('goal.atlas0'):n===6?t('goal.atlas2'):t('goal.atlas1',{n}) }
 const sceneTitle=(t,now)=>now.book==='atlas'?t('atlas.title'):now.book==='mate'?t('mate.'+now.who):now.book==='house'?t('company.'+now.who):t('story.title')
 // A finished scene, read back from its name.
-const sceneOf=id=>id.startsWith('house.')?{id,book:'house',who:id.split('.')[1]}:{id,book:id.startsWith('atlas.')?'atlas':id.startsWith('tale.')?'mate':'',who:id.startsWith('tale.')?id.slice(5):undefined}
+const sceneOf=id=>{ const [first,who]=id.split('.'),book={house:'house',tale:'mate',atlas:'atlas'}[first]??''; return {id,book,who:['house','mate'].includes(book)?who:undefined} }
 const EFFECT={light:'light',chart:'chart','atlas.publish':'publish','atlas.senate':'senate','atlas.burn':'burn','house.bellaver.tell':'dates','house.bellaver.haas':'dates','house.bellaver.inform':'informer','house.marojevic.feed':'ragusa','house.marojevic.rahel':'ragusa','house.esposito.move':'bari','house.esposito.licence':'bari',
   'house.almeida.truth':'pilots','house.almeida.ines':'pilots','house.karim.letter':'malacca','house.karim.nasrin':'malacca','house.lin.seal':'truce','house.lin.wei':'truce','house.lin.sell':'beaten'}
+// What a settled matter changed for good, in words.
+function lasting(t,choice) {
+  const [book,who,way]=choice.split('.')
+  if(book==='tale') return way==='3a'?t('effect.bond'):way==='3b'?t('effect.settled',{port:t('port.'+MATES[who].parts[2].at)}):null
+  if(book==='house'&&way==='harbor') return t('effect.settled',{port:t('port.'+COMPANIES[who].home)})
+  if(book==='house'&&way==='letters') return t('effect.letters',{name:t('head.'+who)})
+  return EFFECT[choice]?t('effect.'+EFFECT[choice]):null
+}
+// What a companion's choice asks at once. House matters name their price in the choice itself.
+function asks(t,choice) {
+  const [book,who,way]=choice.split('.')
+  if(book!=='tale') return ''
+  const {cost,pay,goods}=MATES[who].parts[way[0]-1][way[1]]
+  const said=[cost&&t('ask.cost',{n:cost}),pay&&t('ask.pay',{n:pay}),goods&&t('ask.goods',{what:Object.entries(goods).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})].filter(Boolean)
+  return said.length?`<small class="asks">${said.join(' · ')}</small>`:''
+}
+const nextPartOf=id=>MATES[id].parts[2].at
+const CALLING={navigator:'chart',surgeon:'well',gunner:'battery',broker:'ducat',interpreter:'log',shipwright:'hull',quartermaster:'grain',surveyor:'beacon',scholar:'star',pilot:'brigantine'}
+// Someone whose portrait is not painted yet is shown by the sign of their trade.
+const likeness=(id,sign)=>portrait(id)||`<span class="face sign">${pic(sign)}</span>`
+const matter=(w,t,id)=>w.houses[id].stage===1?t('goal.house.'+id):answered(w,id)?t('goal.back',{name:t('head.'+id),port:t('port.'+COMPANIES[id].home)}):t('goal.wait',{name:t('head.'+id)})
 const HOST={bellaver:'marco',marojevic:'stijepo',esposito:'ibrahim',almeida:'amina',karim:'daud',lin:'shen'}
 const SPEAKER={pilot:'ante',witness:'ante',manifest:'ante',lantern:'ante','atlas.open':'zorzi','atlas.end':'zorzi'}
 const speakerOf=now=>now.book==='house'&&now.id.endsWith('.there')?HOST[now.who]:now.who??SPEAKER[now.id]??(now.book==='atlas'?now.id.slice(6):null)
@@ -441,7 +465,7 @@ function orders(k,s) {
     ${k.act(t('giveOrder'),cmd,{cls:'main',key:'order-'+s.id})}`
 }
 export function journal(t,e) {
-  if(e.kind==='story') return `${t('story.'+e.scene)}<br><b>${t('do.'+(e.scene.startsWith('tale.')?e.choice.split('.')[0]:e.choice))}</b>`
+  if(e.kind==='story') return `${t('story.'+e.scene)}<br><b>${t('do.'+e.choice)}</b>`
   if(e.kind==='ending') return `<b>${t('ending.'+e.ending)}</b>`
   if(e.kind==='found') return t('site.'+e.site)
   const key=['begin','bought','charter','sunk','battle','legend'].includes(e.kind)?'j.':'note.'
@@ -466,7 +490,7 @@ export function header(k) {
     <div class="purse board"><span title="${t('cash')}">${pic('cash')}<b id="cash">${cash.toLocaleString('en')}</b></span>${flag&&flag.owner==='you'?`<span title="${t('hold')}">${pic('hold')}${loadOf(flag)}/${capacity(flag)}</span><span title="${t('hullState')}" class="${flag.hp<maxHull(flag)*.5?'bad':''}">${pic('hull')}${Math.round(100*flag.hp/maxHull(flag))}%</span>`:''}
     <button id="tab-menu" class="stud" data-panel="menu" title="${t('nav.menu')}" aria-label="${t('nav.menu')}"${press(ui.panel==='menu')}>${pic('menu')}</button></div>`
 }
-export const NEWS={surveyed:'chart',grantedCrown:'log',grantedFolk:'log',founded:'star',laterName:'star',openedGood:'works',bread:'grain',claimed:'battery',carried:'hold',bondPaid:'cash',bondLost:'cash',bondLate:'cash',letter:'log',oath:'guild',sounded:'chart',sands:'chart',touched:'hull',ice:'chart',published:'chart',rounded:'star',arrived:'fleet',waypoint:'chart',aground:'hull',hungry:'grain',foundered:'hull',rescued:'fleet',passagePaid:'cash',bounty:'cash',battle:'battery',built:'works',arrears:'cash',accepted:'jobs',paid:'cash',failed:'jobs',found:'star',hailed:'market',deal:'jobs',joined:'guild',seated:'guild',unseated:'guild',feasted:'wine',called:'cash',refinanced:'cash',rivalShip:'fleet',rivalSold:'fleet',war:'battery',peace:'star',cordon:'battery',cordonOver:'fleet',challenged:'battery',siege:'battery',siegeOver:'battery',dry:'powder',breach:'battery',reliefSails:'fleet',returning:'fleet',reliefSeen:'fleet',defend:'battery',stormed:'star',repelled:'battery',heldOff:'star',recognized:'star',yielded:'star',settled:'star',lostPort:'battery',amended:'cash',enlisted:'star',unrest:'hull',prize:'cash',transferred:'fleet'}
+export const NEWS={parted:'home',surveyed:'chart',grantedCrown:'log',grantedFolk:'log',founded:'star',laterName:'star',openedGood:'works',bread:'grain',claimed:'battery',carried:'hold',bondPaid:'cash',bondLost:'cash',bondLate:'cash',letter:'log',oath:'guild',sounded:'chart',sands:'chart',touched:'hull',ice:'chart',published:'chart',rounded:'star',arrived:'fleet',waypoint:'chart',aground:'hull',hungry:'grain',foundered:'hull',rescued:'fleet',passagePaid:'cash',bounty:'cash',battle:'battery',built:'works',arrears:'cash',accepted:'jobs',paid:'cash',failed:'jobs',found:'star',hailed:'market',deal:'jobs',joined:'guild',seated:'guild',unseated:'guild',feasted:'wine',called:'cash',refinanced:'cash',rivalShip:'fleet',rivalSold:'fleet',war:'battery',peace:'star',cordon:'battery',cordonOver:'fleet',challenged:'battery',siege:'battery',siegeOver:'battery',dry:'powder',breach:'battery',reliefSails:'fleet',returning:'fleet',reliefSeen:'fleet',defend:'battery',stormed:'star',repelled:'battery',heldOff:'star',recognized:'star',yielded:'star',settled:'star',lostPort:'battery',amended:'cash',enlisted:'star',unrest:'hull',prize:'cash',transferred:'fleet'}
 // Whom the clock is waiting for, and how long yet.
 function patience({ui,t,w}) {
   if(!ui.shared) return ''
@@ -559,13 +583,13 @@ export function card(k) {
   }
   if(ui.fate) return wrap(t('met.'+ui.fate.event),`<p>${told(t,ui.fate)}</p>`,shut(t('continue')),'',vignette(ui.fate.event))
   if(ui.echo) {
-    const {scene:id,choice,ending}=ui.echo,who=speakerOf(sceneOf(id)),effect=EFFECT[choice]
-    return wrap(sceneTitle(t,sceneOf(id)),`<p>${t(ending?'ending.'+ending:'after.'+choice)}</p>${effect?`<p class="effect">${pic('star')}<span>${t('effect.'+effect)}</span></p>`:''}`,shut(t('continue')),'',who?portrait(who):'')
+    const {scene:id,choice,ending}=ui.echo,who=speakerOf(sceneOf(id)),effect=lasting(t,choice)
+    return wrap(sceneTitle(t,sceneOf(id)),`<p>${t(ending?'ending.'+ending:'after.'+choice)}</p>${effect?`<p class="effect">${pic('star')}<span>${effect}</span></p>`:''}`,shut(t('continue')),'',who?portrait(who):'')
   }
   if(ui.rise) return wrap(t('rank.'+ui.rise.rank),`<div class="laurel">${pic('star')}</div><p><b>${t('rank.up')}</b></p><p>${t('rank.gift',{gift:ui.rise.gift})}</p>`,`<button id="card-close" class="main" data-ui="shut">${t('continue')}</button>`,'honor')
   if(ui.find) return wrap(t('discovery'),`${plate(ui.find)}<p>${t('site.'+ui.find)}</p><p class="hint">${t('sellFind',{n:VALUE[ui.find]??110})} · ${t('e.mapmaker')}</p>`,shut(t('continue')),'find')
   const here=scenes(w),now=here.find(s=>s.id===ui.story)??here[0]
-  if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main'})}</div>`).join('')+(now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:shut(t('do.later'))),now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
+  if(now&&(ui.story||now.id==='wreck')) return wrap(sceneTitle(t,now),`<p>${t('story.'+now.id)}</p>${now.recall?`<p>${t('story.'+(now.book==='mate'?`tale.${now.who}.r`:now.id+'.')+now.recall)}</p>`:''}`,now.choices.map(c=>`<div class="choice">${k.act(t('do.'+c),{type:'story',choice:c},{cls:'main'})}${asks(t,c)}</div>`).join('')+(now.id==='wreck'?`<button id="later" data-cmd='{"type":"later"}'>${t('do.later')}</button>`:shut(t('do.later'))),now.choices.length>2?'many':'',speakerOf(now)?portrait(speakerOf(now)):'')
   if(ui.shore) return F.shoreCard(k,wrap,shut)
   if(ui.parley) {
     const {rival,kind,good,price,reply,busy}=ui.parley,name=t('head.'+rival),pact=w.pacts.find(p=>p.rival===rival)

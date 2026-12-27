@@ -47,8 +47,8 @@ A feature-by-feature comparison with the two named references is in the [wide wo
 | --- | --- | --- |
 | W1 | Fine Adriatic coast joined to a sheet that goes round the world with 42 ports, seasonal winds and ice, two rivers, soundings to keep or sell, 30 findings. See [far waters](far-waters.md) | |
 | W2 | Harbor, open sea, chart, helm, five hulls | |
-| W3 | One captain, hired captains, rescue, client passage, errands, five companions, each with their own question and a part in one rival house's matter | |
-| W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings, six regional matters with three or four endings each, rivals who hold an opinion of the captain. See [six houses](houses.md) | |
+| W3 | One captain, hired captains, rescue, client passage, errands, 24 companions in ten callings, each with a story in three parts. See [people](peoples-and-shores.md#people) | |
+| W4 | Salt convoy with four endings, one unexplained light, a map quest across six seas with three endings, 14 house matters in three parts with three or four ways each, rivals who hold an opinion of the captain. See [houses](houses.md) | |
 | M1, M2, M3 | 23 goods, fourteen works on open ground, lanes, haulage and land prices, residents who build, charter at Comisa, standing orders, a factor with rules per good, needs by class, credit, council seat, carriers hired for a site, shares for townspeople, rooms to let, loans on one passage. See [a harbor that answers](living-harbor.md), [open ground](open-ground.md) and [partners and hands](company.md) | Buildings keep the grain of the street and cannot be turned, by decision |
 | M4 | Five-year unattended runs of the wide world, ten of the Adriatic alone | Player economy over years, by observation |
 | C1 | Wind, broadsides, boarding, capture, mate or manual, a squadron under three signals, hands moved to the pumps | |

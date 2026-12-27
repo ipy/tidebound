@@ -1,7 +1,7 @@
 // Shoal passages: who knows their depth, who may use them, and what happens to a ship that is too deep.
 import {HULLS,PASSAGES,MAPMAKERS} from './data.mjs'
 import {PASSAGE_IDS,distance,wind,passageAt,nearestPort} from './nav.mjs'
-import {need,note,chronicle,flagship,whereabouts,stand,havens} from './core.mjs'
+import {need,note,chronicle,flagship,whereabouts,stand,havens,skilled,aboard} from './core.mjs'
 import {roll} from './random.mjs'
 import {earn} from './renown.mjs'
 
@@ -18,7 +18,7 @@ export function sound(w,id) {
   need(PASSAGES[id]&&s&&soundable(w)===id&&!w.sounding&&!w.battle&&!w.siege,'input')
   need(!s.voyage&&!s.helm?.sail,'underWay')
   need(wind(w,s.x,s.y).knots<=ROUGH,'rough')
-  w.sounding={id,until:w.hour+HOURS(id)}
+  w.sounding={id,until:w.hour+HOURS(id)*(skilled(w,'surveyor')?.5:1)}
   s.hove=s.port?s.hove:w.sounding.until; if(s.port) s.free=Math.max(s.free,w.sounding.until)
 }
 // Once an hour: boats come back with a figure.
@@ -59,7 +59,7 @@ export function touch(w,s,draught) {
   // It is warped off and lightened through by boats, so one passage hurts once.
   if(draught<=w.depths[id]||s.scraped===id) return false
   s.scraped=id
-  s.hp=Math.max(1,s.hp-Math.round((5+HULLS[s.hull].hp*.05)*(HULLS[s.hull].ground??1))); s.hove=w.hour+24
+  s.hp=Math.max(1,s.hp-Math.round((5+HULLS[s.hull].hp*.05)*(HULLS[s.hull].ground??1)*(aboard(w,s,'pilot')?.5:1))); s.hove=w.hour+(aboard(w,s,'pilot')?8:24)
   if(s.owner==='you') { if(w.charts[id]) w.charts[id]={...w.charts[id],feet:w.depths[id],hour:w.hour}; note(w,'touched',{ship:s.name,ref:s.id,passage:id}) }
   return true
 }

@@ -347,7 +347,7 @@ test('unattended years keep towns fed, rivals trading and state bounded',()=>{
   }
   assert.deepEqual(ledger(w),opening)
   assert.ok(thin/days<.08,`thin ${thin}/${days}`)
-  assert.ok(Math.max(...size)<470000,'size '+Math.max(...size))
+  assert.ok(Math.max(...size)<600000,'size '+Math.max(...size))
   for(const id of RIVALS) assert.ok(w.companies[id].cash>0||w.ships.some(s=>s.owner===id))
 })
 
@@ -396,19 +396,17 @@ test('a passage to India is survivable in a carrack and pays for the year',()=>{
   w=ok(w,{type:'trade',good:'pepper',qty:-90})
   assert.ok(w.companies.you.cash>7000,'ended with '+w.companies.you.cash)
 })
-test('companions join, help, and ask for something once',()=>{
+test('companions fill six cabins, help by their calling, and can go home and return',()=>{
   let w=calm(start(2)); w.companies.you.cash=9000
   assert.equal(step(w,{type:'recruit',mate:'ines'}).error,'present')
-  for(const [id,m] of Object.entries(MATES)) {
-    at(w,m.home); w=ok(w,{type:'recruit',mate:id}); assert.equal(step(w,{type:'recruit',mate:id}).error,'gone')
-  }
+  for(const id of ['ines','rahel','haas','nasrin','wei','brida']) { at(w,MATES[id].home); w=ok(w,{type:'recruit',mate:id}); assert.equal(step(w,{type:'recruit',mate:id}).error,'gone') }
+  at(w,MATES.salim.home); assert.equal(step(w,{type:'recruit',mate:'salim'}).error,'cabins')
   const slow=structuredClone(w); delete slow.mates.ines
   assert.ok(quote(w,flagship(w),'lisbon').hours<quote(slow,flagship(slow),'lisbon').hours)
-  at(w,'salvador')
-  assert.equal(scene(w).id,'tale.ines')
-  const gone=ok(w,{type:'story',choice:'leave'}); assert.equal(gone.mates.ines,undefined)
-  assert.equal(step(at(gone,'lisbon'),{type:'recruit',mate:'ines'}).error,'gone')
-  w=ok(w,{type:'story',choice:'stand'}); assert.ok(w.mates.ines.told); assert.equal(scene(w),null)
+  const two=structuredClone(w); two.mates.salim={since:0}; assert.equal(quote(two,flagship(two),'lisbon').hours,quote(w,flagship(w),'lisbon').hours,'one navigator is enough')
+  w.tales.ines='a'; w=ok(w,{type:'part',mate:'ines'}); assert.equal(w.mates.ines,undefined); assert.equal(w.tales.ines,'a')
+  w=ok(w,{type:'recruit',mate:'salim'}); w=ok(w,{type:'part',mate:'salim'}); at(w,'lisbon'); w=ok(w,{type:'recruit',mate:'ines'})
+  at(w,'salvador'); assert.equal(scene(w).id,'tale.ines.2')
 })
 test('the unfinished map can be gathered in any order and ends three ways',()=>{
   let w=calm(start(2)); w.companies.you.cash=9000; w.story.stage=5

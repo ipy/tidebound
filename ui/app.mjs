@@ -2,7 +2,8 @@
 import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
 import {mood} from '../sim/region/houses.mjs'
-import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,HOUSES,worksAt,SHEETS,SHEET_IDS,MATES,MATE_IDS} from '../sim/region/data.mjs'
+import {awaiting} from '../sim/region/story.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,worksAt} from '../sim/region/data.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
@@ -328,7 +329,7 @@ function map(fresh) {
   const s=mine(world).length||flagship(world)?P.mover(world,ui):null,goal=ui.at||(ui.to!==s?.port?ui.to:null),paths={}
   if(s&&goal&&s.owner==='you') for(const style of ['direct','coastal','wide']) { const q=quote(world,s,goal,style); if(q) paths[style]=q.points }
   else if(s?.voyage) paths[ui.style]=[[s.x,s.y],...s.voyage.points.slice(s.voyage.i)]
-  const marks=[...(world.atlas.stage===1?SHEET_IDS.filter(id=>!world.atlas.sheets[id]).map(id=>SHEETS[id].port):[]),...(world.atlas.stage===0||world.atlas.stage===1&&SHEET_IDS.every(id=>world.atlas.sheets[id])?['venice']:[]),...MATE_IDS.filter(id=>world.mates[id]&&!world.mates[id].told).map(id=>MATES[id].tale),...Object.keys(world.houses).filter(id=>world.houses[id].stage===1).map(id=>HOUSES[id].at)]
+  const marks=awaiting(world)
   const model={world,marks,shores:marksOf(world),seas:id=>t('sea.'+id),names:id=>t('port.'+id),to:ui.at?null:ui.to,paths,style:ui.style,flagship:flagship(world),seen:o=>P.seen(world,o),note:n=>t('miles',{n}),when:dates.full(world.hour),font:getComputedStyle(document.body).fontFamily,title:getComputedStyle(document.documentElement).getPropertyValue('--script')}
   if(!fresh) return chart.update(model)
   chart.show(model,view())
@@ -358,9 +359,9 @@ function float(text,bad) {
 let bannerTimer=0
 // The name of the port across the scene, as the ship comes in.
 function banner(id,first) {
-  $('banner').innerHTML=`<b class="title">${t('port.'+id)}</b><span>${first?t('landfall'):t('flag.'+portOf(world,id).flag)}</span>`
+  $('banner').innerHTML=`<b class="title">${t('port.'+id)}</b><span>${first?t('landfall'):t('flag.'+portOf(world,id).flag)}</span>${first?P.about(t,id):''}`
   $('banner').className='on'+(first?' first':'')
-  clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ $('banner').className='' },3600)
+  clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>{ $('banner').className='' },first?8000:3600)
 }
 function command(cmd) {
   if(ui.away) return false

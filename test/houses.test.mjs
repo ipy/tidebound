@@ -1,12 +1,12 @@
-// The six houses contract: what a rival remembers, and matters that can be settled more than one way.
+// The houses contract: what a rival remembers, and matters that can be settled more than one way.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance,dealFloor} from '../sim/region/world.mjs'
 import {scenes} from '../sim/region/story.mjs'
-import {HOUSES,COMPANIES,RIVALS,GOOD_IDS,MATES} from '../sim/region/data.mjs'
+import {HOUSES,COMPANIES,RIVALS,GOOD_IDS,MATES,MATE_IDS,rangeOf} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
 import {mood,regardOf} from '../sim/region/houses.mjs'
-import {portOf,welcome,esteem,sell} from '../sim/region/core.mjs'
+import {portOf,welcome,esteem,sell,repairQuote} from '../sim/region/core.mjs'
 import {raiderHour,lull} from '../sim/region/agents.mjs'
 import {townDay} from '../sim/region/market.mjs'
 import {seal,unseal} from '../ui/save.mjs'
@@ -26,7 +26,7 @@ const books=w=>GOOD_IDS.map(g=>w.ports.reduce((n,p)=>n+p.stock[g]+p.store[g],0)+
 function finish(house,way,prepare=()=>{}) {
   let w=at(ready(),COMPANIES[house].home); w=ok(w,{type:'story',choice:`house.${house}.take`})
   const deal=HOUSES[house].ways[way]
-  at(w,HOUSES[house].at); if(deal.goods) load(w,deal.goods); if(deal.mate) w.mates[deal.mate]={since:0,told:true}
+  at(w,HOUSES[house].at); if(deal.goods) load(w,deal.goods); if(deal.mate) w.mates[deal.mate]={since:0}; if(deal.role) w.mates[MATE_IDS.find(id=>MATES[id].role===deal.role)]={since:0}
   prepare(w)
   return [w,ok(w,{type:'story',choice:`house.${house}.${way}`})]
 }
@@ -43,10 +43,10 @@ test('every matter can be settled in every way, once, with goods and coin accoun
   }
 })
 test('a way without its goods, coin or companion is refused and changes nothing',()=>{
-  for(const house of RIVALS) for(const [way,deal] of Object.entries(HOUSES[house].ways)) if(deal.goods||deal.cost||deal.mate) {
+  for(const house of RIVALS) for(const [way,deal] of Object.entries(HOUSES[house].ways)) if(deal.goods||deal.cost||deal.mate||deal.role) {
     const w=at(ok(at(ready(),COMPANIES[house].home),{type:'story',choice:`house.${house}.take`}),HOUSES[house].at); w.companies.you.cash=0
     const text=JSON.stringify(w)
-    assert.equal(step(w,{type:'story',choice:`house.${house}.${way}`}).error,deal.mate?'alone':deal.goods?'gift':'cash'); assert.equal(JSON.stringify(w),text)
+    assert.equal(step(w,{type:'story',choice:`house.${house}.${way}`}).error,deal.mate?'alone':deal.role?'calling':deal.goods?'gift':'cash'); assert.equal(JSON.stringify(w),text)
   }
 })
 test('a matter opens at the second rank, not in a feud, and survives a change of flag and a save',()=>{
@@ -91,3 +91,34 @@ test('a trusted house writes once a month, and a false oath comes out',()=>{
   assert.ok(regardOf(w,'lin')<60)
 })
 test('companions named in a matter exist',()=>{ for(const h of Object.values(HOUSES)) for(const {mate} of Object.values(h.ways)) assert.ok(!mate||MATES[mate]) })
+test('the last part waits a month, remembers the way, and each ending lasts',()=>{
+  for(const house of RIVALS) for(const [way,deal] of Object.entries(HOUSES[house].ways)) for(const end of ['harbor','letters']) {
+    const w=finish(house,way)[1],home=COMPANIES[house].home; at(w,home)
+    const back=()=>scenes(w).find(s=>s.id===`house.${house}.back`)
+    w.hour+=24*29; assert.equal(back(),undefined); w.hour+=24*(deal.oath?92:2); assert.equal(back().recall,way)
+    portOf(w,home).treaty=false; const settled=ok(w,{type:'story',choice:`house.${house}.${end}`})
+    assert.equal(settled.houses[house].way,way); assert.equal(scenes(settled).some(s=>s.who===house),false)
+    if(end==='harbor') assert.ok(welcome(settled,home))
+  }
+})
+test('letters bring the prices of every port the house trades in',()=>{
+  const w=at(ready(),'zara'); w.houses.chetty={stage:3,way:'bell',end:'letters',hour:0}; for(const id of rangeOf('chetty')) delete w.reports.you[id]
+  for(let h=0;h<24*31;) { w.pending=null; h+=Math.max(1,advance(w,24)) }
+  for(const id of rangeOf('chetty')) assert.ok(w.reports.you[id],id)
+})
+test('callings do what they say',()=>{
+  const having=id=>{ const w=ready(),s=lead(w); if(id) w.mates[id]={since:0}; return [w,s] }
+  const mend=id=>{ const [w,s]=having(id); at(w,'venice'); s.hp=100; s.rig=50; return repairQuote(w,s).price }
+  assert.ok(mend('maialen')<mend(null)*.8)
+  const eaten=id=>{ const [w,s]=having(id); at(w,'venice'); const n=ok(w,{type:'sail',to:'ragusa'}),t=n.ships.find(o=>o.id===s.id),b=t.stores; for(const o of n.ships) if(o!==t) o.port??='bari'; advance(n,12); return b-t.stores }
+  assert.ok(eaten('brida')<eaten(null)*.8)
+  const paid=id=>{ const [w]=having(id); at(w,'venice'); w.found.giza={hour:1,sold:false}; const c=w.companies.you.cash; return ok(w,{type:'sellFinding',site:'giza'}).companies.you.cash-c }
+  assert.equal(paid('yun'),Math.round(paid(null)*1.3))
+})
+test('a companion who settles leaves the ship and opens the port, one who stays asks no wages',()=>{
+  for(const id of MATE_IDS) for(const end of ['a','b']) {
+    const w=ready(),port=MATES[id].parts[2].at; at(w,port); w.mates[id]={since:0}; w.tales[id]='ab'; portOf(w,port).treaty=false
+    const n=ok(w,{type:'story',choice:`tale.${id}.3${end}`})
+    assert.equal(Boolean(n.mates[id]),end==='a'); if(end==='b') { assert.ok(welcome(n,port)); at(n,MATES[id].home); assert.equal(step(n,{type:'recruit',mate:id}).error,'gone') }
+  }
+})

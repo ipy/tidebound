@@ -39,7 +39,7 @@ test('a carrier waits outside a cordon, and sells what the site no longer needs'
   advance(late,1); assert.equal(late.carts.length,0); assert.ok(late.companies.you.cash>cash); assert.deepEqual(total(late),goods)
 })
 test('townspeople buy half of what earns, are paid half, and man it first',()=>{
-  let w=calm(start(6)); const p=portOf(w,'comisa'); Object.assign(p,{standing:20,pop:120}); w.charter=true
+  let w=calm(start(6)); const p=portOf(w,'comisa'); Object.assign(p,{standing:20,pop:120}); p.founder='you'
   flagship(w).port='comisa'; p.store.salt=0
   place(w,'comisa','saltpans',40); const b=place(w,'comisa','saltpans',41)
   refused(w,{type:'share',port:'comisa',lot:41,on:true},'books')

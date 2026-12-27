@@ -236,5 +236,5 @@ test('unattended years with wars stay supplied, whole and bounded',()=>{
     assert.ok(w.ships.filter(s=>s.owner==='crown').length<9&&w.cordons.length<4)
   }
   assert.deepEqual(ledger(w),opening); assert.ok(wars>0); assert.ok(thin/days<.08,`${thin}/${days}`)
-  assert.ok(JSON.stringify(w).length<470000)
+  assert.ok(JSON.stringify(w).length<600000)
 })

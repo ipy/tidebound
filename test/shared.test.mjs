@@ -107,7 +107,7 @@ test('ground, charter and wells are common, stores are not',()=>{
   assert.notEqual(lot,null); const b=seated(a,'seat-b'),p=portOf(b,'zara'); b.companies.you.cash=9000; p.standing=20
   assert.equal(p.works.length,0); assert.equal(p.others.length,1); assert.equal(a.handle('seat-b',message(a,'build',{port:'zara',work:'warehouse',lot})).reason,'lot')
   p.others[0].done=true; assert.equal(a.handle('seat-b',message(a,'terms',{port:'zara',good:'salt',mode:'sell',keep:0,price:5})).reason,'present')
-  seated(a,'seat-a').charter=true; const c=seated(a,'seat-b'); flagship(c).port='comisa'; c.companies.you.cash=99999; portOf(c,'zara').standing=99; assert.equal(a.handle('seat-b',message(a,'charter',{}),1e9).reason,'gone')
+  portOf(seated(a,'seat-a'),'comisa').founder='you'; const c=seated(a,'seat-b'); flagship(c).port='comisa'; c.companies.you.cash=99999; portOf(c,'zara').standing=99; assert.equal(a.handle('seat-b',message(a,'charter',{}),1e9).reason,'gone')
 })
 test('two years with three captains stay balanced',()=>{
   const saved=found(12,['Ana','Bo','Cy']),a=createAuthority(saved),opening=Object.fromEntries(GOOD_IDS.map(g=>[g,total(a.world,g)])); a.enter('seat-a')

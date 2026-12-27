@@ -2,7 +2,7 @@
 import {isFounded} from '../sim/region/founded.mjs'
 export const languages={'zh-Hans':'简体中文','zh-Hant':'繁體中文',en:'English',ja:'日本語',es:'Español'}
 // Scenes, wars, new shores and notes on places are read long after the first harbor, so they come in a second file.
-export const later=key=>/^(after|met|ending|hullNote|about|shore|folk|river|place|found|newname|town|war|siege|summon|spoils|cordon|relief|field|storm|unit|model)\.|^(story|do)\.(?!pilot)\w+\./.test(key)
+export const later=key=>/^(after|met|ending|hullNote|about|shore|folk|river|place|found|newname|town|war|siege|summon|spoils|cordon|relief|field|storm|unit|model|pitch|greet|warm|cold)\.|^(story|do)\.(?!pilot)\w+\./.test(key)
 // pending holds while the second file is on its way. A page drawn in that moment shows an ellipsis and is drawn again.
 export const voice=(table,state={})=>(key,args)=>{
   const text=table[key]

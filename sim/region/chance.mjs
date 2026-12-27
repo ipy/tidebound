@@ -37,8 +37,8 @@ const stake=w=>50+w.rank*50,toll=w=>20+w.rank*15,FISH=70
 function mark(w,s) {
   const small=inAdriatic(s.x,s.y)
   for(let i=0;i<16;i++) {
-    const a=roll(w)*2*Math.PI,r=small?18+roll(w)*32:140+roll(w)*260,at=[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r]
-    if(isSea(...at)&&shelter(...at)>1&&inAdriatic(...at)===small&&route([s.x,s.y],at)) return at.map(v=>Math.round(v*10)/10)
+    const a=roll(w)*2*Math.PI,r=small?18+roll(w)*32:140+roll(w)*260,at=[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r].map(v=>Math.round(v*10)/10)
+    if(isSea(...at)&&shelter(...at)>1&&inAdriatic(...at)===small&&route([s.x,s.y],at)) return at
   }
   return null
 }
@@ -75,7 +75,7 @@ const OUTCOMES={
   }},
   race:{wager(w,s) {
     const n=stake(w); need(w.companies.you.cash>=n,'cash')
-    const won=roll(w)<.4+(HULLS[s.hull].speed-6)*.1+(aboard(w,s,'ines')?.15:0)+(s.rig-80)*.004
+    const won=roll(w)<.4+(HULLS[s.hull].speed-6)*.1+(aboard(w,s,'navigator')?.15:0)+(s.rig-80)*.004
     w.companies.you.cash+=won?n:-n; if(won) earn(w,6)
     return {result:won?'won':'lost',n}
   },decline:()=>({result:'decline'})},

@@ -1,6 +1,6 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
 import {OPENING} from './ground.mjs'
-import {GOOD_IDS,PORTS,CULTURES,FOUNDING,fairNow,HULLS,FLEETS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt} from './data.mjs'
+import {GOOD_IDS,PORTS,CULTURES,FOUNDING,fairNow,HULLS,FLEETS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt,MATES,MATE_IDS,RIVALS,COMPANIES} from './data.mjs'
 import {anyone,isSeat} from './seats.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS,inAdriatic} from './nav.mjs'
 import {buyAt,sellAt,target,growth,USUAL} from './market.mjs'
@@ -63,7 +63,7 @@ export const leader=p=>Object.keys(p.brought).find(id=>p.brought[id]>=20&&part(p
 export const leads=(p,id)=>leader(p)===id
 export const landed=(p,id,n)=>{ p.brought[id]=(p.brought[id]||0)+n }
 // Whether a house's matter ended in one of these ways.
-export const ended=(w,house,...ways)=>w.houses[house]?.stage===2&&ways.includes(w.houses[house].way)
+export const ended=(w,house,...ways)=>w.houses[house]?.stage>=2&&ways.includes(w.houses[house].way)
 export function newShip(w,owner,hull,name,at,portId=null) {
   const s={id:'s'+ ++w.serial,name,owner,hull,x:at[0],y:at[1],heading:Math.PI,port:portId,cargo:zero(),basis:zero(),freight:[],
     hp:HULLS[hull].hp,rig:100,crew:HULLS[hull].crew,stores:72,refit:[],free:w.hour,voyage:null,helm:null,captain:null,order:null,trip:null,quiet:0,berth:null}
@@ -145,9 +145,11 @@ export function closeTrip(w,s) {
   s.trip=null
 }
 
-export const aboard=(w,s,id)=>Boolean(w.mates[id])&&s.id===w.you.ship&&s.owner==='you'
+// Callings do not add up: one good navigator is enough for a ship.
+export const skilled=(w,role)=>MATE_IDS.some(id=>w.mates[id]&&MATES[id].role===role)
+export const aboard=(w,s,role)=>s.id===w.you.ship&&s.owner==='you'&&skilled(w,role)
 // A navigator reads the water better than the log does.
-export const pace=(w,s)=>aboard(w,s,'ines')?1.08:1
+export const pace=(w,s)=>aboard(w,s,'navigator')?1.08:1
 // Feet of water a ship needs now, or would need with this many loads aboard.
 export const draught=(s,load=loadOf(s))=>Math.round((HULLS[s.hull].draught[0]+HULLS[s.hull].draught[1]*Math.min(1.2,load/HULLS[s.hull].cap))*10)/10
 // A client's ship carries a pilot of its own.
@@ -186,7 +188,7 @@ export function estimate(w,s,points) {
 export const strangers=p=>p.standing<10&&p.flag!=='you'?CULTURES[PORTS[p.id].culture].strangers:1
 // Ports that ask no dues, after what was done with the finished map.
 const KEEPERS=Object.values(SHEETS).map(s=>s.port)
-export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))||id==='ragusa'&&ended(w,'marojevic','feed','rahel')||['mozambique','luanda','elmina'].includes(id)&&ended(w,'almeida','truth','ines')
+export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))||Object.entries(w.tales).some(([who,way])=>way[2]==='b'&&MATES[who].parts[2].at===id)||RIVALS.some(r=>w.houses[r]?.end==='harbor'&&COMPANIES[r].home===id)||id==='ragusa'&&ended(w,'marojevic','feed','rahel')||['mozambique','luanda','elmina'].includes(id)&&ended(w,'almeida','truth','ines')
 export function quote(w,s,to,style='direct') {
   const goal=typeof to==='string'?MOUTH[to]:to
   const from=s.port?MOUTH[s.port]:[s.x,s.y],keelDeep=HULLS[s.hull].deep&&!w.pilot,open=passable(w,s)
@@ -241,7 +243,7 @@ export function setSail(w,s,to,style) {
   return q
 }
 export const repairQuote=(w,s)=>{
-  const p=portOf(w,s.port),yard=built(p,'ropeyard')?.7:1
+  const p=portOf(w,s.port),yard=(built(p,'ropeyard')?.7:1)*(aboard(w,s,'shipwright')?.75:1)
   const hull=maxHull(s)-s.hp,rig=100-s.rig,hands=HULLS[s.hull].crew-s.crew
   return {hull,rig,hands,price:Math.ceil(yard*(hull*1.5+rig*.7*HULLS[s.hull].cap/40)+hands*4),hours:Math.ceil(yard*(hull*.35+rig*.25))}
 }

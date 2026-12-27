@@ -21,6 +21,7 @@ The [register](requirements.md) defines intent. The [evidence log](evidence.md) 
 | R2-I | Integrated, human playtest open | [Contenders](contenders.md). Rivals with a monthly plan, a contest over who supplies a port, difficulty, and models that may choose the plan |
 | R2-J, E3.1, T2 | Integrated, test with people open | [Shared waters](shared-waters.md). Two to four captains in one world on a host one of them runs, and catching up in a worker |
 | R2-K | Integrated, six portraits open | [Painted characters and regional buildings](draw-things.md) joined with the wide world: Nanjing and Hirado share the regional kit, and seven ports that opened almost empty have their towns |
+| R2-L | Rules integrated, portraits open | [Peoples and shores](peoples-and-shores.md): 127 ports of seventeen cultures, 26 hulls, towns founded on any coast, 24 companions and 14 houses with stories in three parts, a line about every port. 27 new portrait briefs wait for the owner's machine |
 
 ## R1 open checks
 

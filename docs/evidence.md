@@ -263,3 +263,16 @@ The branch `art/draw-things-harbor` is merged. Earlier entries above describe it
 ## Removal of the first trading prototype
 
 The three-port trading console, its rules, its catalog and its 43 tests are gone, with every link to them. `npm run check` passes with the remaining 125 tests. A browser without WebGL 2 now shows a notice over the opening screen that says what it needs, checked with 3D switched off.
+
+## R2-L | Peoples and shores
+
+Contract: [peoples and shores](peoples-and-shores.md).
+
+- **World.** 127 ports, each with a line about the town as it stood around 1550, in five languages. The line shows on the chart, in the market and at the first landfall.
+- **Founding.** Survey, leave, settlers, landing, growth and dwindling are measured in `test/found.test.mjs`. 61 anchorages carry the name of a port history put there later.
+- **People.** 24 companions and 14 houses. Tests play every part in both or all its ways, check that both endings of a companion and both endings of a house last, and render all scenes in five languages. Each calling is compared with a ship that has nobody of that calling.
+- **Browser.** One playtest hires Inês, sends her home, invites her again, hears her three parts and keeps her, then sees Esohe settle at Benin. Another settles the matter of the house Marojević and answers for it a month later.
+- **Routes.** The first look at a route from Callao to Zara froze the chart for 2.8 seconds in Node. It now takes 0.6, with the same length and the same number of turns on all 42 routes compared.
+- **Fixed on the way.** A message in a bottle could mark a cell of land, because the mark was rounded after it was checked. The charter of Comisa was kept in two places and is now kept in one.
+- **Size.** First play is 723 KB in Chinese and Japanese, 760 KB in English and 761 KB in Spanish, under the limit of 790 KB. Stories and port lines arrive after the first harbor. A world left alone for a year saves as about 535 KB.
+- **Open.** 27 of the 38 companions and heads of house have no painting. They are shown by the sign of their calling, and their scenes without a picture. No real graphics card was measured.

@@ -10,6 +10,7 @@ import {contenders} from './text-contenders.mjs'
 import {shared} from './text-shared.mjs'
 import {lands} from './text-lands.mjs'
 import {shores} from './text-shores.mjs'
+import {people} from './text-people.mjs'
 import {languages,voice} from './languages.mjs'
 export {languages}
 const rows=`
@@ -386,7 +387,8 @@ e.other|现在做不到|現在做不到|That cannot be done now|今はできな�
 ${world}${sea}
 ${harbor}${war}${waters}${houses}${company}${contenders}${shared}
 ${lands}
-${shores}`.trim().split('\n').map(line=>line.split('|'))
+${shores}
+${people}`.trim().split('\n').map(line=>line.split('|'))
 export const catalog=Object.fromEntries(Object.keys(languages).map((lang,i)=>[lang,Object.fromEntries(rows.map(r=>[r[0],r[i+1]]))]))
 export const malformed=rows.filter(r=>r.length!==6).map(r=>r[0])
 export const speaker=lang=>voice(catalog[lang])

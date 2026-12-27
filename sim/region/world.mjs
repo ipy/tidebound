@@ -1,7 +1,7 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING,wrap,jump,TURN,frozen,PASSAGE_IDS} from './nav.mjs'
 import {sound,soundHour,buyChart,sellChart,shiftSands,touch,openPort} from './passages.mjs'
 import {townDay,make,target,buyAt,sellAt,growth,manned,glut,USUAL,total} from './market.mjs'
@@ -9,7 +9,7 @@ import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,skilled,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,PACK,valueOf,lull} from './agents.mjs'
 import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
@@ -25,10 +25,10 @@ const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),l
 export function start(seed=1550) {
   const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
-    story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,charter:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
+    story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
-    mates:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}
+    mates:{},tales:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}
   w.ports=PORT_IDS.map(id=>freshPort(id))
   for(const p of w.ports) p.guard.men=p.guard.full=coast.garrison(p)
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
@@ -75,10 +75,11 @@ function strain(w,s,air,sail) {
 function sailHour(w,s) {
   if(s.hove>w.hour) { s.stores=Math.max(0,s.stores-1); return }
   const air=wind(w,s.x,s.y),load=loadOf(s)
-  if(s.owner!=='raider') s.stores--
+  if(s.owner!=='raider'&&(w.hour%3||!aboard(w,s,'quartermaster'))) s.stores--
+  if(s.rig<80&&aboard(w,s,'shipwright')) s.rig=Math.min(80,s.rig+.25)
   if(s.stores<0) {
     s.stores=0
-    if(w.hour%(aboard(w,s,'rahel')?16:8)===0&&s.crew>HULLS[s.hull].crew*.4) { s.crew--; if(s.owner==='you'&&w.hour%24===0) note(w,'hungry',{ship:s.name,ref:s.id}) }
+    if(w.hour%(aboard(w,s,'surgeon')?16:8)===0&&s.crew>HULLS[s.hull].crew*.4) { s.crew--; if(s.owner==='you'&&w.hour%24===0) note(w,'hungry',{ship:s.name,ref:s.id}) }
   }
   const ward=w.contracts.find(c=>c.ward===s.id)
   if(ward) {
@@ -118,7 +119,7 @@ function sailHour(w,s) {
       // Check the whole hour's track, not only its end.
       const clear=[.25,.5,.75,1].every(t=>isSea(s.x+(x-s.x)*t,s.y+(y-s.y)*t))
       if(clear) { const [a,b,turn]=wrap(x,y); s.x=a; s.y=b; s.lap=(s.lap||0)+turn }
-      else { s.helm.sail=0; s.hp=Math.max(0,s.hp-2*(HULLS[s.hull].ground??1)); note(w,'aground',{ship:s.name,ref:s.id}) }
+      else { s.helm.sail=0; s.hp=Math.max(0,s.hp-2*(HULLS[s.hull].ground??1)*(aboard(w,s,'pilot')?.5:1)); note(w,'aground',{ship:s.name,ref:s.id}) }
     }
     strain(w,s,air,s.helm.sail)
   } else if(s.voyage) {
@@ -211,7 +212,7 @@ function contacts(w) {
   }
 }
 export function muster(w,s,foes,goal,seize=false) {
-  const entry=(ship,side,goal)=>({ship,side,goal,load:loadOf(ship),drill:aboard(w,ship,'haas')?1.3:1})
+  const entry=(ship,side,goal)=>({ship,side,goal,load:loadOf(ship),drill:aboard(w,ship,'gunner')?1.3:1})
   const friends=wardsOf(w,s),line=consorts(w,s)
   const seed=Math.floor(roll(w)*2**32)
   const theirs=o=>o.owner==='crown'?(seize==='cordon'?'seize':'fight'):seize?(HULLS[o.hull].guns>12?'fight':'evade'):'seize'
@@ -233,7 +234,7 @@ export function settle(w,b) {
   for(const r of b.ships) {
     const s=shipOf(w,r.id)
     if(!s) continue
-    s.hp=Math.max(1,Math.round(r.hp)); s.rig=Math.max(5,Math.round(r.rig)); s.crew=Math.max(2,Math.round(r.crew+(aboard(w,s,'rahel')&&r.state!=='sunk'?Math.max(0,s.crew-r.crew)/2:0)))
+    s.hp=Math.max(1,Math.round(r.hp)); s.rig=Math.max(5,Math.round(r.rig)); s.crew=Math.max(2,Math.round(r.crew+(aboard(w,s,'surgeon')&&r.state!=='sunk'?Math.max(0,s.crew-r.crew)/2:0)))
     s.quiet=Math.max(s.quiet,w.hour+(s.owner==='raider'?110:0)); s.spared=w.hour+40; s.prey=null
     if(r.state==='sunk') {
       for(const g of GOOD_IDS) w.flow.lost[g]+=s.cargo[g]
@@ -378,7 +379,7 @@ function payday(w,id) {
   let due=c.arrears
   for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)+Math.ceil((s.troops||0)*.1)
   if(id==='you') due+=w.ports.reduce((n,p)=>n+(p.held?Math.ceil(p.guard.men*.1):0),0)
-  if(id==='you') due+=Object.values(w.mates).filter(m=>!m.told).length*MATE_WAGE
+  if(id==='you') due+=Object.keys(w.mates).filter(m=>w.tales[m]?.[2]!=='a').length*MATE_WAGE
   const paid=Math.min(c.cash,due)
   c.cash-=paid
   if(id==='you'&&!c.arrears&&due>paid) note(w,'arrears',{owed:due-paid})
@@ -541,7 +542,7 @@ const commands={
       const scarce=Math.min(-qty,Math.max(0,Math.round(target(p,good)*.6-p.stock[good])))
       const profit=-s.basis[good]*(-qty/s.cargo[good]),gain=sell(w,s,good,-qty)
       if(gain+profit>0) earn(w,(gain+profit)/22)
-      if(aboard(w,s,'nasrin')) w.companies.you.cash+=Math.round(gain*.03)
+      if(aboard(w,s,'broker')) w.companies.you.cash+=Math.round(gain*.03)
       stand(w,p.id,Math.min(4,scarce*GOODS[good].base/260))
     }
   },
@@ -656,12 +657,12 @@ const commands={
     else if(s.port&&!stops.includes(s.port)) s.order.phase='load'
   },
   charter(w) {
-    need(!anyone(w,o=>o.charter),'gone')
+    need(!portOf(w,FOUNDING).founder,'gone')
     need(whereabouts(w)===FOUNDING,'present')
     need(Math.max(portOf(w,'venice').standing,portOf(w,'zara').standing)>=CHARTER.standing,'standing')
     need(w.companies.you.cash>=CHARTER.price,'cash')
     w.companies.you.cash-=CHARTER.price
-    w.charter=true; portOf(w,FOUNDING).founder='you'
+    portOf(w,FOUNDING).founder='you'
     chronicle(w,'charter',{})
   },
   build(w,{port,work,lot}) {
@@ -847,7 +848,7 @@ const commands={
     need(w.found[site]&&!w.found[site].sold,'input')
     need(MAPMAKERS.includes(whereabouts(w)),'mapmaker')
     w.found[site].sold=true
-    w.companies.you.cash+=VALUE[site]??110
+    w.companies.you.cash+=accountValue(w,site)
     stand(w,whereabouts(w),3)
   },
   sound(w,{passage}) { sound(w,passage) },
@@ -875,11 +876,17 @@ const commands={
   },
   recruit(w,{mate}) {
     const m=MATES[mate]
-    need(m&&!w.mates[mate]&&!w.gone?.includes(mate),'gone'); need(whereabouts(w)===m.home,'present')
+    need(m&&!w.mates[mate]&&w.tales[mate]?.[2]!=='b','gone'); need(whereabouts(w)===m.home,'present')
+    need(Object.keys(w.mates).length<CABINS,'cabins')
     need(w.companies.you.cash>=m.fee,'cash')
     w.companies.you.cash-=m.fee
-    w.mates[mate]={since:w.hour,told:false}
+    w.mates[mate]={since:w.hour}
     note(w,'joined',{mate}); chronicle(w,'joined',{mate})
+  },
+  // They go home, and can be asked again there. What they have told is not forgotten.
+  part(w,{mate}) {
+    need(w.mates[mate],'input'); need(whereabouts(w),'present')
+    delete w.mates[mate]; note(w,'parted',{mate,port:MATES[mate].home})
   },
   // An expedition keeps the flagship in port until it returns.
   trek(w,{site}) {
@@ -932,7 +939,8 @@ const commands={
 }
 export const feastOf=id=>CULTURES[PORTS[id].culture].feast
 export const feastCost=p=>FEAST.price+Object.entries(feastOf(p.id)).reduce((sum,[g,n])=>sum+total(p,g,Math.min(n,p.stock[g])),0)
-export const trekPlan=(w,site)=>{ const {days,cost}=TREKS[site],eased=w.mates.wei?.7:1; return {days:Math.round(days*eased),cost:Math.round(cost*eased)} }
+export const accountValue=(w,site)=>Math.round((VALUE[site]??110)*(skilled(w,'scholar')?1.3:1))
+export const trekPlan=(w,site)=>{ const {days,cost}=TREKS[site],eased=skilled(w,'interpreter')?.7:1; return {days:Math.round(days*eased),cost:Math.round(cost*eased)} }
 export const tribute=w=>{ const s=flagship(w); return Math.max(60,Math.round(valueOf(s)*.3+Math.min(300,w.companies.you.cash*.06))) }
 // The least a conventional head of house will take. A model cannot go below it.
 export function dealFloor(w,rival,kind,good) {

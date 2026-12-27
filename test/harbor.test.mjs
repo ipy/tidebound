@@ -64,12 +64,16 @@ test('every choice in every scene says what came of it in five languages',()=>{
   check(at('venice',5),'atlas.take')
   for(const id of SHEET_IDS) for(const [way,ask] of Object.entries(SHEETS[id].ways)) {
     const w=at(SHEETS[id].port,5); w.atlas.stage=1
-    if(ask.good) flagship(w).cargo[ask.good]=ask.qty; if(ask.site) w.found[ask.site]={hour:1}; if(ask.mate) w.mates[ask.mate]={since:1,told:true}
+    if(ask.good) flagship(w).cargo[ask.good]=ask.qty; if(ask.site) w.found[ask.site]={hour:1}; if(ask.mate) w.mates[ask.mate]={since:1}
     check(w,`atlas.${id}.${way}`)
   }
   for(const end of ['publish','senate','burn']) { const w=at('venice',5); w.atlas={stage:1,sheets:Object.fromEntries(SHEET_IDS.map(s=>[s,'coin']))}; check(w,'atlas.'+end) }
-  for(const id of MATE_IDS) for(const c of ['stand','leave']) { const w=at(MATES[id].tale,5); w.mates={[id]:{since:1,told:false}}; check(w,c) }
-  assert.equal(seen.size,8+1+12+3+10)
+  for(const id of MATE_IDS) for(const n of [1,2,3]) for(const way of ['a','b']) {
+    const {at:port,[way]:deal}=MATES[id].parts[n-1],w=at(port,5); w.mates={[id]:{since:1}}; w.tales={[id]:'ab'.slice(0,n-1)}
+    for(const [g,q] of Object.entries(deal.goods??{})) flagship(w).cargo[g]=q
+    check(w,`tale.${id}.${n}${way}`)
+  }
+  assert.equal(seen.size,8+1+12+3+MATE_IDS.length*6)
 })
 test('what the captain chose keeps changing the world',()=>{
   const made=light=>{ const w=fresh(),p=portOf(w,'zara'); w.story.light=light; let n=0; for(let d=0;d<120;d++) { p.stock.salt=40; const a=w.flow.made.salt; townDay(w,p); n+=w.flow.made.salt-a; w.hour+=24 } return n }
@@ -79,6 +83,6 @@ test('what the captain chose keeps changing the world',()=>{
   const dues=(end,from,to)=>{ const w=put(fresh(),from); w.atlas.end=end; return quote(w,flagship(w),to).dues }
   assert.equal(dues('senate','venice','zara'),0); assert.ok(dues('senate','ancona','zara')>0); assert.equal(dues('burn','alexandria','constantinople'),0); assert.ok(dues('publish','venice','zara')>0)
   const w=fresh(); w.atlas={stage:2,end:'publish',sheets:{}}; w.landed.lisbon=1; for(let n=24*8;n>0;) { n-=advance(w,n)||1; w.pending=null } assert.ok(w.reports.you.lisbon)
-  const pay=told=>{ const w=fresh(); w.mates={ines:{since:1,told}}; const c=w.companies.you.cash; advance(w,24); return c-w.companies.you.cash }
+  const pay=told=>{ const w=fresh(); w.mates={ines:{since:1}}; w.tales=told?{ines:'aba'}:{ines:'ab'}; const c=w.companies.you.cash; advance(w,24); return c-w.companies.you.cash }
   assert.equal(pay(false)-pay(true),2)
 })
