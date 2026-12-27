@@ -90,14 +90,38 @@ function landmark(plain,port) {
     for(let i=0;i<14;i++) box(26+i*1.6,5.1,-.6,.8,.7,.5,0xe0c79c)
   } else if(port==='valona') {
     const [x,z]=[HEAD[0]-.5,HEAD[1]]
-    box(x,3,z,5.6,4.2,5.2,0xf2e6cb); box(x,5.2,z,6,.35,5.6,0xdccaa4)
-    for(let i=0;i<6;i++) post(x,5.35+i*.36,z,.37,2.45*Math.sqrt(1-(i/6)**2),0x6f8f96,2.45*Math.sqrt(1-((i+1)/6)**2)+.02,18)
-    post(x,7.5,z,.9,.06,0xe6b44c)
-    for(let i=-1;i<2;i++) box(x+i*1.7,2.3,z+2.65,.8,1.8,.08,0x3f5a63)
-    post(x+4,.8,z+1.2,9.6,.62,0xf6ecd5,.5,12); post(x+4,8.2,z+1.2,.35,.95,0xe4d4b2,.95,12); post(x+4,10.4,z+1.2,2.2,.62,0x5f7f88,.03,12)
+    // A lead dome on a windowed drum over one square hall, with a porch of three small domes toward the square.
+    const t=sculptor(plain),{PI,cos,sin}=Math,LEAD=0x8296a0,GOLD=0xd9a84c
+    const spun=(x,z,rows,paint,n=24,skin='wash')=>t.soft(()=>t.as(skin,()=>{ for(let j=1;j<rows.length;j++) for(let i=0;i<n;i++) { const at=([y,r],i)=>[x+cos(i/n*2*PI)*r,y,z+sin(i/n*2*PI)*r]; t.quad(at(rows[j-1],i+1),at(rows[j-1],i),at(rows[j],i),at(rows[j],i+1),paint) } }),46)
+    const dome=(x,y,z,r,h,n)=>{ const at=(v,i,o=0)=>{ const a=v*PI/2; return [x+cos(i/n*2*PI)*(r*cos(a)+o),y+h*sin(a)**.94,z+sin(i/n*2*PI)*(r*cos(a)+o)] }
+      t.soft(()=>{ for(let j=0;j<8;j++) for(let i=0;i<n;i++) t.quad(at(j/8,i+1),at(j/8,i),at((j+1)/8,i),at((j+1)/8,i+1),LEAD,[.86+j*.02,.86+j*.02,.88+j*.02,.88+j*.02]) },60)
+      // Raised seams of the lead sheets.
+      if(r>1) for(let i=0;i<n;i+=2) for(let j=0;j<7;j++) t.pole(at(j/8,i,.01),at((j+1)/8,i,.01),.022,0x71858f,.02,3)
+      spun(x,z,[[y+h-.03,.05*r+.03],[y+h+.12,.09],[y+h+.2,.03],[y+h+.34,.08],[y+h+.44,.02],[y+h+.8,.012]],GOLD,8) }
+    box(x,3,z-.3,5.6,4.2,4.6,0xf2e6cb); t.as('block',()=>{ t.box(x,5.17,z-.3,5.9,.16,4.9,0xe6d8b8); t.box(x,5.31,z-.3,6.05,.12,5.05,0xf4ead2); t.box(x,5.5,z-.3,5.7,.28,4.7,0xe0d0ac) })
+    spun(x,z-.3,[[5.6,2.42],[5.66,2.42],[5.7,2.3],[6.5,2.3],[6.54,2.42],[6.64,2.42],[6.68,2.3]],0xeadcbd,28,'lime')
+    for(let i=0;i<9;i++) { const a=PI*(i*.105-.1); t.opening([x+cos(a)*2.3-sin(a)*.17,5.78,z-.3+sin(a)*2.3+cos(a)*.17],[sin(a),0,-cos(a)],{x:0,y:0,w:.34,h:.62,deep:-.03,face:'leaded',bare:true,arch:1,trim:null,sill:false,lit:i%3===1},0xf4ead2,'block') }
+    dome(x,6.62,z-.3,2.34,1.95,28)
+    for(const u of [-1,1]) for(const v of [-1,1]) spun(x+u*2.4,z-.3+v*1.9,[[5.6,.34],[6.1,.3],[6.14,.38],[6.24,.34],[6.6,.05],[6.62,.02]],LEAD,10)
+    const q=z+3.05
+    t.as('block',()=>{ t.box(x,.9,q,5.8,.22,2.1,0xe0d0ac); t.box(x,3.72,q,5.8,.34,2,0xf0e4c8); t.box(x,3.93,q,6,.1,2.2,0xf7eed8) })
+    for(const u of [-1.9,0,1.9]) dome(x+u,3.96,q,.82,.62,16)
+    for(const u of [-2.7,-.95,.95,2.7]) spun(x+u,q+.82,[[1,.2],[1.1,.2],[1.16,.13],[3.0,.115],[3.06,.19],[3.24,.22],[3.56,.24]],0xf4ead2,12)
+    for(const [c,w] of [[-1.825,1.55],[0,1.7],[1.825,1.55]]) t.as('block',()=>{ for(let i=0;i<8;i++) { const f=v=>[x+c-cos(v*PI/8)*w/2,2.95+sin(v*PI/8)*.6,q+.99],g=v=>[f(v)[0],3.58,q+.99]; t.quad(f(i),f(i+1),g(i+1),g(i),i%2?0xd9a48a:0xf4ead2) } })
+    t.opening([x-.5,1.02,z+2.02],[1,0,0],{x:0,y:0,w:1,h:1.85,deep:-.02,face:'oak',bare:true,arch:1,stones:9},0xf4ead2,'block')
+    // The minaret: a faceted foot, a slender shaft, a gallery on carved rings and a tall lead cap.
+    const [m,n]=[x+4,z+1.2]
+    spun(m,n,[[.77,.95],[1.5,.95],[1.62,.86],[2.3,.84],[2.9,.6]],0xe9dcbe,8,'block'); spun(m,n,[[2.9,.6],[3,.62],[3.06,.56],[8,.5]],0xf6ecd5,16,'block')
+    spun(m,n,[[7.9,.5],[8.02,.58],[8.1,.58],[8.2,.72],[8.28,.72],[8.4,.9],[8.5,.92],[8.96,.92],[8.98,.84],[8.6,.82],[8.58,.44]],0xf4e8cc,16); spun(m,n,[[8.5,.44],[10.2,.42],[10.28,.52],[10.36,.5]],0xf6ecd5,16)
+    t.soft(()=>{ for(let i=0;i<16;i++) { const at=(r,y,i)=>[m+cos(i/16*2*PI)*r,y,n+sin(i/16*2*PI)*r]; t.quad(at(.5,10.34,i+1),at(.5,10.34,i),at(.03,12.4,i),at(.03,12.4,i+1),LEAD) } },60)
+    spun(m,n,[[12.36,.04],[12.48,.09],[12.56,.03],[12.68,.07],[12.76,.02],[13.1,.012]],GOLD,8)
   } else if(port==='ancona') {
     const x=22,z=2
-    post(x,-.2,z,2,3.4,0xcdb48e,3,8); post(x,1.8,z,6.4,1.35,0xf0dfbd,1.05,8)
+    const t=sculptor(plain)
+    // A round mole of dressed stone in three drawn-in rings, then the eight-sided tower with its lit slits.
+    t.soft(()=>t.as('block',()=>{ for(const [y,h,r,q] of [[-.4,1,3.5,3.35],[.6,.16,3.5,3.5],[.76,.7,3.15,3.05],[1.46,.14,3.2,3.2]]) t.post(x,y,z,h,r,0xe0ceac,q,28) }),40)
+    post(x,1.6,z,.5,1.6,0xe9dcbe,1.5,8); post(x,1.8,z,6.4,1.35,0xf0dfbd,1.05,8); post(x,4.6,z,.14,1.3,0xf7eed8,1.3,8)
+    for(const [y,r] of [[2.6,1.24],[5.4,1.1]]) t.opening([x-.16,y,z+r-.03],[1,0,0],{x:0,y:0,w:.32,h:.72,deep:-.03,face:'leaded',bare:true,arch:1,stones:5,lit:true},0xf7eed8,'block')
     post(x,8.2,z,.3,1.7,0xd8c39c,1.7,8); post(x,8.5,z,1.3,.75,0xffd27a,.75,8); post(x,9.8,z,1.1,1.2,0x9b4b34,.05,8)
     // A single-bay marble arch on steps, with an attic and engaged columns.
     const u=CORNER[0]+1.1,v=-4.6

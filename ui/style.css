@@ -31,6 +31,24 @@ button,select{cursor:pointer;border:0;background:none;padding:6px 11px;min-heigh
 button:disabled{cursor:default}
 svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle;flex:none}
 a{color:inherit}
+/* Lists open as a slip of parchment where the browser allows it, and in the system's own way elsewhere. */
+option{color:var(--ink);background:#fff8e6}
+@supports (appearance:base-select) {
+  select,::picker(select){appearance:base-select}
+  select{display:inline-flex;align-items:center;justify-content:space-between;gap:8px}
+  select::picker-icon{color:var(--rule);opacity:.8;font-size:.7em;transition:rotate .15s}
+  select:open::picker-icon{rotate:180deg}
+  ::picker(select){color:var(--brown);background:var(--paper);border:1px solid #8a6533;border-radius:3px 12px;box-shadow:0 8px 22px #000a,inset 0 0 0 1px #fff3d0,inset 0 0 20px #a9732a55;padding:6px;max-height:min(420px,60vh);margin-block:3px;scrollbar-width:thin;scrollbar-color:#8a6533 transparent}
+  option,optgroup{background:none}
+  option{display:flex;gap:8px;padding:6px 12px;min-height:34px;align-items:center;border-radius:3px;cursor:pointer}
+  option:is(:hover,:focus-visible){background:#b9803a33;outline:0}
+  option:checked{background:#1b4a49;color:#ffeec8}
+  option:disabled{opacity:.5;cursor:default}
+  option::checkmark{display:none}
+  optgroup{font:700 15px/1.9 var(--title);color:#7a4a1c;padding:4px 6px 0}
+  optgroup option{font:400 17px/1.3 var(--text);color:var(--brown)}
+  optgroup option:checked{color:#ffeec8}
+}
 p{margin:.5em 0}
 small{font-size:.8em}
 .pic{display:inline-block;width:32px;height:32px;background:url(./pictures.webp) 0 0/800% auto;flex:none;vertical-align:middle}
@@ -40,6 +58,8 @@ small{font-size:.8em}
 .board>*{margin-block:-9px}
 #top{inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 16px;z-index:2}
 .nameboard{gap:20px}
+/* The same width in every port and at sea, so that the pace buttons never move. */
+.nameboard>div:first-child{min-width:236px}
 .title{display:block;font:700 25px/1.1 var(--title);letter-spacing:.03em;white-space:nowrap;color:var(--gold);background:linear-gradient(#fff3c4,#f0c667 48%,#a96a20 56%,#f2cf7f);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1.500px 0 #2a1206)}
 .nameboard>div>span{font-size:15px;color:#ecd6a6;white-space:nowrap}
 .pace{display:flex;gap:1px}
@@ -145,7 +165,6 @@ button:enabled:hover{filter:brightness(1.18)}
 :is(#panel,.card,#opening) button.main:not(.stud)>*,button.main{overflow:visible}
 button.main:not(.stud){white-space:normal}
 :is(#panel,.card) :is(select,input:not([type=range]):not([type=file])){background:#fff8e199;border:1px solid #8a6533;border-radius:4px;box-shadow:inset 0 2px 5px #6b43194d;padding:5px 9px;min-height:36px;max-width:100%}
-option{color:var(--ink);background:#fff8e6}
 .row,.seg{display:flex;align-items:center}
 .row{gap:8px;flex-wrap:wrap;margin:7px 0}
 label.row span:first-child,.tools .row>span:first-child{margin-right:auto}
@@ -427,6 +446,7 @@ details .seg{margin:6px 0}
   .board{flex:1 0 100%;justify-content:space-between;border-width:15px;border-image-width:15px}
   .nameboard{gap:6px}
   .nameboard>div{margin-block:-5px}
+  .nameboard>div:first-child{min-width:0}
   .renown{margin-top:0}
   .title{line-height:1!important}
   .title{font-size:19px}
