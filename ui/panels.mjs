@@ -586,8 +586,8 @@ export function card(k) {
   }
   if(ui.fate) return wrap(t('met.'+ui.fate.event),`<p>${told(t,ui.fate)}</p>`,shut(t('continue')),'',vignette(ui.fate.event))
   if(ui.echo) {
-    const {scene:id,choice,ending}=ui.echo,who=speakerOf(sceneOf(id)),effect=lasting(t,choice)
-    return wrap(sceneTitle(t,sceneOf(id)),`<p>${t(ending?'ending.'+ending:'after.'+choice)}</p>${effect?`<p class="effect">${pic('star')}<span>${effect}</span></p>`:''}`,shut(t('continue')),'',who?portrait(who):'')
+    const {scene:id,choice,ending,moved}=ui.echo,who=speakerOf(sceneOf(id)),effect=lasting(t,choice)
+    return wrap(sceneTitle(t,sceneOf(id)),`<p>${t(ending?'ending.'+ending:'after.'+choice)}</p>${effect?`<p class="effect">${pic('star')}<span>${effect}</span></p>`:''}${moved.length?`<p class="hint">${t('stand.moved',{who:moved.slice(0,3).map(([port,n])=>`${t('port.'+port)} <b class="${n<0?'loss':'gain'}">${signed(n)}</b>`).join(' · ')})}${moved.length>3?' '+t('stand.more',{n:moved.length-3}):''}</p>`:''}`,shut(t('continue')),'',who?portrait(who):'')
   }
   if(ui.rise) return wrap(t('rank.'+ui.rise.rank),`<div class="laurel">${pic('star')}</div><p><b>${t('rank.up')}</b></p><p>${t('rank.gift',{gift:ui.rise.gift})}</p>`,`<button id="card-close" class="main" data-ui="shut">${t('continue')}</button>`,'honor')
   if(ui.find) return wrap(t('discovery'),`${plate(ui.find)}<p>${t('site.'+ui.find)}</p><p class="hint">${t('sellFind',{n:accountValue(w,ui.find)})} · ${t('e.mapmaker')}</p>`,shut(t('continue')),'find')

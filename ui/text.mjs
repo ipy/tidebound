@@ -180,6 +180,8 @@ ledgerCols|销售 {sales} · 成本 {cost} · 费用 {fees} · 薪资 {wages}|�
 perDay|每日 {n}|每日 {n}|{n} a day|一日 {n}|{n} al día
 people|居民 {n}|居民 {n}|{n} residents|住民 {n}|{n} habitantes
 supply|民生供应 {n}%|民生供應 {n}%|Staples supplied {n}%|必需品の充足 {n}%|Abastecimiento {n} %
+stand.moved|声望：{who}|聲望：{who}|Standing: {who}|評判：{who}|Reputación: {who}
+stand.more|另有 {n} 座港口|另有 {n} 座港口|and {n} more ports|ほか{n}港|y otros {n} puertos
 standing|声望 {n}|聲望 {n}|Standing {n}|評判 {n}|Reputación {n}
 berths|泊位 {n}|泊位 {n}|Berths {n}|係留所 {n}|Atraques {n}
 lot.west|西码头|西碼頭|West pier|西の桟橋|Muelle oeste

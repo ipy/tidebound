@@ -287,6 +287,14 @@ test('escort, freight and supply contracts pay on delivery only',()=>{
   assert.ok(portOf(w,'zara').standing<5)
   assert.equal(w.contracts.filter(c=>c.taken).length,0)
 })
+test('a story choice says which ports it moved',()=>{
+  for(const [choice,n] of [['rescue',12],['salvage',-6]]) {
+    const w=start(5); w.story.stage=1; w.pending={kind:'wreck'}
+    const s=w.ships.find(s=>s.id===w.you.ship); s.port=null
+    const after=step(w,{type:'story',choice}); assert.ok(!after.error,after.error)
+    assert.deepEqual(after.notes.findLast(n=>n.kind==='story').moved,[['zara',n]])
+  }
+})
 for(const [rescue,end] of [['rescue','light'],['salvage','chart']]) test('the convoy story ends by '+rescue+' and '+end,()=>{
   let w=calm(start())
   w=ok(w,{type:'story',choice:'promise'})

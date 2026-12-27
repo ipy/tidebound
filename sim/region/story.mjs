@@ -84,10 +84,12 @@ export const goalPort={0:'zara',2:'zara',3:'spalato',4:'zara'}
 export function choose(w,choice) {
   const now=scenes(w).find(s=>s.choices.includes(choice))
   need(now,'story')
+  // The ports whose regard the choice moved, the most moved first.
+  const was=w.ports.map(p=>p.standing),moved=()=>w.ports.map((p,i)=>[p.id,p.standing-(was[i]??p.standing)]).filter(([,n])=>Math.abs(n)>=1).map(([id,n])=>[id,Math.round(n)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
   if(now.book) {
     const ending=now.book==='mate'?tale(w,now.who,choice):now.book==='house'?settleHouse(w,choice):grant(w,choice)
     chronicle(w,'story',{scene:now.id,choice})
-    note(w,'story',{scene:now.id,choice,...ending?{ending}:{}})
+    note(w,'story',{scene:now.id,choice,moved:moved(),...ending?{ending}:{}})
     return
   }
   const s=w.story,ship=flagship(w),c=w.companies.you
@@ -124,7 +126,7 @@ export function choose(w,choice) {
   chronicle(w,'story',{scene:now.id,choice})
   const ending=s.stage===5?(s.saved?'saved':'lost')+(s.light?'Light':'Chart'):null
   if(ending) chronicle(w,'ending',{ending})
-  note(w,'story',{scene:now.id,choice,...ending?{ending}:{}})
+  note(w,'story',{scene:now.id,choice,moved:moved(),...ending?{ending}:{}})
 }
 export function storyHour(w) {
   const ship=flagship(w),s=w.story

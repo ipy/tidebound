@@ -335,7 +335,8 @@ details .seg{margin:6px 0}
 #chart{position:absolute;left:32px;top:32px;width:calc(100% - 516px);height:calc(100% - 154px)}
 
 /* ---- the helm and battle ---- */
-#helm{bottom:114px;left:50%;transform:translateX(-50%);gap:16px;font-size:16px;line-height:1.2;white-space:nowrap}
+/* It stays between the tools and the far edge, and takes a second row where the window is narrow. */
+#helm{bottom:114px;left:66px;right:66px;width:fit-content;margin-inline:auto;flex-wrap:wrap;justify-content:center;gap:18px 16px;font-size:16px;line-height:1.2;white-space:nowrap}
 #helm:empty{display:none}
 #helm:not(:empty){display:flex;align-items:center;pointer-events:auto;border:21px solid transparent;border-image:var(--board);filter:drop-shadow(0 5px 7px #0009)}
 #helm>*{margin-block:-10px}
@@ -441,6 +442,9 @@ details .seg{margin:6px 0}
 #fallback{position:absolute;z-index:60;top:max(12px,env(safe-area-inset-top));left:50%;translate:-50%;width:max-content;max-width:calc(100% - 24px);margin:0;padding:10px 18px;color:#3a2010;background:#f1deb5;border:2px solid #a8322a;border-radius:6px;text-align:center;box-shadow:0 5px 14px #0008}
 @media(max-height:760px) and (min-width:721px){#panel{top:112px}#panel,#panel.chart{max-height:calc(100dvh - 222px)}}
 @media(max-width:1100px) and (min-width:721px){#nav button{width:98px}.talk .card{padding-left:246px}.bust{width:180px}}
+/* Between a phone and a desk the two upper plates share one row at a smaller size. */
+@media(max-width:890px) and (min-width:721px){#top{zoom:.92;padding:10px 10px 0;gap:6px}}
+@media(max-width:810px) and (min-width:721px){#top{zoom:.82}}
 @media(max-width:720px),(max-height:560px){
   body{font-size:16px}
   #top{padding:4px;gap:2px;flex-wrap:wrap}
@@ -467,7 +471,7 @@ details .seg{margin:6px 0}
   #nav .medal{margin-bottom:-5px}
   #nav .name{font-family:inherit;font-size:12.5px;height:14px;letter-spacing:0;max-width:100%;overflow:hidden}
   #tools{left:auto;right:5px;bottom:200px}
-  #helm{bottom:82px;width:calc(100vw - 8px);flex-wrap:wrap;justify-content:center;gap:9px 14px;font-size:14.5px}
+  #helm{bottom:82px;left:4px;right:4px;width:auto;gap:9px 14px;font-size:14.5px}
   #helm:not(:empty){border-width:15px;border-image-width:15px}
   #helm>*{margin-block:-5px}
   .dial{width:32px;height:32px}

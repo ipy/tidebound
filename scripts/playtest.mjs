@@ -467,9 +467,9 @@ const parts={
     await begin(page); await page.click('#speed-0')
     await edit(page,'w=>{ w.companies.you.cash=123456; for(const p of w.ports) p.standing=20 }')
     const problems=[]
-    for(const [width,height] of [[1366,768],[360,740]]) {
+    for(const [width,height] of [[1366,768],[760,600],[360,740]]) {
       await page.setViewportSize({width,height})
-      for(const lang of LANGS) {
+      for(const lang of width===760?['es']:LANGS) {
         for(const panel of ['menu','market','chart','fleet','works','laying','guild','jobs','log']) {
           await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,panel==='laying'?{panel:'works',plot:'2',work:'homes'}:{panel,plot:null,work:null}); tidebound.render() },[lang,panel])
           problems.push(...await page.evaluate(([where])=>{
@@ -504,7 +504,7 @@ const parts={
       }
     }
     assert.deepEqual([...new Set(problems)],[])
-    return 'nine panels, a siege, a landing and a squadron, two widths, five languages'
+    return 'nine panels, a siege, a landing and a squadron, three widths, five languages'
   }
 }
 const chosen=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts)
