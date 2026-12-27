@@ -163,6 +163,8 @@ th small.short{color:var(--red);font-weight:600}
 td small{display:block;color:var(--muted)}
 #panel td button{width:100%;min-width:66px;min-height:36px;white-space:nowrap;border-width:9px!important;padding:0 1px!important;font-size:16.5px}
 #panel td button.sell{color:#ffdf8c}
+/* This sale would bring less than the goods cost. */
+#panel td button.under{color:#ffb39a}
 td button small{display:inline;color:inherit;opacity:.8}
 td .rate{color:var(--muted)}
 article{border-top:1px solid var(--line);padding:10px 0 8px;margin:0}

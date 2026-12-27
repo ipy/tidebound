@@ -121,8 +121,8 @@ const views={
         const top=most(w,p,ship,g,buying),n=ui.lot==='max'?top:Math.min(Number(ui.lot),Math.max(top,1)),fine=n>0&&n<=top
         const quoted=fine?sum(n,i=>buying?buyAt(p,g,p.stock[g]-i):sellAt(p,g,p.stock[g]+i)):buying?buyAt(p,g):sellAt(p,g),total=buying?quoted:quoted+favor(w,p.id,quoted)
         if(!buying&&!ship.cargo[g]) return `<span class="rate">${total}</span>`
-        const cmd={type:'trade',ship:ship.id,good:g,qty:buying?n:-n}
-        return `<button id="${buying?'buy':'sell'}-${g}" class="${buying?'':'sell'}" data-cmd='${JSON.stringify(cmd)}' aria-label="${t(buying?'buy':'sell')} ${t('good.'+g)} ${n}"${off(!fine||p.standing<=-40)}>${fine&&n>1&&n!==Number(ui.lot)?`<small>${n} ·</small> `:''}${buying?'−':'+'}${total}</button>`
+        const cmd={type:'trade',ship:ship.id,good:g,qty:buying?n:-n},short=buying||!fine?0:Math.round(ship.basis[g]*n/ship.cargo[g]-total),says=short>0?`${t('loss')} −${short}`:''
+        return `<button id="${buying?'buy':'sell'}-${g}" class="${buying?'':says?'sell under':'sell'}" data-cmd='${JSON.stringify(cmd)}' aria-label="${t(buying?'buy':'sell')} ${t('good.'+g)} ${n}${says?'. '+says:''}"${says?` title="${says}"`:''}${off(!fine||p.standing<=-40)}>${fine&&n>1&&n!==Number(ui.lot)?`<small>${n} ·</small> `:''}${says?'▾ ':''}${buying?'−':'+'}${total}</button>`
       }
       return `<tr><th>${pic(g)}<span>${t('good.'+g)}<small class="${short?'short':''}">${p.stock[g]}${days===null?'':' · '+t('days',{n:Math.round(days)})}</small></span></th>
         <td>${held||''}${held?`<small title="${t('paidEach')}">${Math.round(ship.basis[g]/held)}</small>`:''}</td><td>${deal(true)}</td><td>${deal(false)}</td>

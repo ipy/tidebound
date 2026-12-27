@@ -294,3 +294,4 @@ Contract: [sculpted buildings](sculpted-buildings.md).
 - **Young towns.** Eighty settlers used to land beside a stone church, a bell tower and four stores. A founded town now opens as a camp of tents round a hall, becomes a village at its fifth house and a full port at its twelfth.
 - **Founding by hand.** A twentieth playtest surveys the Cape, pays the people of the shore, lands 80 settlers under a name typed by the captain, sets the weekly fund and waits for the first newcomers. It is also seen on a phone.
 - **Five years without orders.** Seeds 1 to 4, one at each rivalry setting, in the region and along the coast: towns stay fed, books balance, and no house is without both money and ships.
+- **Selling at a loss.** The sale button now turns red with a mark when it would bring less than the goods cost, since it sits beside the button that bought them.
