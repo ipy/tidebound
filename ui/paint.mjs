@@ -115,24 +115,3 @@ export function paintedMeshes(anchors,{map,alpha}) {
   shade.name='shadows'
   return [...objects,shade]
 }
-
-// Dock hands who carry only while the clock runs. Same painted porter, seven errands.
-export function walkers(paint,count) {
-  return Array.from({length:count},(_,i)=>{
-    const [mesh]=paintedMeshes([{kind:'porter',x:0,y:.78,z:0,width:.56,action:'people'}],paint)
-    const from=-15+i%7*4.3+(i>6?1.6:0),to=from+5+i%3*2,z=-.75-(i%4)*.55
-    let x=from+i,dir=i%2?1:-1
-    mesh.position.set(x,0,z)
-    mesh.userData.walk=dt=>{
-      x+=dir*dt*.8
-      if(x>to) dir=-1
-      if(x<from) dir=1
-      mesh.position.x=x
-      mesh.position.y=Math.abs(Math.sin(x*4.2))*.05
-      // The painted figure faces left, so mirror it across its own anchor.
-      mesh.scale.x=dir<0?1:-1
-      mesh.scale.z=mesh.scale.x
-    }
-    return mesh
-  })
-}

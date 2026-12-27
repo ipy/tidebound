@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {portraitIds} from '../ui/faces.mjs'
+import {porters} from '../ui/porters.mjs'
 import {district} from '../ui/paint.mjs'
 import {town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
 import {designs,house} from '../ui/dwellings.mjs'
@@ -144,7 +145,10 @@ for (const port of PORT_IDS) {
     }
   }
 }
-console.log('fullest port',most,'triangles')
+const crew=porters(3,false)
+const crewCost=crew.geometry.attributes.position.count/3*crew.count
+most+=crewCost
+console.log('fullest port',most,'triangles including',crewCost,'for the busiest crew')
 assert.ok(most<=265000,'too many triangles in a port')
 assert.equal(layouts.size,PORT_IDS.length,'each port has its own layout')
 console.log(Object.keys(HULLS).map(h=>`${h} ${count(vessel(h,0xffffff))}`).join(', '),'triangles, pier',count(pier()))

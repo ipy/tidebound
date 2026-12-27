@@ -1,8 +1,9 @@
 import * as T from 'three'
 import {lightPositions} from './kit.mjs'
 import {reef} from './relief.mjs'
-import {paintedMeshes,walkers} from './paint.mjs'
-import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
+import {porters} from './porters.mjs'
+import {paintedMeshes} from './paint.mjs'
+import {TOWERS,town,precinct,sketch,cellAt,spotOf,ageOf} from './town.mjs'
 import {CELLS,COLS,ROWS,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
@@ -185,7 +186,7 @@ export function createHarbor({renderer,still},art) {
     vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night*.52,1.);}'}))
   scene.add(lamps)
-  let fleet=[], city=[], people=[], cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
+  let fleet=[], city=[], people=[], quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
   }
@@ -205,7 +206,7 @@ export function createHarbor({renderer,still},art) {
       coast.draw(anchors)
       city=[...terrain,...built,...paintedMeshes(anchors,art)]
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
-      people=walkers(art,4+bustle*3)
+      people=[porters(bustle,ageOf(port,houses)==='camp',quayTime)]
       scene.add(...city,...people)
       const lights=lightPositions([...terrain,...built])
       if(towers&&TOWERS.has(port)) lights.push(precinct.x+towers.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
@@ -358,7 +359,10 @@ export function createHarbor({renderer,still},art) {
       if(s.position.z>5) s.rotation.y=s.userData.turn+.07*Math.sin(t*.21+i)
     }
     if(field.on()) chase(dt)
-    for(const p of people) p.userData.walk(busy?dt:0)
+    if(busy&&!still.matches&&!fighting&&Number.isFinite(dt)&&dt>0) {
+      quayTime+=dt
+      for(const p of people) p.userData.pose(quayTime)
+    }
     if(dirty) {
       // Reflect the eye below sea level. Flip vertical sampling in the shader.
       mirror.copy(camera)
@@ -392,5 +396,5 @@ export function createHarbor({renderer,still},art) {
     if(Math.abs(p.x)<.9&&p.y<most&&p.y>low) return
     tall()?above(x,z):center.set(x,0,z+4); aim()
   }
-  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on&&!still.matches }}
+  return {update,light,home,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on }}
 }

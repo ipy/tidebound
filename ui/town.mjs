@@ -350,13 +350,10 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   place('merchants',-5.68,-2.12,.97,'market')
   if(!camp) place('flowers',1.77,-8.55,2.05)
   if(!camp) place('horse',.14,-5.51,3.19,'market')
-  place('porter',.23,-1.83,.58,'market')
-  place('porter',6.51,-.57,.57,'market')
-  place('porter',9.92,-1.94,.55,'market')
   place('merchants',9.65,-.67,1.02,'market')
   // Carts and teams gather as cargo does.
   for(const [least,kind,x,z,width] of [[0,'cart',-1.62,-2.18,1.63],[1,'cart',-13.6,-1.5,1.76],[1,'team',7.52,-1.3,2.65],[2,'cart',12.46,-3.04,1.8],[2,'team',-20,-1,2.51],
-    [3,'cart',15.6,-1.35,1.7],[3,'merchants',-10.9,-1.1,1],[3,'team',-16.6,-1.9,2.5],[3,'porter',3.9,-.62,.56]]) if(stir>=least) place(kind,x,z,width,'market')
+    [3,'cart',15.6,-1.35,1.7],[3,'merchants',-10.9,-1.1,1],[3,'team',-16.6,-1.9,2.5]]) if(stir>=least) place(kind,x,z,width,'market')
   for(const [x,z,w] of [[-14,3.4,2.73],[5.76,6.54,2.65]])
     place('skiff',x,z,w,'market',-.115)
   for(const side of [-1,1]) {

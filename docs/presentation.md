@@ -153,3 +153,11 @@ Replace the hovering reef cards with irregular volumes whose bases extend below 
 Build the surf from a local coverage mask derived from the same reef cross sections used by the geometry. Sample it on the moving water surface. Keep the original compressed transfer accounting. If necessary compact whitespace and line comments in the engine's bundled GLSL strings while preserving preprocessor lines and shader includes.
 
 The market stall, freight handcart, loading team, salt stockpile and moored skiff use measured lower contours and a second depth return at the canopy, cargo or gunwale. Keep people and foliage as illustrated cutouts. Sink the lower hull into the wave envelope, keep the oar and crew visible and avoid the dry-land shadow ellipse on the boat.
+
+## Quay workers in motion
+
+The moving porter card holds a single stride while translating, then mirrors at each endpoint. Replace the moving cards and the three standing porters on the front quay with small articulated figures in the existing ochre, linen, madder and indigo palette. Preserve the fixed view, painted merchant groups, inland workers, conversations and game rules. This pass covers dock labor, not crowd navigation.
+
+Use short separate routes on clear paving on either side of the crane. Trade increases the number of errands. The stance foot stays fixed through a step, the passing foot lifts, the knee bends and the body shifts over the planted leg. Start and finish with the feet together. Turn over several frames, pause, breathe, and alternate free arms or brace a load. Idle workers tend their loads in place. Animate from elapsed presentation seconds, never from game speed or absolute wall time. Rebuilding a town must preserve the phase. Pause, reduced motion and battle stop the clock. Reject nonpositive or nonfinite deltas. Keep near-quay paving heights distinct for camps.
+
+Batch the moving bodies in one instanced draw with contact marks. Do not refresh the static shadow map every frame. Check the busiest crew against the 265,000 triangle limit. Test foot contact, route limits, return continuity and stopped clocks. Inspect a running close view and a full harbor in Chromium, including reduced motion.
