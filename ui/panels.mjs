@@ -447,7 +447,7 @@ function waters(k) {
   if(w.sounding) return `<h3>${t('waters')}</h3><p>${t('sounding',{passage:t('passage.'+w.sounding.id),n:Math.max(1,w.sounding.until-w.hour)})}</p>`
   const near=soundable(w),list=PASSAGE_IDS.filter(id=>id===near||PASSAGES[id].sold===here&&here)
   return list.length?`<h3>${t('waters')}</h3>${list.map(id=>{
-    const p=PASSAGES[id],c=w.charts[id],known=c&&c.feet===w.depths[id]&&c.hour>w.hour-24*30
+    const p=PASSAGES[id],c=w.charts[id],known=c&&c.feet===w.depths[id]&&(!p.sand||c.hour>w.hour-24*30)
     return `<article class="deal"><span class="wide"><b>${t('passage.'+id)}</b></span><p class="hint wide">${c?t(c.from==='own'?'charted.own':'charted.bought',{n:c.feet,date:dates.brief(c.hour)}):t('uncharted')}${p.sand?` · ${t('sandy')}`:''}</p>
       ${id===near&&!known?k.act(t('do.sound',{n:p.fine?8:36}),{type:'sound',passage:id}):''}${p.sold===here&&here&&!c?k.act(t('do.buyChart',{n:p.price}),{type:'buyChart',passage:id}):''}</article>`
   }).join('')}`:''
