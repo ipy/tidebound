@@ -3,7 +3,7 @@ import {GOOD_IDS,PORTS,PORT_IDS,SITES,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,C
 import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
 import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
-import {step,tribute,feastCost,feastOf,trekPlan,accountValue} from '../sim/region/world.mjs'
+import {step,headway,tribute,feastCost,feastOf,trekPlan,accountValue} from '../sim/region/world.mjs'
 import {progress} from '../sim/region/renown.mjs'
 import {mayBuild,portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers,mapmaker,buildCost,favor,resident} from '../sim/region/core.mjs'
 export {sight,seen}
@@ -523,7 +523,7 @@ export function helm(k) {
   const other=ui.target&&shipOf(w,ui.target),range=other?distance([s.x,s.y],[other.x,other.y]):0
   const off=C.offing(w),town=off&&portOf(w,off),raid=town&&C.conquerable(town)&&C.squadGuns(w,s)>=12
   const info=`<div class="air">${dial(air.from+Math.PI,kind)}<span>${kind}<br><b>${t('knots',{n:Math.round(air.knots)})}</b></span></div>
-    <div class="air">${dial(drive.heading,t('heading',{n:Math.round(drive.heading*180/Math.PI)}))}<span>${s.voyage?.to?'→ '+t('port.'+s.voyage.to):t('heading',{n:Math.round(drive.heading*180/Math.PI)})}<br><b>${t('stores')} ${t('days',{n:Math.floor(s.stores/24)})}</b></span></div>`
+    <div class="air">${dial(drive.heading,t('heading',{n:Math.round(drive.heading*180/Math.PI)}))}<span>${s.voyage?.to?'→ '+t('port.'+s.voyage.to):t('heading',{n:Math.round(drive.heading*180/Math.PI)})}<br><b>${t('making',{n:Math.round(headway(w,s))})}</b> · ${t('stores')} ${t('days',{n:Math.floor(s.stores/24)})}</span></div>`
   if(s.owner!=='you') return info
   const steer=(id,turn)=>`<button id="turn-${id}" data-cmd='${JSON.stringify({type:'helm',heading:drive.heading+turn,sail:drive.sail||1})}' title="${t(id)}" aria-label="${t(id)}">${icon(id)}</button>`
   const spot=other&&seen(w,other)?`<div class="spot"><b>${other.owner==='raider'?t('raider.'+other.base):esc(other.name)}</b> <small>${other.owner==='raider'?'':(other.owner==='crown'?t('flag.'+other.colors):t('company.'+other.owner))+' · '}${t('hull.'+other.hull)} · ${t('miles',{n:Math.round(range)})}</small>

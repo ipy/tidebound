@@ -1,7 +1,7 @@
 // The far waters contract: a round sheet, ice, rivers and shoals.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,step,advance} from '../sim/region/world.mjs'
+import {start,step,advance,headway} from '../sim/region/world.mjs'
 import {MOUTH,route,TURN,EAST,WEST,wrap,jump,isSea,passageAt,frozen,distance,current,PASSAGE_IDS} from '../sim/region/nav.mjs'
 import {PASSAGES,PORT_IDS,HULLS} from '../sim/region/data.mjs'
 import {quote,shallow,draught,loadOf,passable} from '../sim/region/core.mjs'
@@ -114,4 +114,14 @@ test('a river helps a ship down and hinders it up',()=>{
 test('a captain without a ship is never set down where no ship can reach',()=>{
   const w=quiet('alexandria'); const s=lead(w); Object.assign(s,{port:null,x:MOUTH.cairo[0],y:MOUTH.cairo[1],hp:0}); s.helm={heading:0,sail:0}; w.ships=w.ships.filter(o=>o.owner!=='you'||o===s)
   advance(w,1); assert.ok(w.you.port&&w.you.port!=='cairo'); assert.ok(!step(w,{type:'passage',to:null}).stack)
+})
+test('the speed on the deck is the distance made in the hour',()=>{
+  let w=ok(step(quiet('lisbon'),{type:'sail',to:'funchal'})); let checked=0
+  for(let i=0;i<60&&!lead(w).port;i++) {
+    if(i===20) { const s=lead(w); w=ok(step(w,{type:'helm',ship:s.id,heading:s.heading,sail:2})) }
+    const {x,y,heading}=lead(w); advance(w,1); w.pending=null
+    const s=lead(w); if(s.port||s.helm?.sail===0||Math.abs(s.heading-heading)>.02) continue
+    checked++; assert.ok(Math.abs(distance([x,y],[s.x,s.y])-headway(w,s))<.6,`hour ${i}: ${distance([x,y],[s.x,s.y])} against ${headway(w,s)}`)
+  }
+  assert.ok(checked>20,'hours checked: '+checked)
 })

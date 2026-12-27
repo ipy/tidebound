@@ -72,6 +72,21 @@ export function strain(w,s,air,sail) {
   s.hp=Math.max(0,s.hp-force)
   s.rig=Math.max(5,s.rig-force*1.5)
 }
+// Miles made good in an hour on a set course: the slowest of the company, with or against the current.
+function making(w,s,sail,air,load) {
+  const cur=current(s.x,s.y),set=cur[0]*Math.sin(s.heading)-cur[1]*Math.cos(s.heading),of=(o,n)=>Math.max(.6,knotsFor(o,s.heading,sail,air,n))
+  return Math.min(Math.max(.6,knotsFor(s,s.heading,sail,air,load)*pace(w,s)+set),...wardsOf(w,s).map(o=>of(o,20)),...consorts(w,s).map(o=>of(o,loadOf(o))))
+}
+// Where an hour under the helm carries her, current included.
+function drift(w,s,air,load) {
+  const {sail,heading}=s.helm,v=Math.min(knotsFor(s,heading,sail,air,load)*pace(w,s),...consorts(w,s).map(o=>knotsFor(o,heading,sail,air,loadOf(o)))),cur=current(s.x,s.y)
+  return [Math.sin(heading)*v+cur[0],cur[1]-Math.cos(heading)*v]
+}
+// Knots over the ground, as the deck shows them.
+export function headway(w,s) {
+  const air=wind(w,s.x,s.y),load=loadOf(s)
+  return s.helm?s.helm.sail?Math.hypot(...drift(w,s,air,load)):0:s.voyage?making(w,s,air.knots>24?1:2,air,load):0
+}
 function sailHour(w,s) {
   if(s.hove>w.hour) { s.stores=Math.max(0,s.stores-1); return }
   const air=wind(w,s.x,s.y),load=loadOf(s)
@@ -114,8 +129,7 @@ function sailHour(w,s) {
   if(s.helm) {
     s.heading=s.helm.heading
     if(s.helm.sail) {
-      const v=Math.min(knotsFor(s,s.heading,s.helm.sail,air,load)*pace(w,s),...consorts(w,s).map(o=>knotsFor(o,s.heading,s.helm.sail,air,loadOf(o)))),cur=current(s.x,s.y)
-      const x=s.x+Math.sin(s.heading)*v+cur[0],y=s.y-Math.cos(s.heading)*v+cur[1]
+      const [dx,dy]=drift(w,s,air,load),x=s.x+dx,y=s.y+dy
       // Check the whole hour's track, not only its end.
       const clear=[.25,.5,.75,1].every(t=>isSea(s.x+(x-s.x)*t,s.y+(y-s.y)*t))
       if(clear) { const [a,b,turn]=wrap(x,y); s.x=a; s.y=b; s.lap=(s.lap||0)+turn }
@@ -130,11 +144,7 @@ function sailHour(w,s) {
       const goal=v.points[v.i],d=distance([s.x,s.y],goal)
       if(jump([s.x,s.y],goal)) { s.lap=(s.lap||0)+Math.sign(s.x-goal[0]); [s.x,s.y]=goal; v.i++; continue }
       if(d>1e-6) s.heading=bearing([s.x,s.y],goal)
-      const cur=current(s.x,s.y)
-      let k=Math.max(.6,knotsFor(s,s.heading,sail,air,load)*pace(w,s)+cur[0]*Math.sin(s.heading)-cur[1]*Math.cos(s.heading))
-      const wards=wardsOf(w,s)
-      for(const o of wards) k=Math.min(k,Math.max(.6,knotsFor(o,s.heading,sail,air,20)))
-      for(const o of consorts(w,s)) k=Math.min(k,Math.max(.6,knotsFor(o,s.heading,sail,air,loadOf(o))))
+      const k=making(w,s,sail,air,load)
       const step=Math.min(d,k*time)
       if(d>1e-6) { s.x+=(goal[0]-s.x)*step/d; s.y+=(goal[1]-s.y)*step/d }
       time-=step/k
