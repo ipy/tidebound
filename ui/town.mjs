@@ -270,7 +270,7 @@ export function sketch(port,type,lot) {
   const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),(STYLES[port]??['painted'])[0])
   return {mesh,anchors}
 }
-export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
+export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
   const [trade,tones]=LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const top=reach({steps,works}),lived=houses.length>12
@@ -310,7 +310,8 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   }
   const house=(i,x,y,z)=>{
     const h=hash(port,i+200)
-    if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
+    if(minnan&&port==='quanzhou'&&h<.55) place('minnan',x,z+1.7,5.1+h,'town',y,[0xffffff,0xf4eada,0xf3f2ee][i%3],i)
+    else if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
     else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,'town',y,tones[i%4],i) }
     if(rowOf(i)) plant(x-2.9,y+.03,z+1.8,i)
   }

@@ -10,7 +10,7 @@ import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
 import {OPENING,RESERVED,CELLS} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
-assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','paint.webp','pictures.webp',
+assert.deepEqual(files,['app.js','console.html','console.js','index.html','harbor.svg','minnan.webp','paint.webp','pictures.webp',
   ...portraitIds.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
@@ -51,6 +51,15 @@ const triangles = mesh => {
 }
 const count=object=>{ let n=0; object.traverse(o=>{ if(o.isMesh) n+=triangles(o) }); return n }
 const layouts=new Set()
+for(const port of ['quanzhou','hirado','zara']) {
+  const houses=town(port,{minnan:true}).anchors.filter(a=>a.kind==='minnan')
+  assert.equal(houses.length>0,port==='quanzhou')
+  for(const batch of district(houses,360,298).batches) {
+    assert.ok(batch.xyz.every(Number.isFinite))
+    assert.deepEqual([...new Set(batch.uv)].sort(),[0,1])
+    assert.ok(batch.cells.some(i=>OPENING[port].houses.includes(i)))
+  }
+}
 for (const port of PORT_IDS) {
   const kinds=Object.keys(BUILDINGS).filter(b=>b!=='berth')
   const cells=[...Array(CELLS).keys()].filter(i=>!RESERVED.has(i)&&!OPENING[port].steps.includes(i))

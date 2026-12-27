@@ -1,6 +1,9 @@
 import * as T from 'three'
 
-import {ATLAS,WIDTH,HEIGHT} from './atlas.mjs'
+import {ATLAS as base,WIDTH,HEIGHT} from './atlas.mjs'
+
+const ATLAS={...base,minnan:[0,0,360,298,[[9,194],[240,297],[350,229]]]}
+export const loadMinnan=()=>loadPaint('minnan',360,298)
 
 // The outline a painted building really covers on level ground. The view is fixed, so each
 // pixel above the baseline is a known step away from the eye.
@@ -15,16 +18,16 @@ export function footing({kind,x,z,width},grow=1) {
   const back=[a[0]+c[0]-f[0],a[1]+c[1]-f[1]],mid=[(a[0]+c[0])/2,(a[1]+c[1])/2]
   return [a,f,c,back].map(([u,v])=>[mid[0]+(u-mid[0])*grow,mid[1]+(v-mid[1])*grow])
 }
-export async function loadPaint() {
+export async function loadPaint(name='paint',w=WIDTH,h=HEIGHT) {
   const image=new Image()
-  image.src=new URL('./paint.webp',import.meta.url).href
+  image.src=new URL(`./${name}.webp`,import.meta.url).href
   await image.decode()
-  if(image.width!==WIDTH||image.height!==HEIGHT) throw Error('Unexpected atlas size')
+  if(image.width!==w||image.height!==h) throw Error('Unexpected atlas size')
   const canvas=document.createElement('canvas')
-  canvas.width=WIDTH; canvas.height=HEIGHT
+  canvas.width=w; canvas.height=h
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
   ctx.drawImage(image,0,0)
-  const {data}=ctx.getImageData(0,0,WIDTH,HEIGHT),alpha=new Uint8Array(WIDTH*HEIGHT)
+  const {data}=ctx.getImageData(0,0,w,h),alpha=new Uint8Array(w*h)
   for(let i=0;i<alpha.length;i++) alpha[i]=data[i*4+3]
   const map=new T.Texture(image)
   map.colorSpace=T.SRGBColorSpace
@@ -35,7 +38,7 @@ export async function loadPaint() {
 
 // Build one vertex-colored cutout batch per action. The horizontal
 // axis is parallel to the screen, but the up axis stays vertical in the world.
-export function district(anchors) {
+export function district(anchors,sw=WIDTH,sh=HEIGHT) {
   const batches=new Map()
   const shadows=[]
   const norm=Math.hypot(24,52)
@@ -49,7 +52,7 @@ export function district(anchors) {
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
       const side=(u-.5)*width
       xyz.push(x+side*52/norm,y+v*height,z-side*24/norm)
-      uv.push((left+u*w)/WIDTH,1-(top+(1-v)*h)/HEIGHT)
+      uv.push((left+u*w)/sw,1-(top+(1-v)*h)/sh)
       rgb.push(...tone.toArray())
     }
     shadows.push({x,y,z,width,kind,height})
@@ -58,7 +61,8 @@ export function district(anchors) {
 }
 
 export function paintedMeshes(anchors,{map,alpha}) {
-  const {batches,shadows}=district(anchors)
+  const {width,height}=map.image
+  const {batches,shadows}=district(anchors,width,height)
   const objects=batches.map(({action,xyz,uv,rgb,cells})=>{
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
@@ -68,7 +72,7 @@ export function paintedMeshes(anchors,{map,alpha}) {
     const mesh=new T.Mesh(geometry,material)
     mesh.name=action
     mesh.userData.cells=cells
-    mesh.userData.opaque=({x,y})=>alpha[Math.floor((1-y)*HEIGHT)*WIDTH+Math.floor(x*WIDTH)]>=107
+    mesh.userData.opaque=({x,y})=>alpha[Math.min(height-1,Math.floor((1-y)*height))*width+Math.min(width-1,Math.floor(x*width))]>=107
     return mesh
   })
   const pos=[],uv=[],dark=[]

@@ -20,6 +20,7 @@ function page(file,name,source,sheet) {
 page('index.html','app','app.mjs','style.css')
 page('console.html','console','console.mjs','console.css')
 for(const [lang,table] of Object.entries(catalog)) writeFileSync(`dist/text/${lang}.json`,JSON.stringify(table))
+cpSync('ui/minnan.webp','dist/minnan.webp')
 cpSync('ui/paint.webp','dist/paint.webp')
 cpSync('ui/pictures.webp','dist/pictures.webp')
 cpSync('ui/portraits','dist/portraits',{recursive:true})

@@ -12,7 +12,7 @@ import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
 import {bustle} from './town.mjs'
 import {createSea} from './sea.mjs'
-import {loadPaint} from './paint.mjs'
+import {loadPaint,loadMinnan} from './paint.mjs'
 import {parchment} from './parchment.mjs'
 import {createChart,extent} from './chart.mjs'
 import {createAudio} from './audio.mjs'
@@ -163,6 +163,7 @@ function shades(p) {
   if(key!==shaded.key) shaded={key,list:Array.from({length:CELLS},(_,i)=>merit(p,ui.work,i))}
   return shaded.list
 }
+let minnan,requestedMinnan=false
 function scenery() {
   if(!stage) return
   const flag=flagship(world),b=world.battle
@@ -201,7 +202,11 @@ function scenery() {
     const lot=ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]
-    harbor.update({port:at,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
+    if(at==='quanzhou'&&!requestedMinnan) {
+      requestedMinnan=true
+      loadMinnan().then(texture=>{ minnan=texture; scenery() }).catch(error=>console.error('Quanzhou texture',error))
+    }
+    harbor.update({port:at,minnan:at==='quanzhou'?minnan:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),works:[...p.works.map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:s.owner,flag:s.id===world.you.ship})),
       placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})

@@ -161,17 +161,19 @@ export function createHarbor({renderer,still},art) {
     if(mesh.material.emissive) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) mesh.material.color.setRGB(...daylight(hour).tint.map((v,i)=>v*(lit?[1.2,1.1,.84][i]:1)))
   }
-  function update({port,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null}) {
-    const nextCity=JSON.stringify([port,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+  function update({port,minnan,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null}) {
+    const nextCity=JSON.stringify([port,!!minnan,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,anchors}=town(port,{houses,steps,bustle,works})
-      city=[...terrain,...paintedMeshes(anchors,art)]
+      const {terrain,anchors}=town(port,{minnan:!!minnan,houses,steps,bustle,works})
+      const regional=anchors.filter(a=>a.kind==='minnan')
+      city=[...terrain,...paintedMeshes(anchors.filter(a=>a.kind!=='minnan'),art)]
+      if(regional.length) city.push(...paintedMeshes(regional,minnan))
       people=walkers(art,4+bustle*3)
       scene.add(...city,...people)
-      const lights=anchors.filter(a=>['home','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
+      const lights=anchors.filter(a=>['home','minnan','shop','court','stores','church','stairs'].includes(a.kind)).flatMap(a=>[a.x+a.width*.1,a.y+a.width*.27,a.z+.5])
       lamps.geometry.dispose()
       lamps.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(lights,3))
       if(moved) home()

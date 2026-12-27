@@ -144,3 +144,7 @@ The [cast sheet](art/portrait-cast.jpg) shows the 19 reviewed exports from the [
 The full check passed 103 tests. First play including the automatic pilot conversation measured 701 KiB in Simplified Chinese, Traditional Chinese and Japanese, and 750 KiB in English and Spanish. All 19 files decoded at 320 × 384 in Chromium. Together they weigh 626,822 bytes. The contact sheet and [desktop](art/portrait-zara.jpg) and [mobile](art/portrait-ines.jpg) captures are documentation only.
 
 A separate replay of Ante with the final production script produced a byte-identical WebP on the same machine.
+
+## Quanzhou merchant house
+
+[Browser capture](art/quanzhou-trial.jpg) at 1366 × 768 using a debug relocation, with the new regional texture requested once. The quest still points to Zara because the fixture skips travel. [Model trial and export](draw-things.md#regional-building-trial). All 103 tests passed. Distribution checks cover the new texture coordinates and restrict placement to Quanzhou across the Quanzhou, Hirado and Zara fixtures. First play stayed at 701–750 KiB.
