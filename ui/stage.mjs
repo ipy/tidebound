@@ -8,9 +8,9 @@ export function daylight(hour) {
   const h=((hour%24)+24)%24
   const night=h<5||h>=21?1:h<7?(7-h)/2:h>=18.5?(h-18.5)/2.5:0
   const low=Math.max(0,1-Math.abs(h-6.6)/1.5,1-Math.abs(h-18.9)/1.7)
-  let tint=mix([1,1,1],[.33,.41,.66],night)
+  let tint=mix([1,1,1],[.30,.42,.60],night)
   tint=mix(tint,[tint[0]*1.12,tint[1]*.88,tint[2]*.74],low)
-  return {night,low,tint,sun:2.35*(1-.86*night),sky:1.6*(1-.55*night),sunColor:new T.Color().setRGB(...mix([1,.93,.8],[.45,.6,1],night)).lerp(new T.Color(0xff9a55),low*.6)}
+  return {night,low,tint,sun:2.35*(1-.5*night),sky:1.6*(1-.62*night),sunColor:new T.Color().setRGB(...mix([1,.93,.8],[.5,.68,1],night)).lerp(new T.Color(0xff9a55),low*.6)}
 }
 export function createStage(canvas,{onPick,onHover}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:false})

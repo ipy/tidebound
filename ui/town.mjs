@@ -68,7 +68,8 @@ function landmark(plain,port) {
     for(const d of [-1.02,-.34,.34,1.02]) { box(x+d,3.6,z+1.14,.17,4.2,.09,0xd29474); box(x+1.14,3.6,z+d,.09,4.2,.17,0xd29474) }
     for(let i=0;i<3;i++) for(let n=0;n<8;n++) { const c=-.68+i*.68,p=t=>[c-Math.cos(t)*.255,5.66+Math.sin(t)*.255],[a,b]=[p(n*Math.PI/8),p((n+1)*Math.PI/8)]
       k.quad([x+a[0],a[1],z+1.185],[x+b[0],b[1],z+1.185],[x+b[0],top,z+1.185],[x+a[0],top,z+1.185],0xd29474,1); k.quad([x+1.185,a[1],z-a[0]],[x+1.185,b[1],z-b[0]],[x+1.185,top,z-b[0]],[x+1.185,top,z-a[0]],0xd29474,.97) }
-    for(let i=0;i<3;i++) { box(x,2.5+i*1.35,z+1.2,.2,.55,.06,shade); box(x+1.2,2.5+i*1.35,z,.06,.55,.2,shade) }
+    const tower=sculptor(k)
+    for(let i=0;i<3;i++) for(const [o,right] of [[[x-.13,2.2+i*1.35,z+1.13],[1,0,0]],[[x+1.13,2.2+i*1.35,z+.13],[0,0,-1]]]) tower.opening(o,right,{x:0,y:0,w:.26,h:.66,deep:-.006,face:'leaded',bare:true,arch:1,stones:5,lit:i===1},0xeadcbd,'block')
     box(x,6.12,z,2.8,.2,2.8,pale); box(x,6.3,z,2.55,.18,2.55,0xe2d3b0)
     box(x,7.05,z,1.5,1.4,1.5,0x4b3b34)
     for(let j=0;j<4;j++) { const s=-1.05+j*.7; for(const e of [-1,1]) { post(x+s,6.4,z+e*1.05,1.2,.1,pale); post(x+e*1.05,6.4,z+s,1.2,.1,pale) } }
@@ -76,7 +77,12 @@ function landmark(plain,port) {
     { const top=[x,11.2,z],q=[[-1.08,1.08],[1.08,1.08],[1.08,-1.08],[-1.08,-1.08]].map(([a,b])=>[x+a,8.6,z+b])
       for(let i=0;i<4;i++) k.tri(q[i],q[(i+1)%4],top,[0x7fae9b,0x6a9a8a,0x6a9a8a,0x7fae9b][i]) }
     post(x,11.1,z,.6,.05,0xe6b44c)
-    for(let i=0;i<9;i++) if(i!==4) { const u=-31+i*7.4; post(u,-.4,2.4,3,.09,i%2?0xc6452f:0x2f6a86,.07); post(u+.6,-.4,2.9,2.7,.09,0xe9d9b0,.07) }
+    for(let i=0;i<9;i++) if(i!==4) {
+      // Mooring poles wear the colors of a house, wound around them, and a gilded knob.
+      const u=-31+i*7.4,c=i%2?0xb2432f:0x2f5f7c
+      for(const [a,z,h] of [[u,2.4,2.6],[u+.6,2.9,2.25]]) { const at=(t,j)=>{ const q=j/8*Math.PI*2; return [a+Math.cos(q)*.09,-.4+t,z+Math.sin(q)*.09] }
+        k.soft(()=>{ for(let j=0;j<8;j++) for(let n=-2;n<h/.28;n++) { const f=(n+j/4)*.28,g=(n+1+j/4)*.28,cut=v=>Math.max(0,Math.min(h,v)); if(g>0&&f<h) k.quad(at(cut(f),j),at(cut(f+.07),j+1),at(cut(g+.07),j+1),at(cut(g),j),n&1?0xeadfc6:c) } },70)
+        k.soft(()=>{ for(const [y,b,r,q] of [[h,.05,.09,.12],[h+.05,.07,.12,.12],[h+.12,.08,.12,.02]]) post(a,-.4+y,z,b,r,0xd9a84c,q,10) },70) } }
   } else if(port==='ragusa') {
     post(22,-.2,2.2,5.4,4,0xd8bd92,3.5,18); post(22,5.2,2.2,.5,3.8,0xe6cfa6,3.8,18); merlons(22,6,2.2,3.5,16)
     post(22,5.4,2.2,3.2,1.5,0xd2b68b,1.4,14); merlons(22,8.9,2.2,1.25,8)
@@ -239,8 +245,10 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     for(let i=-44;i<44;i++) post(i*1.55,-.3,-.02,1.1,.13,timber)
   } else paving(k,stone,style)
   for(let x=-32;x<33;x+=2.4) {
-    post(x,.74,-.33,.41,.1,0x574234)
-    post(x,1.07,-.33,.09,.15,timber)
+    // Cast bollards, worn round, with a turn of rope on every other one.
+    const ring=(rows,paint,n=9)=>k.soft(()=>{ for(let j=1;j<rows.length;j++) for(let i=0;i<n;i++) { const at=([y,r],i)=>[x+Math.cos(i/n*Math.PI*2)*r,y,-.33+Math.sin(i/n*Math.PI*2)*r]; k.quad(at(rows[j-1],i+1),at(rows[j-1],i),at(rows[j],i),at(rows[j],i+1),paint) } },70)
+    ring([[.75,.17],[.83,.105],[1.03,.1],[1.09,.16],[1.16,.13],[1.2,0]],0x5c4a3e)
+    if(Math.round(x/2.4)%2===0) ring([[.87,.11],[.9,.14],[.93,.115],[.96,.14],[.99,.11]],0xb99a64)
   }
   // Terraces hold a lane where one leads. Beyond them the hill is olives and scrub.
   for(let row=1;row<=ROWS;row++) {

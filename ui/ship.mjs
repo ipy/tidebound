@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {kit} from './kit.mjs'
-import {SHAPES,shape,suit,fair,furl,jib} from './fleet.mjs'
+import {SHAPES,shape,suit,fair,furl,jib,canvas as sew} from './fleet.mjs'
 
 // Hull roles share one construction and differ in size, castles, masts and guns.
 const PLANS={
@@ -25,18 +25,19 @@ export function vessel(hull,pennant=0xcc3221) {
 }
 function build(hull,pennant) {
   const plan=PLANS[hull]
-  const {box,pole,post,quad,tri,finish,as,soft}=kit()
+  const {box,pole,post,quad,part:piece,finish,as,soft}=kit()
   const wood=0x653323, rope=0x3e2a21, gold=0xd9a04a, deck=0xc0854a, low=plan.oars?.72:1
   // Each station specifies longitudinal position, beam radius and sheer.
   const lines=fair([[-4.4,.78,.86],[-3,1.13,.38],[-1,1.26,.1],[1.6,1.22,0],[3.2,.89,.15],[4.6,.03,.53]],4)
   // Strakes from the keel up: height reached and color.
-  const strakes=[[.26,0x43241b],[.5,0x53301f],[.6,gold],[.8,0x7a4229],[1,0x8a4c2e],[1.08,gold],[1.35,wood]]
+  // The hull is dark with tar at the water and paler with sun and salt toward the rail. Shade runs over every strake.
+  const strakes=[[.26,0x3a231b],[.5,0x4d2f20],[.57,0x2f1d17],[.8,0x7a4a2e],[1,0x8f5a38],[1.07,0x4a2a1c],[1.27,0x9a6440],[1.35,gold]],tone=h=>.66+.34*Math.min(1,h/1.1)
   // A round bilge that draws in again towards the rail, a raked stem and a counter that leans out over the rudder.
   const at=([x,w,s],h,side)=>[x+Math.max(0,(x-2.2)/2.4)**2*.75*h/1.35-Math.max(0,(-3-x)/1.4)*.3*h,h*low+s*h/1.35,
     w*plan.beam*side*(h<1?.5+.5*Math.sin(Math.min(1,h/.9)*Math.PI/2):1-.12*(h-1))]
   soft(()=>as('plank',()=>{
     for(let i=1;i<lines.length;i++) for(const side of [-1,1]) strakes.forEach(([h,c],j)=>{
-      const from=j?strakes[j-1][0]:0; quad(at(lines[i-1],from,side),at(lines[i],from,side),at(lines[i],h,side),at(lines[i-1],h,side),c)
+      const from=j?strakes[j-1][0]:0; quad(at(lines[i-1],from,side),at(lines[i],from,side),at(lines[i],h,side),at(lines[i-1],h,side),c,[tone(from),tone(from),tone(h),tone(h)])
     })
   }),48)
   as('plank',()=>{
@@ -46,13 +47,15 @@ function build(hull,pennant) {
   const stem=lines.at(-1); for(const [a,b] of [[0,.5],[.5,1],[1,1.5]]) pole(at(stem,a,0),at(stem,b,0),.07,0x43241b,.075,6)
   for(let i=1;i<lines.length;i++) for(const side of [-1,1]) {
     const p=at(lines[i-1],1.35,side),q=at(lines[i],1.35,side),raised=([x,y,z])=>[x,y+.24,z]
-    pole(p,q,.052,gold,.052,5); pole(raised(p),raised(q),.036,wood,.036,4)
+    pole(p,q,.05,0x6b3d26,.05,5); pole(raised(p),raised(q),.036,wood,.036,5)
+    // Wales, the thick strakes that take the blows of a quay.
+    for(const h of [.535,1.035]) pole(at(lines[i-1],h,side),at(lines[i],h,side),.045,0x3f261b,.045,5)
     if(i%2) pole(p,raised(p),.03,wood,.02,4)
   }
   // Castles carry the sides of the hull up, drawing in as they rise. Their decks climb away from the waist.
   const castle=(from,to,rise,tilt)=>{
     const part=lines.filter(l=>l[0]>=from-.01&&l[0]<=to+.01),wall=(l,t,side)=>{ const [x,y,z]=at(l,1.35,side),lean=tilt*(l[0]-(from+to)/2); return [x-(tilt<0?.16:-.1)*t,y+(rise+lean)*t,z*(1-.13*t)] }
-    soft(()=>as('plank',()=>{ for(let i=1;i<part.length;i++) for(const side of [-1,1]) for(const [a,b,c] of [[0,.4,0x7a4229],[.4,.52,0x9c3a2a],[.52,1,wood]]) quad(wall(part[i-1],a,side),wall(part[i],a,side),wall(part[i],b,side),wall(part[i-1],b,side),c) }),48)
+    soft(()=>as('plank',()=>{ for(let i=1;i<part.length;i++) for(const side of [-1,1]) for(const [a,b,c] of [[0,.4,0x8f5a38],[.4,.52,0x9c3a2a],[.52,1,0x7a4a2e]]) quad(wall(part[i-1],a,side),wall(part[i],a,side),wall(part[i],b,side),wall(part[i-1],b,side),c) }),48)
     as('plank',()=>{ for(let i=1;i<part.length;i++) quad(wall(part[i-1],.97,-1),wall(part[i-1],.97,1),wall(part[i],.97,1),wall(part[i],.97,-1),deck)
       for(const l of [part[0],part.at(-1)]) quad(wall(l,0,-1),wall(l,0,1),wall(l,1,1),wall(l,1,-1),0x5a3020) })
     for(const t of [.02,.46,1]) { for(let i=1;i<part.length;i++) for(const side of [-1,1]) pole(wall(part[i-1],t,side),wall(part[i],t,side),t===1?.05:.032,gold,t===1?.05:.032,4); for(const l of [part[0],part.at(-1)]) pole(wall(l,t,-1),wall(l,t,1),.036,gold,.036,4) }
@@ -78,10 +81,32 @@ function build(hull,pennant) {
     box(x-.53,.08,side*2.58,.2,.03,.34,0xa7763f)
   }
   pole([3.2,1.6,0],[5.95,2.87,0],.092,wood,.04)
+  // The beak: two rails and a knee that run out under the bowsprit to a gilded head.
+  const peak=[5.75,2.05,0]
+  if(!plan.oars) {
+    for(const side of [-1,1]) for(const [h,drop] of [[1.35,0],[1.02,.2]]) { const [x,y,z]=at(lines.at(-3),h,side),m=[(x+peak[0])/2,(y+peak[1])/2-.16-drop*.5,z*.62]; pole([x,y,z],m,.045,h>1.2?gold:wood,.04,6); pole(m,[peak[0]-.06,peak[1]-drop,0],.04,h>1.2?gold:wood,.03,6) }
+    pole(at(stem,.75,0),[peak[0]-.1,peak[1]-.16,0],.085,0x4a2a1c,.05,6)
+    soft(()=>{ pole([peak[0]-.12,peak[1]-.12,0],[peak[0]+.05,peak[1]+.1,0],.06,gold,.1,8); pole([peak[0]+.05,peak[1]+.1,0],[peak[0]+.16,peak[1]+.2,0],.1,gold,.02,8) },80)
+  }
   // Cargo hatch, grating, aft lanterns and deck stores.
   if(!plan.oars) {
     box(.6,1.36,0,1.14,.2,1.08,wood)
     for(let i=0;i<7;i++) box(.13+i*.15,1.48,0,.074,.05,1.0,0xa98a5c)
+    for(let i=0;i<5;i++) box(.6,1.485,-.4+i*.2,1.04,.05,.05,0x8f7048)
+    // Capstan, coils of rope and the way up to the quarterdeck.
+    soft(()=>{ post(-.62,1.25,0,.1,.24,0x5a3524,.22,14); post(-.62,1.35,0,.32,.13,0x8a5a34,.16,12); post(-.62,1.67,0,.1,.22,0x5a3524,.2,14) },40)
+    for(let i=0;i<6;i++) { const a=i*Math.PI/3; pole([-.62,1.72,0],[-.62+Math.cos(a)*.5,1.72,Math.sin(a)*.5],.022,0xa7763f,.018,5) }
+    for(const [x,z,r] of [[1.55,.62*plan.beam,.17],[1.5,-.66*plan.beam,.15],[-1.55,-.2,.14]]) for(let i=0;i<3;i++) post(x,1.25+i*.045,z,.045,r-i*.012,[0xc9a870,0xb08c58,0xc2a067][i],r-i*.012,12)
+    const front=part.at(-1),face=(u,t)=>{ const a=wall(front,t,1),b=wall(front,t,-1); return a.map((v,i)=>v+(b[i]-v)*u+(i?0:.03)) },door=.13
+    const lean=(n,u,v,a,b)=>piece(n,face(u,a),face(v,a),face(v,b),face(u,b))
+    lean('oak',.5-door,.5+door,.03,Math.min(.9,.95/Math.max(.6,rise))); if(rise>.45) for(const u of [.12,.72]) lean('leaded',u,u+.16,.34,.78)
+    { const foot=wall(front,0,1),x=foot[0]+.05,h=rise,z=foot[2]*.62; for(const s of [-.13,.13]) pole([x+.42,1.27,z+s],[x-.04,1.3+h,z+s],.026,0x8a5a34,.026,5); for(let i=1;i<6;i++) box(x+.42-.46*i/6,1.27+(h+.03)*i/6,z,.1,.03,.26,0xb07c48) }
+    // Guns run out along the waist.
+    if(plan.beam>1||plan.fore) for(const side of [-1,1]) for(const x of plan.fore?[-1.9,1.75]:[1.75]) { const z=side*.86*plan.beam; box(x,1.32,z-side*.1,.17,.1,.4,0x6b3d26); soft(()=>{ pole([x,1.45,z-side*.36],[x,1.47,z+side*.3],.068,0x6a5f3f,.045,10); pole([x,1.45,z-side*.4],[x,1.45,z-side*.36],.03,0x6a5f3f,.068,10) }); for(const u of [-.1,.1]) for(const v of [-.22,.04]) pole([x+u-.02,1.27,z+side*v],[x+u+.02,1.27,z+side*v],.05,0x3f261b,.05,8) }
+    // The ship's boat rides on the hatch.
+    if(plan.fore) { const keel=1.52,rim=fair([[-.75,.2,.3],[-.35,.27,.24],[.35,.25,.24],[.85,.01,.34]],3),b=([x,w,h],t,side)=>[.6+x*(.86+.14*t),keel+h*t,w*side*(.25+.75*Math.sqrt(t))]
+      soft(()=>as('plank',()=>{ for(let i=1;i<rim.length;i++) for(const side of [-1,1]) for(const [t,v,c] of [[0,.5,0x8a5a34],[.5,1,0xb98a52]]) quad(b(rim[i-1],t,side),b(rim[i],t,side),b(rim[i],v,side),b(rim[i-1],v,side),c) }),60)
+      for(let i=1;i<rim.length;i++) for(const side of [-1,1]) pole(b(rim[i-1],1,side),b(rim[i],1,side),.018,0x9c3a2a,.018,4); for(const x of [-.4,0,.4]) box(.6+x,keel+.2,0,.09,.025,.44,0xc89a60) }
   }
   for(const s of [-1,1]) {
     const [x,y,z]=wall(part[0],1,s*.94)
@@ -99,6 +124,9 @@ function build(hull,pennant) {
     post(x,h-1.74,0,.22,.13,wood,.29,12)
     post(x,h-1.52,0,.09,.3,0x9a6234,.32,12)
     for(const side of [-1,1]) {
+      // The channel, a shelf outside the hull that spreads the shrouds, with its deadeyes.
+      const z0=side*(x<-2.5?.82:1.14)*plan.beam,shelf=!plan.oars&&x>-2.5
+      if(shelf) { box(x-.14,1.36,z0,1.3,.05,.2,0x5a3524); for(let i=0;i<4;i++) { post(x-.65+i*.34,1.38,z0,.09,.036,0x3f261b,.036,6); post(x-.65+i*.34,1.52,z0,.07,.034,0x3f261b,.034,6) } }
       for(let i=1;i<=10;i++) {
         const f=i/12
         const y=1.45+(h-2.95)*f,z=side*(x<-2.5?.82:1.14)*plan.beam*(1-f)
@@ -117,25 +145,19 @@ function build(hull,pennant) {
 // set: 0 furled on the yards, 1 reefed, 2 full.
 function canvas(hull,set) {
   const plan=PLANS[hull]
-  const k=kit(),{pole,quad,soft,finish}=k
+  const k=kit(),{pole,finish}=k
   const wood=0x653323, rope=0x3e2a21
   const depth=[.16,.55,1][set]
   function sail(x,y,w,h) {
     const point=(u,v)=>[x+u*.16+.62*Math.sin(Math.PI*v*.8)*depth,y-v*h*depth-.12*Math.sin(Math.PI*(u+.5))*v,u*w*(1+.1*v)]
     pole(point(-.58,0),point(.58,0),.052,wood)
     if(!set) furl(k,point(-.5,0),point(.5,0),.17,0xf0deb4,6)
-    else soft(()=>{ for(let i=0;i<10;i++) {
-      const u=i/10-.5
-      for(let j=0;j<4;j++) {
-        const v=j/4
-        quad(point(u,v),point(u+.1,v),point(u+.1,v+.25),point(u,v+.25),i%2?0xffe3ae:0xffedc6)
-      }
-    } })
+    else sew(k,(u,v)=>{ const p=point(u-.5,v); p[0]+=.34*Math.sin(Math.PI*u)*Math.sin(Math.PI*Math.min(1,v*.8+.1))*depth; p[1]+=.16*Math.sin(Math.PI*u)*v*v*depth; return p },[0xfdf2dc,0xf9ead0],{cloths:Math.max(5,Math.round(w*3)),rows:6,reefs:h>1.6?[.16,.34]:[.2]})
     for(const s of [-.5,.5]) pole([x,y+.6,0],point(s,0),.014,rope)
   }
   const triangle=(a,b,c)=>{
     if(set===0) return furl(k,a,[(a[0]*2+c[0])/3,(a[1]*2+c[1])/3,a[2]],.13,0xe9d6a8,4)
-    jib(k,a,b,c,[0xffebbd,0xffe3ae],.5)
+    jib(k,a,b,c,[0xfdf2dc,0xf9ead0],.5)
   }
   plan.masts.forEach(([x,h],n)=>{
     if(plan.lateen||(n===0&&plan.masts.length>2)) {

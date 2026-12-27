@@ -212,7 +212,16 @@ export function sculptor(k,{coarse=false}={}) {
     as('wood',()=>{ post(x,y,z,.28*s,.19*s,0xa9713c,.24*s,10); post(x,y+.28*s,z,.28*s,.24*s,0xa9713c,.19*s,10) })
     for(const a of [.06,.24,.44]) post(x,y+a*s,z,.045*s,(a===.24?.247:.215)*s,0x4a3f38,(a===.24?.247:.215)*s,10)
   }
-  function bale(x,y,z,w=.6,h=.36,d=.42,paint=0xd9b787) { if(coarse) return; as('lime',()=>box(x,y+h/2,z,w,h,d,paint)); for(const e of [-.25,.25]) box(x+e*w,y+h/2,z,.035,h+.02,d+.02,0x7a5230) }
+  // Pressed goods in sacking: a pillow drawn in by its cords.
+  function bale(x,y,z,w=.6,h=.36,d=.42,paint=0xd9b787) {
+    if(coarse) return
+    // Only the seven corners from the front foot over the top to the back can be seen.
+    const ring=(u,g)=>Array.from({length:8},(_,i)=>{ const t=-.55+i/7*(Math.PI+.8),c=Math.cos(t),s=Math.sin(t),p=.42; return [x+u*w,y+h/2+Math.sign(s)*Math.abs(s)**p*h/2*g,z+Math.sign(c)*Math.abs(c)**p*d/2*g] })
+    const rows=[[-.5,.82,1],[-.25,.95,.82],[0,1.03,1],[.25,.95,.82],[.5,.82,1]],at=rows.map(r=>ring(r[0],r[1]))
+    k.soft(()=>as('lime',()=>{ for(let r=1;r<rows.length;r++) for(let i=0;i<7;i++) { const e=rows[r-1][2],f=rows[r][2]; quad(at[r-1][i],at[r][i],at[r][i+1],at[r-1][i+1],paint,[e,f,f,e]) }
+      const e=at[4]; for(let i=1;i<7;i++) tri(e[0],e[i+1],e[i],paint,.88) }),62)
+    for(const u of [-.25,.25]) { const p=ring(u-.022,.985),q=ring(u+.022,.985); for(let i=0;i<7;i++) quad(p[i],q[i],q[i+1],p[i+1],0x7a5a38) }
+  }
   function crate(x,y,z,s=.5) { if(coarse) return; as('board',()=>box(x,y+s/2,z,s,s,s,0xb58350)); for(const e of [-1,1]) { box(x+e*s*.46,y+s/2,z+s/2,.05,s,.05,0x7a5230); box(x,y+s/2+e*s*.46,z+s/2,s,.05,.05,0x7a5230) } }
   // A striped cloth over a stall, with a scalloped edge.
   function awning(x,y,z,w,d,drop,colors=[0xf4ead4,0xc8503c],stripe=.24) {

@@ -65,6 +65,14 @@ export function course(s,x,y,z,{sides=8,out,h,depth=.3,stones=2,paint=0xeadbbd,g
 const lathe=(s,x,y,z,rings,paint,n=16)=>s.soft(()=>{ for(let i=1;i<rings.length;i++) s.post(x,y+rings[i-1][0],z,rings[i][0]-rings[i-1][0],rings[i-1][1],paint,rings[i][1],n) })
 const WATER=0x4f8f93,FOAM=0xe6f1ea
 
+// Still water in a round basin: deep in the middle, pale at the rim, ringed where the drops fall.
+function pool(s,x,y,z,r,rings=5,n=24) {
+  const at=(q,i)=>[x+Math.cos(i/n*Math.PI*2)*q*r,y,z+Math.sin(i/n*Math.PI*2)*q*r]
+  // The side away from the light is darker, and a band of sky lies across the water.
+  const lit=(q,i)=>{ const a=i/n*Math.PI*2; return .82+.2*q+.16*q*Math.sin(a-.9)+.1*Math.cos(a*2+q*5) }
+  s.soft(()=>{ for(let j=0;j<rings;j++) for(let i=0;i<n;i++) { const a=j/rings,b=(j+1)/rings; s.quad(at(a,i+1),at(b,i+1),at(b,i),at(a,i),j===rings-1?0x8fc0b8:j%2?0x639fa0:0x568f95,[lit(a,i+1),lit(b,i+1),lit(b,i),lit(a,i)]) } },80)
+}
+
 // What stands in the middle of the square.
 const MIDDLE={
   fountain(s,t,x,y,z) {
@@ -77,10 +85,10 @@ const MIDDLE={
       o.as('wash',()=>o.post(.452,0,1.092,.4,.075,white,.075,7))
     }
     course(s,x,y+.63,z,{out:1.3,h:.11,depth:.32,stones:2,paint:white,inner:.16})
-    s.post(x,y+.64,z,.012,1.04,WATER,1.04,16)
+    pool(s,x,y+.652,z,1.06,6)
     lathe(s,x,y+.6,z,[[0,.3],[.09,.3],[.13,.2],[.2,.15],[.36,.19],[.5,.13],[.68,.11],[.74,.17],[.78,.17]],white,14)
     lathe(s,x,y+1.36,z,[[0,.14],[.05,.3],[.12,.46],[.17,.52],[.21,.52],[.22,.47]],white,18)
-    s.post(x,y+1.575,z,.012,.465,WATER,.465,18); lathe(s,x,y+1.56,z,[[0,.1],[.08,.06],[.16,.09],[.24,.02]],white,10)
+    pool(s,x,y+1.587,z,.47,3,18); lathe(s,x,y+1.56,z,[[0,.1],[.08,.06],[.16,.09],[.24,.02]],white,10)
     // Water falls from the lip in thin threads.
     for(let i=0;i<6;i++) { const a=i*Math.PI/3+.52,p=(r,v)=>[x+Math.cos(a)*r,y+v,z+Math.sin(a)*r]; s.pole(p(.52,1.57),p(.59,1.3),.03,FOAM,.035,6); s.pole(p(.59,1.3),p(.63,.67),.035,FOAM,.05,6); s.post(p(.63,0)[0],y+.655,p(.63,0)[2],.006,.07,FOAM,.07,8) }
   },

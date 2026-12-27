@@ -68,6 +68,8 @@ export function kit(seed = 1,{still=false} = {}) {
     const low=layer(y-h/2), high=layer(y+h/2),foot=h>.7?.78:.9
     quad(...high,paint,1.05)
     if(!still) quad(low[3],low[2],low[1],low[0],paint,.6)
+    // The rim of a paving stone laid flush is too thin to see.
+    if(still&&h<=.03) return
     for(let i=0;i<4;i++) if(!still||i<2||i===3&&h>.15) {
       const j=(i+1)%4
       quad(low[i],low[j],high[j],high[i],paint,[foot,foot,1,1])

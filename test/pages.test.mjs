@@ -70,7 +70,7 @@ test('every panel and card renders in every language from many states',()=>{
     const t=named(speaker(lang),()=>w),mine=w.ships.filter(s=>s.owner==='you').map(s=>s.id)
     for(const ui of [face(),face({ship:mine[0],plot:'0',refit:true,models:true,lot:'max'}),face({ship:mine[1],plot:'west',to:null,at:[150,150],target:raider.id,story:true,outcome:true}),face({plot:'3',intro:true}),
       ...(w.surveys&&!w.pending?Object.keys(w.surveys).map(id=>face({shore:{id,name:null,good:null}})):[]),
-      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x'}}),face({find:'fuji'}),face({echo:{scene:'tale.wei.2',choice:'tale.wei.2a'}}),face({echo:{scene:'atlas.end',choice:'atlas.burn',ending:'atlas.burn'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
+      face({parley:{rival:'bellaver',kind:'pact',good:'salt',price:5,reply:{answer:'counter',price:9,why:'x'}}}),face({ask:{text:'x',yes:'y'}}),face({find:'fuji'}),face({echo:{scene:'tale.wei.2',choice:'tale.wei.2a'}}),face({echo:{scene:'atlas.end',choice:'atlas.burn',ending:'atlas.burn'}}),face({back:{done:30,left:4,cash:-3,notes:w.notes.slice(-7)}}),face({feed:w.notes})]) {
       const k=P.kit(w,{...ui,lang},t,P.dater(lang))
       const html=[P.header(k),P.strip(k),P.nav(k),P.tools(k),P.helm(k),P.battle(k),P.assault(k),P.card(k),...P.PANELS.map(id=>P.panel(id,k))].join('\n')
       assert.doesNotMatch(html,/undefined|NaN|\[object|Infinity/)

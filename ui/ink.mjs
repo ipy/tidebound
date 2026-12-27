@@ -60,6 +60,9 @@ const fragmentShader=`
     c=mix(c,1.-(1.-c)*(1.-glow*l),.13);
     // The grade: dark tones are lifted and warm, and only the loudest hues are held back.
     l=dot(c,vec3(.3,.59,.11)); vec3 hue=c-l; c=l+hue*(1.13/(1.+length(hue)*.4));
+    // By night only what a lamp reaches keeps its color. The rest turns toward the blue of the moon.
+    float lamp=smoothstep(.05,.35,c.r-c.b)*smoothstep(.38,.7,c.r);
+    c=mix(c,l*vec3(.70,.98,1.42),.5*dusk*(1.-lamp));
     c+=mix(vec3(.014,.006,.012),vec3(.012,.006,-.008),smoothstep(0.,.6,l))*(1.-dusk);
     gl_FragColor=vec4(clamp(c,0.,1.),max(page.a,solid));
   }`

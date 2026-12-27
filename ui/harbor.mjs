@@ -39,7 +39,7 @@ function water(reflection,mask) {
   plane.rotateX(-Math.PI/2)
   plane.translate(0,0,48)
   const material=new T.ShaderMaterial({
-    uniforms:{chance:{value:chance()},reefMask:{value:mask},moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},tint:{value:new T.Vector3(1,1,1)}},
+    uniforms:{chance:{value:chance()},reefMask:{value:mask},moored:{value:true},time:{value:0},reflection:{value:reflection.texture},resolution:{value:new T.Vector2()},night:{value:0},tint:{value:new T.Vector3(1,1,1)}},
     vertexShader:`
       uniform float time;
       varying vec3 p;
@@ -55,6 +55,7 @@ function water(reflection,mask) {
       uniform sampler2D reflection,reefMask;
       uniform vec2 resolution;
       uniform vec3 tint;
+      uniform float night;
       float hash(vec2 a){
         vec3 q=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));
         q+=dot(q,q.yzx+33.33);
@@ -96,7 +97,12 @@ function water(reflection,mask) {
         float surf=min(p.z,abs(hull-1.)*2.);
         c+=vec3(.25,.27,.23)*(1.-smoothstep(.05,.39,surf))*(.24+.76*r);
         c+=vec3(1.,.96,.73)*smoothstep(1.38,1.6,r+.54*sparkle)*(.1+.5*light);
-        gl_FragColor=vec4(c*tint,1.);
+        c*=tint;
+        // Water keeps little color under the moon, and breaks its light into a path of glints.
+        c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.62,.98,1.42),night*.45);
+        float path=exp(-pow((uvScreen.x-.6+.06*(swell-.5))/.17,2.))*smoothstep(1.,3.5,p.z);
+        c+=vec3(.72,.84,.95)*night*(path*(.05+.75*smoothstep(.5,.92,r*.55+w.x*.45))+.1*smoothstep(.72,1.,w.x*.6+r*.4))*(1.-.7*refl.a);
+        gl_FragColor=vec4(c,1.);
       }`
   })
   return new T.Mesh(plane,material)
@@ -192,7 +198,7 @@ export function createHarbor({renderer,ink,still},art) {
   const lamps=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{night:{value:0},size:{value:1}},
     vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
-    fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*pow(max(0.,1.-d),2.2)*night*.52,1.);}'}))
+    fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*(pow(max(0.,1.-d),5.)*.5+pow(max(0.,1.-d),1.6)*.36)*night,1.);}'}))
   scene.add(lamps)
   const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
   const stageStock=stockBook()
@@ -278,7 +284,7 @@ export function createHarbor({renderer,ink,still},art) {
     sky.groundColor.set(0xa5abb9).lerp(new T.Color(0x889cc9),d.night)
     sea.material.uniforms.tint.value.set(...d.tint)
     scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
-    lamps.material.uniforms.night.value=dusk.value=d.night
+    sea.material.uniforms.night.value=lamps.material.uniforms.night.value=dusk.value=d.night
     for(const mesh of city) if(mesh.name!=='shadows') tone(mesh)
     hands?.tone(d)
     dirty=true
@@ -296,7 +302,7 @@ export function createHarbor({renderer,ink,still},art) {
     camera.zoom=zoom
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    lamps.material.uniforms.size.value=high/(camera.top-camera.bottom)*zoom*1.9
+    lamps.material.uniforms.size.value=high/(camera.top-camera.bottom)*zoom*4.6
   }
   // On a tall screen the builder's sheet covers the lower half, so the view looks at ground well below the town.
   const tall=()=>innerHeight>innerWidth

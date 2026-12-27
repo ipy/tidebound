@@ -26,6 +26,10 @@ const LOOKS={
   joseon:{skin:[0xe4b88e,0xd4a47a],hair:[0x1a1512],top:[0xf2ecdc,0xe4dcc4],coat:[0xcfd6c8,0xe4dcc4],rich:[0xf2ecdc,0x9fb8c4,0xd9b0a4],hats:['band','knot'],fine:'gat',legs:'trousers',robe:true}
 }
 const COAST={ottoman:'levant',flat:'levant',tower:'levant',kasbah:'levant',coral:'swahili',haveli:'hind',bangla:'hind',steep:'malay',saddle:'malay',siam:'malay',thatch:'africa',clay:'africa',tiled:'ming',machiya:'japan',redtile:'japan',hanok:'joseon'}
+// Cloth is dyed with plants and worn in the sun: every hue leans a little toward earth.
+const worn=(c,far=.3)=>{ const at=n=>c>>n&255,l=.3*at(16)+.59*at(8)+.11*at(0); return [[16,1.06],[8,.97],[0,.84]].reduce((sum,[n,warm])=>sum|Math.min(255,Math.round((at(n)+(l*warm-at(n))*far)*.94))<<n,0) }
+// What goes over a gown is dark and quiet, so that the gown keeps the color.
+const OVER=[0x4d3b30,0x3d4848,0x63322d,0x3b4759,0x56503a]
 export const coastOf=style=>COAST[style]??'west'
 
 // One skin for many figures. Every ring or ball names the bones it hangs from.
@@ -55,7 +59,7 @@ function tailor({coarse=false}={}) {
     const rows=rings.map((ring,k)=>{
       const a=rings[Math.max(0,k-1)],b=rings[Math.min(rings.length-1,k+1)],fall=Math.max(1e-4,Math.abs(a.at[1]-b.at[1])),slope=((b.rx+b.rz)-(a.rx+a.rz))/2/fall
       return Array.from({length:n+1},(_,i)=>{ const t=arc[0]+(whole?i%n:i)/n*(arc[1]-arc[0]),c=Math.cos(t),s=Math.sin(t),fold=pleats?(i%2?-1:1)*Math.min(1,k/(rings.length-2)):0,w=1+fold*pleats
-        return {p:[ring.at[0]+c*ring.rx*w,ring.at[1],ring.at[2]+s*ring.rz*w],n:unit([c/Math.max(ring.rx,.004),slope/Math.max((ring.rx+ring.rz)/2,.004),s/Math.max(ring.rz,.004)]),bones:ring.bones,shade:(ring.shade??1)*(1+fold*.13)} })
+        return {p:[ring.at[0]+c*ring.rx*w,ring.at[1],ring.at[2]+s*ring.rz*w],n:unit([c/Math.max(ring.rx,.004),slope/Math.max((ring.rx+ring.rz)/2,.004),s/Math.max(ring.rz,.004)]),bones:ring.bones,shade:(ring.shade??1)*(1+fold*.2)} })
     })
     skinned(rows,paint)
   }
@@ -81,7 +85,7 @@ const B=BONE
 export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
   const look=LOOKS[coast],pick=list=>list[Math.floor(random()*list.length)],fine=role==='merchant',woman=role==='woman'
   const flesh=pick(look.skin),hair=pick(look.hair),long=fine||woman||look.robe&&role!=='hand'&&!livery,nude=!long&&!livery&&random()<(look.bare??0)
-  const upper=livery?livery[0]:nude?flesh:fine||woman?look.rich[turn%look.rich.length]:pick(look.top),lower=fine?upper:woman?pick(look.rich):look.legs==='wrap'?pick(look.rich):pick(look.coat),sash=livery?livery[1]:pick([0xb5402f,0xd9a93f,0x4a5f7a,0x6f4a2f])
+  const upper=livery?livery[0]:nude?flesh:fine||woman?worn(look.rich[turn%look.rich.length]):pick(look.top),lower=fine?upper:woman?worn(pick(look.rich),.45):look.legs==='wrap'?worn(pick(look.rich)):pick(look.coat),sash=livery?livery[1]:pick([0x9a4a38,0xc09a4c,0x55657a,0x6f4a2f]),over=pick(OVER)
   // Trunk. The shirt hangs over the belt and turns with the chest.
   sleeve([ring(0,1.115,0,.035,.04,B.chest),ring(0,1.095,0,.06,.085,B.chest),ring(0,1.055,0,.082,.14,B.chest),ring(.004,.97,0,.094,.145,B.chest),ring(.006,.86,0,.088,.125,B.chest),ring(.004,.76,0,.082,.115,[B.chest,.5],[B.pelvis,.5]),shaded(ring(.004,.59,0,.122,.158,[B.pelvis,.6],[B.thighR,.2],[B.thighL,.2]),.86)],upper,10)
   sleeve([ring(.003,.79,0,.092,.127,[B.chest,.5],[B.pelvis,.5]),ring(.003,.735,0,.093,.127,B.pelvis)],sash,10)
@@ -94,7 +98,7 @@ export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
   if(!(woman&&coast==='west')) ball([-.012,1.222,0],[.073,.081,.071],B.head,hair,{n:9,m:3,to:woman?.8:.6})
   if(woman&&coast!=='west') ball([-.07,1.17,0],[.04,.045,.045],B.head,hair,{n:7,m:4})
   if(!woman&&random()<(look.beard??.35)) ball([.045,1.145,0],[.042,.052,.046],B.head,hair,{n:7,m:4})
-  const hat=livery&&coast==='west'?'helm':woman?(coast==='west'?'scarf':'bare'):fine?look.fine:role==='fisher'?(coast==='west'?'brim':pick(look.hats)):pick(look.hats),dyed=pick(fine?look.rich:[0xb5402f,0x6f5a3f,0x4a5f7a,0xd9b04f]),disc=(y,r,h,paint)=>sleeve([ring(0,y+h,0,.01,.01,B.head),ring(0,y+h*.7,0,r*.5,r*.5,B.head),ring(0,y,0,r,r,B.head),shaded(ring(0,y-.006,0,r*.9,r*.9,B.head),.55),shaded(ring(0,y+.01,0,.03,.03,B.head),.5)],paint,12)
+  const hat=livery&&coast==='west'?'helm':woman?(coast==='west'?'scarf':'bare'):fine?look.fine:role==='fisher'?(coast==='west'?'brim':pick(look.hats)):pick(look.hats),dyed=fine?worn(over,.1):pick([0x9a4a38,0x6f5a3f,0x55657a,0xbf9c54]),disc=(y,r,h,paint)=>sleeve([ring(0,y+h,0,.01,.01,B.head),ring(0,y+h*.7,0,r*.5,r*.5,B.head),ring(0,y,0,r,r,B.head),shaded(ring(0,y-.006,0,r*.9,r*.9,B.head),.55),shaded(ring(0,y+.01,0,.03,.03,B.head),.5)],paint,12)
   for(const e of [-1,1]) ball([.078,1.213,e*.027],[.007,.01,.007],B.head,0x1d1512,{n:4,m:2})
   if(hat==='cap'||hat==='scarf') { ball([-.01,1.245,0],[.08,.07,.076],B.head,hat==='scarf'?LINEN:dyed,{n:9,m:4,to:hat==='scarf'?.6:.56}); if(hat==='scarf') sleeve([ring(-.03,1.25,0,.058,.074,B.head),ring(-.045,1.18,0,.05,.072,B.head),shaded(ring(-.06,1.08,0,.05,.08,[B.head,.4],[B.chest,.6]),.9)],LINEN,9) }
   if(hat==='brim'||hat==='gat') { const c=hat==='gat'?0x241f1f:0xd9b868; disc(1.262,.155,.02,c); sleeve([ring(0,1.36,0,.01,.01,B.head),ring(0,1.355,0,.05,.05,B.head),ring(0,1.265,0,.072,.07,B.head)],c,10) }
@@ -126,10 +130,10 @@ export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
     const level=(y,rx,rz,shade=1)=>({y,rx:rx*flare,rz:rz*flare,shade})
     const rows=[level(.76,.09/flare,.122/flare),level(.66,.11,.14),level(.5,.122,.15),level((.5+hem)/2,.132,.16,.95),level(hem+.05,.142,.17,.9)]
     const cloth=(rows,paint,n,more)=>sleeve(rows.map(r=>({at:[0,r.y,0],rx:r.rx,rz:r.rz,shade:r.shade,bones:share(r.y,0)})),paint,n,more)
-    const trim=pick([0xd9a93f,LINEN,0x6f4a2f,0x4a5f7a])
-    cloth(rows,lower,14,{pleats:.05}); cloth([rows[4],level(hem,.146,.174,.85),level(hem+.012,.11,.135,.45)],trim,14,{pleats:.05})
+    const trim=pick([0xc9a04c,LINEN,0x6f4a2f])
+    cloth(rows,lower,18,{pleats:.06}); cloth([rows[4],level(hem,.146,.174,.85),level(hem+.012,.11,.135,.45)],trim,14,{pleats:.05})
     // A merchant wears a coat over it, open in front.
-    if(fine&&look.fine!=='round') { const over=pick(look.rich.filter(c=>c!==lower)); sleeve([ring(0,1.075,0,.075,.12,B.chest),ring(0,1.05,0,.092,.15,B.chest),ring(.004,.95,0,.106,.156,B.chest),ring(.004,.76,0,.108,.145,[B.chest,.5],[B.pelvis,.5])],over,10,{arc:OPEN}); cloth([level(.76,.108,.145),level(.6,.124,.156),level(.4,.142,.176),level(.17,.156,.19,.88)],over,12,{pleats:.05,arc:OPEN}) }
+    if(fine&&look.fine!=='round') { sleeve([ring(0,1.075,0,.075,.12,B.chest),ring(0,1.05,0,.092,.15,B.chest),ring(.004,.95,0,.106,.156,B.chest),ring(.004,.76,0,.108,.145,[B.chest,.5],[B.pelvis,.5])],over,10,{arc:OPEN}); cloth([level(.76,.108,.145),level(.6,.124,.156),level(.4,.142,.176),level(.17,.156,.19,.88)],over,12,{pleats:.05,arc:OPEN}) }
   }
   next()
 }
@@ -143,11 +147,13 @@ export function reach(a,b,upper,lower,pole) {
 const turnY=(v,a)=>{ const c=Math.cos(a),s=Math.sin(a); return [v[0]*c+v[2]*s,v[1],-v[0]*s+v[2]*c] }
 const pitch=(v,a)=>{ const c=Math.cos(a),s=Math.sin(a); return [v[0]*c+v[1]*s,-v[0]*s+v[1]*c,v[2]] }
 const roll=(v,a)=>{ const c=Math.cos(a),s=Math.sin(a); return [v[0],v[1]*c+v[2]*s,-v[1]*s+v[2]*c] }
+// Heads are drawn a little large, as painters do in small figures, so that a face can be read.
+const HEAD=1.17
 // Where every joint is, in the figure's own space. pose: drop (hips lowered), sway, lean, side, twist, nod, look,
 // feet and hands as [right, left]: a foot is {f,up,tip}, a hand a point, or {swing,bend} for an arm that hangs.
 export function joints({drop=0,sway=0,shift=0,lean=0,side=0,twist=0,hips=0,nod=0,look=0,feet,hands}) {
   const seat=[shift,-drop,sway],spin=v=>turnY(roll(pitch(v,lean),side),twist),waist=plus(WAIST,seat),upper=p=>plus(waist,spin(sub(p,WAIST)))
-  const neck=upper(NECK),out={waist,neck,spin,crown:v=>plus(neck,spin(turnY(pitch(sub(v,NECK),nod),look))),turn:v=>spin(turnY(pitch(v,nod),look)),limbs:[]}
+  const neck=upper(NECK),out={waist,neck,spin,crown:v=>plus(neck,spin(turnY(pitch(mul(sub(v,NECK),HEAD),nod),look))),turn:v=>spin(turnY(pitch(mul(v,HEAD),nod),look)),limbs:[]}
   for(const [i,s] of [1,-1].entries()) {
     const {f=0,up=0,tip=0,out:apart=0}=feet[i],hip=plus(turnY([HIP[0],HIP[1],HIP[2]*s],hips),seat),ankle=[f,ANKLE+up,(HIP[2]+apart)*s],leg=reach(hip,ankle,THIGH,SHIN,[1,0,.12*s])
     const shoulder=upper([SHOULDER[0],SHOULDER[1],SHOULDER[2]*s]),h=hands[i]

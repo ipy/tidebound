@@ -14,7 +14,11 @@ Purpose: every view should look like the painted scenes of a great sailing game 
 
 - `soft` in the kit shades curved forms as one surface: corners that meet at less than a crease angle share a normal. Hulls, sails, hills and casks use it. Real corners, such as a wall and its neighbor, stay sharp.
 - `fair` puts curved steps between the stations of a hull. All 26 hulls use it, with a raked stem and stern by family. The five main hulls have a round bilge, castles that follow the sheer, stern windows and gun port lids.
-- Furled canvas is a roll tied to its yard (`furl`). Three-cornered sails have a belly (`jib`).
+- Furled canvas is a roll tied to its yard (`furl`). Every sail is sewn (`canvas`): cloths that each fill a little by themselves, seams in shade, a roped edge and rows of reef points. A junk's sail scallops between bamboo battens.
+- A hull is dark with tar at the water and paler toward the rail. Raised wales run along it, the bulwark stands above the deck, and what a crew works with lies in view: hatch and grating, capstan or windlass, casks, coils of rope, guns, the ship's boat. The five main hulls end in a gilded beakhead, and their shrouds spread from channels with deadeyes.
+- Cloth on people is plant dyed: `worn` pulls every hue toward earth, and what goes over a gown is dark and quiet. Heads are drawn a sixth larger than life, as painters do in small figures, so that a face can be read.
+- At sea the beach slopes through the water line and the distance field is rounded, so that a coast is a curve and never follows the triangles of the ground.
+- A plain box never stands for a soft or a worn thing. Bales are pillows drawn in by cords, bollards are turned iron, mooring poles carry a wound stripe, and still water in a basin has depth, a pale rim and rings.
 - Grass is tufts of blades that fan out across the view.
 
 ## Finish
@@ -29,6 +33,10 @@ Purpose: every view should look like the painted scenes of a great sailing game 
 **Water** (`SWELLS`) runs from turquoise at the quay to blue farther out, with broad quiet swells. Each swell is a long crest that noise only bends and fades, because crests cut out of noise close into rings and show its grid. Harbor and open sea share it. A reflection is a soft upright smear, never a sharp copy.
 
 Soldiers stand in the scene and take the finish. Only the numbers above them are drawn after it.
+
+### Night
+
+The moon is a cool light strong enough to model shapes and throw shadows. Only what a lamp or a window reaches keeps its color, and everything else turns toward blue. Each lamp has a small bright heart and a wide faint pool. The moon breaks on the harbor into a path of glints, and at sea the crests carry it.
 
 ### Tried and rejected
 

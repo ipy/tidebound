@@ -39,7 +39,10 @@ function survey() {
   }
   const land=field(true),sea=field(false),out=new Float32Array(W*H)
   for(let i=0;i<out.length;i++) out[i]=(land[i]-sea[i])/RES
-  return out
+  // Surf wears every corner of a coast round.
+  for(let pass=0;pass<2;pass++) { const was=out.slice(); for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) { const i=y*W+x; out[i]=was[i]*.25+(was[i-1]+was[i+1]+was[i-W]+was[i+W])*.125+(was[i-W-1]+was[i-W+1]+was[i+W-1]+was[i+W+1])*.0625 } }
+  // What rounding takes from the small islands is given back.
+  return out.map(v=>v+.12)
 }
 const hash=(x,y)=>{ const n=Math.sin(x*127.1+y*311.7)*43758.5453; return n-Math.floor(n) }
 function noise(x,y) {
@@ -59,7 +62,8 @@ function relief(shore) {
     const po=x<70&&y<115?.15:1
     const rough=.35+.9*noise(x*.16,y*.16)+.45*noise(x*.5,y*.5)
     const steep=east*Math.min(5.4,d*.62)+(1-east)*Math.min(3.4,Math.max(0,d-5)*.13+d*.05)*po
-    return .1+Math.min(.12,d*.2)+steep*rough
+    // The beach slopes through the water line, so that the line follows the coast and not the corners of the ground.
+    return Math.min(.22,d*.5)+steep*rough*Math.min(1,d*1.2)
   }
   return {signed,height}
 }
@@ -79,7 +83,7 @@ const soil=()=>{
   return material
 }
 function terrain(ground) {
-  const group=new T.Group(),STEP=.8,CHUNK=40,material=soil()
+  const group=new T.Group(),STEP=.625,CHUNK=40,material=soil()
   const scrub=new T.Color(0x7d8c4a),wood=new T.Color(0x4f6e3d),rock=new T.Color(0xd3c6ac),field=new T.Color(0xc4ae62),tone=new T.Color()
   const n=Math.round(CHUNK/STEP)
   for(let cy=0;cy<HEIGHT;cy+=CHUNK) for(let cx=0;cx<WIDTH;cx+=CHUNK) {
@@ -184,7 +188,7 @@ function continents() {
     const d=signed(x,z)
     if(d<0) return Math.max(-1.2,d*1.4)
     const inland=Math.max(0,blend(deep,x*OCEAN,z*OCEAN)-.45)
-    return .1+Math.min(.5,d*.55)+inland*(.5+7*noise(x*.13+40,z*.13)**2+2.2*noise(x*.5,z*.5))
+    return Math.min(.6,d*.7)+inland*Math.min(1,d*1.5)*(.5+7*noise(x*.13+40,z*.13)**2+2.2*noise(x*.5,z*.5))
   }
   const fleck=new T.DataTexture(grain,GRAIN,GRAIN,T.RedFormat)
   fleck.wrapS=fleck.wrapT=T.RepeatWrapping; fleck.minFilter=fleck.magFilter=T.LinearFilter; fleck.needsUpdate=true
@@ -267,12 +271,12 @@ function water(depth) {
   const plane=new T.PlaneGeometry(1,1,150,110)
   plane.rotateX(-Math.PI/2)
   return new T.Mesh(plane,new T.ShaderMaterial({
-    uniforms:{time:{value:0},depth:{value:depth},tint:{value:new T.Vector3(1,1,1)},wind:{value:new T.Vector2(1,0)},force:{value:.4},scale:{value:1},coast:{value:1},
+    uniforms:{time:{value:0},depth:{value:depth},tint:{value:new T.Vector3(1,1,1)},wind:{value:new T.Vector2(1,0)},force:{value:.4},scale:{value:1},coast:{value:1},moon:{value:0},
       extent:{value:new T.Vector2(WIDTH,HEIGHT)},origin:{value:new T.Vector2(0,0)},wide:{value:0},fleck:{value:null},chance:{value:chance()}},
     vertexShader:`uniform float time,force,scale; uniform vec2 wind; varying vec3 p;
       void main(){ vec4 w=modelMatrix*vec4(position,1.); float a=dot(w.xz,wind)/scale;
         w.y=scale*(.02+.09*force)*(sin(a*2.1-time*1.3)+.5*sin(a*3.7+w.x*.7/scale-time*1.9)); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader:`uniform float time,force,scale,coast; uniform sampler2D depth; uniform vec3 tint; uniform vec2 wind,extent,origin; uniform float wide; uniform sampler2D fleck; varying vec3 p;
+    fragmentShader:`uniform float time,force,scale,coast,moon; uniform sampler2D depth; uniform vec3 tint; uniform vec2 wind,extent,origin; uniform float wide; uniform sampler2D fleck; varying vec3 p;
       float gr(vec2 a){return texture2D(fleck,a/128.).r-.5;}
       float hash(vec2 a){vec3 q=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float noise(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -296,7 +300,10 @@ function water(depth) {
         c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force)*mix(.8,.22,wide));
         float surf=(1.-smoothstep(.0,mix(.42,.6,wide),shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;
         c=mix(c,vec3(.95,.96,.9),surf*(.35+.55*ripple));
-        gl_FragColor=vec4(c*tint,1.);
+        c*=tint;
+        // Under the moon the crests carry the light.
+        c+=vec3(.55,.68,.8)*moon*(.05+.6*smoothstep(.5,1.1,w.x*.8+fine*.25))*(wide>.5?.12:.3);
+        gl_FragColor=vec4(c,1.);
       }`
   }))
 }
@@ -415,7 +422,7 @@ export function createSea({renderer,ink},art) {
     u.force.value+=(Math.max(.05,Math.min(1,(air.knots-6)/30))-u.force.value)*.08
     u.wind.value.set(-Math.sin(air.from),Math.cos(air.from))
     hour=at
-    const d=daylight(hour); night=d.night
+    const d=daylight(hour); night=u.moon.value=d.night
     sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
     const gloom=air.knots>27?.8:1
     for(const uniform of [u.tint,smoke.points.material.uniforms.tint]) uniform.value.set(...d.tint.map(v=>v*gloom))
