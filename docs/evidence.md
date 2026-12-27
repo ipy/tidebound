@@ -324,6 +324,9 @@ The owner found the porter's walk wrong (same arm and leg together, a stoop with
 - **Masonry.** Fountain, cross, kiosk, tree bench and tower steps are laid stone by stone. The bell tower of Venice has brick in running bond. The crane is a braced treadwheel with rope and sling.
 - **Size.** First play is 599 KB in Chinese and Japanese, 637 KB in English and Spanish, about 30 KB less than before, because the painted cutouts left the sheet. The limit for triangles in a port rose from 265,000 to 285,000.
 - **Water.** Reflections broke into dark specks because each ripple moved single points. They are now read as a soft upright smear.
+- **Swells and smoke.** A sea fight close up showed small rings and straight edges in the water, the cells of the noise its crests were made of. Crests are now bent wave trains. Gun smoke was a row of equal soft balls. It now billows, takes the sun and thins out.
+- **Soldiers.** A landing still used colored pegs drawn over the roofs, with the lanes across domes. Companies are now people in livery who stand in the scene. `test/ranks.test.mjs` checks that a planted foot does not slide, that arm and leg go crosswise, and that a man has at most 760 triangles.
+- **Softness.** The owner found the finish noisy and harsh, and worse than the original. Renders of three versions side by side showed why: sharpening, outlines, a contrast curve, grainy shade and dark water. All five were removed. See [the drawn scene](drawn-scene.md).
 - **Phone.** The harbor opened with more than half the screen on empty water. It now opens on the square, the church and the first streets, with the ship below them.
 - Seen in Venice, Lisbon, Naples, Alexandria and Quanzhou, by day and at night, at sea, on the chart and on a phone, in Chromium with software rendering. No real graphics processor has drawn it.
 

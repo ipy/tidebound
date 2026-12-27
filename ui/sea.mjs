@@ -289,9 +289,9 @@ function water(depth) {
         float raw=texture2D(depth,(at-origin)/extent).r;
         float shore=coast<.5?40.:wide>.5?(.6-raw)*3.4:-(raw*32.-16.);
         float shoal=1.-smoothstep(.0,5.5,shore*mix(1.,1.9,wide)+1.2*(swell-.5));
-        vec3 c=mix(vec3(.055,.19,.29),vec3(.10,.28,.37),swell*.75+noise(q*.05)*.35);
-        c=mix(c,vec3(.24,.52,.51),shoal*.78);
-        vec3 w=swells(r*mix(.8,.62,wide)*(1.-.25*force),drift*(1.+force)); c=mix(c,lit(w,c,vec3(.56,.72,.75),force),mix(1.,.72,wide));
+        vec3 c=mix(vec3(.085,.28,.42),vec3(.15,.40,.52),swell*.75+noise(q*.05)*.35);
+        c=mix(c,vec3(.33,.68,.66),shoal*.78);
+        vec3 w=swells(r*mix(.8,.62,wide)*(1.-.25*force),drift*(1.+force)); c=mix(c,lit(w,c,vec3(.62,.80,.83),force),mix(1.,.72,wide));
         float crest=smoothstep(.98-.2*force,1.1-.16*force,w.x+.12*(fine-.5))*smoothstep(.35,.75,ripple);
         c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force)*mix(.8,.22,wide));
         float surf=(1.-smoothstep(.0,mix(.42,.6,wide),shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;
@@ -430,7 +430,7 @@ export function createSea({renderer,ink},art) {
     for(let i=0;i<n;i++) {
       const along=(i/(Math.max(1,n-1))-.5)*6.4*reach(a.goal.hull),late=i*.06
       const x=a.x+dx*along+nx*1.4,z=a.z+dz*along+nz*1.4
-      for(let k=0;k<3;k++) smoke.add({x,y:1.3,z,vx:nx*(7-k*2),vz:nz*(7-k*2),vy:.3,size:1.3,grow:1.8,life:2.4+k*.5,age:-late})
+      for(let k=0;k<3;k++) smoke.add({x,y:1.3,z,vx:nx*(7-k*2+Math.random()*1.6)+dx*(Math.random()-.5)*1.4,vz:nz*(7-k*2+Math.random()*1.6)+dz*(Math.random()-.5)*1.4,vy:.3+Math.random()*.4,size:1.2+Math.random()*.8,grow:1.5+Math.random(),life:2.8+k*.6+Math.random(),age:-late})
       const tx=b.x+(Math.random()-.5)*6-x,tz=b.z+(Math.random()-.5)*6-z,time=Math.max(.35,Math.hypot(tx,tz)/48)
       smoke.add({kind:-1,x,y:1.5,z,vx:tx/time,vz:tz/time,vy:4.5*time,size:.34,grow:0,life:time,age:-late})
       const hit=i<event.hits*n/event.pieces

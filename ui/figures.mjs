@@ -29,7 +29,8 @@ const COAST={ottoman:'levant',flat:'levant',tower:'levant',kasbah:'levant',coral
 export const coastOf=style=>COAST[style]??'west'
 
 // One skin for many figures. Every ring or ball names the bones it hangs from.
-function tailor() {
+function tailor({coarse=false}={}) {
+  const few=n=>coarse?Math.max(5,Math.round(n*.62)):n
   const position=[],normal=[],color=[],skin=[],skinIndex=[],skinWeight=[],palette=new Map()
   const dye=c=>{ if(!palette.has(c)) { const {r,g,b}=new T.Color(c); palette.set(c,[r,g,b]) } return palette.get(c) }
   let first=0
@@ -49,6 +50,7 @@ function tailor() {
   // Rings from the top down: {at:[x,y,z], rx, rz, bones, shade}. The way is smooth from ring to ring.
   // pleats folds the cloth, more toward the hem. arc leaves the front open, or covers only the front.
   function sleeve(rings,paint,n=7,{pleats=0,arc=[0,Math.PI*2]}={}) {
+    n=few(n)
     const whole=arc[1]-arc[0]>6.28
     const rows=rings.map((ring,k)=>{
       const a=rings[Math.max(0,k-1)],b=rings[Math.min(rings.length-1,k+1)],fall=Math.max(1e-4,Math.abs(a.at[1]-b.at[1])),slope=((b.rx+b.rz)-(a.rx+a.rz))/2/fall
@@ -58,6 +60,7 @@ function tailor() {
     skinned(rows,paint)
   }
   function ball([x,y,z],[rx,ry,rz],bone,paint,{n=8,m=5,from=0,to=1,shade=1}={}) {
+    n=few(n); m=coarse?Math.max(2,m-1):m
     skinned(Array.from({length:m+1},(_,j)=>{ const u=(from+(to-from)*j/m)*Math.PI
       return Array.from({length:n+1},(_,i)=>{ const t=i%n/n*Math.PI*2,d=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)]
         return {p:[x+d[0]*rx,y+d[1]*ry,z+d[2]*rz],n:unit([d[0]/rx,d[1]/ry,d[2]/rz]),bones:[[bone,1]],shade} }) }),paint)
@@ -74,11 +77,11 @@ const OPEN=[.5,Math.PI*2-.5],FRONT=[-.95,.95]
 const ring=(x,y,z,rx,rz,...bones)=>({at:[x,y,z],rx,rz,bones:bones.map(b=>Array.isArray(b)?b:[b,1])})
 const shaded=(r,shade)=>({...r,shade})
 const B=BONE
-// role: hand, merchant, woman, keeper, driver or fisher.
-export function dress({sleeve,ball,next},{role,coast},random,turn=0) {
+// role: hand, merchant, woman, keeper, driver, fisher or soldier. livery: coat and sash of a company.
+export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
   const look=LOOKS[coast],pick=list=>list[Math.floor(random()*list.length)],fine=role==='merchant',woman=role==='woman'
-  const flesh=pick(look.skin),hair=pick(look.hair),long=fine||woman||look.robe&&role!=='hand',nude=!long&&random()<(look.bare??0)
-  const upper=nude?flesh:fine||woman?look.rich[turn%look.rich.length]:pick(look.top),lower=fine?upper:woman?pick(look.rich):look.legs==='wrap'?pick(look.rich):pick(look.coat),sash=pick([0xb5402f,0xd9a93f,0x4a5f7a,0x6f4a2f])
+  const flesh=pick(look.skin),hair=pick(look.hair),long=fine||woman||look.robe&&role!=='hand'&&!livery,nude=!long&&!livery&&random()<(look.bare??0)
+  const upper=livery?livery[0]:nude?flesh:fine||woman?look.rich[turn%look.rich.length]:pick(look.top),lower=fine?upper:woman?pick(look.rich):look.legs==='wrap'?pick(look.rich):pick(look.coat),sash=livery?livery[1]:pick([0xb5402f,0xd9a93f,0x4a5f7a,0x6f4a2f])
   // Trunk. The shirt hangs over the belt and turns with the chest.
   sleeve([ring(0,1.115,0,.035,.04,B.chest),ring(0,1.095,0,.06,.085,B.chest),ring(0,1.055,0,.082,.14,B.chest),ring(.004,.97,0,.094,.145,B.chest),ring(.006,.86,0,.088,.125,B.chest),ring(.004,.76,0,.082,.115,[B.chest,.5],[B.pelvis,.5]),shaded(ring(.004,.59,0,.122,.158,[B.pelvis,.6],[B.thighR,.2],[B.thighL,.2]),.86)],upper,10)
   sleeve([ring(.003,.79,0,.092,.127,[B.chest,.5],[B.pelvis,.5]),ring(.003,.735,0,.093,.127,B.pelvis)],sash,10)
@@ -91,10 +94,11 @@ export function dress({sleeve,ball,next},{role,coast},random,turn=0) {
   if(!(woman&&coast==='west')) ball([-.012,1.222,0],[.073,.081,.071],B.head,hair,{n:9,m:3,to:woman?.8:.6})
   if(woman&&coast!=='west') ball([-.07,1.17,0],[.04,.045,.045],B.head,hair,{n:7,m:4})
   if(!woman&&random()<(look.beard??.35)) ball([.045,1.145,0],[.042,.052,.046],B.head,hair,{n:7,m:4})
-  const hat=woman?(coast==='west'?'scarf':'bare'):fine?look.fine:role==='fisher'?(coast==='west'?'brim':pick(look.hats)):pick(look.hats),dyed=pick(fine?look.rich:[0xb5402f,0x6f5a3f,0x4a5f7a,0xd9b04f]),disc=(y,r,h,paint)=>sleeve([ring(0,y+h,0,.01,.01,B.head),ring(0,y+h*.7,0,r*.5,r*.5,B.head),ring(0,y,0,r,r,B.head),shaded(ring(0,y-.006,0,r*.9,r*.9,B.head),.55),shaded(ring(0,y+.01,0,.03,.03,B.head),.5)],paint,12)
+  const hat=livery&&coast==='west'?'helm':woman?(coast==='west'?'scarf':'bare'):fine?look.fine:role==='fisher'?(coast==='west'?'brim':pick(look.hats)):pick(look.hats),dyed=pick(fine?look.rich:[0xb5402f,0x6f5a3f,0x4a5f7a,0xd9b04f]),disc=(y,r,h,paint)=>sleeve([ring(0,y+h,0,.01,.01,B.head),ring(0,y+h*.7,0,r*.5,r*.5,B.head),ring(0,y,0,r,r,B.head),shaded(ring(0,y-.006,0,r*.9,r*.9,B.head),.55),shaded(ring(0,y+.01,0,.03,.03,B.head),.5)],paint,12)
   for(const e of [-1,1]) ball([.078,1.213,e*.027],[.007,.01,.007],B.head,0x1d1512,{n:4,m:2})
   if(hat==='cap'||hat==='scarf') { ball([-.01,1.245,0],[.08,.07,.076],B.head,hat==='scarf'?LINEN:dyed,{n:9,m:4,to:hat==='scarf'?.6:.56}); if(hat==='scarf') sleeve([ring(-.03,1.25,0,.058,.074,B.head),ring(-.045,1.18,0,.05,.072,B.head),shaded(ring(-.06,1.08,0,.05,.08,[B.head,.4],[B.chest,.6]),.9)],LINEN,9) }
   if(hat==='brim'||hat==='gat') { const c=hat==='gat'?0x241f1f:0xd9b868; disc(1.262,.155,.02,c); sleeve([ring(0,1.36,0,.01,.01,B.head),ring(0,1.355,0,.05,.05,B.head),ring(0,1.265,0,.072,.07,B.head)],c,10) }
+  if(hat==='helm') { ball([0,1.265,0],[.083,.092,.078],B.head,0xb9bfc4,{n:10,m:4,to:.56}); disc(1.25,.125,.018,0xa3abb2) }
   if(hat==='cone') disc(1.245,.17,.115,0xd4b270)
   if(hat==='beret') { ball([-.012,1.285,.01],[.105,.032,.1],B.head,dyed,{n:11,m:5}); sleeve([ring(0,1.285,0,.074,.069,B.head),ring(0,1.255,0,.076,.071,B.head)],dyed,10) }
   if(hat==='turban') { ball([0,1.272,0],[.093,.052,.089],B.head,fine?LINEN:pick([LINEN,dyed]),{n:11,m:5}); ball([0,1.305,0],[.05,.034,.05],B.head,dyed,{n:8,m:4}) }
@@ -162,6 +166,23 @@ function hang(matrix,rest,a,b,front) {
 }
 function frame(matrix,rest,at,x,y,z) { return matrix.makeBasis(X.set(...x),Y.set(...y),Z.set(...z)).setPosition(...at).multiply(home.makeTranslation(-rest[0],-rest[1],-rest[2])) }
 
+const place=new T.Matrix4()
+function set(bones,i,{x,y,z,yaw=0,size=1},pose) {
+  const j=joints(pose),bone=n=>bones[i*BONES+n].matrixWorld,ahead=[1,0,0]
+  place.makeRotationY(yaw).scale(X.setScalar(size)).setPosition(x,y,z)
+  const flat=turnY(ahead,pose.hips??0)
+  frame(bone(B.pelvis),WAIST,j.waist,flat,[0,1,0],cross(flat,[0,1,0]))
+  frame(bone(B.chest),WAIST,j.waist,j.spin(ahead),j.spin([0,1,0]),j.spin([0,0,1]))
+  frame(bone(B.head),NECK,j.neck,j.turn(ahead),j.turn([0,1,0]),j.turn([0,0,1]))
+  for(const [n,s] of [1,-1].entries()) {
+    const l=j.limbs[n],[arm,fore,thigh,shin,foot]=n?[B.armL,B.foreL,B.thighL,B.shinL,B.footL]:[B.armR,B.foreR,B.thighR,B.shinR,B.footR],front=j.spin(ahead)
+    hang(bone(arm),[SHOULDER[0],SHOULDER[1],SHOULDER[2]*s],l.shoulder,l.elbow,front); hang(bone(fore),[0,SHOULDER[1]-ARM,SHOULDER[2]*s],l.elbow,l.hand,front)
+    hang(bone(thigh),[0,HIP[1],HIP[2]*s],l.hip,l.knee,flat); hang(bone(shin),[0,HIP[1]-THIGH,HIP[2]*s],l.knee,l.ankle,flat)
+    const c=Math.cos(l.tip),d=Math.sin(l.tip),out=.12*s; frame(bone(foot),[0,ANKLE,HIP[2]*s],l.ankle,unit([c,d,out]),unit([-d,c,0]),cross(unit([c,d,out]),unit([-d,c,0])))
+  }
+  for(let n=0;n<BONES;n++) bone(n).premultiply(place)
+  return j
+}
 // All the figures of one place as a single skinned mesh. set(i,at,pose) places one of them.
 export function crowd(people,seed=5) {
   const make=tailor(),random=randomSource(seed)
@@ -171,24 +192,21 @@ export function crowd(people,seed=5) {
   const mesh=new T.SkinnedMesh(make.geometry(),surface())
   mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
   mesh.frustumCulled=false; mesh.receiveShadow=true; mesh.name='people'
-  const place=new T.Matrix4()
-  mesh.userData.set=(i,{x,y,z,yaw=0,size=1},pose)=>{
-    const j=joints(pose),bone=n=>bones[i*BONES+n].matrixWorld,ahead=[1,0,0]
-    place.makeRotationY(yaw).scale(X.setScalar(size)).setPosition(x,y,z)
-    const flat=turnY(ahead,pose.hips??0)
-    frame(bone(B.pelvis),WAIST,j.waist,flat,[0,1,0],cross(flat,[0,1,0]))
-    frame(bone(B.chest),WAIST,j.waist,j.spin(ahead),j.spin([0,1,0]),j.spin([0,0,1]))
-    frame(bone(B.head),NECK,j.neck,j.turn(ahead),j.turn([0,1,0]),j.turn([0,0,1]))
-    for(const [n,s] of [1,-1].entries()) {
-      const l=j.limbs[n],[arm,fore,thigh,shin,foot]=n?[B.armL,B.foreL,B.thighL,B.shinL,B.footL]:[B.armR,B.foreR,B.thighR,B.shinR,B.footR],front=j.spin(ahead)
-      hang(bone(arm),[SHOULDER[0],SHOULDER[1],SHOULDER[2]*s],l.shoulder,l.elbow,front); hang(bone(fore),[0,SHOULDER[1]-ARM,SHOULDER[2]*s],l.elbow,l.hand,front)
-      hang(bone(thigh),[0,HIP[1],HIP[2]*s],l.hip,l.knee,flat); hang(bone(shin),[0,HIP[1]-THIGH,HIP[2]*s],l.knee,l.ankle,flat)
-      const c=Math.cos(l.tip),d=Math.sin(l.tip),out=.12*s; frame(bone(foot),[0,ANKLE,HIP[2]*s],l.ankle,unit([c,d,out]),unit([-d,c,0]),cross(unit([c,d,out]),unit([-d,c,0])))
-    }
-    for(let n=0;n<BONES;n++) bone(n).premultiply(place)
-    return j
-  }
+  mesh.userData.set=(i,at,pose)=>set(bones,i,at,pose)
   return mesh
+}
+// One man cast in a pose, for many copies.
+export function cast(person,pose,seed=5) {
+  const make=tailor({coarse:true}); dress(make,person,randomSource(seed))
+  const geometry=make.geometry(),still=new T.SkinnedMesh(geometry),bones=Array.from({length:BONES},()=>new T.Bone()); still.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
+  const body=set(bones,0,{x:0,y:0,z:0},pose),p=geometry.attributes.position,n=geometry.attributes.normal,{skinIndex:who,skinWeight:how}=geometry.attributes,v=new T.Vector3(),at=new T.Vector3(),up=new T.Vector3()
+  for(let i=0;i<p.count;i++) {
+    at.set(0,0,0); up.set(0,0,0)
+    for(let k=0;k<4;k++) { const w=how.getComponent(i,k); if(!w) continue; const m=bones[who.getComponent(i,k)].matrixWorld; at.addScaledVector(v.fromBufferAttribute(p,i).applyMatrix4(m),w); up.addScaledVector(v.fromBufferAttribute(n,i).transformDirection(m),w) }
+    p.setXYZ(i,...at); n.setXYZ(i,...up.normalize())
+  }
+  geometry.deleteAttribute('skinIndex'); geometry.deleteAttribute('skinWeight')
+  return {geometry,body}
 }
 export const world=({x,y,z,yaw=0},v)=>{ const [a,b,c]=turnY(v,yaw); return [x+a,y+b,z+c] }
 

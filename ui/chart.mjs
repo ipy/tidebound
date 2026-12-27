@@ -74,8 +74,9 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
     g.stroke()
     plot(globe,near?1.15:.8)
     if(near) {
-      // The surveyed Adriatic replaces the coarse outline inside its own frame.
-      g.save(); g.beginPath(); g.rect(7,7,WIDTH-14,HEIGHT-14); g.clip()
+      // The surveyed Adriatic replaces the coarse outline inside its own frame. The wash along the frame itself stays outside the cut.
+      const inset=Math.max(7,14/scale)
+      g.save(); g.beginPath(); g.rect(inset,inset,WIDTH-2*inset,HEIGHT-2*inset); g.clip()
       g.save(); g.scale(1/scale,1/scale); g.fillStyle=paper; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.fillStyle='#5b9aa338'; g.fillRect(0,0,WIDTH*scale,HEIGHT*scale); g.restore()
       plot(fine,1.15); g.restore()
     }
@@ -130,7 +131,7 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
       if(chosen) { g.beginPath(); g.arc(x,y,dot+6,0,7); g.lineWidth=2; g.strokeStyle='#a8351f'; g.stroke() }
       // A closed port is ringed by the ships that watch it.
       if(w.siege?.port===id||w.cordons.some(c=>c.port===id)) { g.strokeStyle='#8f1f12'; g.lineWidth=2.2; for(let i=0;i<4;i++) { const a=i*Math.PI/2+.35; g.beginPath(); g.arc(x,y,dot+5,a,a+.9); g.stroke() } }
-      if(marks.includes(id)) { g.save(); g.translate(x,y-dot-9); g.rotate(Math.PI/4); g.fillStyle='#a8351f'; g.fillRect(-4,-4,8,8); g.strokeStyle='#fff2c6'; g.lineWidth=1.3; g.strokeRect(-4,-4,8,8); g.restore() }
+      if(marks.includes(id)) { const m=phone?5:4.5; g.save(); g.translate(x,y-dot-m-5); g.rotate(Math.PI/4); g.fillStyle='#a8351f'; g.fillRect(-m,-m,2*m,2*m); g.strokeStyle='#fff2c6'; g.lineWidth=1.5; g.strokeRect(-m,-m,2*m,2*m); g.restore() }
       // At world scale the Adriatic is one cluster, so only the port in play is named there.
       if(near||PORTS[id].sea!=='adriatic'||chosen||id===flagship?.port) {
       const size=near?(phone?14:17):phone?12.5:15,label=names(id)
@@ -147,7 +148,7 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
       }
       }
       if(mine) { g.beginPath(); g.arc(x-dot-2,y-dot-2,3.6,0,7); g.fillStyle='#a8351f'; g.fill() }
-      hits.push({x,y,r:near?20:13,port:id})
+      hits.push({x,y,r:phone?24:near?20:13,port:id})
     }
     // Depths stand beside their shoals, clear of the ports.
     if(scale>=.1) for(const [id,p] of Object.entries(PASSAGES)) {

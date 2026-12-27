@@ -39,6 +39,14 @@ A sack is always on the cart, on the pallet or in his hands, and moves without a
 
 Errands come from the port's berth times. A berth that advances asks for a few trips, at most two waiting per hand. A stocked port shows one trip on the first visit and one a day when its goods change. Otherwise he waits. Nothing here changes stock, time or saves. Movement stops during pause, reduced motion and battle.
 
+## Soldiers
+
+Companies of a [landing](sea-power.md) are the same people in livery. They stand in the scene itself, so sun, shade, finish and buildings treat them like everyone else, and only the numbers above them and the ring around a chosen company stay on top.
+
+- Ours wear red over cream, theirs blue, with the hats of their coast. Helmets are western. Half carry pikes, half guns.
+- A company marches in files and turns the way it walks. Standing, it faces the nearest enemy.
+- Up to 170 men are ashore at once. They are not posed one by one: a man is cast in eight steps of a march and one stand, and the scene draws copies. The step follows the ground covered, so feet do not slide.
+
 ## Shade
 
 - Solids and standing people cast into the shadow map, which is drawn again only when the town changes.

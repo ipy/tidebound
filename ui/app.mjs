@@ -319,7 +319,7 @@ function scenery() {
     }
     harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),berths:p.berths,stock:p.stock,now:world.hour,works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
-      fight:ashore,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
+      fight:ashore,flag:p?.flag,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
     harbor.work(ui.speed>0)
     const q=Math.floor(hour*4)
@@ -347,6 +347,7 @@ function render() {
   last.open=open
   put('panel',open?P.panel(open,k):'')
   if(switched) { const body=$('panel').querySelector('.body'); if(body) body.scrollTop=0 }
+  below()
   // Nothing of the scene shows behind the chart, so it is not drawn there.
   stage?.cover(open==='chart')
   game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle||world.assault)); game.classList.toggle('besieging',Boolean(world.siege)&&!open); game.classList.toggle('titled',ui.intro||ui.resumed)
@@ -434,6 +435,12 @@ function done(cmd,then) {
   if(cmd.type==='settle') { ui.outcome=false; ui.mate=true }
   arrived()
 }
+// A page that goes on below its edge fades out there, so that nobody takes the edge for the end.
+function below() {
+  const body=$('panel').querySelector('.body'); if(!body) return
+  body.classList.toggle('more',body.scrollHeight-body.scrollTop-body.clientHeight>12)
+}
+$('panel').addEventListener('scroll',below,true); $('panel').addEventListener('toggle',below,true); addEventListener('resize',below)
 let visit=''
 // Offer the local story scene once a visit. It stays available under contracts.
 function arrived() {
@@ -533,7 +540,7 @@ const uiActions={
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   },
   restart() {
-    ui.ask={text:t('restartSure'),run() {
+    ui.ask={text:t('restartSure'),yes:t('restart'),run() {
       const keep=settings()
       adopt({world:start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1),settings:{...keep,held:false,speed:1,to:'ancona'}})
       ui.intro=true; ui.speed=0; visit=''
@@ -548,7 +555,7 @@ game.addEventListener('click',e=>{
   if(d.toggle) { e.preventDefault(); ui[d.toggle]=!ui[d.toggle] }
   else if(d.cmd) {
     const cmd=JSON.parse(d.cmd)
-    if(d.ask) ui.ask={text:d.ask,run:()=>command(cmd)}
+    if(d.ask) ui.ask={text:d.ask,yes:el.textContent.trim(),run:()=>command(cmd)}
     else command(cmd)
   } else if(d.order) { command({type:'orders',...JSON.parse(d.order)}); ui.mate=false }
   else if(d.unit) led('unit'+d.unit)

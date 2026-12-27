@@ -76,8 +76,8 @@ function water(reflection,mask) {
         float light=noise(uv*.19+swell*.41);
         float shallows=1.-smoothstep(0.,13.,p.z+4.*light-2.);
         // The wind comes in from the open water, so the swells lie along the quay.
-        vec3 w=swells(vec2(uv.y*1.5+uv.x*.42,uv.x*.95-uv.y*.3)*.92,t*1.25);
-        vec3 c=lit(w,mix(vec3(.10,.275,.35),vec3(.20,.45,.45),shallows*.62+light*.3),vec3(.56,.72,.75),.35+.4*light);
+        vec3 w=swells(vec2(uv.y*1.5+uv.x*.42,uv.x*.95-uv.y*.3)*.7,t*1.25);
+        vec3 c=lit(w,mix(vec3(.14,.36,.53),vec3(.37,.65,.66),shallows*.64+light*.34),vec3(.66,.84,.86),.2+.4*light);
         float hull=moored ? length((uv-vec2(-1.6,2.)) / vec2(4.95,1.52)) : 100.;
         c*=.64+.36*smoothstep(.85,1.32,hull+r*.14);
         c*=.65+.35*smoothstep(.12,1.65,p.z+.42*r);
@@ -86,7 +86,7 @@ function water(reflection,mask) {
         // Ripples pull a reflection apart up and down, so it is read as a long soft smear, never as single points.
         vec2 distortion=vec2(.008*(swell-.5)+.003*(r-.5),.012*(r-.5))+vec2(.003,.008)*w.yz*.5;
         vec4 refl=vec4(0.);
-        for(float i=-3.;i<=3.;i++) { vec4 q=texture2D(reflection,uvScreen+distortion+vec2(.0011*i*(r-.5)*2.,.0052*i)); refl+=vec4(q.rgb*q.a,q.a)*(4.-abs(i))/16.; }
+        for(float i=-3.;i<=3.;i++) { vec4 q=texture2D(reflection,uvScreen+distortion+vec2(.0011*i*(r-.5)*2.,.0034*i)); refl+=vec4(q.rgb*q.a,q.a)*(4.-abs(i))/16.; }
         refl.rgb/=max(refl.a,.001);
         c=mix(c,refl.rgb*vec3(.75,.9,1.)+.04,refl.a*(.43-.21*light));
         float edge=texture2D(reefMask,vec2(p.x/128.+.5,p.z/12.)).a*(1.-smoothstep(11.2,11.9,p.z));
@@ -152,7 +152,7 @@ export function createHarbor({renderer,ink,still},art) {
   const ring=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xfff6cf,depthTest:false,transparent:true}))
   ring.visible=false; ring.renderOrder=6; ring.name='ring'
   scene.add(plan,kerbs,ring)
-  const field=createField()
+  const field=createField(); scene.add(field.ground)
   const SHADES=[[.78,.25,.14],[.88,.5,.16],[.93,.76,.25],[.6,.76,.28],[.2,.68,.36]]
   function mark(tint,chosen) {
     const xyz=[],rgba=[],cells=[],edge=[]
@@ -196,7 +196,7 @@ export function createHarbor({renderer,ink,still},art) {
   scene.add(lamps)
   const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
   const stageStock=stockBook()
-  let fleet=[], city=[], people=[], folk=null, hands=null, crew, quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
+  let customs='west', fleet=[], city=[], people=[], folk=null, hands=null, crew, quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
   }
@@ -206,7 +206,7 @@ export function createHarbor({renderer,ink,still},art) {
     if(mesh.material.emissive&&!mesh.material.userData.foliage) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) { const d=daylight(hour),k=mesh.material.userData.foliage?1-.5*d.night:1; mesh.material.color.setRGB(...d.tint.map((v,i)=>v*k*(lit?[1.2,1.1,.84][i]:1))) }
   }
-  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[]}) {
+  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[],flag=''}) {
     const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
@@ -217,6 +217,7 @@ export function createHarbor({renderer,ink,still},art) {
       city=[...terrain,...built,...paintedMeshes(anchors,art)]
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
       if(moved) crew=shift()
+      customs=custom
       const mesh=crowd(standing.map(p=>({...p,coast:custom})),port.length*7+3)
       mesh.castShadow=true
       folk=t=>standing.forEach((p,i)=>mesh.userData.set(i,p,IDLE[p.act](t+i*2.7)))
@@ -262,7 +263,7 @@ export function createHarbor({renderer,ink,still},art) {
     if(nextGhost!==ghostKey) { ghostKey=nextGhost; outline(chosen??hover); carry(port,carried,carried&&chosen===null?hover:null) }
     if(laying!==placing) { placing=laying; placing?survey(berth):home() }
     if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
-    field.update(fight,{steps,works},squad)
+    field.update(fight,{steps,works},squad,flag==='ottoman'?'levant':customs)
     crew.observe(berths,now,bustle,stageStock(port,now,stock))
     for(const p of people) p.visible=!fighting
     selection=select??''
@@ -399,7 +400,7 @@ export function createHarbor({renderer,ink,still},art) {
       mirror.position.y*=-1
       mirror.lookAt(center)
       sea.visible=lamps.visible=false
-      const moving=hands?.meshes??[]; for(const m of moving) m.visible=false
+      const moving=[...hands?.meshes??[]],ashore=field.ground.visible; field.ground.visible=false; for(const m of moving) m.visible=false
       const bg=scene.background
       scene.background=null
       renderer.setClearColor(0,0)
@@ -410,10 +411,12 @@ export function createHarbor({renderer,ink,still},art) {
       scene.background=bg
       sea.visible=lamps.visible=true
       for(const m of moving) m.visible=!fighting
+      field.ground.visible=ashore
       dirty=false
     }
+    field.move(t,dt,daylight(hour).night,high/(camera.top-camera.bottom)*zoom)
     ink.draw(scene,camera,daylight(hour).night)
-    field.frame(renderer,camera,t,dt,daylight(hour).tint,high/(camera.top-camera.bottom)*zoom)
+    field.frame(renderer,camera)
   }
   // Bring a place beside the open panel, which covers the right of a wide window and the foot of a tall one.
   function focus(x,z=0) {

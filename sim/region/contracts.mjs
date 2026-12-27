@@ -2,7 +2,7 @@ import {GOOD_IDS,GOODS,PORTS,PORT_IDS,trades} from './data.mjs'
 import {MOUTH,route,distance} from './nav.mjs'
 import {target} from './market.mjs'
 import {between,pick,roll} from './random.mjs'
-import {portOf,note,stand,newShip,need,flagship,roomIn,shipOf,removeShip,day,traders} from './core.mjs'
+import {portOf,note,chronicle,stand,newShip,need,flagship,roomIn,shipOf,removeShip,day,traders} from './core.mjs'
 import {freshName} from './agents.mjs'
 import {earn} from './renown.mjs'
 
@@ -61,7 +61,7 @@ function finish(w,c,good) {
     note(w,'paid',{contract:c.kind,port:c.to,pay:c.pay})
   } else {
     stand(w,c.port,-8)
-    note(w,'failed',{contract:c.kind,port:c.port})
+    note(w,'failed',{contract:c.kind,port:c.port}); chronicle(w,'failed',{contract:c.kind,port:c.port})
   }
   for(const s of w.ships) s.freight=s.freight.filter(f=>f.contract!==c.id)
   if(c.ward&&shipOf(w,c.ward)) removeShip(w,shipOf(w,c.ward))

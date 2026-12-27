@@ -112,6 +112,7 @@ small{font-size:.8em}
 #panel{top:130px;right:36px;width:min(478px,94vw);max-height:calc(100dvh - 254px);display:flex;flex-direction:column;padding:20px 12px 22px 24px;animation:open .22s ease-out}
 @keyframes open{from{opacity:0;transform:translateY(18px) scale(.98)}}
 #panel .body{overflow:auto;padding:0 12px 4px 0;scrollbar-width:thin;scrollbar-color:#9a6a35 transparent}
+#panel:not(.chart) .body.more{mask-image:linear-gradient(#000 calc(100% - 26px),#0001)}
 h2{position:relative;font:700 24px/1.15 var(--title);text-align:center;margin:0 12px 8px 0;color:#5b1f12;letter-spacing:.02em}
 #panel h2{padding-top:18px;display:flex;justify-content:center;align-items:center;gap:12px}
 #panel h2::before,#panel h2>span:last-of-type::after,.card h2::before,.card h2::after{content:"";height:9px;flex:1;background:linear-gradient(90deg,#0000,#a9762f) center/100% 1.500px no-repeat}
@@ -306,7 +307,8 @@ details .seg{margin:6px 0}
 #chartroom{inset:0;pointer-events:auto;background:radial-gradient(#0003,#000a),url(./fittings/rail.webp) 0 -42px/240px 150px,#4d2b17;background-size:auto,240px 150px}
 .charting :is(#strip,#tools,#helm){display:none}
 #panel.chart{width:min(392px,95vw);max-height:calc(100dvh - 236px)}
-#panel.chart .main{position:sticky;bottom:0;z-index:1}
+#panel.chart .body{padding-bottom:0}
+#panel.chart .main{position:sticky;bottom:0;z-index:1;margin-bottom:0}
 #panel.chart .main:disabled{opacity:1;filter:saturate(.3) brightness(.92)}
 .charting #chartroom{right:0}
 #chartroom::before{content:"";position:absolute;inset:14px 466px 104px 14px;border:66px solid transparent;border-image:var(--frame) round;pointer-events:none;z-index:1;filter:drop-shadow(0 7px 9px #000b)}

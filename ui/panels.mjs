@@ -134,7 +134,7 @@ const views={
       return `<tr><th>${pic(g)}<span>${t('good.'+g)}</span></th><td>${p.store[g]}</td><td><button id="stow-${g}" data-cmd='${JSON.stringify({type:'store',ship:ship.id,good:g,qty:put})}'${off(put<1)}>${t('stow')} ${put||''}</button></td>
         <td><button id="load-${g}" data-cmd='${JSON.stringify({type:'store',ship:ship.id,good:g,qty:-take})}'${off(take<1)}>${t('load')} ${take||''}</button></td></tr>`
     }).join('')}</tbody></table>`:''
-    return `<div class="tools">${docked.length>1?`<label class="row">${k.pick('trader',docked.map(s=>[s.id,`${esc(s.name)} · ${t('port.'+s.port)}`]),t('nav.fleet'),ship?.id)}</label>`:''}
+    return `<div class="tools">${docked.length>1?`<label class="row">${k.pick('trader',docked.map(s=>[s.id,`${esc(s.name)} · ${t('hold')} ${loadOf(s)} / ${capacity(s)}`]),t('nav.fleet'),ship?.id)}</label>`:''}
       <div class="row"><span>${t('batch')}</span><span class="seg">${lots.map(n=>k.set(n==='max'?t('max'):n,'lot',n,{on:String(ui.lot)===String(n)})).join('')}</span>${ship?`<small>${t('hold')} ${loadOf(ship)} / ${capacity(ship)}</small>`:''}</div>${compare}</div>
       ${wait}<table class="goods trade"><thead><tr><th>${t('onShore')}</th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}${customs(k,p)}<p class="hint">${t('marketNote')}</p>`
   },
@@ -549,7 +549,7 @@ export function card(k) {
   const {w,ui,t}=k
   const wrap=(title,body,buttons,cls='',face='')=>`<div class="veil${face?' talk':''}"><section role="dialog" aria-modal="true" aria-label="${esc(title)}" class="card ${cls}">${face?`<div class="bust">${face}</div>`:''}<h2>${title}</h2><div class="body">${body}</div><div class="stack">${buttons}</div></section></div>`
   const shut=(label=t('close'))=>`<button id="card-close" data-ui="shut">${label}</button>`
-  if(ui.ask) return wrap(esc(ui.ask.text),'',`<button id="yes" class="main" data-ui="yes">${t('continue')}</button>${shut()}`)
+  if(ui.ask) return wrap(esc(ui.ask.text),'',`<button id="yes" class="main" data-ui="yes">${esc(ui.ask.yes)}</button>${shut()}`)
   if(ui.intro||ui.resumed) return `<section id="opening" role="dialog" aria-modal="true" aria-label="${t('title')}"><h1>${t('title')}</h1><div class="flourish"></div><p>${ui.resumed?`${k.here?t('port.'+k.here):t('atSea')} · ${k.dates.full(w.hour)}`:t('j.begin')}</p>
     <div class="menu">${ui.resumed?`<button id="resume" class="main" data-ui="resume">${t('continue')}</button><button id="anew" data-ui="restart">${t('restart')}</button>`:`<button id="begin" class="main" data-ui="begin">${t('begin')}</button>`}</div>
     <span class="langs">${Object.entries(languages).map(([id,name])=>k.set(name,'lang',id)).join('')}</span>${ui.resumed?'':`<div class="rivalry"><span title="${t('rivalryNote')}">${t('rivalry')}</span>${rivalry(k)}</div>`}</section>`

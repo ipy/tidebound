@@ -1,6 +1,6 @@
 # The drawn scene
 
-Purpose: every view should look like the painted scenes of a great sailing game of the late nineties, clear and rich, never like a model viewer. The mark to reach is the port and sea art of Uncharted Waters IV, without copying any of it. This chapter says how solid geometry becomes such a picture. It extends [sculpted buildings](sculpted-buildings.md), which covers color and swatches.
+Purpose: every view should look like the painted scenes of a great sailing game of the late nineties, soft, clear and luminous, never like a model viewer. The mark to reach is the port and sea art of Uncharted Waters IV, without copying any of it. This chapter says how solid geometry becomes such a picture. It extends [sculpted buildings](sculpted-buildings.md), which covers color and swatches.
 
 ## What made it look like geometry
 
@@ -19,21 +19,25 @@ Purpose: every view should look like the painted scenes of a great sailing game 
 
 ## Finish
 
-`ui/ink.mjs` finishes every harbor, sea and battle, and the ship pictures in the menus. It reads the color and the distance of each point.
+`ui/ink.mjs` finishes every harbor, sea and battle, and the ship pictures in the menus. It reads the color and the distance of each point. The picture is soft and bright. Clarity comes from form, light and color, never from lines or contrast.
 
-- **Shade in corners.** Light fades under eaves, between houses, along the foot of a wall and around a hull. Three reaches are used: a hand, an arm and a doorway. The shade is warm by day and blue by night. A thing that stands clear, such as a pole, throws none.
-- **Detail.** Every texture is made slightly firmer. Nothing is blurred.
-- **Contour.** A thin dark line in the color of the thing itself, at half strength.
-- **Grade.** Deep shadow with a little blue, warm light, and pure hues held back, so that roofs and sea belong to one picture.
+- **Shade in corners.** Light fades under eaves, between houses, along the foot of a wall and around a hull. The shade is a light warm violet by day and blue by night, never grey or black. A thing that stands clear, such as a pole, throws none. It is worked out at half size in sixteen directions, and then the mean of exactly those sixteen is taken, so it has no grain.
+- **Glow.** Light spreads a little from bright places into what lies beside them.
+- **Grade.** Dark tones are warm and slightly lifted, and only the loudest hues are held back.
 - **Points.** The scene is drawn at 1.5 to 2 points for each point of the screen. After a second and a half of slow frames it steps down, twice at most and never below one.
 
-**Water** (`SWELLS`) is lit as a painter lights it: swells with sharp backs, one face open to the sky, one looking into the deep. Harbor and open sea share it. A reflection is a soft upright smear, never a sharp copy.
+**Water** (`SWELLS`) runs from turquoise at the quay to blue farther out, with broad quiet swells. Each swell is a long crest that noise only bends and fades, because crests cut out of noise close into rings and show its grid. Harbor and open sea share it. A reflection is a soft upright smear, never a sharp copy.
 
-The land battle overlay is drawn after the finish.
+Soldiers stand in the scene and take the finish. Only the numbers above them are drawn after it.
 
 ### Tried and rejected
 
-A watercolor finish with brush dabs, pen hatching, paper grain and faded pigments was built and shown to the owner. It was judged far worse, because the picture was no longer clear. Do not bring back any finish that softens or covers detail.
+The owner rejected both of these:
+
+- **Watercolor.** Brush dabs, pen hatching, paper grain and faded pigments. The picture was no longer clear.
+- **Hard finish.** Sharpened textures, a dark contour around everything, a strong contrast curve, grainy shade and near-black water. The picture was noisy and harsh, and far worse than the plain scene before it.
+
+Do not bring back sharpening, outlines, grain, or a contrast curve. Compare every change to the finish side by side with the picture before it.
 
 ## Rules for new art
 
@@ -44,4 +48,4 @@ A watercolor finish with brush dabs, pen hatching, paper grain and faded pigment
 
 ## Cost
 
-The finish reads up to 47 points of the page for each point drawn. In software rendering at 1000 by 640 and one point per point, a frame takes 783 ms against 633 ms with the finish before it. It has not been measured on a real graphics processor or a phone.
+The finish has not been measured on a real graphics processor or a phone.
