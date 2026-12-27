@@ -131,6 +131,8 @@ The same fourteen works at Comisa for 540 days on seed 3, shelves kept supplied 
 - `test/ground.test.mjs` covers opening ground in 35 ports, each refusal, forecast against result, layouts, steps and settlers, the factor's limits, a weaving shop fed by a captain from another port and stopped by removing the rule, and two years of whole, bounded ledgers.
 - Three unattended years on seed 3 left ports between 0.85 and 1.16 of their opening population.
 - The pacing run is unchanged on seeds 1 to 6: 1,981 to 5,189 ducats after 60 days.
-- All twelve browser playtests and 105 rule tests pass. The `ground` playtest places a warehouse by pointer on the harbor, salt pans by keyboard on the plan and sets a selling rule.
-- First download: 741 KB in English and Spanish, 693 KB in Chinese and Japanese. The limit was raised from 740 to 752 KB for the plan, the book and three pictures.
+- All twelve browser playtests and 103 rule tests pass. The `ground` playtest places a warehouse by pointer and salt pans by arrow keys on the harbor, a well from the phone grid, and sets a selling rule.
+- The first version placed buildings on a grid inside the panel. The player asked why the harbor was not used. It now is, and the grid remains only on phones.
+- Saves of earlier versions are no longer converted, by the player's decision, because nothing has shipped.
+- First download: 742 KB in English and Spanish, 693 KB in Chinese and Japanese. The limit was raised from 740 to 752 KB for the plan, the book and three pictures.
 - Open: no person has played it, and the texts have had no native review.

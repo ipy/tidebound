@@ -24,7 +24,15 @@ Two parts, both named in the chapters above. No rents, ranks, elections, plagues
 | Comfort | A roof holds more people near a well and a market, fewer beside curing, glass or guns |
 | Land | Dear by the quay and in large ports, cheap uphill, free under the Comisa charter |
 
-The same number of works can therefore make a good town or a bad one. The plan shades every cell for the chosen building, and the forecast names each reason before any money is spent.
+The same number of works can therefore make a good town or a bad one. The ground itself is shaded for the building in hand, and the forecast names each reason before any money is spent.
+
+## Building in the harbor
+
+- The harbor is the plan. Choosing a building folds the panel into a bar, pulls the view back over the town, fades the townspeople's houses and shades every plot that can take it.
+- The building follows the pointer with its forecast. A click sets it down on trial, with any house there gone. Only the build button or Enter spends money.
+- Arrow keys walk it over allowed ground from the best plot. Escape backs out one level.
+- A narrow screen adds a grid of the same plots under the harbor, wide enough for a finger. A wide window never shows one.
+- Works in another port are laid out in that port's own harbor.
 
 ## Townspeople build
 
@@ -46,7 +54,7 @@ Supply comes before a captain's own trading. Cargo meant for a later stop is not
 
 ## Invalid cases
 
-Reserved, occupied and unreachable cells are refused with a reason before payment. Steps that others depend on cannot be pulled down. A rule needs a finished warehouse, a whole level from 0 to 400 and a positive price. Rules rest while the purse is empty. Saves move to schema 5: old lots keep their place on the shore, old homes at Comisa become three rows so nobody loses a roof.
+Reserved, occupied and unreachable cells are refused with a reason before payment. Steps that others depend on cannot be pulled down. A rule needs a finished warehouse, a whole level from 0 to 400 and a positive price. Rules rest while the purse is empty. Saves of an earlier version are refused: nothing has shipped.
 
 ## Acceptance
 
@@ -55,4 +63,4 @@ Reserved, occupied and unreachable cells are refused with a reason before paymen
 - A forecast equals the result.
 - A weaving shop fed by captains from another port runs without the owner's hand, and stops when the rule is removed.
 - Goods and money balance across all of it. Five unattended years stay bounded.
-- Every cell can be chosen in the scene, on the plan and by keyboard, on desktop and phone, in five languages.
+- Every cell can be chosen in the scene and by keyboard, and on a phone also from the grid, in five languages.

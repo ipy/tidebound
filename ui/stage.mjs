@@ -50,6 +50,7 @@ export function createStage(canvas,{onPick,onHover}) {
     if(fingers.size===2) view?.zoom(spread()/Math.max(1,before),...f.at)
     else view?.pan(from,f.at)
   }
+  canvas.onpointerleave=e=>{ if(!fingers.has(e.pointerId)) onHover?.(null) }
   canvas.onpointercancel=e=>fingers.delete(e.pointerId)
   canvas.onpointerup=e=>{
     const had=fingers.delete(e.pointerId)

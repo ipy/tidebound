@@ -179,29 +179,27 @@ const views={
     const id=planned(w,ui)
     if(!id) return `<p>${t('atSea')}</p>`
     const p=portOf(w,id),open=PORT_IDS.filter(id=>visible(w,id))
-    const lot=ui.plot===null?undefined:/^\d+$/.test(ui.plot)?Number(ui.plot):ui.plot,b=p.works.find(o=>o.lot===lot),work=b?null:ui.work
+    const lot=ui.plot===null?undefined:/^\d+$/.test(ui.plot)?Number(ui.plot):ui.plot,b=p.works.find(o=>o.lot===lot)
+    if(ui.work) return bar(k,p,ui.work,lot)
     const crew=staffing(p),mans=o=>BUILDINGS[o.type].hands,made=o=>Math.round(BUILDINGS[o.type].recipe[1]*crew*yields(p,o.type,o.lot)*10)/10
     const state=o=>o.done?(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span>`:BUILDINGS[o.type].recipe?t('running',{n:made(o)}):'✓'):(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span> `:'')+t('progress',{n:o.left})
     const may=id===FOUNDING?w.charter:p.standing>=3
     let detail=''
     if(b) detail=`<h3>${t('work.'+b.type)}</h3><p>${t('workNote.'+b.type)}</p><p>${state(b)}${b.made?` · ${t('produced',{n:b.made})}`:''}</p>${b.done&&mans(b)?`<p class="hint">${t('staffed',{n:Math.floor(mans(b)*crew),all:mans(b)})}${(BUILDINGS[b.type].recipe||b.type==='warehouse')&&b.net!==undefined?` · ${t('weekNet',{n:signed(b.net)})}`:''}</p>`:''}${b.type==='warehouse'&&b.done?rules(k,p):''}${k.act(t('raze'),{type:'raze',port:id,lot},{ask:t('razeSure')})}`
-    else if(work) {
-      const def=BUILDINGS[work],berth=def.berth,chosen=lot!==undefined&&(berth?typeof lot==='string':typeof lot==='number')
-      const note=`<p class="hint">${t('workNote.'+work)}${def.shore?' '+t('e.shore')+'.':''} ${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''} · ${t('needs')} ${Object.entries(def.mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')}</p>`
-      detail=`<div class="row head">${pic(sign(work))}<h3>${t('work.'+work)}</h3>${k.set(t('otherWork'),'work',work,{on:false})}</div>${chosen?`${berth?'':forecast(t,p,work,lot,crew)}${k.act(t('build',{n:berth?def.price:site(p,work,lot).price??def.price}),{type:'build',port:id,work,lot},{cls:'main',key:`build-${id}-${work}`})}`:`<p class="tip">${t(berth?'pierPick':'groundPick')}</p>`}${note}`
-    } else if(may) {
+    else if(may) {
       const kinds=[...PORTS[id].yards,...COMMON_WORKS,'berth'].filter(type=>!BUILDINGS[type].single||!p.works.some(o=>o.type===type))
-      detail=`${lot===undefined?'':`<p class="hint">${typeof lot==='number'?ground(t,p,lot):t('lot.'+lot)}</p>`}<h3>${t('buildWhat')}</h3><div class="kinds">${kinds.map(type=>`<button id="set-work-${type}" data-set="work" data-value="${type}">${pic(sign(type))}<b>${t('work.'+type)}</b><small>${BUILDINGS[type].price}</small></button>`).join('')}</div>`
+      detail=`${lot===undefined?'':`<p class="hint">${ground(t,p,lot)}</p>`}<h3>${t('buildWhat')}</h3><div class="kinds">${kinds.map(type=>`<button id="set-work-${type}" data-set="work" data-value="${type}">${pic(sign(type))}<b>${t('work.'+type)}</b><small>${BUILDINGS[type].price}</small></button>`).join('')}</div>`
     }
-    const plan=`<div class="ground${work&&!BUILDINGS[work].berth?' choosing':''}">${[...Array(ROWS).keys()].reverse().map(r=>[...Array(COLS).keys()].map(c=>tile(k,p,cell(r,c-6),lot,work)).join('')).join('')}</div>${work&&!BUILDINGS[work].berth?'':`<div class="row piers">${['west','east'].map(l=>{ const o=p.works.find(o=>o.lot===l); return `<button id="set-plot-${l}" data-set="plot" data-value="${l}"${press(lot===l)}>${pic('fleet')}<span>${t('lot.'+l)}<small>${o?state(o):t('lotFree')}</small></span></button>` }).join('')}</div>`}`
+    // Everything built here. A row brings its building into view.
+    const own=p.works.length?`<h3>${t('yourWorks')}</h3><div class="stack own">${p.works.map(o=>`<button id="set-plot-${o.lot}" data-set="plot" data-value="${o.lot}">${pic(sign(o.type))}<span><b>${t('work.'+o.type)}</b><small>${state(o)}</small></span></button>`).join('')}</div>`:''
     const mood=classes(p),lacks=rank=>wants(p,rank).filter(g=>p.stock[g]<target(p,g)*.35).slice(0,3).map(g=>t('good.'+g)).join(', ')
     const short=Object.keys(mood).flatMap(rank=>wants(p,rank)).sort((a,b)=>p.stock[a]/target(p,a)-p.stock[b]/target(p,b)).slice(0,3).map(g=>t('good.'+g)).join(', ')
     const now=pulse(p),grown=Math.round((p.pop/PORTS[id].pop-1)*100)
     const homes=`<p class="pulse ${now}">${t('pulse.'+now,{what:short})}</p><h3>${t('classes')}</h3><div class="ranks">${Object.entries(mood).map(([rank,v])=>`<div>${k.bar(t('class.'+rank),v*100,100)}<small class="hint">${lacks(rank)?t('class.lacks',{what:lacks(rank)}):'✓'}</small></div>`).join('')}</div>`
     const civic=`<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote')}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
     const permit=id===FOUNDING?w.charter?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:p.standing<3?`<p class="hint">${t('buildStanding')}</p>`:''
-    return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}${work?'':`<p><b>${t('port.'+id)}</b> · ${t('flag.'+PORTS[id].flag)}</p>
-      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})} (${t('since',{n:signed(grown)})}) · ${t('quay',{n:Math.round(p.trade)})} · ${t('standing',{n:Math.round(p.standing)})} · ${t('berths',{n:p.berths.length})}</p>`}${permit}${b||work?'':homes.slice(0,homes.indexOf('<h3>'))}${plan}${detail}${b||work||lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic}`
+    return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+PORTS[id].flag)}</p>
+      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})} (${t('since',{n:signed(grown)})}) · ${t('quay',{n:Math.round(p.trade)})} · ${t('standing',{n:Math.round(p.standing)})} · ${t('berths',{n:p.berths.length})}</p>${permit}${b?k.set(t('allWorks'),'plot',String(lot),{on:false})+detail:homes.slice(0,homes.indexOf('<h3>'))+detail+own+(lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic)}`
   },
   guild(k) {
     const {w,t,dates,here}=k
@@ -252,16 +250,29 @@ const views={
       <p class="hint">${t('help')}</p><p><a href="./console.html">${t('console')}</a></p>`
   }
 }
-// One cell of the town plan, shaded for the building in hand.
-function tile(k,p,i,lot,work) {
-  const {t}=k,b=p.works.find(o=>o.lot===i),row=rowOf(i),far=row>reach(p),home=p.houses.includes(i)
-  if(RESERVED.has(i)) return `<i class="quay" aria-hidden="true">${colOf(i)===(row?0:1)?pic(row?'star':'market'):''}</i>`
-  const way=p.steps.includes(i),m=work&&!b&&!way&&!BUILDINGS[work].berth?merit(p,work,i):null
-  const kind=b?'own'+(b.done?b.why?' halt':'':' raw'):way?'way':home?'home':far?'far':'free'
-  const name=`${t(row?'terrace':'shoreRow',{n:row})} ${colOf(i)+7} · ${b?t('work.'+b.type):way?t('work.steps'):t(home?'townHouse':far?'noLane':'lotFree')}`
-  return `<button id="set-plot-${i}" class="${kind}${m===null?'':' m'+Math.min(4,Math.floor(m*5))}" data-set="plot" data-value="${i}" title="${esc(name)}" aria-label="${esc(name)}"${press(lot===i)}${off(way||work&&!b&&m===null)}>${b?pic(sign(b.type)):way?pic('steps'):''}</button>`
+const ground=(t,p,i)=>typeof i==='string'?t('lot.'+i):`${t(rowOf(i)?'terrace':'shoreRow',{n:rowOf(i)})} · ${t(p.houses.includes(i)?'townHouse':rowOf(i)>reach(p)?'noLane':'lotFree')}`
+// A narrow screen also gets the plots as a plan under the harbor, wide enough for a finger. Both show the same choice.
+function plots(k,p,work,lot) {
+  const {t}=k,berth=BUILDINGS[work].berth
+  const plot=(i,inside,cls,ok,name)=>`<button id="set-plot-${i}" class="${cls}" data-set="plot" data-value="${i}" aria-label="${esc(name)}"${press(lot===i)}${off(!ok)}>${inside}</button>`
+  const one=i=>{
+    if(RESERVED.has(i)) return `<i class="paved" aria-hidden="true"></i>`
+    const b=p.works.find(o=>o.lot===i),way=p.steps.includes(i),m=berth||b||way?null:merit(p,work,i)
+    return plot(i,b?pic(sign(b.type)):way?pic('steps'):'',b?'mine':way?'way':(p.houses.includes(i)?'house ':'')+(m===null?'shut':'m'+Math.min(4,Math.floor(m*5))),m!==null,ground(t,p,i))
+  }
+  const pier=l=>plot(l,pic('fleet'),'pier '+(p.works.some(b=>b.lot===l)?'mine':'m4'),berth&&!p.works.some(b=>b.lot===l),t('lot.'+l))
+  return `<div class="plots${berth?' piers':''}">${[...Array(ROWS).keys()].reverse().map(r=>[...Array(COLS).keys()].map(c=>one(cell(r,c-6))).join('')).join('')}<div class="water">${berth?pier('west')+pier('east'):''}</div></div>`
 }
-const ground=(t,p,i)=>`${t(rowOf(i)?'terrace':'shoreRow',{n:rowOf(i)})} · ${t(p.houses.includes(i)?'townHouse':rowOf(i)>reach(p)?'noLane':'lotFree')}`
+// While a building is in hand the panel is a bar under the harbor, and the harbor is the plan.
+function bar(k,p,work,lot) {
+  const {ui,t}=k,def=BUILDINGS[work],over=lot??(ui.hover===null?undefined:ui.hover),fits=over!==undefined&&(def.berth||!site(p,work,over).why)
+  const needs=Object.entries(def.mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')
+  const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over,staffing(p))}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b><small>${t('workNote.'+work)}</small>`
+  const price=fits&&!def.berth?site(p,work,over).price:def.price
+  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}</small></div></div>
+    ${ui.small?plots(k,p,work,lot):''}<div class="about" aria-live="polite">${about}</div>
+    <div class="go">${lot===undefined?`<button class="main" disabled>${t('build',{n:price})}</button>`:k.act(t('build',{n:price}),{type:'build',port:p.id,work,lot},{cls:'main',key:`build-${p.id}-${work}`})}${k.set(t('otherWork'),'work',work,{on:false})}</div>`
+}
 // What a building would do here, each reason on its own line. Good lines first.
 function forecast(t,p,work,i,crew) {
   const s=site(p,work,i)
@@ -327,7 +338,8 @@ export const told=(t,n)=>t(`met.${n.event}.${n.result}.told`,words(t,n))
 export const newsline=(t,n)=>n.kind==='fate'?told(t,n):t('note.'+n.kind,words(t,n))
 const crown=(w,t)=>`<span class="renown" title="${t('renown')} ${Math.floor(w.fame)}"><em>${t('rank.'+w.rank)}</em><i><b style="width:${Math.round(progress(w)*100)}%"></b></i></span>`
 
-export function panel(id,k) { return heading(id,k.t)+`<div class="body">${views[id](k)}</div>` }
+export const placing=(w,ui)=>ui.panel==='works'&&Boolean(ui.work)&&!w.battle&&Boolean(planned(w,ui))
+export function panel(id,k) { return placing(k.w,k.ui)?`<div class="body">${views[id](k)}</div>`:heading(id,k.t)+`<div class="body">${views[id](k)}</div>` }
 
 export function header(k) {
   const {w,ui,t,dates,cash,here,flag}=k

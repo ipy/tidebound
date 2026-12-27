@@ -59,7 +59,9 @@ townHouse|民宅|民宅|Townspeople’s house|町の人の家|Casa de vecinos
 noLane|无路可通|無路可通|No lane yet|道がない|Sin calle todavía
 buildWhat|建造什么？|建造什麼？|What will you build?|何を建てる？|¿Qué vas a construir?
 otherWork|换一种|換一種|Change|選び直す|Cambiar
-groundPick|在港口或图上选地。越绿越合适。|在港口或圖上選地。越綠越合適。|Choose ground in the harbor or on the plan. Greener is better.|港か見取り図で場所を選ぶ。緑が濃いほど良い。|Elige el lugar en el puerto o en el plano. Cuanto más verde, mejor.
+groundPick|在港口里选地。越绿越合适。|在港口裡選地。越綠越合適。|Choose ground in the harbor. Greener is better.|港で場所を選ぶ。緑が濃いほど良い。|Elige el lugar en el puerto. Cuanto más verde, mejor.
+yourWorks|你的产业|你的產業|Your works|自分の施設|Tus obras
+allWorks|返回全城|返回全城|Back to the town|町全体へ戻る|Volver a la ciudad
 pierPick|选择西码头或东码头。|選擇西碼頭或東碼頭。|Choose the west or the east pier.|西か東の桟橋を選ぶ。|Elige el muelle oeste o el este.
 f.land|地价 {n}|地價 {n}|The ground costs {n}|地代 {n}|El suelo cuesta {n}
 f.free|特许状内的土地，不必付钱|特許狀內的土地，不必付錢|The ground is yours by charter|特許状により土地代は不要|El suelo es tuyo por la carta

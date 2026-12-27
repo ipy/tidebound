@@ -264,6 +264,12 @@ const LOOK={
 // How busy the quay looks, from 0 to 3, by loads handled in a week.
 export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
 // houses and steps are cells of the townspeople. works is what the player owns, piers left out.
+// One building alone, to carry over the ground while a captain chooses.
+export function sketch(port,type,lot) {
+  const anchors=[]
+  const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),(STYLES[port]??['painted'])[0])
+  return {mesh,anchors}
+}
 export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
   const [trade,tones]=LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
@@ -305,7 +311,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   const house=(i,x,y,z)=>{
     const h=hash(port,i+200)
     if(native) dwelling(k,style,x,y,z-.1,random,(i*5+40)%7)
-    else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,rowOf(i)?'town':'market',y,tones[i%4],i) }
+    else { const kind=types[Math.floor(h*4)]; place(kind,x,z+1.5+h*.9,4.85+hash(port,i+400)*1.1,'town',y,tones[i%4],i) }
     if(rowOf(i)) plant(x-2.9,y+.03,z+1.8,i)
   }
   for(let i=0;i<CELLS;i++) if(!RESERVED.has(i)&&!works.some(w=>w.lot===i)) {
@@ -348,8 +354,8 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
       // A sea wall or lighthouse stands here in some ports.
       if(side>0&&i<4&&SEAWARD.has(port)) continue
       const z=i===0?1.45:2+Math.sin(i*1.43)*1.46+random()*1.8
-      place('rock',x,z,i===0?3.73:3.54+random()*3.13,'town',.08,tones[i%4])
-      if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'town',.08,0xd4d8cd)
+      place('rock',x,z,i===0?3.73:3.54+random()*3.13,'shore',.08,tones[i%4])
+      if(i%3===1) place('rock',x-2*side,z+1.54,1.74,'shore',.08,0xd4d8cd)
       if(i%2===0) place('olive',x,-.44,3.07)
     }
   }

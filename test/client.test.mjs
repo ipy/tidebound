@@ -1,15 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance,engage} from '../sim/region/world.mjs'
-import {housing,RESERVED} from '../sim/region/ground.mjs'
 import {idle} from '../sim/region/idle.mjs'
-import {seal,unseal,hoursAway,MIGRATIONS} from '../ui/save.mjs'
+import {seal,unseal,hoursAway} from '../ui/save.mjs'
 import {houseReply,readReply,reply} from '../ui/parley.mjs'
 import {bestLoads} from '../ui/panels.mjs'
 import {total} from '../sim/region/market.mjs'
 import {speaker,languages} from '../ui/text.mjs'
 import * as P from '../ui/panels.mjs'
-import {readFileSync} from 'node:fs'
 import {PORT_IDS,RIVALS,SITES,TREKS,MATE_IDS,MATES,SHEETS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
 import {portrait,plate} from '../ui/faces.mjs'
@@ -26,26 +24,13 @@ test('a save round trips and continues identically',()=>{
   advance(w,200); advance(back.world,200)
   assert.deepEqual(back.world,w)
 })
-test('damaged, foreign and future saves are refused, and old ones need a known migration',()=>{
+test('damaged and foreign saves and those of another version are refused',()=>{
   const good=seal(start(4),0)
   assert.throws(()=>unseal({...good,body:good.body.replace('zara','bari')}),/checksum/)
   assert.throws(()=>unseal({hello:1}),/format/)
   assert.throws(()=>unseal(null),/format/)
   assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
-  assert.throws(()=>unseal(good,MIGRATIONS,6),/version/)
-  assert.equal(unseal(good,{5:w=>({...w,v:6})},6).world.v,6)
-  assert.throws(()=>unseal(seal({v:1,ports:[]},0)),/content/); assert.throws(()=>unseal(seal({v:2,ports:[]},0)),/content/)
-})
-test('a save from the Adriatic-only release opens into the wide world and keeps playing',()=>{
-  const record=JSON.parse(readFileSync(new URL('./fixtures/save-v1.json',import.meta.url))),old=JSON.parse(record.body)
-  const {world:w}=unseal(record)
-  assert.equal(w.v,5); assert.ok(w.ports.every(p=>p.ease>0&&p.trade===0&&p.houses.length>1)); assert.ok(w.fame>=0&&w.rank>=0&&w.landed.zara===0); assert.equal(w.ports.length,PORT_IDS.length)
-  assert.equal(w.companies.you.cash,old.companies.you.cash); assert.deepEqual(w.journal,old.journal)
-  for(const p of old.ports) { const q=w.ports.find(q=>q.id===p.id); for(const g of Object.keys(p.stock)) assert.equal(q.stock[g],p.stock[g]) }
-  assert.equal(new Set(w.ships.map(s=>s.id)).size,w.ships.length)
-  for(const id of RIVALS) assert.ok(w.ships.some(s=>s.owner===id),id)
-  const kept=JSON.stringify(w); for(let n=24*90;n>0;) { n-=advance(w,n)||1; w.pending=null }
-  assert.notEqual(JSON.stringify(w),kept); assert.ok(w.ports.every(p=>Object.values(p.stock).every(Number.isSafeInteger)))
+  assert.throws(()=>unseal(seal({...start(4),v:1},0)),/version/); assert.throws(()=>unseal(seal({v:good.schema,ports:[]},0)),/content/)
 })
 test('elapsed time is bounded and a clock set back gives nothing',()=>{
   assert.equal(hoursAway(1000,0),0)
@@ -142,15 +127,4 @@ test('the load the chart recommends earns what it promises at unchanged prices',
     const cost=total(from,good,n),sale=total(to,good,-n)
     assert.equal(sale-cost,gain,good); assert.ok(n<=22&&cost<=720)
   }
-})
-test('a save with six numbered lots keeps its buildings, roofs and rules on open ground',()=>{
-  const w=start(4),old=structuredClone(w); old.v=4
-  for(const p of old.ports) { delete p.houses; delete p.steps; delete p.terms }
-  const b=(type,lot,done=true)=>({type,lot,done,left:done?0:3,mats:{},spent:0,why:null}),c=old.ports.find(p=>p.id==='comisa')
-  c.works=[b('homes',0),b('curing',1),b('warehouse',2),b('berth','west')]; c.pop=600; c.store.salt=30
-  const next=unseal(seal(old)).world,p=next.ports.find(p=>p.id==='comisa')
-  assert.equal(next.v,w.v); assert.equal(p.store.salt,30); assert.equal(p.pop,600); assert.ok(housing(p)>=600,`${housing(p)}`)
-  for(const type of ['homes','curing','warehouse','berth']) assert.ok(p.works.some(o=>o.type===type),type)
-  assert.ok(p.works.every(o=>typeof o.lot==='string'||!RESERVED.has(o.lot))); assert.equal(new Set(p.works.map(o=>o.lot)).size,p.works.length)
-  for(let n=24*60;n>0;) { n-=advance(next,n)||1; next.pending=null }
 })

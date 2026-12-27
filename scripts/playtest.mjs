@@ -78,7 +78,7 @@ const parts={
   async works(page) {
     await begin(page); await calm(page)
     await edit(page,'w=>{ w.companies.you.cash=9000; for(const p of w.ports) p.standing=20 }')
-    await page.click('#tab-works'); await page.click('#set-work-berth'); await page.click('#set-plot-west'); await page.click('#do-build-zara-berth')
+    await page.click('#tab-works'); await page.click('#set-work-berth'); await page.keyboard.press('ArrowRight'); await page.click('#do-build-zara-berth')
     await page.click('#tab-fleet'); await page.click('#do-buyShip-brigantine')
     const id=await world(page,'w.ships.at(-1).id')
     await page.click('#set-ship-'+id); await page.click('#do-hire-'+id); await page.click(`#stop-${id}-zara`); await page.click(`#stop-${id}-ancona`)
@@ -105,30 +105,35 @@ const parts={
     return `"${bare}" then "${full}"`
   },
   async ground(page) {
-    // Lays out a harbor by pointer, plan and keyboard, then lets the factor and a year do the rest.
-    await begin(page); await calm(page); await page.click('#speed-0'); await page.setViewportSize({width:1280,height:760})
+    // Lays out a harbor on the harbor itself by pointer and by arrow keys, then by the plan on a phone.
+    await begin(page); await calm(page); await page.click('#speed-0'); await page.setViewportSize({width:1100,height:680})
     await edit(page,"w=>{ w.companies.you.cash=40000; for(const p of w.ports) p.standing=25; for(const g of ['timber','iron','pitch']) w.ports.find(p=>p.id==='zara').stock[g]=300 }")
-    const works="w.ports.find(p=>p.id==='zara').works",shot=async n=>{ if(process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({path:`${process.env.SHOTS}/ground-${n}.png`}) } }
-    await page.click('#tab-works'); await page.click('#set-work-warehouse'); await shot('choose')
-    // The ground itself: try points of the scene until one takes the building.
-    let lot=null
-    for(const [x,y] of [[330,240],[250,200],[180,170],[90,150],[420,330],[300,300]]) { await page.mouse.click(x,y); await page.waitForTimeout(350); lot=await page.evaluate(()=>tidebound.ui.plot); if(/^\d+$/.test(lot??'')) break }
-    assert.match(String(lot),/^\d+$/,'the harbor takes a building')
-    const told=Number((await page.textContent('#do-build-zara-warehouse')).replace(/\D/g,'')),cash=await world(page,'w.companies.you.cash'); await shot('forecast')
+    const works="w.ports.find(p=>p.id==='zara').works",ui=key=>page.evaluate(k=>tidebound.ui[k],key),shot=async n=>{ if(process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({path:`${process.env.SHOTS}/ground-${n}.png`}) } }
+    await page.click('#tab-works'); await page.click('#set-work-warehouse')
+    assert.equal(await page.locator('.plots').count(),0,'the harbor is the only plan on a wide window')
+    // Move over the scene until some ground answers, then set the building down there.
+    let over=null,at
+    for(at of [[300,300],[260,280],[220,300],[340,320],[160,250],[400,200]]) { await page.mouse.move(...at); await page.waitForTimeout(300); over=await ui('hover'); if(over!==null) break }
+    assert.ok(Number.isInteger(over),'ground answers the pointer'); assert.ok(await page.locator('.about .facts li').count()>0,'with a forecast'); assert.equal(await ui('plot'),null)
+    await page.mouse.click(...at); await page.waitForTimeout(300); assert.equal(await ui('plot'),String(over)); await shot('forecast')
+    const told=Number((await page.textContent('#do-build-zara-warehouse')).replace(/\D/g,'')),cash=await world(page,'w.companies.you.cash')
     await page.click('#do-build-zara-warehouse')
-    assert.equal(cash-await world(page,'w.companies.you.cash'),told); assert.equal(await world(page,works+'[0].lot'),Number(lot))
-    // The plan by keyboard alone.
-    await page.click('#set-work-warehouse'); await page.click('#set-work-saltpans')
-    const pans=await page.evaluate(()=>[...document.querySelectorAll('.ground button.free:is(.m4,.m3)')].at(-1).id)
-    await page.focus('#'+pans); await page.keyboard.press('Enter'); await page.focus('#do-build-zara-saltpans'); await page.keyboard.press('Enter')
-    assert.equal(await world(page,works+'.length'),2)
-    await page.keyboard.press('Escape'); assert.deepEqual(await page.evaluate(()=>[tidebound.ui.panel,tidebound.ui.work]),['works',null])
-    await page.click('#tab-works'); await page.setViewportSize({width:760,height:600})
+    assert.equal(cash-await world(page,'w.companies.you.cash'),told); assert.equal(await world(page,works+'[0].lot'),over)
+    // Arrow keys and Enter alone.
+    await page.click('#set-work-warehouse'); await page.click('#set-work-saltpans'); await page.mouse.move(550,20)
+    await page.keyboard.press('ArrowLeft'); const best=await ui('plot'); await page.keyboard.press('ArrowLeft'); assert.notEqual(await ui('plot'),best)
+    await page.keyboard.press('Enter'); assert.equal(await world(page,works+'.length'),2)
+    await page.keyboard.press('Escape'); assert.deepEqual([await ui('panel'),await ui('work')],['works',null])
+    // The same choice on a phone, from the plan under the harbor.
+    await page.setViewportSize({width:390,height:800}); await page.click('#set-work-well'); await page.click('.plots .m4 >> nth=0'); await shot('phone')
+    const box=await page.evaluate(()=>{ const p=document.querySelector('.plots').getBoundingClientRect(),c=[...document.querySelectorAll('.plots>:is(button,i)')].map(e=>e.getBoundingClientRect()); return [c[0].left-p.left,p.right-c[12].right,new Set(c.map(r=>Math.round(r.width))).size] })
+    assert.ok(Math.abs(box[0]-box[1])<1&&box[2]<=2,`plots sit evenly in their frame ${box}`)
+    await page.click('#do-build-zara-well'); assert.equal(await world(page,works+'.length'),3)
+    await page.keyboard.press('Escape'); await page.click('#close'); await page.setViewportSize({width:760,height:600})
     await edit(page,"w=>{ for(const b of w.ports.find(p=>p.id==='zara').works) b.left=1 }"); await page.click('#speed-3'); await until(page,works+'.every(b=>b.done)',40000); await page.click('#speed-0')
-    await page.click('#tab-works'); await page.click('#set-plot-'+lot); await page.click('#rule-salt-sell'); await page.click('#keep-more-salt')
-    assert.equal(await world(page,"w.ports.find(p=>p.id==='zara').terms.salt.keep"),10); await shot('book')
-    await page.setViewportSize({width:390,height:800}); await shot('phone')
-    return `warehouse on ground ${lot} for ${told}, salt pans by keyboard, factor sells above 10`
+    await page.click('#tab-works'); await page.click('#set-plot-'+over); await page.click('#rule-salt-sell'); await page.click('#keep-more-salt')
+    assert.equal(await world(page,"w.ports.find(p=>p.id==='zara').terms.salt.keep"),10)
+    return `warehouse on ground ${over} for ${told}, salt pans by arrow keys, a well from the phone plan`
   },
   async saves(page,context) {
     await begin(page); await calm(page)
@@ -249,8 +254,8 @@ const parts={
     for(const [width,height] of [[1366,768],[360,740]]) {
       await page.setViewportSize({width,height})
       for(const lang of LANGS) {
-        for(const panel of ['menu','market','chart','fleet','works','guild','jobs','log']) {
-          await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,{panel,plot:'2',work:'saltpans'}); tidebound.render() },[lang,panel])
+        for(const panel of ['menu','market','chart','fleet','works','laying','guild','jobs','log']) {
+          await page.evaluate(([lang,panel])=>{ Object.assign(tidebound.ui,{panel:'menu'}); tidebound.render(); const s=document.querySelector('#sel-lang'); s.value=lang; s.dispatchEvent(new Event('change',{bubbles:true})); Object.assign(tidebound.ui,panel==='laying'?{panel:'works',plot:'2',work:'homes'}:{panel,plot:null,work:null}); tidebound.render() },[lang,panel])
           problems.push(...await page.evaluate(([where])=>{
             const bad=[]
             // A heading carries its medallion and close button outside its own box. Its words are checked on their own.
@@ -266,7 +271,7 @@ const parts={
       }
     }
     assert.deepEqual([...new Set(problems)],[])
-    return 'eight panels, two widths, five languages'
+    return 'nine panels, two widths, five languages'
   }
 }
 const chosen=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts)
