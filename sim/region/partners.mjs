@@ -19,7 +19,7 @@ export function carriage(w,p,b) {
   const loads=[]
   for(const [good,n] of Object.entries(missing(p,b))) {
     let best=null
-    for(const from of PORT_IDS) if(from!==p.id&&PORTS[from].sea===PORTS[p.id].sea&&trades(from,good)&&!cordoned(w,from)) {
+    for(const {id:from} of w.ports) if(from!==p.id&&PORTS[from].sea===PORTS[p.id].sea&&trades(from,good)&&!cordoned(w,from)) {
       const q=portOf(w,from),qty=Math.min(n,q.stock[good]),miles=lane(from,p.id)
       if(!qty||miles===Infinity) continue
       const cost=batch(q,good,qty)+qty*Math.max(1,Math.ceil(miles/60)),offer={good,qty,from,cost,hours:24+Math.ceil(miles/4)}

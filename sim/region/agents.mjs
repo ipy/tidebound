@@ -5,7 +5,7 @@ import {buyAt,sellAt} from './market.mjs'
 import {roll,pick,between} from './random.mjs'
 import {cordoned} from './coastal.mjs'
 import {skillOf,berthsOf,LEAN} from './plans.mjs'
-import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow,consorts,flagship,ended} from './core.mjs'
+import {portOf,buy,sell,setSail,repair,repairQuote,roomIn,cargoOf,remembered,note,quote,newShip,cash,closeTrip,built,handle,shipValue,kept,wanted,stow,consorts,flagship,ended,traders} from './core.mjs'
 
 // Best cargo from here to one destination. Mixed holds are filled greedily.
 export function bestCargo(w,s,to,{reserve=0,margin=0,ahead=false}={}) {
@@ -174,7 +174,7 @@ export function rivalWeek(w) {
     const c=w.companies[id],fleet=w.ships.filter(s=>s.owner===id),{home}=COMPANIES[id],plan=w.plans[id]?.kind
     // Partners draw profits, so no house hoards without limit.
     if(c.cash>5000) { const draw=Math.floor((c.cash-5000)*.06+Math.max(0,c.cash-12000)*.3); c.cash-=draw; w.flow.loans-=draw }
-    const broke=c.cash<(fleet.length?60:HULLS.brigantine.price+150)&&fleet.length<2
+    const broke=c.cash<(fleet.length?60:HULLS[traders(w,home)[0]].price+150)&&fleet.length<2
     c.idle=broke?(c.idle||0)+7:0
     if(c.idle>=42) {
       // Recorded outside financing, never a hidden subsidy.
@@ -193,7 +193,7 @@ export function rivalWeek(w) {
     }
     const at=fleet.find(s=>s.port&&PORTS[s.port].sells.length)?.port??(fleet.length?null:home)
     if(!at||fleet.length>=berthsOf(w,id)||plan==='save'&&fleet.length) continue
-    const options=['brigantine','marciliana','carrack'].filter(h=>c.cash>HULLS[h].price*(fleet.length?plan==='grow'?1.3:1.9:1)+150)
+    const options=traders(w,at).filter(h=>c.cash>HULLS[h].price*(fleet.length?plan==='grow'?1.3:1.9:1)+150)
     const hull=options.at(-1)
     if(!hull) continue
     c.cash-=HULLS[hull].price
@@ -207,6 +207,8 @@ export function freshName(w) {
 }
 export const freshCaptain=w=>({name:pick(w,CAPTAIN_NAMES.filter(n=>!w.ships.some(s=>s.captain?.name===n))),trait:pick(w,['cautious','steady','bold'])})
 
+// Raiders sail crowded, whatever the hull.
+export const PACK=46
 // Raiders keep to their waters, need stores, and chase only what they can see.
 export function raiderHour(w,s) {
   const water=RAIDER_WATERS.find(r=>r.id===s.base)
@@ -214,7 +216,7 @@ export function raiderHour(w,s) {
   if(s.quiet>w.hour) { s.prey=null; s.voyage=null; return }
   if(s.crew<20||s.hp<20) {
     // Refit in a home cove, out of play for ten days.
-    s.quiet=w.hour+240*lull(w,s.base); s.crew=HULLS.fusta.crew; s.hp=HULLS.fusta.hp; s.rig=100
+    s.quiet=w.hour+240*lull(w,s.base); s.crew=PACK; s.hp=HULLS[s.hull].hp; s.rig=100
     ;[s.x,s.y]=s.cove
     return
   }

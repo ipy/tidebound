@@ -4,7 +4,7 @@ import {gzipSync} from 'node:zlib'
 import {painted,portraitIds} from '../ui/faces.mjs'
 import {regional,regionWidth,regionHeight} from '../ui/minnan.mjs'
 import {district,footing} from '../ui/paint.mjs'
-import {KIT,town,sketch,spotOf,precinct} from '../ui/town.mjs'
+import {KIT,town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
 import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
@@ -13,11 +13,11 @@ import {OPENING,RESERVED,CELLS,cell} from '../sim/region/ground.mjs'
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
-assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','minnan.webp','tower.webp','paint.webp','pictures.webp',
+assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','minnan.webp','tower.webp','paint.webp','pictures.webp','hulls.webp',
   ...painted.map(id=>`portraits/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
-  ...Object.keys(languages).map(l=>`text/${l}.json`)].sort())
+  ...Object.keys(languages).flatMap(l=>[`text/${l}.json`,`text/${l}-tales.json`])].sort())
 const read=file=>readFileSync('dist/'+file)
 const cast=JSON.parse(readFileSync('art/portraits/cast.json','utf8'))
 assert.deepEqual(Object.keys(cast).sort(),[...portraitIds].sort())
@@ -77,6 +77,7 @@ const skin=read('tower.webp')
 assert.equal(skin.toString('ascii',8,16),'WEBPVP8 ')
 for(const offset of [26,28]) assert.equal(skin.readUInt16LE(offset)&0x3fff,384)
 const layouts=new Set()
+await reachAbroad()
 for(const port of ['quanzhou','nanjing','hirado','zara']) {
   const houses=town(port,{minnan:true}).anchors.filter(a=>regional[a.kind])
   assert.deepEqual([...new Set(houses.map(a=>a.kind))].sort(),KIT[port]?[...new Set([...KIT[port].homes??[],'depot'])].sort():[])

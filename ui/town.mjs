@@ -1,9 +1,13 @@
 import {kit} from './kit.mjs'
 import {footing} from './paint.mjs'
-import {PORTS} from '../sim/region/data.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
-import {dwelling,storehouse,monument,palm,SEAWARD,STYLES} from './abroad.mjs'
 
+// The first nine towns are drawn from this file. The architecture of every other coast follows once it is needed.
+let far=null,coming=null
+export const drawable=port=>port in LOOK||far!==null
+export const reachAbroad=()=>coming??=import('./abroad.mjs').then(m=>{ far=m },e=>{ coming=null; throw e })
+const manner=port=>port in LOOK?['painted','church','med']:far.STYLES[port]
+const palm=(...a)=>far.palm(...a),dwelling=(...a)=>far.dwelling(...a),storehouse=(...a)=>far.storehouse(...a)
 const timber=0x70432f,pale=0xffedc7,shade=0x3c3430
 const stone=[0xd4b792,0xe3c69f,0xc9ad90,0xdabd97]
 
@@ -43,6 +47,20 @@ function industry(k,trade,place,quayCloth,port,market) {
     }
     place('porter',8.84,-12.73,.53,'town',1.43)
     place('porter',12.01,-13.33,.52,'town',1.43)
+  } else if(trade==='grain'&&!['painted','ottoman','timbered','gable','crow','bryggen'].includes(manner(port)[0])) {
+    // Beyond the lands of tower mills: a flooded field, stooks, and a granary on posts.
+    for(let i=0;i<3;i++) {
+      const u=x-3.4+i*2.6
+      box(u,y+.04,z-1.5,2.5,.26,3,0xb08a58)
+      box(u,y+.19,z-1.5,2.2,.03,2.7,0x8fb0a0)
+      for(let j=0;j<16;j++) post(u-.9+(j%4)*.6,y+.2,z-2.6+Math.floor(j/4)*.72,.42,.09,[0x7f9a45,0x93a94c][j%2],.02,4)
+    }
+    for(let i=0;i<6;i++) post(x-4.2+i*.95,y,z+1.5+(i%2)*.5,.95,.16,0xd9a441,.4,7)
+    for(const dx of [-.9,.9]) for(const dz of [-.8,.8]) { post(x+4.1+dx,y,z+.4+dz,1.1,.1,timber); post(x+4.1+dx,y+.95,z+.4+dz,.08,.26,0xa99d88,.26,8) }
+    k.as('plank',()=>box(x+4.1,y+1.85,z+.4,2.3,1.6,2.1,0xb07c4c))
+    box(x+4.1,y+1.8,z+1.47,.6,.9,.05,timber)
+    k.as('thatch',()=>{ for(const s of [-1,1]) k.quad([x+2.6,y+2.5,z+.4+s*1.6],[x+5.6,y+2.5,z+.4+s*1.6],[x+5.4,y+3.9,z+.4],[x+2.8,y+3.9,z+.4],0xc9a45c,s<0?.7:1) })
+    for(const u of [2.95,5.25]) k.tri([x+u,y+2.6,z+1.4],[x+u,y+2.6,z-.6],[x+u,y+3.8,z+.4],0xb07c4c)
   } else if(trade==='grain') {
     post(x,y,z,5.3,1.68,pale,1.16,14)
     post(x,y+5.3,z,1.75,1.49,0x834b35,.15,14)
@@ -75,7 +93,7 @@ function industry(k,trade,place,quayCloth,port,market) {
       for(let i=0;i<5;i++) post(u-1+i*.5,y,z+1.5,.62,.23,0x54382a,.25,9)
     }
   } else {
-    if(STYLES[port]&&STYLES[port][0]!=='painted') storehouse(market,STYLES[port][0],x+2.67,y,z)
+    if(manner(port)[0]!=='painted') storehouse(market,manner(port)[0],x+2.67,y,z)
     else place('stores',x+2.67,z+1.8,5,'market',y)
     for(let i=0;i<3;i++) {
       const v=z-2+i*1.75
@@ -267,16 +285,6 @@ const LOOK={
   ragusa:['cloth',[0xfffaf0,0xf4ecdc,0xffffff,0xeae0cb]],valona:['pitch',[0xffffff,0xf4f1e4,0xf9efd8,0xe9ecec]],
   bari:['grain',[0xffffff,0xfff6e2,0xf6efe0,0xffeccf]],ancona:['grain',[0xf5d5b4,0xefc9a6,0xffe5c8,0xe7c8ab]],
   comisa:['fish',[0xfff0da,0xf3e6d2,0xffffff,0xe9dbc4]],
-  constantinople:['cloth',[0xf6e3cf,0xe9cdb4,0xffffff,0xe2bfa6]],alexandria:['grain',[0xffffff,0xf6ead0,0xefe0c2,0xfff6e2]],
-  genoa:['cloth',[0xf6c9a0,0xf2b48c,0xffe0bd,0xe9a98a]],seville:['grain',[0xffffff,0xfff3dc,0xffe2b0,0xf9efe0]],
-  lisbon:['fish',[0xffffff,0xffe6c4,0xf6d7d0,0xdfe9ee]],antwerp:['cloth',[0xffffff]],london:['cloth',[0xffffff]],danzig:['timber',[0xffffff]],
-  capeverde:['salt',[0xffffff,0xfff1d5,0xf3e6d2,0xfaf6ea]],elmina:['fish',[0xffffff]],luanda:['fish',[0xffffff]],mozambique:['fish',[0xffffff]],
-  santodomingo:['grain',[0xffe9c4,0xffffff,0xffd9b8,0xf6efdc]],havana:['timber',[0xffffff,0xffedc9,0xe6eef0,0xffdcc2]],
-  cartagena:['cloth',[0xffdf9e,0xffffff,0xf6c1a4,0xffeccf]],veracruz:['cloth',[0xffffff,0xf4e6cc,0xffe1c4,0xf2efe2]],salvador:['timber',[0xffffff,0xffe3cc,0xe3eef0,0xfff0c4]],
-  aden:['salt',[0xffffff]],hormuz:['salt',[0xffffff]],goa:['timber',[0xffffff,0xfff4dd,0xffe2cf,0xf4efe0]],calicut:['cloth',[0xffffff]],
-  malacca:['timber',[0xffffff]],bantam:['grain',[0xffffff]],ternate:['fish',[0xffffff]],quanzhou:['cloth',[0xffffff]],hirado:['timber',[0xffffff]],
-  kholmogory:['timber',[0xffffff]],cairo:['grain',[0xffffff,0xf6e6c4,0xefdcb8,0xfff2d8]],masulipatam:['cloth',[0xffffff]],nanjing:['cloth',[0xffffff]],
-  manila:['timber',[0xffffff]],acapulco:['cloth',[0xffffff,0xffe6c0,0xf4ead8,0xffd8b8]],callao:['fish',[0xffffff,0xf6e2c0,0xffeccf,0xe9e4d6]]
 }
 
 // How busy the quay looks, from 0 to 3, by loads handled in a week.
@@ -285,11 +293,11 @@ export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
 // One building alone, to carry over the ground while a captain chooses.
 export function sketch(port,type,lot,minnan=false) {
   const anchors=[]
-  const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),(STYLES[port]??['painted'])[0],minnan?KIT[port]:null)
+  const mesh=cellWork({type,lot,done:true,share:1},(kind,x,z,width,action='town',y=.78,tint=0xffffff)=>anchors.push({kind,x,y,z,width,action,tint,cell:lot}),manner(port)[0],minnan?KIT[port]:null)
   return {mesh,anchors}
 }
 export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
-  const [trade,tones]=LOOK[port]
+  const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const top=reach({steps,works}),lived=houses.length>12
   const seed=[...port].reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,7)>>>0
@@ -298,7 +306,7 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
   const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff,at=null)=>{
     anchors.push({kind,x,y,z,width,action,tint,cell:at})
   }
-  const {box,random,post}=k,[style,holy,green]=STYLES[port]??['painted','church','med']
+  const {box,random,post}=k,[style,holy,green]=manner(port)
   const kin=minnan?KIT[port]:null
   const native=style!=='painted'
   box(0,.04,-36,140,1.32,72,0xc3a179)
@@ -351,7 +359,7 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
   // Valona has no painted church, so its landmark is where work is posted.
   const civic=port==='valona'||holy!=='church'?kit(seed+2):k
   landmark(civic,port)
-  if(PORTS[port].sea!=='adriatic') monument(civic,port,precinct)
+  if(!(port in LOOK)) far.monument(civic,port,precinct)
   if(native&&!kin) for(const x of [5.96,11.96]) storehouse(market,style,x,.75,-6)
   else {
     place(kin?'depot':'stores',5.96,kin?-3.92:-4.42,6.81,'market')
@@ -375,7 +383,7 @@ export function town(port,{minnan=false,bustle:stir=1,houses=OPENING[port].house
     for(let i=0;i<10;i++) {
       const x=side*(18.3+i*3.8)
       // A sea wall or lighthouse stands here in some ports.
-      if(side>0&&i<4&&SEAWARD.has(port)) continue
+      if(side>0&&i<4&&(port==='ragusa'||port==='ancona'||far?.seaward(port)&&!(port in LOOK))) continue
       const z=i===0?1.45:2+Math.sin(i*1.43)*1.46+random()*1.8
       const width=i===0?3.73:3.54+random()*3.13
       place('rock',x,Math.max(z,width*.36),width,'shore',0,tones[i%4])

@@ -2,14 +2,14 @@ import {GOOD_IDS,GOODS,PORTS,PORT_IDS,trades} from './data.mjs'
 import {MOUTH,route,distance} from './nav.mjs'
 import {target} from './market.mjs'
 import {between,pick,roll} from './random.mjs'
-import {portOf,note,stand,newShip,need,flagship,roomIn,shipOf,removeShip,day} from './core.mjs'
+import {portOf,note,stand,newShip,need,flagship,roomIn,shipOf,removeShip,day,traders} from './core.mjs'
 import {freshName} from './agents.mjs'
 import {earn} from './renown.mjs'
 
 export function weekly(w,p) {
   w.contracts=w.contracts.filter(c=>c.taken||c.port!==p.id||c.offer>w.hour)
   if(w.contracts.filter(c=>c.port===p.id&&!c.taken).length>=3) return
-  const others=PORT_IDS.filter(id=>id!==p.id&&id!=='comisa'&&PORTS[id].sea===PORTS[p.id].sea)
+  const others=w.ports.map(o=>o.id).filter(id=>id!==p.id&&id!=='comisa'&&PORTS[id].sea===PORTS[p.id].sea)
   const kind=pick(w,['supply','supply','freight','escort'])
   const base={id:'c'+ ++w.serial,kind,port:p.id,offer:w.hour+24*between(w,9,16),taken:false}
   if(kind==='supply') {
@@ -43,8 +43,8 @@ export function accept(w,id) {
   }
   if(c.kind==='escort') {
     need(!w.contracts.some(o=>o.taken&&o.kind==='escort'),'busy')
-    const ward=newShip(w,'guild','marciliana',freshName(w),MOUTH[c.port],c.port)
-    ward.crew=16; ward.stores=900
+    const ward=newShip(w,'guild',traders(w,c.port)[1],freshName(w),MOUTH[c.port],c.port)
+    ward.crew=Math.min(16,ward.crew); ward.stores=900
     c.ward=ward.id; c.ship=ship.id
   }
   c.taken=true

@@ -1,7 +1,7 @@
 // What a rival house means to do this month, and who supplies each port. See docs/contenders.md.
 import {COMPANIES,RIVALS,HULLS,GOODS,GOOD_IDS,rangeOf,trades} from './data.mjs'
 import {sellAt} from './market.mjs'
-import {need,portOf,remembered,leads,part} from './core.mjs'
+import {need,portOf,remembered,leads,part,traders} from './core.mjs'
 
 export const LEVELS=['relaxed','standard','hard','expert']
 export const REVIEW=30*24,ANSWER=5*24,LEAN=1.4
@@ -23,7 +23,7 @@ export function ownChoice(w,id) {
   const c=w.companies[id],fleet=fleetOf(w,id),open=plansFor(w,id)
   if(c.arrears>0||c.cash<250) return 'save'
   if(c.lost>w.hour-60*24) return 'guard'
-  if(open.includes('grow')&&fleet.length&&c.cash>HULLS.brigantine.price*1.3+150) return 'grow'
+  if(open.includes('grow')&&fleet.length&&c.cash>HULLS[traders(w,COMPANIES[id].home)[0]].price*1.3+150) return 'grow'
   const ports=open.filter(o=>o.startsWith('court.')).map(o=>o.slice(6)).filter(port=>!leads(portOf(w,port),id))
   if(skillOf(w,id)<2||!ports.length) return 'steady'
   const sore=(w.regard[id]?.n??0)<=-40&&ports.filter(port=>part(portOf(w,port),'you')>0).sort((a,b)=>part(portOf(w,b),'you')-part(portOf(w,a),'you'))[0]

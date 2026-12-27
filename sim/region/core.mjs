@@ -1,5 +1,5 @@
 // Shared state helpers. Mutate only a working copy owned by step or advance.
-import {GOOD_IDS,PORTS,HULLS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt} from './data.mjs'
+import {GOOD_IDS,PORTS,CULTURES,HULLS,FLEETS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt} from './data.mjs'
 import {anyone,isSeat} from './seats.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS,inAdriatic} from './nav.mjs'
 import {buyAt,sellAt,target} from './market.mjs'
@@ -69,7 +69,7 @@ export function hear(w,company,id,report) {
   if(book&&(!book[id]||book[id].hour<report.hour)) book[id]=report
 }
 export function observe(w,company,p) {
-  const report={hour:w.hour,stock:{...p.stock},growth:target(p,'grain')/target({...p,pop:PORTS[p.id].pop},'grain')}
+  const report={hour:w.hour,stock:{...p.stock},...p.fair?{fair:true}:{},growth:target(p,'grain')/target({...p,pop:PORTS[p.id].pop},'grain')}
   hear(w,company,p.id,report)
   p.news[p.id]=report
   // Quayside talk goes both ways, but only about the same sea.
@@ -77,7 +77,7 @@ export function observe(w,company,p) {
   for(const [id,r] of Object.entries(w.reports[company]||{})) if(PORTS[id].sea===PORTS[p.id].sea) if(!p.news[id]||p.news[id].hour<r.hour) p.news[id]=r
 }
 // The market as that report described it, usable by the ordinary quote functions.
-export const remembered=(id,report)=>({id,stock:report.stock,pop:Math.round(PORTS[id].pop*report.growth)})
+export const remembered=(id,report)=>({id,stock:report.stock,fair:!!report.fair,pop:Math.round(PORTS[id].pop*report.growth)})
 export const visible=(w,id)=>whereabouts(w)===id||built(portOf(w,id),'warehouse')||w.ships.some(s=>s.owner==='you'&&s.port===id)
 
 // Sight from a deck, shorter in the dark. An informer tells of raiders wherever they are.
@@ -147,7 +147,12 @@ export const draught=(s,load=loadOf(s))=>Math.round((HULLS[s.hull].draught[0]+HU
 const known=(w,s)=>s.owner==='you'?Object.keys(w.charts):s.owner==='client'?PASSAGE_IDS:w.published
 const feetOf=(w,s,id)=>s.owner==='you'?w.charts[id].feet:w.depths[id]
 // Ports a ship in need can make for: open water, no river to feel its way up, no ice, no old quarrel.
-export const havens=(w,s)=>Object.keys(MOUTH).filter(id=>!PORTS[id].up&&!frozen(w.hour,...MOUTH[id])&&(s.owner!=='you'||portOf(w,id).standing>-40))
+export const yearOf=w=>new Date(Date.UTC(1550,2,1,w.hour)).getUTCFullYear()
+// The hulls of a people that this year's yards can already build.
+const buildable=(w,list)=>list.filter(id=>!(HULLS[id].from>yearOf(w)))
+export const traders=(w,port)=>buildable(w,FLEETS[PORTS[port].culture].trade)
+export const warships=(w,flag,n)=>{ const list=buildable(w,FLEETS[PORTS[w.ports.find(p=>PORTS[p.id].flag===flag)?.id]?.culture??'latin'].war); return Array.from({length:n},(_,i)=>list[Math.min(i,list.length-1)]) }
+export const havens=(w,s)=>w.ports.map(p=>p.id).filter(id=>!PORTS[id].up&&!frozen(w.hour,...MOUTH[id],HULLS[s.hull].ice)&&(s.owner!=='you'||portOf(w,id).standing>-40))
 // Passages this ship may plan to use. A whole squadron needs the water of its deepest keel.
 const keel=(w,s)=>Math.max(draught(s),...consorts(w,s).map(o=>draught(o)))
 // One already inside a passage can always go on.
@@ -170,6 +175,8 @@ export function estimate(w,s,points) {
   }
   return {hours,length,wary:length?wary/length:0}
 }
+// A harbor asks more of a captain it does not know.
+export const strangers=p=>p.standing<10&&p.flag!=='you'?CULTURES[PORTS[p.id].culture].strangers:1
 // Ports that ask no dues, after what was done with the finished map.
 const KEEPERS=Object.values(SHEETS).map(s=>s.port)
 export const welcome=(w,id)=>portOf(w,id).treaty||flagOf(w,id)==='you'||(w.atlas.end==='senate'?flagOf(w,id)==='venice':w.atlas.end==='burn'&&KEEPERS.includes(id))||id==='ragusa'&&ended(w,'marojevic','feed','rahel')||['mozambique','luanda','elmina'].includes(id)&&ended(w,'almeida','truth','ines')
@@ -179,13 +186,13 @@ export function quote(w,s,to,style='direct') {
   const path=route(from,goal,style,keelDeep,open)
   if(!path) return null
   const {hours,length,wary}=estimate(w,s,path.points)
-  const iced=s.port&&frozen(w.hour,...MOUTH[s.port])||frozen(w.hour+hours,...goal)
+  const won=HULLS[s.hull].ice,iced=s.port&&frozen(w.hour,...MOUTH[s.port],won)||frozen(w.hour+hours,...goal,won)
   const most=HULLS[s.hull].days*24
   // Provision half as long again as the forecast plus two days.
   const want=Math.min(most,Math.ceil(hours*1.5+48))
   const add=s.port?Math.max(0,want-s.stores):0
   const stores=Math.ceil(add/24*HULLS[s.hull].crew/11)
-  const dues=!s.port||leads(portOf(w,s.port),s.owner)||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14))
+  const dues=!s.port||leads(portOf(w,s.port),s.owner)||s.owner==='you'&&welcome(w,s.port)?0:Math.ceil(HULLS[s.hull].cap/(s.owner==='you'&&w.offices[s.port]?28:14)*(s.owner==='you'?strangers(portOf(w,s.port)):1))
   const typical=length/(HULLS[s.hull].speed*.66)
   return {points:path.points,length,hours,low:Math.round(Math.min(hours,typical)*.9),high:Math.round(Math.max(hours,typical)*1.2),wary,add,
     stores,dues,fee:stores+dues,wages:Math.round(HULLS[s.hull].wage*hours/24),iced,uses:open.filter(id=>path.points.some((p,i)=>i&&!jump(p,path.points[i-1])&&crosses(path.points[i-1],p,id))),short:!s.port&&s.stores<hours}
@@ -252,7 +259,7 @@ export function removeShip(w,s) {
     const deck=mine(w).find(o=>o.port&&!o.captain)
     w.you.ship=deck?.id??null
     const open=havens(w,s)
-    const list=open.length?open:Object.keys(MOUTH)
+    const list=open.length?open:w.ports.map(p=>p.id)
     w.you.port=deck?null:list.reduce((a,b)=>distance([s.x,s.y],MOUTH[b])<distance([s.x,s.y],MOUTH[a])?b:a)
     note(w,'rescued',{ship:s.name,port:deck?.port??w.you.port})
     chronicle(w,'rescued',{ship:s.name,port:deck?.port??w.you.port})

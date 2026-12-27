@@ -64,12 +64,7 @@ wind.trade|信风|信風|Trade wind|貿易風|Alisios
 wind.westerly|西风|西風|Westerlies|偏西風|Vientos del oeste
 wind.monsoon|季风|季風|Monsoon|季節風|Monzón
 sea.adriatic|亚得里亚海|亞得里亞海|Adriatic|アドリア海|Adriático
-sea.levant|地中海|地中海|Mediterranean|地中海|Mediterráneo
-sea.atlantic|北大西洋|北大西洋|Atlantic Europe|大西洋ヨーロッパ|Europa atlántica
 sea.africa|几内亚与刚果|幾內亞與剛果|Guinea and Kongo|ギニアとコンゴ|Guinea y Congo
-sea.india|印度洋|印度洋|Indian Ocean|インド洋|Océano Índico
-sea.indies|西印度与巴西|西印度與巴西|Indies and Brazil|西インドとブラジル|Indias y Brasil
-sea.isles|香料群岛|香料群島|Spice Islands|香料諸島|Islas de las Especias
 sea.cathay|中国海|中國海|China Seas|シナ海|Mares de China
 nav.guild|商会|商會|Company|商会|Compañía
 view.sea|本海域|本海域|This sea|この海|Este mar
@@ -179,7 +174,7 @@ policy.even|常税|常稅|Even tax|通常|Impuesto medio
 policy.high|重税|重稅|High tax|重税|Impuesto alto
 seatYield|每周 {n}。轻税让人口增长更快，重税会损声望。|每週 {n}。輕稅讓人口增長更快，重稅會損聲望。|{n} a week. Low tax draws settlers. High tax costs standing, and the seat with it.|毎週 {n}。減税は人口を増やし、重税は声望を下げる。|{n} a la semana. El impuesto bajo atrae vecinos; el alto cuesta reputación.
 feast|设宴款待全城 −{n}|設宴款待全城 −{n}|Hold a feast −{n}|町に宴を開く −{n}|Dar un banquete −{n}
-feastNote|用市场上的 12 件谷物和 8 件葡萄酒，声望 +7，六十天一次。|用市場上的 12 件穀物和 8 件葡萄酒，聲望 +7，六十天一次。|Takes 12 grain and 8 wine from the market. Standing +7, once in sixty days.|市場の穀物12とワイン8を使う。声望+7、六十日に一度。|Usa 12 de grano y 8 de vino del mercado. Reputación +7, una vez cada sesenta días.
+feastNote|用市场上的{goods}，声望 +7，六十天一次。|用市場上的{goods}，聲望 +7，六十天一次。|Takes {goods} from the market. Standing +7, once in sixty days.|市場の{goods}を使う。評判+7、六十日に一度。|Usa {goods} del mercado. Reputación +7, una vez cada sesenta días.
 classes|各阶层的满足程度|各階層的滿足程度|How well each household is supplied|各層の満足度|Abastecimiento de cada clase
 class.poor|平民|平民|Labourers|庶民|Jornaleros
 class.middle|匠人|匠人|Artisans|職人|Artesanos

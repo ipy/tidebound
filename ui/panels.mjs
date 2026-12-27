@@ -1,12 +1,12 @@
 // Pure functions from world and interface state to markup. No DOM access, so tests can render every panel.
-import {GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsOf,listed,TREKS,VALUE,MATES,MATE_IDS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
+import {GOOD_IDS,PORTS,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,VALUE,MATES,MATE_IDS,SHEETS,SHEET_IDS,RANKS,PASSAGES,MAPMAKERS,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
 import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
 import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
-import {step,tribute,feastCost,trekPlan} from '../sim/region/world.mjs'
+import {step,tribute,feastCost,feastOf,trekPlan} from '../sim/region/world.mjs'
 import {progress} from '../sim/region/renown.mjs'
 import {goalPort} from '../sim/region/story.mjs'
-import {portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen} from '../sim/region/core.mjs'
+import {portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers} from '../sim/region/core.mjs'
 export {sight,seen}
 import {soundable} from '../sim/region/passages.mjs'
 import {mood} from '../sim/region/houses.mjs'
@@ -19,6 +19,7 @@ import {active,standing as afoot} from '../sim/region/assault.mjs'
 import {languages} from './languages.mjs'
 import {portrait,plate,vignette} from './faces.mjs'
 import {pic} from './pictures.mjs'
+import {portraitOf} from './hulls.mjs'
 
 export const PANELS=['market','chart','fleet','works','guild','jobs','log','menu']
 const paths={
@@ -37,7 +38,8 @@ export const dater=lang=>{
   const plain=new Intl.DateTimeFormat(lang,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'})
   const brief=new Intl.DateTimeFormat(lang,{timeZone:'UTC',month:'short',day:'numeric'})
   const at=h=>new Date(Date.UTC(1550,2,1,Math.floor(h)))
-  return {full:h=>plain.format(at(h)),brief:h=>brief.format(at(h))}
+  const month=new Intl.DateTimeFormat(lang,{timeZone:'UTC',month:'long'})
+  return {month:h=>month.format(at(h)),full:h=>plain.format(at(h)),brief:h=>brief.format(at(h))}
 }
 // A paid informer names the raiders of the home sea.
 export function kit(w,ui,t,dates) {
@@ -52,6 +54,11 @@ export function kit(w,ui,t,dates) {
   const pick=(key,options,name,value=ui[key])=>`<select id="sel-${key}" data-set="${key}" aria-label="${esc(name)}">${options.map(([v,l,dead])=>Array.isArray(l)?`<optgroup label="${esc(v)}">${l.map(o=>`<option value="${esc(o[0])}"${o[0]===value?' selected':''}>${o[1]}</option>`).join('')}</optgroup>`:`<option value="${esc(v)}"${v===value?' selected':''}${off(dead)}>${l}</option>`).join('')}</select>`
   const bar=(name,value,most,warn=.4)=>`<span class="bar${value/most<warn?' low':''}" title="${name}"><small>${name}</small><i><b style="width:${Math.round(100*Math.max(0,Math.min(1,value/most)))}%"></b></i><small>${Math.round(value)}</small></span>`
   return {w,ui,t,dates,cash,here,flag,act,set,pick,bar}
+}
+// What a stranger should know about trading here: the fair, and what the harbor asks of an unknown captain.
+function customs({w,t,dates},p) {
+  const {fair,strangers:rate}=CULTURES[PORTS[p.id].culture],goods=fair.goods.map(g=>t('good.'+g)).join(', ')
+  return `<p class="hint">${p.fair?`<b>${t('fair',{port:t('port.'+p.id),goods})}</b>`:t('fairWhen',{month:dates.month(nextFair(PORTS[p.id].culture,Math.floor(w.hour/24))*24),goods})}${rate>1&&strangers(p)>1?' '+t('strangers',{n:rate}):''}</p>`
 }
 // Ports under the name of their sea, nearest sea first.
 const bySea=(t,ids,home)=>[...SEAS].sort((a,b)=>(b===home)-(a===home)).map(sea=>[t('sea.'+sea),ids.filter(id=>PORTS[id].sea===sea).map(id=>[id,t('port.'+id)])]).filter(g=>g[1].length)
@@ -83,7 +90,7 @@ export function bestLoads(from,to,room,funds) {
 }
 
 // The port whose works are on the table.
-export const planned=(w,ui)=>ui.site&&visible(w,ui.site)?ui.site:whereabouts(w)||PORT_IDS.find(id=>visible(w,id))
+export const planned=(w,ui)=>ui.site&&visible(w,ui.site)?ui.site:whereabouts(w)||w.ports.find(p=>visible(w,p.id))?.id
 
 const views={
   market(k) {
@@ -91,7 +98,7 @@ const views={
     const docked=mine(w).filter(s=>s.port),ship=docked.find(s=>s.id===ui.trader)||docked.find(s=>s.id===w.you.ship)||docked.find(s=>s.port===here)||null
     const at=ship?.port??here
     const known=id=>{ const r=w.reports.you[id]; return visible(w,id)?portOf(w,id):remembered(id,r) }
-    const others=PORT_IDS.filter(id=>id!==at&&w.reports.you[id])
+    const others=w.ports.map(p=>p.id).filter(id=>id!==at&&w.reports.you[id])
     const to=others.includes(ui.to)?ui.to:others.find(id=>at&&PORTS[id].sea===PORTS[at].sea)??others[0]
     const away=known(to),age=visible(w,to)?t('live'):t('seen',{date:dates.brief(w.reports.you[to].hour)})
     const compare=`<label class="row"><span>${t('elsewhere')}</span>${k.pick('to',bySea(t,others,at&&PORTS[at].sea),t('destination'),to)}<small>${age}</small></label>`
@@ -126,13 +133,13 @@ const views={
     }).join('')}</tbody></table>`:''
     return `<div class="tools">${docked.length>1?`<label class="row">${k.pick('trader',docked.map(s=>[s.id,`${esc(s.name)} · ${t('port.'+s.port)}`]),t('nav.fleet'),ship?.id)}</label>`:''}
       <div class="row"><span>${t('batch')}</span><span class="seg">${lots.map(n=>k.set(n==='max'?t('max'):n,'lot',n,{on:String(ui.lot)===String(n)})).join('')}</span>${ship?`<small>${t('hold')} ${loadOf(ship)} / ${capacity(ship)}</small>`:''}</div>${compare}</div>
-      ${wait}<table class="goods trade"><thead><tr><th>${t('onShore')}</th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}<p class="hint">${t('marketNote')}</p>`
+      ${wait}<table class="goods trade"><thead><tr><th>${t('onShore')}</th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}${customs(k,p)}<p class="hint">${t('marketNote')}</p>`
   },
   chart(k) {
     const {w,ui,t,dates}=k
-    if(!k.flag&&!mine(w).length) return `<p>${t('passageNote')}</p><div class="stack">${portsOf(PORTS[k.here].sea).filter(id=>id!==k.here).map(id=>k.act(t('passage',{to:t('port.'+id)}),{type:'passage',to:id})).join('')}</div>`
+    if(!k.flag&&!mine(w).length) return `<p>${t('passageNote')}</p><div class="stack">${portsIn(w,PORTS[k.here].sea).filter(id=>id!==k.here).map(id=>k.act(t('passage',{to:t('port.'+id)}),{type:'passage',to:id})).join('')}</div>`
     const s=mover(w,ui),wide=!inAdriatic(s.x,s.y)
-    const zoom=`<span class="seg even">${['sea','world'].map(id=>`<button id="view-${id}" data-ui="view" data-value="${id}">${t('view.'+id)}</button>`).join('')}</span><label class="row"><span>${t('destination')}</span>${k.pick('to',[['','·'],...bySea(t,PORT_IDS.filter(id=>id!==s.port),PORTS[s.port??nearestPort(s.x,s.y)].sea)],t('destination'),ui.at?'':ui.to??'')}</label>`
+    const zoom=`<span class="seg even">${['sea','world'].map(id=>`<button id="view-${id}" data-ui="view" data-value="${id}">${t('view.'+id)}</button>`).join('')}</span><label class="row"><span>${t('destination')}</span>${k.pick('to',[['','·'],...bySea(t,w.ports.map(p=>p.id).filter(id=>id!==s.port),PORTS[s.port??nearestPort(s.x,s.y)].sea)],t('destination'),ui.at?'':ui.to??'')}</label>`
     const list=mine(w).length>1?`<label class="row">${k.pick('mover',mine(w).map(o=>[o.id,`${esc(o.name)} · ${place(w,o,t)}`]),t('nav.fleet'),s.id)}</label>`:''
     const now=zoom+(list?'':`<p class="route"><b>${esc(s.name)}</b> · ${place(w,s,t)} · ${t('draught',{n:draught(s)})}</p>`)
     const ahead=wide?`<p class="hint">${t('seasons')}</p>`:`<p class="hint">${t('forecast',{wind:t('wind.'+w.weather.next),n:t('hours',{n:Math.max(1,w.weather.until-w.hour)})})}</p>`
@@ -177,10 +184,10 @@ const views={
         ${k.act(t('sellShip',{n:shipValue(s)}),{type:'sellShip',ship:s.id},{ask:t('sellSure',{ship:s.name})})}`:''}${s.order?k.act(t('cancelOrder'),{type:'order',ship:s.id,stops:null},{key:'cancel-'+s.id}):''}</div>
         ${near&&(PORTS[s.port].sells.length||built(portOf(w,s.port),'ropeyard'))?`<details${ui.refit?' open':''}><summary id="set-refit" data-toggle="refit">${t('refits')}</summary>${Object.entries(REFITS).filter(([id])=>!s.refit.includes(id)).map(([id,r])=>k.act(`${t('refit.'+id)} −${refitCost(w,s,r)}`,{type:'refit',ship:s.id,kind:id})).join('')}</details>`:''}
         ${s.captain&&!s.join?orders(k,s):''}`
-      return `<article class="${open?'open':''}"><button class="name" id="set-ship-${s.id}" data-set="ship" data-value="${s.id}" aria-expanded="${open}">${pic(s.hull)}<span><b>${esc(s.name)}</b><small>${t('hull.'+s.hull)}${lead?' · '+t('flagship'):''}<br>${place(w,s,t)}</small></span></button>${detail}</article>`
+      return `<article class="${open?'open':''}"><button class="name" id="set-ship-${s.id}" data-set="ship" data-value="${s.id}" aria-expanded="${open}">${portraitOf(s.hull)}<span><b>${esc(s.name)}</b><small>${t('hull.'+s.hull)}${lead?' · '+t('flagship'):''}<br>${place(w,s,t)}</small></span></button>${detail}</article>`
     }).join('')
     const sells=here?PORTS[here].sells:[]
-    const yard=here?`<h3>${t('yard')}</h3>${sells.length?sells.map(h=>`<article class="ware">${pic(h)}<div><p><b>${t('hull.'+h)}</b> <small>${t('hold')} ${HULLS[h].cap} · ${t('guns')} ${HULLS[h].guns} · ${t('crew')} ${HULLS[h].crew} · ${t('speed')} ${t('knots',{n:HULLS[h].speed})}</small></p><p class="hint">${t('hullNote.'+h)}</p>${k.act(`${t('buy')} −${HULLS[h].price}`,{type:'buyShip',hull:h})}</div></article>`).join(''):`<p class="hint">${t('yardNone')}</p>`}`:''
+    const yard=here?`<h3>${t('yard')}</h3>${sells.length?sells.map(h=>`<article class="ware">${portraitOf(h)}<div><p><b>${t('hull.'+h)}</b> <small>${t('hold')} ${HULLS[h].cap} · ${t('guns')} ${HULLS[h].guns} · ${t('crew')} ${HULLS[h].crew} · ${t('speed')} ${t('knots',{n:HULLS[h].speed})}</small></p><p class="hint">${t('hullNote.'+h)}</p>${k.act(`${t('buy')} −${HULLS[h].price}`,{type:'buyShip',hull:h})}</div></article>`).join(''):`<p class="hint">${t('yardNone')}</p>`}`:''
     const books=w.ledger.length?`<h3>${t('ledger')}</h3>${w.ledger.slice(-6).reverse().map(l=>`<p class="entry"><b class="${l.net>=0?'gain':'loss'}">${signed(l.net)}</b> ${esc(l.ship)} · ${l.from?t('port.'+l.from):''} → ${l.to?t('port.'+l.to):t('atSea')} · ${t('days',{n:l.days})}<small>${t('ledgerCols',l)}${l.days?` · ${t('perDay',{n:signed(Math.round(l.net/Math.max(1,l.days)))})}`:''}</small></p>`).join('')}`:''
     return `${cards}<p class="hint">${t('stance')}</p><span class="seg even">${['evade','fight'].map(id=>`<button id="stance-${id}" data-cmd='{"type":"stance","stance":"${id}"}'${press(w.stance===id)}>${t('stance.'+id)}</button>`).join('')}</span>${here&&k.flag?.owner==='you'?levy(k):''}${yard}${books}`
   },
@@ -188,7 +195,7 @@ const views={
     const {w,ui,t}=k
     const id=planned(w,ui)
     if(!id) return `<p>${t('atSea')}</p>`
-    const p=portOf(w,id),open=PORT_IDS.filter(id=>visible(w,id))
+    const p=portOf(w,id),open=w.ports.map(p=>p.id).filter(id=>visible(w,id))
     const lot=ui.plot===null?undefined:/^\d+$/.test(ui.plot)?Number(ui.plot):ui.plot,b=p.works.find(o=>o.lot===lot)
     if(ui.work) return bar(k,p,ui.work,lot)
     const mans=o=>BUILDINGS[o.type].hands,made=o=>Math.round(BUILDINGS[o.type].recipe[1]*manned(p,o)*yields(p,o.type,o.lot)*10)/10
@@ -206,7 +213,7 @@ const views={
     const short=Object.keys(mood).flatMap(rank=>wants(p,rank)).sort((a,b)=>p.stock[a]/target(p,a)-p.stock[b]/target(p,b)).slice(0,3).map(g=>t('good.'+g)).join(', ')
     const now=pulse(p),grown=Math.round((p.pop/PORTS[id].pop-1)*100)
     const homes=`<p class="pulse ${now}">${t('pulse.'+now,{what:short})}</p><h3>${t('classes')}</h3><div class="ranks">${Object.entries(mood).map(([rank,v])=>`<div>${k.bar(t('class.'+rank),v*100,100)}<small class="hint">${lacks(rank)?t('class.lacks',{what:lacks(rank)}):'✓'}</small></div>`).join('')}</div>`
-    const civic=`<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote')}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
+    const civic=`<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote',{goods:Object.entries(feastOf(id)).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
     const permit=id===FOUNDING?w.charter?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:!may?`<p class="hint">${t('buildStanding')}</p>`:''
     return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+p.flag)}</p>
       <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})} (${t('since',{n:signed(grown)})}) · ${t('quay',{n:Math.round(p.trade)})} · ${t('standing',{n:Math.round(p.standing)})} · ${t('berths',{n:p.berths.length})}</p>${b?'':supplier(w,t,p)}${permit}${b?k.set(t('allWorks'),'plot',String(lot),{on:false})+detail:homes.slice(0,homes.indexOf('<h3>'))+detail+own+(lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic)}`
@@ -423,9 +430,9 @@ function charts(k) {
 }
 const stopSea=(ui,s)=>ui.stopSea||PORTS[s.port??nearestPort(s.x,s.y)].sea
 function orders(k,s) {
-  const {ui,t}=k,plan=ui.plans[s.id]||s.order||{stops:[],reserve:100,margin:10,style:'direct'}
+  const {w,ui,t}=k,plan=ui.plans[s.id]||s.order||{stops:[],reserve:100,margin:10,style:'direct'}
   const cmd={type:'order',ship:s.id,stops:plan.stops,reserve:plan.reserve,margin:plan.margin,style:plan.style}
-  return `<h3>${t('orders')}</h3><p class="hint">${t('orderHint')} ${t('orderSupply')}</p><label class="row"><span>${t('destination')}</span>${k.pick('stopSea',SEAS.map(sea=>[sea,t('sea.'+sea)]),t('orders'),stopSea(ui,s))}</label><div class="stops">${PORT_IDS.filter(id=>plan.stops.includes(id)||PORTS[id].sea===stopSea(ui,s)).map(id=>{ const n=plan.stops.indexOf(id); return `<button id="stop-${s.id}-${id}" data-stop="${id}" data-ship="${s.id}"${press(n>=0)}>${n>=0?`<b>${n+1}</b> `:''}${t('port.'+id)}</button>` }).join('')}</div>
+  return `<h3>${t('orders')}</h3><p class="hint">${t('orderHint')} ${t('orderSupply')}</p><label class="row"><span>${t('destination')}</span>${k.pick('stopSea',SEAS.map(sea=>[sea,t('sea.'+sea)]),t('orders'),stopSea(ui,s))}</label><div class="stops">${w.ports.map(p=>p.id).filter(id=>plan.stops.includes(id)||PORTS[id].sea===stopSea(ui,s)).map(id=>{ const n=plan.stops.indexOf(id); return `<button id="stop-${s.id}-${id}" data-stop="${id}" data-ship="${s.id}"${press(n>=0)}>${n>=0?`<b>${n+1}</b> `:''}${t('port.'+id)}</button>` }).join('')}</div>
     <label class="row"><span>${t('reserve')}</span><input type="number" min="0" max="999999" step="50" id="reserve-${s.id}" data-plan="reserve" data-ship="${s.id}" value="${plan.reserve}"></label>
     <label class="row"><span>${t('margin')} %</span><input type="number" min="0" max="200" step="5" id="margin-${s.id}" data-plan="margin" data-ship="${s.id}" value="${plan.margin}"></label>
     <span class="seg">${['direct','coastal','wide'].map(id=>`<button id="way-${s.id}-${id}" data-way="${id}" data-ship="${s.id}"${press(plan.style===id)}>${t('style.'+id)}</button>`).join('')}</span>

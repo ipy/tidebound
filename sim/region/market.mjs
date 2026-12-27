@@ -1,5 +1,5 @@
 // Marginal quotes, physical stock and town life.
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,STAPLES,BUILDINGS,RIVALS,rangeOf,trades,worksAt} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,STAPLES,fairNow,BUILDINGS,RIVALS,rangeOf,trades,worksAt} from './data.mjs'
 import {anyone} from './seats.mjs'
 import {housing,spot,leave} from './ground.mjs'
 
@@ -16,7 +16,7 @@ export const unit=(good,stock,normalStock)=>{
   const r=stock/normalStock
   return GOODS[good].base*(.5+2/(1+1.6*r+.9*r*r))
 }
-const worth=(p,good)=>PORTS[p.id].worth[good]??1
+const worth=(p,good)=>(PORTS[p.id].worth[good]??1)*(p.fair&&CULTURES[PORTS[p.id].culture].fair.goods.includes(good)?1.3:1)
 export const buyAt=(p,good,stock=p.stock[good])=>Math.ceil(worth(p,good)*unit(good,stock,target(p,good)))
 export const sellAt=(p,good,stock=p.stock[good])=>Math.floor(HOLD_BACK*worth(p,good)*unit(good,stock+1,target(p,good)))
 // Positive quantity is a purchase cost, negative quantity is sale proceeds.
@@ -75,6 +75,7 @@ const coasters=(w,p)=>(p.id==='zara'||p.id==='spalato')&&anyone(w,o=>o.story.sol
 export const glut=(p,good)=>p.stock[good]>=2.2*target(p,good)
 export function townDay(w,p) {
   const day=Math.floor(w.hour/24),g=growth(p),flow=w.flow
+  p.fair=fairNow(PORTS[p.id].culture,day)
   for(const recipe of PORTS[p.id].makes) {
     const [good,rate,inputs]=recipe
     if(p.stock[good]>=2.6*target(p,good)) continue

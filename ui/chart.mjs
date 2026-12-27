@@ -8,7 +8,7 @@ import {MOUTH,wind,isSea,inAdriatic,X0,Y0,CH,GROWS,EAST,TURN,jump,frozen} from '
 
 const INK='#3d2c1c',SX=EAST-X0,SY=GROWS*CH,TOP=Y0
 const ROSES=[[118,140],[252,262],project(30,-42),project(-22,-12),project(-24,78),project(12,64),project(16,132),project(38,16),project(8,205),project(-18,250)]
-const SEAS={atlantic:[36,-38],levant:[33.7,19],africa:[-15,-12],india:[-9,75],indies:[4,-36],isles:[-14,110],cathay:[23,136],pacific:[4,215]}
+const SEAS={atlantic:[38,-38],levant:[33.8,24],tyrrhene:[39.8,6.5],euxine:[43.6,34.5],north:[62.5,-6],africa:[-13,-8],zanj:[-9,52],arabia:[14.5,58],india:[1,83],indies:[25,-60],brazil:[-15,-24],isles:[-12,112],cathay:[21,137],nippon:[37,150],pacific:[4,215]}
 const outline=(rings,k)=>{ const p=new Path2D(); for(const r of rings) { for(let i=0;i<r.length;i+=2) p[i?'lineTo':'moveTo'](r[i]/k,r[i+1]/k); p.closePath() } return p }
 export function createChart(canvas,{onPort,onSea,onShip,skin}) {
   const g=canvas.getContext('2d'),fine=outline(COAST,10),globe=outline(GLOBE,1)
@@ -113,7 +113,7 @@ export function createChart(canvas,{onPort,onSea,onShip,skin}) {
     if(w.cache) { const [x,y]=on(...w.cache); g.strokeStyle='#a8351f'; g.lineWidth=4; g.beginPath(); g.moveTo(x-8,y-8); g.lineTo(x+8,y+8); g.moveTo(x+8,y-8); g.lineTo(x-8,y+8); g.stroke() }
     const right=Math.min(W,left+SX*scale),foot=Math.min(H-(phone?0:86),top+SY*scale),edge=Math.max(0,left)
     const taken=[[edge,foot-64,edge+150,foot]],free=b=>b[0]>2&&b[2]<W-2&&!taken.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])
-    const order=[...PORT_IDS].sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)
+    const order=w.ports.map(p=>p.id).sort((a,b)=>(b===to)-(a===to)||(b===flagship?.port)-(a===flagship?.port)||marks.includes(b)-marks.includes(a)||PORTS[b].pop-PORTS[a].pop)
     const spots=order.map(id=>[id,...on(...MOUTH[id])]).filter(([,x,y])=>x>-20&&y>-20&&x<W+20&&y<H+20)
     const dot=near?6.5:phone?4.2:5
     for(const [,x,y] of spots) taken.push([x-dot,y-dot,x+dot,y+dot])

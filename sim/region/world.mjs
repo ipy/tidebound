@@ -1,16 +1,16 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,FAR,VALUE,MAPMAKERS,TREKS,MATES,MATE_IDS,MATE_WAGE,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING,wrap,jump,TURN,frozen,PASSAGE_IDS} from './nav.mjs'
 import {sound,soundHour,buyChart,sellChart,shiftSands,touch,openPort} from './passages.mjs'
-import {townDay,make,target,buyAt,sellAt,growth,manned,glut,USUAL} from './market.mjs'
+import {townDay,make,target,buyAt,sellAt,growth,manned,glut,USUAL,total} from './market.mjs'
 import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,gap,esteem,landed,leads} from './core.mjs'
-import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,valueOf,lull} from './agents.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
+import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,PACK,valueOf,lull} from './agents.mjs'
 import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
 import {sit,everyone,common,seatOf,foreign,holder,anyone,isSeat,waiting,together} from './seats.mjs'
@@ -28,7 +28,7 @@ export function start(seed=1550) {
     charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
     mates:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}
-  w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,berths:Array(PORTS[id].berths).fill(0),
+  w.ports=PORT_IDS.map(id=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,fair:fairNow(PORTS[id].culture,0),berths:Array(PORTS[id].berths).fill(0),
     houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},let:{want:0,held:0},brought:{},news:{},flag:PORTS[id].flag,treaty:false,held:null,levied:0,guard:{men:0,full:0}}))
   for(const p of w.ports) p.guard.men=p.guard.full=coast.garrison(p)
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
@@ -51,8 +51,8 @@ export function start(seed=1550) {
 }
 function addRaider(w,water,quiet) {
   const cove=route(water.at,water.at).points[0]
-  const s=newShip(w,'raider','fusta',water.id,cove)
-  Object.assign(s,{base:water.id,cove,quiet:w.hour+quiet,stores:1e6})
+  const s=newShip(w,'raider',water.hull,water.id,cove)
+  Object.assign(s,{crew:PACK,base:water.id,cove,quiet:w.hour+quiet,stores:1e6})
 }
 
 // ---- time ----
@@ -68,7 +68,7 @@ function weatherHour(w) {
 }
 function strain(w,s,air,sail) {
   if(air.knots<=28||sail===0&&air.knots<36) return
-  const force=(air.knots-28)*(sail===2?.075:.026)*(inLee(s.x,s.y)?.45:1)*(beaconNear(w,s.x,s.y)?.6:1)
+  const force=(air.knots-28)*(sail===2?.075:.026)*(inLee(s.x,s.y)?.45:1)*(beaconNear(w,s.x,s.y)?.6:1)*(HULLS[s.hull].storm??1)
   s.hp=Math.max(0,s.hp-force)
   s.rig=Math.max(5,s.rig-force*1.5)
 }
@@ -103,7 +103,7 @@ function sailHour(w,s) {
     if(!s.voyage) setSail(w,s,nearestPort(s.x,s.y,havens(w,s)),'direct')
   }
   // Ice, or a bottom nearer than the chart says, ends the hour.
-  if(frozen(w.hour,s.x,s.y)) {
+  if(frozen(w.hour,s.x,s.y,HULLS[s.hull].ice)) {
     const free=openPort(w,s)
     if(s.owner==='you'&&s.voyage?.to!==free) note(w,'ice',{ship:s.name,ref:s.id,port:free})
     // Boats and ice saws win back the open lead a ship came in by.
@@ -118,7 +118,7 @@ function sailHour(w,s) {
       // Check the whole hour's track, not only its end.
       const clear=[.25,.5,.75,1].every(t=>isSea(s.x+(x-s.x)*t,s.y+(y-s.y)*t))
       if(clear) { const [a,b,turn]=wrap(x,y); s.x=a; s.y=b; s.lap=(s.lap||0)+turn }
-      else { s.helm.sail=0; s.hp=Math.max(0,s.hp-2); note(w,'aground',{ship:s.name,ref:s.id}) }
+      else { s.helm.sail=0; s.hp=Math.max(0,s.hp-2*(HULLS[s.hull].ground??1)); note(w,'aground',{ship:s.name,ref:s.id}) }
     }
     strain(w,s,air,s.helm.sail)
   } else if(s.voyage) {
@@ -557,7 +557,7 @@ const commands={
     need(!s.captain||!s.order||s.order.why,'ordered')
     if(s.cast&&to===undefined&&at===undefined) { s.cast=null; return }
     const goal=to??at
-    need(PORT_IDS.includes(goal)||(Array.isArray(goal)&&goal.length===2&&goal.every(Number.isFinite)&&isSea(...goal)),'input')
+    need(w.ports.some(p=>p.id===goal)||(Array.isArray(goal)&&goal.length===2&&goal.every(Number.isFinite)&&isSea(...goal)),'input')
     need(s.owner!=='client'||goal===s.voyage?.to,'client')
     need(goal!==s.port,'here')
     const line=consorts(w,s)
@@ -606,7 +606,7 @@ const commands={
   buyShip(w,{hull}) {
     const at=whereabouts(w)
     need(at,'atSea')
-    need(PORTS[at].sells.includes(hull),'yard')
+    need(PORTS[at].sells.includes(hull),'yard'); need(!(HULLS[hull].from>yearOf(w)),'later')
     need(w.companies.you.cash>=HULLS[hull].price,'cash')
     need(mine(w).length<24,'busy')
     w.companies.you.cash-=HULLS[hull].price
@@ -643,7 +643,7 @@ const commands={
     if(!stops) { s.order=null; return }
     need(!s.join,'joined')
     need(s.captain,'captain')
-    need(Array.isArray(stops)&&stops.length>1&&stops.length<6&&stops.every(id=>PORT_IDS.includes(id))&&stops.every((id,i)=>id!==stops[(i+1)%stops.length]),'stops')
+    need(Array.isArray(stops)&&stops.length>1&&stops.length<6&&stops.every(id=>w.ports.some(p=>p.id===id))&&stops.every((id,i)=>id!==stops[(i+1)%stops.length]),'stops')
     need(new Set(stops).size===stops.length,'stops')
     need(Number.isSafeInteger(reserve)&&reserve>=0&&reserve<=999999&&Number.isSafeInteger(margin)&&margin>=0&&margin<=200,'input')
     need(['direct','coastal','wide'].includes(style),'input')
@@ -706,8 +706,8 @@ const commands={
   deliver(w,{contract,ship}) { deliver(w,contract,ship??w.you.ship) },
   passage(w,{to}) {
     need(!mine(w).length&&!w.you.ship&&w.you.port,'ship')
-    need(PORT_IDS.includes(to)&&to!==w.you.port&&PORTS[to].sea===PORTS[w.you.port].sea&&portOf(w,to).standing>-40,'input')
-    const s=newShip(w,'client','marciliana',freshName(w),MOUTH[w.you.port],w.you.port)
+    need(w.ports.some(p=>p.id===to)&&to!==w.you.port&&PORTS[to].sea===PORTS[w.you.port].sea&&portOf(w,to).standing>-40,'input')
+    const s=newShip(w,'client',traders(w,w.you.port)[1],freshName(w),MOUTH[w.you.port],w.you.port)
     const q=setSail(w,s,to,'coastal')
     s.pay=Math.round(130+q.length*.55)
     s.stores=2000
@@ -717,7 +717,7 @@ const commands={
   errand(w,{to}) {
     const s=docked(w),p=portOf(w,s.port)
     need(w.companies.you.cash<40&&!loadOf(s),'solvent')
-    need(PORT_IDS.includes(to)&&to!==s.port&&PORTS[to].sea===PORTS[s.port].sea&&portOf(w,to).standing>-40,'input')
+    need(w.ports.some(p=>p.id===to)&&to!==s.port&&PORTS[to].sea===PORTS[s.port].sea&&portOf(w,to).standing>-40,'input')
     const q=quote(w,s,to,'coastal'),qty=Math.min(10,roomIn(s))
     need(q,'noRoute')
     const c={id:'c'+ ++w.serial,kind:'freight',port:p.id,to,qty,pay:Math.round(75+q.length*.35),days:30,due:w.hour+720,offer:w.hour,taken:true,ship:s.id}
@@ -909,18 +909,20 @@ const commands={
     need(id,'atSea')
     const p=portOf(w,id)
     need(!(w.feasts[id]>w.hour),'recent'); need(p.standing>-40,'refused')
-    need(p.stock.grain>=FEAST.grain&&p.stock.wine>=FEAST.wine,'stock')
+    const gifts=Object.entries(feastOf(id))
+    need(gifts.every(([g,n])=>p.stock[g]>=n),'stock')
     const cost=feastCost(p)
     need(w.companies.you.cash>=cost,'cash')
     w.companies.you.cash-=cost
-    for(const g of ['grain','wine']) { p.stock[g]-=FEAST[g]; w.flow.used[g]+=FEAST[g] }
+    for(const [g,n] of gifts) { p.stock[g]-=n; w.flow.used[g]+=n }
     w.feasts[id]=w.hour+FEAST.rest*24
     stand(w,id,FEAST.standing)
     note(w,'feasted',{port:id})
   },
   stance(w,{stance}) { need(['evade','fight'].includes(stance),'input'); w.stance=stance }
 }
-export const feastCost=p=>FEAST.price+[...Array(FEAST.grain).keys()].reduce((n,i)=>n+buyAt(p,'grain',Math.max(0,p.stock.grain-i)),0)+[...Array(FEAST.wine).keys()].reduce((n,i)=>n+buyAt(p,'wine',Math.max(0,p.stock.wine-i)),0)
+export const feastOf=id=>CULTURES[PORTS[id].culture].feast
+export const feastCost=p=>FEAST.price+Object.entries(feastOf(p.id)).reduce((sum,[g,n])=>sum+total(p,g,Math.min(n,p.stock[g])),0)
 export const trekPlan=(w,site)=>{ const {days,cost}=TREKS[site],eased=w.mates.wei?.7:1; return {days:Math.round(days*eased),cost:Math.round(cost*eased)} }
 export const tribute=w=>{ const s=flagship(w); return Math.max(60,Math.round(valueOf(s)*.3+Math.min(300,w.companies.you.cash*.06))) }
 // The least a conventional head of house will take. A model cannot go below it.

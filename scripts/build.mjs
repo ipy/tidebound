@@ -3,6 +3,7 @@
 import {build} from 'esbuild'
 import {cpSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
 import {catalog} from '../ui/text.mjs'
+import {later} from '../ui/languages.mjs'
 
 rmSync('dist',{force:true,recursive:true})
 for(const dir of ['text','fonts','licenses','fittings']) mkdirSync('dist/'+dir,{recursive:true})
@@ -34,11 +35,13 @@ function page(file,name,source,sheet) {
   writeFileSync('dist/'+file,html.replace(/\n(?=<)/g,''))
 }
 page('index.html','app','app.mjs','style.css')
-for(const [lang,table] of Object.entries(catalog)) writeFileSync(`dist/text/${lang}.json`,JSON.stringify(table))
+for(const [lang,table] of Object.entries(catalog)) for(const [name,wanted] of [[lang,false],[lang+'-tales',true]])
+  writeFileSync(`dist/text/${name}.json`,JSON.stringify(Object.fromEntries(Object.entries(table).filter(([key])=>later(key)===wanted))))
 cpSync('ui/tower.webp','dist/tower.webp')
 cpSync('ui/minnan.webp','dist/minnan.webp')
 cpSync('ui/paint.webp','dist/paint.webp')
 cpSync('ui/pictures.webp','dist/pictures.webp')
+cpSync('ui/hulls.webp','dist/hulls.webp')
 cpSync('ui/portraits','dist/portraits',{recursive:true})
 cpSync('ui/fittings','dist/fittings',{recursive:true})
 cpSync('ui/harbor.svg','dist/harbor.svg')

@@ -1,7 +1,7 @@
 // Geography, weather and movement. Pure functions over the baked atlas.
 import {CELL,COLS,ROWS,LAND,WIDTH,HEIGHT,project} from './coast.mjs'
 import {X0,Y0,CW,CH,GCOLS as TURNS,GROWS,GLAND} from './globe.mjs'
-import {HULLS,PORTS,RAIDER_WATERS,PASSAGES,ICE} from './data.mjs'
+import {HULLS,RIGS,PORTS,RAIDER_WATERS,PASSAGES,ICE} from './data.mjs'
 
 const land=LAND.slice()
 const cellAt=(x,y)=>x<0||y<0||x>=COLS*CELL||y>=ROWS*CELL?-1:Math.floor(y/CELL)*COLS+Math.floor(x/CELL)
@@ -51,7 +51,9 @@ function garound(i,visit) {
   const south=Math.floor((project(-52,0)[1]-Y0)/CH),warm=Math.floor((project(22,0)[1]-Y0)/CH),west=Math.round((WEST-X0)/CW),east=Math.round((EAST-X0)/CW)
   for(let r=0;r<GROWS;r++) { for(let c=east;c<GCOLS;c++) dry[r*GCOLS+c]||=3; if(r>=south) dry[r*GCOLS+west-1]||=3 }
   // The fine atlas owns the Adriatic, so the coarse one treats that basin as closed.
-  for(let i=0;i<GN;i++) { const j=cellAt(...gcentre(i)); if(j>=0&&(sea[j]||land[j])&&!dry[i]) dry[i]=2 }
+  for(let i=0;i<GN;i++) { const j=cellAt(...gcentre(i)); if(j>=0&&(sea[j]||land[j])&&!dry[i]) dry[i]=2
+    // Off Naples the two atlases show the same water. An island on the fine one closes the wide cell it stands in.
+    else if(j>=0&&!dry[i]) { const [x,y]=gcentre(i); for(let v=-CH/2;v<CH/2;v+=CELL) for(let u=-CW/2;u<CW/2;u+=CELL) { const k=cellAt(x+u,y+v); if(k>=0&&land[k]) dry[i]=1 } } }
   const stack=new Int32Array(GN)
   let top=0
   stack[top++]=gcellAt(-1700,1200); gsea[stack[0]]=1
@@ -260,8 +262,9 @@ const BELTS=[[-62,275,24],[-42,280,23],[-31,200,9],[-20,130,15],[-8,125,14],[0,1
 export const atlas=(x,y)=>({lat:45.9-y/60,lon:12+x/44.1658})
 // Ice shuts northern water by the day of the year.
 const dayOf=hour=>(Math.floor(hour/24)+59)%365
-const icy=({west,east,south,from,until},hour,x,y)=>{ const {lat,lon}=atlas(x,y),day=dayOf(hour); return lat>south&&lon>west&&lon<east&&(day>=from||day<until) }
-export const frozen=(hour,x,y)=>y<project(56,0)[1]&&ICE.some(z=>icy(z,hour,x,y))
+// won is how many days a hull built for ice gains at each end of the season.
+const icy=({west,east,south,from,until},hour,x,y,won)=>{ const {lat,lon}=atlas(x,y),day=dayOf(hour); return lat>south&&lon>west&&lon<east&&(day>=from+won||day<until-won) }
+export const frozen=(hour,x,y,won=0)=>y<project(56,0)[1]&&ICE.some(z=>icy(z,hour,x,y,won))
 export function climate(w,x,y) {
   const {lat,lon}=atlas(x,y),date=(w.hour/24+59)/365*TAU,summer=Math.cos(date-3.36)
   const l=lat-5*summer,k=Math.max(1,BELTS.findIndex(b=>b[0]>=l)),[p,q]=[BELTS[k-1],BELTS[k]],t=Math.max(0,Math.min(1,(l-p[0])/(q[0]-p[0])))
@@ -301,11 +304,10 @@ export function current(x,y) {
   const side=Math.max(-1,Math.min(1,(.797*(x-108)-.603*(y-34)+45)/45))
   return [-.32*side,-.4*side]
 }
-const POLAR=[[0,.24],[40,.3],[60,.62],[80,.88],[110,1],[150,.96],[180,.82]]
-export function polar(angle) {
-  const deg=Math.abs(angle)*180/Math.PI
-  const i=Math.max(1,POLAR.findIndex(p=>p[0]>=deg-1e-9))
-  const [a,p]=POLAR[i-1],[b,q]=POLAR[i]
+export function polar(angle,rig='square') {
+  const curve=RIGS[rig],deg=Math.abs(angle)*180/Math.PI
+  const i=Math.max(1,curve.findIndex(p=>p[0]>=deg-1e-9))
+  const [a,p]=curve[i-1],[b,q]=curve[i]
   return p+(q-p)*(deg-a)/(b-a)
 }
 export const capacity=s=>HULLS[s.hull].cap-(s.refit.includes('guns')?6:0)
@@ -319,7 +321,7 @@ export function knotsFor(s,heading,sail,air,loaded=0) {
   // A low galley loses way in a seaway. That is when a small trader can outrun one.
   const swamped=hull.oars&&air.knots>15?.84:1
   const crew=Math.min(1,.45+.55*s.crew/hull.crew)
-  const sailing=hull.speed*push*canvas*polar(turnBetween(air.from,heading))
+  const sailing=hull.speed*push*canvas*polar(turnBetween(air.from,heading),hull.rig)
   return Math.max(sailing,hull.oars&&sail?4.6:sail?.7:0)*crew*swamped*(1-.22*loaded/hull.cap)
 }
 export const bounds=[WIDTH,HEIGHT]

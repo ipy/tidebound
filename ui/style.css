@@ -45,6 +45,7 @@ small{font-size:.8em}
 .pace{display:flex;gap:1px}
 .stud{width:42px;height:42px;min-height:0;padding:0;display:grid;place-items:center;background:url(./fittings/stud.webp) center/100%;color:#f3d593;border-radius:50%;transition:transform .12s,filter .15s}
 .stud svg{fill:currentColor;stroke-width:1.500;width:18px;height:18px}
+.ship{display:inline-block;width:88px;aspect-ratio:4/3;background:url(./hulls.webp) 0 0/500% auto;flex:none}
 .stud .pic{width:28px;height:28px}
 .stud:hover{filter:brightness(1.22);transform:scale(1.06)}
 .stud:active{transform:scale(.94)}
@@ -165,8 +166,8 @@ td .rate{color:var(--muted)}
 article{border-top:1px solid var(--line);padding:10px 0 8px;margin:0}
 article:first-of-type,h3+article{border-top:0}
 article p{margin:.25em 0}
-.ware{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:start}
-.ware>.pic{width:62px;height:62px}
+.ware{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.ware>.ship{width:96px}
 .deal{display:grid;grid-template-columns:1fr auto;gap:3px 14px;align-items:center}
 .deal>span .pic{width:36px;height:36px;margin-right:8px}
 .deal>.price{justify-self:end;font-size:20px;color:var(--green)}

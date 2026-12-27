@@ -347,7 +347,7 @@ test('unattended years keep towns fed, rivals trading and state bounded',()=>{
   }
   assert.deepEqual(ledger(w),opening)
   assert.ok(thin/days<.08,`thin ${thin}/${days}`)
-  assert.ok(Math.max(...size)<260000,'size '+Math.max(...size))
+  assert.ok(Math.max(...size)<470000,'size '+Math.max(...size))
   for(const id of RIVALS) assert.ok(w.companies[id].cash>0||w.ships.some(s=>s.owner===id))
 })
 

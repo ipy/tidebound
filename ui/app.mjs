@@ -12,7 +12,7 @@ import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
 import {createStage} from './stage.mjs'
 import {createHarbor} from './harbor.mjs'
-import {KIT,bustle,precinct} from './town.mjs'
+import {KIT,bustle,precinct,drawable,reachAbroad} from './town.mjs'
 import {loadPaint,loadKit} from './paint.mjs'
 import {parchment} from './parchment.mjs'
 import {createAudio} from './audio.mjs'
@@ -95,7 +95,7 @@ function adopt(record) {
   const {lang,speed,held:paused,to,...rest}=record.settings
   Object.assign(ui.settings,rest)
   if(languages[lang]) language(lang)
-  if(PORT_IDS.includes(to)) ui.to=to
+  if(world.ports.some(p=>p.id===to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
   Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,squad:[],feed:[],heard:world.serial})
@@ -123,13 +123,16 @@ async function catchUp(from) {
   ui.heard=world.serial
   if(hours>=6) ui.back=report
 }
+// The scenes follow the first harbor. A lost connection is tried again until they arrive.
+const tales=(lang,whole)=>whole().then(()=>{ if(ui.lang===lang&&shown) render() },()=>setTimeout(()=>ui.lang===lang&&tales(lang,whole),4000))
 async function language(lang) {
   const before=ui.lang
   ui.lang=lang
   try {
-    const next=await fetchSpeaker(lang)
+    const {speak:next,whole}=await fetchSpeaker(lang)
     if(ui.lang!==lang) return
     t=secret?named(next):next; dates=P.dater(lang)
+    tales(lang,whole)
   } catch(e) {
     if(!t) throw e
     ui.lang=before
@@ -271,7 +274,9 @@ function scenery() {
     const v=flag.voyage,ahead=ui.at?[[pos[0],pos[1]],ui.at]:v?[[pos[0],pos[1]],...onSheet(v.points.slice(v.i))]:null
     sea.update({items,ocean:open,select:ui.target,target:ui.at||(v&&v.points[v.points.length-1]),path:ahead,air,at:hour})
   } else {
-    const at=visit??whereabouts(world),p=portOf(world,at),laying=P.placing(world,ui),berth=laying&&Boolean(BUILDINGS[ui.work].berth)
+    const at=visit??whereabouts(world)
+    if(!drawable(at)) return void reachAbroad().then(scenery,()=>{ stale=true })
+    const p=portOf(world,at),laying=P.placing(world,ui),berth=laying&&Boolean(BUILDINGS[ui.work].berth)
     const lot=!ashore&&ui.panel==='works'&&/^\d+$/.test(ui.plot??'')?Number(ui.plot):null
     // A chosen plot shows the town as it would be, with any house there gone.
     const trial=lot!==null&&laying&&!berth&&!site(p,ui.work,lot).why?[{type:ui.work,lot,done:true,share:1}]:[]

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {kit} from './kit.mjs'
+import {SHAPES,shape,suit} from './fleet.mjs'
 
 // Hull roles share one construction and differ in size, castles, masts and guns.
 const PLANS={
@@ -9,16 +10,16 @@ const PLANS={
   galleon:{size:1.24,beam:1,masts:[[-3.1,6.4],[-.5,8.6],[2.4,7.2]],ports:9,castle:1.2,fore:true,twoDecks:true},
   fusta:{size:.8,beam:.66,masts:[[.3,5.6]],ports:0,castle:.4,lateen:true,oars:true}
 }
-export const reach=hull=>PLANS[hull].size
+export const reach=hull=>(PLANS[hull]??SHAPES[hull]).size
 const cache=new Map()
 // A group with the hull and three interchangeable suits of canvas.
 export function vessel(hull,pennant=0xcc3221) {
   const key=hull+pennant
-  if(!cache.has(key)) cache.set(key,[build(hull,pennant),...[0,1,2].map(n=>canvas(hull,n))])
+  if(!cache.has(key)) cache.set(key,PLANS[hull]?[build(hull,pennant),...[0,1,2].map(n=>canvas(hull,n))]:[shape(hull,pennant),...[0,1,2].map(n=>suit(hull,n))])
   const group=new T.Group()
   for(const mesh of cache.get(key)) group.add(mesh.clone())
   group.children.slice(1).forEach((m,i)=>{ m.visible=i===2 })
-  group.scale.setScalar(PLANS[hull].size)
+  group.scale.setScalar(reach(hull))
   group.userData.canvas=n=>group.children.slice(1).forEach((m,i)=>{ m.visible=i===n })
   return group
 }

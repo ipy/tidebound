@@ -2,7 +2,7 @@
 import {anyone,common,others,isSeat} from './seats.mjs'
 import {PORTS,HULLS,FOUNDING,FEUDS} from './data.mjs'
 import {MOUTH,distance,route,gunsOf,inAdriatic,DOCKING,nearestPort,maxHull} from './nav.mjs'
-import {need,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn} from './core.mjs'
+import {need,portOf,shipOf,flagship,note,chronicle,stand,newShip,setSail,built,consorts,flagPorts,whereabouts,shipValue,roomIn,warships} from './core.mjs'
 import {createAssault,fight,standing as afoot} from './assault.mjs'
 import {freshName} from './agents.mjs'
 import {between,pick,roll} from './random.mjs'
@@ -50,7 +50,7 @@ function cordon(w,a,b) {
   }).map(port=>({port,by})))
   if(!options.length) return
   const {port,by}=pick(w,options),[x,y]=MOUTH[port],c={port,by,until:w.hour+24*between(w,42,77),ships:[]}
-  for(const hull of ['galleon','marciliana']) {
+  for(const hull of warships(w,by,2)) {
     const s=newShip(w,'crown',hull,freshName(w),[x,y])
     Object.assign(s,{colors:by,stores:1e7,post:port}); c.ships.push(s.id)
   }
@@ -134,7 +134,7 @@ export function siegeHour(w) {
 function send(w,p,flag,why) {
   const from=flagPorts(w,flag).filter(id=>id!==p.id&&!cordoned(w,id)&&route(MOUTH[id],MOUTH[p.id])).sort((a,b)=>distance(MOUTH[a],MOUTH[p.id])-distance(MOUTH[b],MOUTH[p.id]))[0]
   if(!from) return false
-  const size=p.guard.full,hulls=size<100?['carrack']:size<300?['galleon','marciliana']:['galleon','galleon','carrack']
+  const size=p.guard.full,[line,escort]=warships(w,flag,2),hulls=size<100?[escort]:size<300?[line,escort]:[line,line,escort]
   hulls.forEach((hull,i)=>{
     const s=newShip(w,'crown',hull,freshName(w),MOUTH[from])
     Object.assign(s,{colors:flag,stores:1e7,troops:Math.min(200,Math.round(size*(why==='relief'?.4:.85)/hulls.length)),post:p.id,errand:why})

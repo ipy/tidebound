@@ -1,5 +1,6 @@
 // Houses and monuments beyond the Adriatic. Built from the same kit as the quays, so they share its light.
 // These are period-inspired inventions, not surveys of real buildings.
+import {SHORES,raise,afloat,homesteads,BARNS} from './shores.mjs'
 const DARK=0x3a2a22,PALE=0xf4ead4,WOOD=0x6f4630
 // Port: [house style, 'church' where the painted church fits, planting].
 export const STYLES={
@@ -8,8 +9,10 @@ export const STYLES={
   mozambique:['flat','none','palm'],santodomingo:['painted','church','palm'],havana:['painted','church','palm'],cartagena:['painted','church','palm'],veracruz:['painted','church','palm'],salvador:['painted','church','palm'],
   aden:['tower','mosque','palm'],hormuz:['flat','mosque','palm'],goa:['painted','church','palm'],calicut:['steep','temple','palm'],malacca:['steep','none','palm'],bantam:['steep','tiered','palm'],ternate:['steep','none','palm'],
   quanzhou:['tiled','pagoda','north'],hirado:['tiled','none','north'],
-  kholmogory:['timbered','tower','north'],cairo:['flat','mosque','palm'],masulipatam:['flat','mosque','palm'],nanjing:['tiled','pagoda','north'],manila:['steep','none','palm'],acapulco:['painted','church','palm'],callao:['painted','church','palm']
+  kholmogory:['timbered','tower','north'],cairo:['flat','mosque','palm'],masulipatam:['flat','mosque','palm'],nanjing:['tiled','pagoda','north'],manila:['steep','none','palm'],acapulco:['painted','church','palm'],callao:['painted','church','palm'],
+  ...Object.fromEntries(Object.entries(SHORES).map(([port,row])=>[port,row.slice(0,3)]))
 }
+STYLES.hirado[0]='machiya'; STYLES.elmina[0]='clay'; STYLES.mozambique[0]='coral'
 export function palm({pole,tri},x,y,z,h,random) {
   const lean=(random()-.5)*.9,mid=[x+lean*.35,y+h*.55,z],top=[x+lean,y+h,z],turn=random()*2
   pole([x,y,z],mid,.13,0x8a6a46,.1,6); pole(mid,top,.1,0x9a7850,.075,6)
@@ -179,7 +182,8 @@ const STORES={
     doors(k,x,y+.25,z+1.58,3,.9,1.4,0x5c4030,DARK); hip(k,x,y+2.15,z,5.9,4.4,1.25,0x5d6a6c,{ridge:.72,lift:.26,edge:0x3e4a4c})
   }
 }
-export const storehouse=(k,style,x,y,z)=>STORES[style](warm(k),x,y,z)
+Object.assign(HOUSES,homesteads({hip,windows,opening}))
+export const storehouse=(k,style,x,y,z)=>STORES[BARNS[style]??style](warm(k),x,y,z)
 export const dwelling=(k,style,x,y,z,random,variant)=>HOUSES[style](warm(k),x,y,z,random,Math.abs(variant))
 const warm=k=>({...k,box:(x,y,z,w,h,d,c)=>k.box(x,y,z,w,h,d,tone(c)),post:(x,y,z,h,r,c,...rest)=>k.post(x,y,z,h,r,tone(c),...rest)})
 
@@ -256,5 +260,20 @@ const mason=k=>({...k,hewn:true,tri:(a,b,c,color,s)=>k.tri(a,b,c,tone(color),s),
     else k.as('stone',()=>k.box(x,y,z,w,h,d,tone(color)))
   }})
 // Ports whose landmark stands in the water east of the quay.
-export const SEAWARD=new Set(['ragusa','ancona',...Object.keys(SIGHTS).filter(p=>!['constantinople','antwerp','luanda','aden','calicut','bantam','ternate','quanzhou','hirado','kholmogory','cairo','nanjing'].includes(p))])
-export const monument=(k,port,site)=>SIGHTS[port](mason(k),site)
+export const seaward=port=>port in SHORES?afloat(port):port in SIGHTS&&!['constantinople','antwerp','luanda','aden','calicut','bantam','ternate','quanzhou','hirado','kholmogory','cairo','nanjing'].includes(port)
+const TOOLS={hip,windows,dome,minaret,fort,spire}
+export const monument=(k,port,site)=>port in SHORES?raise(mason(k),port,TOOLS):SIGHTS[port](mason(k),site)
+// Quayside trade and wall tints, as in town.mjs.
+export const LOOK={
+  constantinople:['cloth',[0xf6e3cf,0xe9cdb4,0xffffff,0xe2bfa6]],alexandria:['grain',[0xffffff,0xf6ead0,0xefe0c2,0xfff6e2]],
+  genoa:['cloth',[0xf6c9a0,0xf2b48c,0xffe0bd,0xe9a98a]],seville:['grain',[0xffffff,0xfff3dc,0xffe2b0,0xf9efe0]],
+  lisbon:['fish',[0xffffff,0xffe6c4,0xf6d7d0,0xdfe9ee]],antwerp:['cloth',[0xffffff]],london:['cloth',[0xffffff]],danzig:['timber',[0xffffff]],
+  capeverde:['salt',[0xffffff,0xfff1d5,0xf3e6d2,0xfaf6ea]],elmina:['fish',[0xffffff]],luanda:['fish',[0xffffff]],mozambique:['fish',[0xffffff]],
+  santodomingo:['grain',[0xffe9c4,0xffffff,0xffd9b8,0xf6efdc]],havana:['timber',[0xffffff,0xffedc9,0xe6eef0,0xffdcc2]],
+  cartagena:['cloth',[0xffdf9e,0xffffff,0xf6c1a4,0xffeccf]],veracruz:['cloth',[0xffffff,0xf4e6cc,0xffe1c4,0xf2efe2]],salvador:['timber',[0xffffff,0xffe3cc,0xe3eef0,0xfff0c4]],
+  aden:['salt',[0xffffff]],hormuz:['salt',[0xffffff]],goa:['timber',[0xffffff,0xfff4dd,0xffe2cf,0xf4efe0]],calicut:['cloth',[0xffffff]],
+  malacca:['timber',[0xffffff]],bantam:['grain',[0xffffff]],ternate:['fish',[0xffffff]],quanzhou:['cloth',[0xffffff]],hirado:['timber',[0xffffff]],
+  kholmogory:['timber',[0xffffff]],cairo:['grain',[0xffffff,0xf6e6c4,0xefdcb8,0xfff2d8]],masulipatam:['cloth',[0xffffff]],nanjing:['cloth',[0xffffff]],
+  manila:['timber',[0xffffff]],acapulco:['cloth',[0xffffff,0xffe6c0,0xf4ead8,0xffd8b8]],callao:['fish',[0xffffff,0xf6e2c0,0xffeccf,0xe9e4d6]],
+  ...Object.fromEntries(Object.entries(SHORES).map(([port,row])=>[port,row.slice(3,5)]))
+}

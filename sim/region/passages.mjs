@@ -59,7 +59,7 @@ export function touch(w,s,draught) {
   // It is warped off and lightened through by boats, so one passage hurts once.
   if(draught<=w.depths[id]||s.scraped===id) return false
   s.scraped=id
-  s.hp=Math.max(1,s.hp-Math.round(5+HULLS[s.hull].hp*.05)); s.hove=w.hour+24
+  s.hp=Math.max(1,s.hp-Math.round((5+HULLS[s.hull].hp*.05)*(HULLS[s.hull].ground??1))); s.hove=w.hour+24
   if(s.owner==='you') { if(w.charts[id]) w.charts[id]={...w.charts[id],feet:w.depths[id],hour:w.hour}; note(w,'touched',{ship:s.name,ref:s.id,passage:id}) }
   return true
 }

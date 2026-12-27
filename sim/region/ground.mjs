@@ -8,10 +8,11 @@ export const rowOf=i=>Math.floor(i/COLS)
 export const colOf=i=>i%COLS-6
 // The quay with its stores, the church and the old yard.
 export const RESERVED=new Set([[0,-1],[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]].map(([r,c])=>cell(r,c)))
-// Terraces the townspeople had settled by 1550.
-export const TERRACES={venice:6,fiume:4,zara:5,spalato:4,ragusa:6,valona:3,bari:5,ancona:6,comisa:0,constantinople:6,alexandria:5,genoa:6,seville:6,lisbon:6,antwerp:6,london:5,danzig:5,
+// Terraces the townspeople had settled by 1550. A town not named here has as many as its people need.
+const SETTLED={venice:6,fiume:4,zara:5,spalato:4,ragusa:6,valona:3,bari:5,ancona:6,comisa:0,constantinople:6,alexandria:5,genoa:6,seville:6,lisbon:6,antwerp:6,london:5,danzig:5,
   capeverde:1,elmina:2,luanda:2,mozambique:2,santodomingo:3,havana:2,cartagena:3,veracruz:2,salvador:2,aden:3,hormuz:4,goa:4,calicut:4,malacca:4,bantam:4,ternate:2,quanzhou:6,hirado:3,
   kholmogory:2,cairo:5,masulipatam:3,nanjing:5,manila:2,acapulco:1,callao:2}
+export const TERRACES=Object.fromEntries(Object.entries(PORTS).map(([id,{pop}])=>[id,SETTLED[id]??(pop<1500?1:pop<4500?2:pop<9500?3:pop<20000?4:pop<60000?5:6)]))
 export function hash(id,i) {
   let n=i*374761393
   for(const c of id) n=Math.imul(n^c.charCodeAt(0),668265263)
@@ -21,7 +22,6 @@ export function hash(id,i) {
 const WAYS=[-4,-3,-2,3,4]
 function first(id) {
   if(id===FOUNDING) return {houses:[cell(1,-1),cell(1,3)],steps:[]}
-  if(!(id in TERRACES)) throw Error(`${id} has no terraces`)
   const top=Math.min(ROWS-1,TERRACES[id]),steps=[],houses=[cell(0,-6),cell(0,5),cell(0,6)]
   for(let r=1;r<top;r++) steps.push(cell(r,WAYS[(Math.floor(hash(id,900)*5)+r*2)%5]))
   for(let r=1;r<=top;r++) for(let c=-6;c<=6;c++) { const i=cell(r,c); if(!RESERVED.has(i)&&!steps.includes(i)&&hash(id,i)>.14) houses.push(i) }
