@@ -427,6 +427,16 @@ The owner asked for production, chains, workers and housing that play better tha
 - **The lot that seemed to reset.** The late-game player believed that the market went back to one load after every purchase. The lot was kept. A button bought what was left and hid that this was one. It now shows the number whenever it differs from the chosen lot. The days beside a stock read as a restocking time and now say that they are what is left.
 - **Names in one letter.** ć, š, ō and their like were missing from the two typefaces, so names such as Marojević mixed two faces. The letters were added from the same release.
 
+## The long game, measured
+
+`LONG=1 DAYS=480 SEEDS=1,2 node scripts/pacing.mjs` plays a captain who trades, buys ships for hired captains, builds what pays back soonest and sits in councils. It stays in one sea, keeps ten ships at most and never founds a town.
+
+- **What it showed.** The highest rank came on day 220 and 233, after about 75 minutes of a player who never hesitates. A workshop paid for itself in four to eight weeks however many the captain had. Coin in hand went from 22,000 on day 240 to 209,000 on day 480.
+- **A forecast that promised too much.** The captain built fourteen glassworks in one town, and all stood idle for want of salt and timber. The forecast knew prices and hands, but not whether the materials were there. It does now, and the captain builds five.
+- **Guilds.** Each further workshop in a town costs more, except in a town of the captain's own. With both changes a workshop pays back in ten to twenty weeks.
+- **Not solved.** Coin still piles up: 148,000 and 99,000 on day 420 on the two seeds. The first two hundred days bring a new kind of step again and again. After that a captain who does not found towns or go to war has little left to want.
+- **The chart.** A cross beside a port could not be clicked, because a port always won. The nearest mark now wins.
+
 ## Stories told on a stage
 
 The owner asked where the game is still weaker than its references. The first answer was the staging of its stories. Rules are in [stories told on a stage](stories.md).

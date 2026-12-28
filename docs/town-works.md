@@ -79,7 +79,7 @@ The works panel has three pages.
 
 1. **Town.** The one thing that holds the town back. Then a row for each calling: how many, how they fare, hands free, and what they lack: goods, homes or work. What changed last week.
 2. **Works.** Every own building with its earnings last week and the cause of any stop. Totals for the port. Good pay.
-3. **Build.** Workshops, homes and town works. Before any money is spent, each workshop shows what it would earn in a week at today's prices and whether its hands are there.
+3. **Build.** Workshops, homes and town works. Before any money is spent, each workshop shows what it would earn in a week at today's prices, whether its hands are there, and how much of its materials the town can spare. That share counts what the town makes and a month of its stocks against what the works there already use, and the earnings shown are for that share.
 
 The seat, council and feast stay on the first page.
 

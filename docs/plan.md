@@ -32,7 +32,8 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 
 | Work | State | Needs |
 | --- | --- | --- |
-| The long game beyond the first sixty days | Letters are in. Whether each stage stays interesting for hours is not known | A simulated captain that builds, hires and founds, then people |
+| Something to want after the highest rank | Open. The [measured long game](evidence.md) reaches it after about 230 days, and from then on coin piles up faster than it can be spent | A purpose for great wealth that follows from what exists, such as towns of one's own |
+| The painted scenes look too much like simple 3D figures | In progress, the owner's finding | Finer figures, ground, light and strokes |
 | Play by people who have not seen the game | Open | People |
 | The late game as a newcomer meets it: the other five map sheets, the far seas, large ships, council seats, prizes | Open. Playtests cover the parts. The two agent players did not get that far | A longer play |
 | The weaker great sights: the trees of the Galápagos, the slopes of Cattaro, the snow of Cuzco | Open. The strokes help, but the forms under them are plain | Modeling |

@@ -395,10 +395,12 @@ function forecast(t,p,work,i) {
   if(s.why) return ''
   const lines=[[s.plot||s.home?0:1,s.plot?t('f.land',{n:s.plot}):t('f.free')]]
   if(s.home) lines.push([-1,t('f.home',{n:s.home})])
+  if(s.guild) lines.push([-1,t('f.guild',{n:s.guild})])
   if(s.share!==null) {
     const plan=prospect(p,work,i)
     lines.push([plan.net>0?1:-1,t('f.earn',{n:signed(plan.net)})],[s.share>=1?1:s.share<.8?-1:0,t('f.yield',{n:plan.made,share:Math.round(s.share*100),far:s.haul})])
     if(plan.crew<.95) lines.push([-1,t('f.hands',{n:Math.round(plan.crew*100)})])
+    if(plan.fed<.95) lines.push([-1,t('f.fed',{n:Math.round(plan.fed*100),good:t('good.'+plan.lack)})])
   }
   else if(work==='warehouse') lines.push([s.haul<5?1:0,t('f.haul',{far:s.haul})])
   if(s.gift) lines.push([1,t('f.'+s.gift)])

@@ -57,6 +57,10 @@ test('what a work would earn is close to what it earns',()=>{
     assert.ok(Math.abs(sum/weeks-told.net)<=Math.max(30,Math.abs(told.net)*.2),`${id} ${type} told ${told.net} made ${sum/weeks}`)
   }
 })
+test('a forecast counts the materials that can be found',()=>{
+  const p=portOf(fresh('venice'),'venice'); p.stock.salt=p.stock.timber=400; const rich=prospect(p,'glassworks'); assert.ok(rich.fed>.9,String(rich.fed))
+  for(const lot of [cell(1,3),cell(1,4),cell(1,5)]) add(p,'glassworks',lot); p.stock.salt=2; const poor=prospect(p,'glassworks'); assert.equal(poor.lack,'salt'); assert.ok(poor.fed<.3&&poor.net<rich.net/2)
+})
 test('merchants set the price of luxuries',()=>{
   const p=portOf(fresh(),'zara'),price=buyAt(p,'cloth'),bread=buyAt(p,'grain'); p.rich=folk(p).rich*2; assert.ok(demand(p,'cloth')>1.7); assert.ok(buyAt(p,'cloth')>price); assert.equal(buyAt(p,'grain'),bread)
 })

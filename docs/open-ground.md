@@ -12,6 +12,7 @@ Two parts, both named in the chapters above. No ranks, elections or plagues. Ren
 - Every other cell can hold one building. The townspeople own houses on some of them. A captain may buy a house out and clear it, which costs more, loses that roof and a little standing.
 - The square joins the shore and the first terrace. Higher terraces need **steps**, which take a cell. No building goes where no lane leads.
 - Two piers remain, one each side of the quay.
+- **The guilds.** The first workshop of a captain in a town pays no more than its price and its ground. Each further one there costs 40% of its price more for every workshop the captain already has in that town. The forecast names the sum. A town that the captain founded has no guilds. A rich captain is so drawn to other towns, and in the end to a town of their own.
 
 ## Why the place matters
 

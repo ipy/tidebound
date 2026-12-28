@@ -56,6 +56,7 @@ row.let|房客 {n}%，周租 {rent}|房客 {n}%，週租 {rent}|{n}% let, {rent}
 row.raise|改建为{work} −{n}，材料另约 −{more}|改建為{work} −{n}，材料另約 −{more}|Raise into {work} −{n}, then about −{more} for materials|{work}に建て替える −{n}、資材に約 −{more}|Convertir en {work} −{n}; luego unos −{more} en materiales
 row.after|住满时周租约 {n}|住滿時週租約 {n}|Rent when full: about {n} a week|満室なら家賃は週に約 {n}|Renta si se llena: unos {n} por semana
 f.earn|按今天的行情，每周约净得 {n}|按今天的行情，每週約淨得 {n}|About {n} a week after costs, at today’s prices|今の相場なら、週の純益は約 {n}|Unos {n} por semana, descontados los gastos, a precios de hoy
+f.fed|本地只能供上所需{good}的 {n}%，其余要靠船运来|本地只能供上所需{good}的 {n}%，其餘要靠船運來|{good}: the town can spare {n}% of what it needs. Ships must bring the rest|{good}はこの町で必要量の {n}% しか手に入らない。残りは船で運ぶ|{good}: la ciudad cubre el {n} % de lo que necesita. El resto debe llegar en barco
 f.hands|人手只够 {n}%|人手只夠 {n}%|Only {n}% of the hands can be found|働き手は {n}% しか集まらない|Solo se hallará el {n} % de los brazos
 f.rent|现在的周租约 {n}|現在的週租約 {n}|Rent of about {n} a week at present|今なら家賃は週に約 {n}|Renta de unos {n} por semana ahora
 f.woods|靠近山林：多产 15%|靠近山林：多產 15%|Close to the woods: 15% more|森が近い：一割五分増|Cerca del monte: un 15 % más

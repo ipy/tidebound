@@ -96,14 +96,17 @@ export function land(p,i) {
   const plot=PORTS[p.id].young?0:Math.round((30+170/(1+haul(p,i)/3))*size/5)*5
   return {plot,home:home?Math.round(240*size/10)*10:0}
 }
+// What the guilds ask for another workshop of the same owner in one town. The first is welcome, and a town of the captain's own has no guilds.
+export const GUILDS=.4
+export const guilds=(p,type)=>BUILDINGS[type].recipe&&!PORTS[p.id].young?Math.round(BUILDINGS[type].price*GUILDS*p.works.filter(b=>BUILDINGS[b.type].recipe).length/10)*10:0
 export const taken=(p,i)=>RESERVED.has(i)||p.steps.includes(i)||worksAt(p).some(b=>b.lot===i)
 // Everything a builder should know about one cell before paying. why is a refusal code or null.
 export function site(p,type,i) {
   const row=rowOf(i),def=BUILDINGS[type],top=reach(p)
   const why=taken(p,i)?'lot':row>top?'road':def.shore&&row?'shore':type==='steps'&&(row<1||row>ROWS-2)?'slope':null
   if(why) return {why}
-  const {plot,home}=land(p,i),roofs=[...p.houses,...worksAt(p).filter(b=>b.type==='homes').map(b=>b.lot)]
-  return {why,plot,home,price:def.price+plot+home,haul:haul(p,i),share:def.recipe?yields(p,type,i):null,gift:gift(p,type,i),rooms:type==='homes'?Math.round(3*roof(p.id)*comfort(p,i)):0,
+  const {plot,home}=land(p,i),guild=guilds(p,type),roofs=[...p.houses,...worksAt(p).filter(b=>b.type==='homes').map(b=>b.lot)]
+  return {why,plot,home,guild,price:def.price+plot+home+guild,haul:haul(p,i),share:def.recipe?yields(p,type,i):null,gift:gift(p,type,i),rooms:type==='homes'?Math.round(3*roof(p.id)*comfort(p,i)):0,
     water:watered(p,i),market:served(p,i),foul:fouled(p,i),opens:type==='steps'&&row===top,
     helps:type==='well'?roofs.filter(j=>near(i,j,3,2)&&!watered(p,j)).length:type==='market'?roofs.filter(j=>near(i,j,4,2)&&!served(p,j)).length:0,
     harms:FOUL.includes(type)?roofs.filter(j=>j!==i&&near(i,j,2,1)).length:0}

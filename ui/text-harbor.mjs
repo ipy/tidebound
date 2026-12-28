@@ -56,6 +56,7 @@ yourWorks|你的产业|你的產業|Your works|自分の施設|Tus obras
 allWorks|返回全城|返回全城|Back to the town|町全体へ戻る|Volver a la ciudad
 pierPick|选择西码头或东码头。|選擇西碼頭或東碼頭。|Choose the west or the east pier.|西か東の桟橋を選ぶ。|Elige el muelle oeste o el este.
 f.land|地价 {n}，已计入开工价|地價 {n}，已計入開工價|The ground costs {n}, already in the price|地代 {n}（着工費に含む）|El suelo cuesta {n}, ya incluido en el precio
+f.guild|你在此城已有作坊，行会要多收 {n}，已计入开工价|你在此城已有作坊，行會要多收 {n}，已計入開工價|You have workshops here, so the guilds ask {n} more, already in the price|この町にすでに工房があるため、組合が{n}を上乗せ（着工費に含む）|Ya tienes talleres aquí y los gremios piden {n} más, ya incluido en el precio
 f.free|特许状内的土地，不必付钱|特許狀內的土地，不必付錢|The ground is yours by charter|特許状により土地代は不要|El suelo es tuyo por la carta
 f.home|要迁走一户人家：补偿 {n}，并损失些声望|要遷走一戶人家：補償 {n}，並損失些聲望|A household must move: {n} in compensation and a little standing|一軒の立ち退き：補償 {n}、評判も少し下がる|Hay que mudar a una familia: {n} de compensación y algo de reputación
 f.yield|日产 {n}（{share}%），搬运路程 {far}|日產 {n}（{share}%），搬運路程 {far}|Makes {n} a day ({share}%), carried {far} plots|日産 {n}（{share}%）、運搬距離 {far}|Produce {n} al día ({share} %), acarreo de {far} solares

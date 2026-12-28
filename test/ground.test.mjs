@@ -37,6 +37,12 @@ test('a forecast equals the price paid and the output made',()=>{
   const [near,far]=[cell(0,-2),cell(0,-5)].map(i=>[made(i),site(portOf(fresh(),'zara'),'saltpans',i).share])
   assert.ok(near[0]>far[0]); assert.ok(Math.abs(near[0]/far[0]-near[1]/far[1])<.02,JSON.stringify([near,far]))
 })
+test('guilds ask more for each further workshop, and only for workshops',()=>{
+  const w=fresh(),p=portOf(w,'zara'),free=()=>[...Array(CELLS).keys()].find(i=>!site(p,'curing',i).why),paid=()=>site(p,'curing',free())
+  assert.equal(paid().guild,0); add(p,'press',cell(1,3)); const second=paid(); assert.ok(second.guild>0); assert.equal(second.price,BUILDINGS.curing.price+second.plot+second.home+second.guild)
+  add(p,'curing',cell(1,4)); assert.equal(paid().guild,second.guild*2); assert.equal(site(p,'homes',free()).guild,0)
+  add(portOf(w,'ancona'),'warehouse',cell(1,3)); assert.equal(site(portOf(w,'ancona'),'curing',[...Array(CELLS).keys()].find(i=>!site(portOf(w,'ancona'),'curing',i).why)).guild,0)
+})
 test('the same works laid out well and badly make two different towns',()=>{
   const build=plan=>{ const w=fresh(),p=portOf(w,'comisa'); for(const [type,r,c] of plan) add(p,type,cell(r,c)); return p }
   const good=build([['steps',1,3],['curing',0,3],['press',2,2],['well',1,-3],['market',1,-2],['homes',1,-4],['homes',2,-3],['homes',2,-2]])

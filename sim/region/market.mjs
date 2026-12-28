@@ -192,10 +192,18 @@ export const letting=(p,who)=>Math.min(1,folk(p)[who]/Math.max(1,rooms(p)[who]))
 export const rentAt=(p,rank,i)=>Math.round(HOMES[rank].rent*comfort(p,i)*letting(p,HOMES[rank].suits))
 // A row being raised pays the rent it paid before.
 export const rentOf=(p,b)=>rentAt(p,(b.rank??0)-(b.done?0:1),b.lot)
+// How much of an input a new work could find here: what the town makes and a month of what lies on the shelves and in store,
+// against what the works that stand here already use of it.
+function found(p,g,need) {
+  let comes=(PORTS[p.id].makes.find(m=>m[0]===g)?.[1]??0)+(p.stock[g]+p.store[g])/28,used=need
+  for(const b of worksAt(p)) if(BUILDINGS[b.type].recipe) { const [made,rate,inputs]=recipeOf(p.id,b.type); if(made===g) comes+=rate; used+=rate*(inputs[g]??0) }
+  return Math.min(1,comes/used)
+}
 // What a work would earn in a week at today's prices, with the hands it would find, on this plot or on ordinary ground.
 export function prospect(p,type,i=null) {
-  const [good,rate,inputs]=recipeOf(p.id,type),need=BUILDINGS[type].hands,crew=Math.min(1,hands(p,callingOf(type))/(posts(p,callingOf(type))+need)),made=rate*(i===null?1:yields(p,type,i))*crew
-  return {good,made:Math.round(made*10)/10,crew,net:glut(p,good)?-7*wageOf(p,type):Math.round(7*(made*sellAt(p,good)-Object.entries(inputs).reduce((n,[g,per])=>n+made*per*buyAt(p,g),0)-wageOf(p,type)))}
+  const [good,rate,inputs]=recipeOf(p.id,type),need=BUILDINGS[type].hands,crew=Math.min(1,hands(p,callingOf(type))/(posts(p,callingOf(type))+need)),full=rate*(i===null?1:yields(p,type,i))*crew
+  const [lack,fed]=Object.entries(inputs).map(([g,per])=>[g,found(p,g,full*per)]).sort((a,b)=>a[1]-b[1])[0]??[null,1],made=full*fed
+  return {good,made:Math.round(made*10)/10,crew,lack,fed,net:glut(p,good)?-7*wageOf(p,type):Math.round(7*(made*sellAt(p,good)-Object.entries(inputs).reduce((n,[g,per])=>n+made*per*buyAt(p,g),0)-wageOf(p,type)))}
 }
 const short=p=>spot(p)===null?'land':'homes'
 // The one thing that moves a calling now, or holds it back.

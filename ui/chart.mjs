@@ -253,7 +253,8 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
   canvas.onpointerup=e=>{
     if(!fingers.delete(e.pointerId)||moved) return
     const [x,y]=spot(e)
-    const hit=hits.filter(h=>Math.hypot(h.x-x,h.y-y)<h.r).sort((a,b)=>(a.port?0:1)-(b.port?0:1)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+    // The nearest mark is meant. A port counts as a little nearer, so it wins over the ships that lie in it, but not over a cross beside it.
+    const away=h=>Math.hypot(h.x-x,h.y-y)-(h.port?6:0),hit=hits.filter(h=>Math.hypot(h.x-x,h.y-y)<h.r).sort((a,b)=>away(a)-away(b))[0]
     if(hit?.port) onPort(hit.port)
     else if(hit?.ship) onShip(hit.ship)
     else if(hit?.shore) onShore(hit.shore)
