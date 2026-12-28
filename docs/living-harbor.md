@@ -14,7 +14,7 @@ Callings, hands and homes are in [a town at work](town-works.md). Every rule her
 4. **Work needs people.** A quarter of a calling can work. Too few hands means less output and a stated reason.
 5. **People buy and make more.** Use and local production already scale with population, so a grown port is a larger market and a larger source.
 
-The works panel names the one thing that holds the port back now, the change since 1550, the hands in each work and what the work earned last week after costs. The harbor gains or loses a street with its population and shows more carts and porters with its traffic.
+The harbor gains or loses a street with its population and shows more carts and porters with its traffic.
 
 ## Consequences
 

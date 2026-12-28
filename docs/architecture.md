@@ -12,7 +12,7 @@ In single play the page holds the whole world, seed and rival plans included, so
 
 One clock orders everything. `advance(world, hours)` is used unchanged by play, fast-forward and time away, and advancing by *n* then *m* hours equals advancing by *n+m*. It stops when a decision is pending.
 
-A closed browser does nothing. On return the elapsed time is worked out once, in a worker, at one hour for each real minute and at most 30 days.
+A closed browser does nothing. On return the elapsed time is worked out once, in a worker when it is two days or more, at one hour for each real minute and at most 30 days.
 
 | Policy | While away |
 | --- | --- |

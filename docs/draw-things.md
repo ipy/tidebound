@@ -12,6 +12,20 @@ Made locally and offline with Draw Things, Z Image Turbo 1.0 Q8P, 640 × 768, CF
 
 The same model made the building paintings in `art/buildings` (seed 3917 for the [Minnan house](../art/buildings/minnan.txt)). They are no longer shown. `scripts/swatches.py` and `scripts/tower-paint.mjs` take roof tile, brick, doors and windows from them for the [sculpted buildings](sculpted-buildings.md).
 
+The three sheets in `art/paint` came earlier, from OpenAI image generation with this project's own harbor studies as reference. Their prompts were not recorded. The studies are at commit `4784383` under `docs/art/salt-bay-*.png`. Today only trees and rock come straight from these sheets, and some swatches are taken from them.
+
+## Keep the prompts
+
+Every image from Draw Things can be asked for again, because its whole input is in the repository. Never delete or reword these files. To add to a set, append an entry and leave the shared text alone.
+
+| Set | Shared prompt | Seed and subject | Script |
+| --- | --- | --- | --- |
+| 60 portraits | [style.txt](../art/portraits/style.txt) | [cast.json](../art/portraits/cast.json) | `scripts/portraits.mjs` |
+| Minnan house | [minnan.txt](../art/buildings/minnan.txt) | Seed 3917 in the script | `scripts/building-trial.mjs` |
+| Store, manor and tower of Quanzhou | The same text with its subject replaced | [quanzhou.json](../art/buildings/quanzhou.json) | `scripts/quanzhou.mjs` |
+
+The scripts hold model, size, steps and CFG. A new set gets its own prompt file, ledger and script in the same way, committed together with its first image.
+
 ## Reproduce a run
 
 Run from the repository root with Node 22+, ImageMagick 7 and draw-things-cli on PATH. The model and its dependencies must be present locally. The production build only needs Node and the locked npm dependencies.

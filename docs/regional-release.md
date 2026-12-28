@@ -37,7 +37,7 @@ Hourly order: weather, ships in ID order, raiders, contacts. At midnight: produc
 
 **Failure.** Losing the flagship moves the captain to the nearest own ship in port, otherwise to the nearest friendly port. Anyone without a ship can take a client passage. The client vessel is not owned, cannot be sold or loaded, and is not a raider target. Pay arrives on delivery. Wages in arrears take at most half of client pay. No death, no age, no game over.
 
-**Companies.** Fourteen rival houses, each in its own waters, trade with the same quotes, handling, wages, winds and raiders. They know their own port visits and dated reports only. Skill changes planning width and patience, never endowment. A company with no ship and no money restructures under recorded external financing after 42 idle days.
+**Companies.** Fourteen rival houses, each in its own waters, trade with the same quotes, handling, wages, winds and raiders. They know their own port visits and dated reports only. Skill changes planning width and patience, never endowment. A company with fewer than two ships and no money for another restructures under recorded external financing after 42 idle days.
 
 **Delegation.** A hired captain takes 2 to 5 stops, a purchase reserve, minimum margin and route style. At each stop: land, repair, plan the next leg from known prices, load, sail. A captain keeps cargo that misses the margin, and suspends with a reason when the order cannot continue.
 

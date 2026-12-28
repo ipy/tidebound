@@ -46,7 +46,7 @@ A first visit downloads less than 0.8 MB. The game loads no trackers and needs n
 
 ## Play it
 
-You need Node 22 or newer, Python 3.9 or newer for the preview server, and a browser with WebGL 2.
+Players need only a browser with WebGL 2. To build the game yourself you need Node 22 or newer.
 
 ```sh
 npm ci
@@ -79,7 +79,9 @@ The game saves in your browser and keeps the previous snapshot. You can export t
 
 ## Host it
 
-`npm run build` writes a static site to `dist/`. Publish only that folder on any static host, with gzip or Brotli turned on.
+`npm run build` writes a purely static site to `dist/`. It needs no server code and works from any folder of any static host.
+
+**GitHub Pages.** Choose *GitHub Actions* once under *Settings, Pages, Source*. From then on every push to `main` is checked and published by [the workflow](.github/workflows/pages.yml). It can also be started by hand under *Actions*.
 
 For a shared world, run this and send each captain the private link it prints. See [shared waters](docs/shared-waters.md).
 
@@ -97,7 +99,7 @@ Rival houses can optionally negotiate through an OpenAI-compatible address that 
 | `node scripts/playtest.mjs` | Plays the served build in Chromium. Needs Playwright |
 | `node scripts/pacing.mjs` | Lets a simulated newcomer play sixty days and prints the rhythm |
 | `node scripts/scenes.mjs` | Renders the story and scene pictures again. Needs Playwright |
-| `python3 scripts/paint.py` | Rebuilds the painted atlas from `art/paint/`. Needs Pillow and NumPy |
+| `python3 scripts/paint.py` | Rebuilds the painted trees and rock. Only for changing that art. Needs Python with Pillow and NumPy |
 | `node scripts/fittings.mjs`, `node scripts/pictures.mjs` | Rebuild the wood, gold and small pictures of the interface. Need Playwright |
 
 The game is plain JavaScript modules and Three.js. The simulation in `sim/` is deterministic and knows nothing of the screen. Start with the [handbook](docs/README.md) and the [contributor agreement](AGENTS.md).
