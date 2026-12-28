@@ -44,6 +44,8 @@ Do not average the picture. A filter that gathers color into planes (anisotropic
 
 A harbor is drawn at two points for each screen point, and at fewer only where a machine cannot keep up. `?debug` offers `tidebound.stage.hold()` to keep the finest drawing for a picture.
 
+## The brush
+
 **Still pictures**, in `art/brush.mjs`, for meetings and sights. The rendered frame is laid down again in strokes of opaque paint, from broad to fine. A stroke follows the shape under it and ends where the color changes. Where the strokes miss something small, a tile, a rope or a face, the picture itself is drawn over them, so detail stays crisp and only calm surfaces such as sky, water and sand show the brush. The palette breaks raw pigments: grass leans to olive, water to grey, and the loudest hue gives way first. Meetings and sights are painted at three times their size, the wide stage paintings at twice.
 
 What the brush cannot give has to be in the scene before it is painted:

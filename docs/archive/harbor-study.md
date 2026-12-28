@@ -6,11 +6,11 @@ A fictional sixteenth-century Mediterranean salt port. Frame B, elevated near-or
 
 ## Planning distance variant
 
-[Quay study](art/salt-bay-quay.png) shows the salt industry clearly. The hull spans roughly a third of the frame. The shallow perspective hides usable lots. The plank appears to lead into the water. Reserve this framing for inspection. Test a second, much higher camera looking down at the full district. Preserve the same art direction. Include an empty working berth, distinct cart road, outer channel and vacant shoreline for expansion. Compare navigability and selection at management distance.
+[Quay study](../art/salt-bay-quay.png) shows the salt industry clearly. The hull spans roughly a third of the frame. The shallow perspective hides usable lots. The plank appears to lead into the water. Reserve this framing for inspection. Test a second, much higher camera looking down at the full district. Preserve the same art direction. Include an empty working berth, distinct cart road, outer channel and vacant shoreline for expansion. Compare navigability and selection at management distance.
 
 ## Findings
 
-[District study](art/salt-bay-district.png) is the preferred starting camera. The player hull occupies about 11% of the width. At this scale a viewer can follow the diagonal service road from pans to warehouses, locate the square, see both faces of the pier and anticipate expansion along the beach. Keep the central pier unobstructed. Try a compact selection instrument over lower-left water. The residential roofs are too uniform. Separate workshop silhouettes and introduce more varied lot widths. The flagship points into the pier. Align it along a free face with a viable turning basin and landing plank.
+[District study](../art/salt-bay-district.png) is the preferred starting camera. The player hull occupies about 11% of the width. At this scale a viewer can follow the diagonal service road from pans to warehouses, locate the square, see both faces of the pier and anticipate expansion along the beach. Keep the central pier unobstructed. Try a compact selection instrument over lower-left water. The residential roofs are too uniform. Separate workshop silhouettes and introduce more varied lot widths. The flagship points into the pier. Align it along a free face with a viable turning basin and landing plank.
 
 Use the close view for material, light, ropes and working detail. These two studies disagree on pier geometry, road layout and mooring. Before interactive work establish one world-space blockout with shared footprints, water depth and clearance, then render both cameras from it. Do not crossfade these paintings to simulate zoom.
 
@@ -28,8 +28,8 @@ On 2026-12-26 the primary agent viewed temporary previews of entries 0, 12, 24 a
 
 | Arrival | Spatial identity | Cargo path | Correction before production |
 | --- | --- | --- | --- |
-| [Salt Bay](art/salt-bay-arrival.png) | Dry terraced slopes, bell tower, layered stone arches, tiled roofs and basins | Sacks pass from shade under the arcade to wheel crane and offshore hull | Place ship within lifting reach or supply a lighter. Check foreground awning against camera motion. |
-| [Southern Fujian study](art/minnan-arrival.png) | Estuary, tidal stairs, banyan canopy, brick shops, curved tiled rooflines and hill pagoda | Crated ceramics leave the store by shoulder pole and change vessels on the river | Reef sails on moored vessels. Verify the proportions of stern, roof ends, rig, clothing and cargo packing against period sources. |
+| [Salt Bay](../art/salt-bay-arrival.png) | Dry terraced slopes, bell tower, layered stone arches, tiled roofs and basins | Sacks pass from shade under the arcade to wheel crane and offshore hull | Place ship within lifting reach or supply a lighter. Check foreground awning against camera motion. |
+| [Southern Fujian study](../art/minnan-arrival.png) | Estuary, tidal stairs, banyan canopy, brick shops, curved tiled rooflines and hill pagoda | Crated ceramics leave the store by shoulder pole and change vessels on the river | Reef sails on moored vessels. Verify the proportions of stern, roof ends, rig, clothing and cargo packing against period sources. |
 
 Both are fictional regional studies for arrival and narrative distance. They share an airy paper palette, near ink edges, middle-distance cargo activity and soft layered mountain silhouettes. Preserve that progression in the game camera while keeping operational outlines clear at planning zoom. The current studies are more light-filled and watercolor-textured than the softer, darker observed backgrounds. Next test a quieter midtone range, selective texture and more variation in workers. No historical reconstruction or player approval is claimed.
 
@@ -41,8 +41,8 @@ Compare Salt Bay and the southern Fujian estuary with the same high oblique came
 
 | Study | Readable at a glance | Fix in the shared scene fixture |
 | --- | --- | --- |
-| [Salt Bay](art/salt-bay-planning.png) | Arched stores, road to salt pans, red pennant and clear frontage west of the vessel. | The hull now parallels the quay, but the suspended load sits beyond the bow. Move the crane or the berth until its working radius covers the hold. |
-| [Southern Fujian](art/minnan-planning.png) | Shop bays, ceramic jars, tidal steps and folded sails identify river transshipment even without the hill pagoda. | Offset the banyan so the canal visibly joins the river. Break up repeated roof profiles and reserve a clear second landing away from tender traffic. |
+| [Salt Bay](../art/salt-bay-planning.png) | Arched stores, road to salt pans, red pennant and clear frontage west of the vessel. | The hull now parallels the quay, but the suspended load sits beyond the bow. Move the crane or the berth until its working radius covers the hold. |
+| [Southern Fujian](../art/minnan-planning.png) | Shop bays, ceramic jars, tidal steps and folded sails identify river transshipment even without the hill pagoda. | Offset the banyan so the canal visibly joins the river. Break up repeated roof profiles and reserve a clear second landing away from tender traffic. |
 
 The Southern Fujian hull spans roughly 22% of the image, Salt Bay about 16%. These paintings test related compositions, not equal physical scale. Use one measured ship length, berth envelope and camera in the geometry pass. Test selecting the warehouse, unloading point and second berth with tall roofs and foliage present. Do not infer collision clearance or crane reach from a still.
 

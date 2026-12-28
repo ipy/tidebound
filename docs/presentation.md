@@ -82,7 +82,7 @@ Provide localizable exonyms and historical names where appropriate. Treat Tradit
 
 ## P3 Regional identity across cameras
 
-The player requested the lyrical quality of Uncharted Waters IV illustrations and strong architectural differentiation. See [regional arrival studies](harbor-study.md). For each port family define shoreline engineering, street and lot shapes, common dwelling, warehouse, civic landmark, local craft and cargo handling before ornament or palette. Document the period, source confidence and regional exceptions. Do not assign one roof kit to all East Asian ports. Allow foreign visiting hulls without changing local architecture.
+The player requested the lyrical quality of Uncharted Waters IV illustrations and strong architectural differentiation. See [regional arrival studies](archive/harbor-study.md). For each port family define shoreline engineering, street and lot shapes, common dwelling, warehouse, civic landmark, local craft and cargo handling before ornament or palette. Document the period, source confidence and regional exceptions. Do not assign one roof kit to all East Asian ports. Allow foreign visiting hulls without changing local architecture.
 
 Review each pair without place names. Cover the largest landmark and flags. The working waterfront and ordinary buildings should still suggest different regions. Repeat at planning zoom and dusk. Verify that the player can find the same service in both ports by function, access path and interaction signal. Retain quieter light and painted atmosphere for arrivals, with stronger edge separation for buildings under the planning camera.
 

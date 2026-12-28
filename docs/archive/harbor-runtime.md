@@ -1,6 +1,6 @@
 # V0.4 | Fixed-camera harbor experiment
 
-Historical contract. The renderer, camera and paint kit continue in the [regional release](regional-release.md). Paths such as ui/art and dist/vendor below are superseded by the [asset pipeline](presentation.md#asset-pipeline-and-surfaces). The three fictional ports and the E1 rules have been removed.
+Historical contract. The renderer, camera and paint kit continue in the [regional release](../regional-release.md). Paths such as ui/art and dist/vendor below are superseded by the [asset pipeline](../presentation.md#asset-pipeline-and-surfaces). The three fictional ports and the E1 rules have been removed.
 
 Confirmed direction: 2.5D with a fixed elevated orthographic view. Pan and zoom only. No camera rotation. Supersedes the optional rotation trials in the presentation brief. This is a measured working prototype. No concept painting is a runtime asset.
 
@@ -33,4 +33,4 @@ The V0.4 game capture reads as repeated hard-edged blocks. Improve the live rend
 
 V04 material refinement in ui/kit.mjs and ui/ship.mjs: apply fine-scale layered variation in model coordinates to the remaining solid surfaces so it follows geometry during camera motion. Keep spars, contact shadows, cargo and a clear embarkation point visible.
 
-V0.5 integrates [painted objects](evidence.md#v05-painted-harbor-kit) and solid geometry in the same fixed camera.
+V0.5 integrates [painted objects](../evidence.md#v05-painted-harbor-kit) and solid geometry in the same fixed camera.

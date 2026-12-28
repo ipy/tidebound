@@ -1,56 +1,90 @@
-# Tidebound
+# Tidebound: an Age of Sail trading and city-building game for the browser
 
-An Age of Sail sandbox in the browser, for one captain or for up to four in a shared world. It opens at Zara on 1 March 1550 with one brigantine and 720 ducats. Trade in the Adriatic or sail out of it, from Valparaíso to Sakai, between 127 ports of seventeen cultures on one continuous sea with trade winds and monsoons. Sail the ships of every coast, 26 in all. Survey a shore of your own choosing and found a town on it. Invite 24 companions, each with a calling and a story in three parts, send expeditions inland, gather the six sheets of an unfinished map, build on the waterfront, borrow money, sit on a town council, deal with fourteen rival houses, fight raiders and rise from skipper to legend. There is no ending you must reach and no game over. Tidebound is a working name.
+**Buy low, sail far, build a town, and decide what kind of captain the sixteenth century remembers.**
 
-![The title over the living harbor](docs/art/title.jpg)
+Tidebound is an open-world sailing, trading and city-building game that runs in the browser with nothing to install. You start at Zara on 1 March 1550 with one brigantine and 720 ducats. From there the whole world lies on one continuous sea: 127 ports of seventeen cultures, from Valparaíso to Sakai, joined by trade winds and monsoons.
 
-![Zara with a warehouse, salt pans and a private pier](docs/art/region-harbor.jpg)
+If you like *Patrician III* for its economy and *Uncharted Waters* for its voyages and stories, this game is built for you.
 
-![The world chart](docs/art/world-chart.jpg)
+![Quanzhou harbor in Tidebound, with a Fuchuan junk at the quay below twin pagodas](docs/art/shots/quanzhou.webp)
 
-More captures: [a meeting at sea](docs/art/sea-meeting.jpg), [Quanzhou](docs/art/world-quanzhou.jpg), [Constantinople](docs/art/world-constantinople.jpg), [companions](docs/art/world-company.jpg), [a story scene](docs/art/world-story.jpg), [Malabar coast](docs/art/world-sea.jpg), [open sea](docs/art/region-sea.jpg), [chart](docs/art/region-chart.jpg), [battle](docs/art/region-battle.jpg), [phone](docs/art/region-phone.jpg).
+## What you can do
 
-## Run locally
+| | |
+| --- | --- |
+| **Trade** in markets where every load moves the price, and where distant ports show only their last report and its date | ![World chart with trade routes between 127 ports](docs/art/shots/chart.webp) |
+| **Build** on open ground: warehouses, homes and fourteen kinds of workshop that feed each other, for laborers, craftsmen and merchants with needs of their own | ![City building at Zara, with the needs of its residents](docs/art/shots/works.webp) |
+| **Follow stories** told on painted stages: an unfinished map in six sheets, 24 companions, fourteen rival houses, and twelve ports with a feast day of their own | ![The Marriage of the Sea, a feast day story in Venice](docs/art/shots/feast.webp) |
+| **Fight or slip away** with 26 kinds of ship, where wind, range and the angle of a broadside decide | ![A galleon fighting two raiders at sea](docs/art/shots/battle.webp) |
 
-Use Node 22 or newer, npm and Python 3.9 or newer for the preview server. Run `npm ci` once to install the pinned Three.js and esbuild releases.
+There is more to grow into:
 
-- `npm run check` checks syntax, runs the tests, builds and validates `dist/`.
-- `npm start` serves [the game](http://127.0.0.1:4173/). Stop with Ctrl+C.
-- `CAPTAINS=Ana,Bo npm run host` runs one world for two to four captains and prints a private link for each. See [shared waters](docs/shared-waters.md).
-- `python3 scripts/paint.py` rebuilds the painted atlas from `art/paint/`. It needs Pillow and NumPy.
-- `node scripts/fittings.mjs` and `node scripts/pictures.mjs` rebuild the interface's wood, gold and pictures. They need Playwright.
-- `node scripts/pacing.mjs` lets a simple newcomer play sixty days on several seeds and prints the rhythm.
-- `node scripts/playtest.mjs` plays the served build in Chromium. It needs Playwright on the machine.
-- For static hosting, publish only `dist/` after `npm run build`. Turn on gzip or Brotli so that a first visit stays near 0.7 MB.
+- **Found a town** on a shore you surveyed yourself. Its goods, growth and difficulty follow from where it lies.
+- **Hire captains** and give them routes with a reserve, a minimum margin and orders for when they are attacked.
+- **Rise** through eight ranks, borrow money, sit on town councils and deal with houses that remember what you did.
+- **Sail together.** Two to four captains can share one world that you host yourself.
+- **Play in five languages:** English, 简体中文, 繁體中文, 日本語 and Español.
 
-The game needs a browser with WebGL 2.
+A first visit downloads less than 0.8 MB. The game loads no trackers and needs no account.
 
-## First voyage
+## Play it
+
+You need Node 22 or newer, Python 3.9 or newer for the preview server, and a browser with WebGL 2.
+
+```sh
+npm ci
+npm start
+```
+
+Then open <http://127.0.0.1:4173/>.
+
+### Your first voyage
 
 1. Buy 20 salt fish at Zara. The last column of the market shows what Ancona last paid.
 2. Open the chart, pick Ancona and compare the three routes.
-3. Set sail. The ship leaves once the cargo is stowed. The crossing takes about a day. Sell at Ancona and look for a cargo home.
+3. Set sail. The crossing takes about a day. Sell at Ancona and look for a cargo home.
 
-Every load you buy or sell moves the price. Ports you are not in show their last report and its date.
-
-## Controls
+### Controls
 
 | Input | Effect |
 | --- | --- |
-| 1 to 4 in a dialog | Pick that answer |
-| Drag, wheel or pinch | Pan and zoom. The camera angle is fixed. |
+| Drag, wheel or pinch | Pan and zoom |
 | Click a building, lot or ship | Open its panel |
 | Click the sea under way | Mark a waypoint, then confirm it |
 | Click the water in battle | Set a course and take command from the mate |
+| 1 to 4 in a dialog | Pick that answer |
 | Space, 1 to 3 | Pause, set the pace |
 | M, Esc | Chart, close |
 
-## Saving and time away
+### Saving and time away
 
-The game saves in this browser and keeps the previous snapshot. Export a file to move or back it up. Only one tab writes. One real minute away is one hour at sea, up to 30 days. By default the world stops at the first thing that needs you. Settings can also freeze it or let the mate decide.
+The game saves in your browser and keeps the previous snapshot. You can export the save to a file. One real minute away is one hour at sea, up to 30 days, and by default the world stops at the first thing that needs you. The settings can also freeze it or let the mate decide.
 
-The game loads only its own files. If you enter an OpenAI-compatible address for a rival, only negotiations with that rival are sent there. The key stays in the tab's session storage.
+## Host it
 
-## Not included
+`npm run build` writes a static site to `dist/`. Publish only that folder on any static host, with gzip or Brotli turned on.
 
-Public servers with accounts, prize courts, field guns and tides do not exist. Six people in the house stories still lack a painted portrait. The [audit](docs/wide-world.md#audit-against-the-two-references) lists what is still missing next to Patrician III and Uncharted Waters IV. See the [plan](docs/plan.md), [handbook](docs/README.md) and [evidence](docs/evidence.md). Contributors start with [AGENTS.md](AGENTS.md).
+For a shared world, run this and send each captain the private link it prints. See [shared waters](docs/shared-waters.md).
+
+```sh
+CAPTAINS=Ana,Bo npm run host
+```
+
+Rival houses can optionally negotiate through an OpenAI-compatible address that you enter yourself. Only those negotiations are sent there, and the key stays in the tab's session storage.
+
+## Develop
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Checks syntax, runs the tests, builds and validates `dist/` |
+| `node scripts/playtest.mjs` | Plays the served build in Chromium. Needs Playwright |
+| `node scripts/pacing.mjs` | Lets a simulated newcomer play sixty days and prints the rhythm |
+| `node scripts/scenes.mjs` | Renders the story and scene pictures again. Needs Playwright |
+| `python3 scripts/paint.py` | Rebuilds the painted atlas from `art/paint/`. Needs Pillow and NumPy |
+| `node scripts/fittings.mjs`, `node scripts/pictures.mjs` | Rebuild the wood, gold and small pictures of the interface. Need Playwright |
+
+The game is plain JavaScript modules and Three.js. The simulation in `sim/` is deterministic and knows nothing of the screen. Start with the [handbook](docs/README.md) and the [contributor agreement](AGENTS.md).
+
+## Status
+
+Every feature described here is in the game and covered by automated tests or browser playtests. It has been tested in Chromium with software rendering only. Firefox, Safari, real phones and native readers of the five languages are still to come, as is play by people who have never seen it. The [plan](docs/plan.md#pending-work) lists all open work, and the [evidence log](docs/evidence.md) records what was measured.

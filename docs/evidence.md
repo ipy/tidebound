@@ -427,6 +427,12 @@ The owner asked for production, chains, workers and housing that play better tha
 - **The lot that seemed to reset.** The late-game player believed that the market went back to one load after every purchase. The lot was kept. A button bought what was left and hid that this was one. It now shows the number whenever it differs from the chosen lot. The days beside a stock read as a restocking time and now say that they are what is left.
 - **Names in one letter.** ć, š, ō and their like were missing from the two typefaces, so names such as Marojević mixed two faces. The letters were added from the same release.
 
+## Closing round
+
+- **Gate.** `npm run check` passes: 204 tests, build and distribution check. A first visit takes 750 to 789 KB depending on language, against a ceiling of 790. The fullest port holds 308,253 triangles, against 310,000.
+- **Docs.** The project README was rewritten with captures of this build. The first harbor studies and the finished work packages moved to the archive. The page now carries a description and an icon.
+- **Browser parts.** Run again on this build: story, world, ground, layout, battle, career, works, sound, company and voyage. All pass. The works part timed out once while three browsers shared four cores and passed when run again. The other ten parts passed on the build before the last economy and art changes. The career part has made a loss in one of its eight recorded runs, and why is not known.
+
 ## Port and companion pictures, painted again
 
 The owner found that the pictures of the port days still looked like simple 3D models. An art pass changed what lies under the brush, and all twelve port days and 24 companion pictures were rendered again with `scripts/scenes.mjs`.

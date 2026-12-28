@@ -55,7 +55,7 @@ Record build revision, renderer, device, browser, viewport, locale, scenario see
 
 Reject a direction if the first impression is a web dashboard, if the port has no identity without text, if a structure has no visible contact with terrain, if ships slide sideways or move independently of wind, if strategic labels mask the destination, if night reduces controls to guesswork, if state is purely decorative or if only a static promotional frame meets the quality bar. Resolve composition and handling before mass-producing ports.
 
-First visual exploration — [Salt Bay camera studies and critique](harbor-study.md).
+First visual exploration — [Salt Bay camera studies and critique](archive/harbor-study.md).
 
 ## Expanded cast and sculpted harbor review
 

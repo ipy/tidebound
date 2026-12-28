@@ -4,33 +4,42 @@ One persistent captain in a historical Age of Sail sandbox. Learn a route, earn 
 
 ## Where to start
 
-| Question | Authoritative record |
+| Question | Read |
 | --- | --- |
+| How do I run and play it? | [Project README](../README.md) |
 | What did the player decide? | [Requirements, exclusions, play loop and open choices](requirements.md) |
-| What should I work on? | [Plan, work packages and dependencies](plan.md) |
+| What is still to do? | [Pending work](plan.md#pending-work) |
+| What was verified, and how? | [Evidence log](evidence.md) and [quality gates](verification.md) |
 | How does it compare with its references? | [Audit and remaining gaps](wide-world.md#audit-against-the-two-references) |
-| What is playable? | [Run instructions](../README.md) and [verified outcomes](evidence.md) |
-| Who owns this change? | [Shared rules for all primary agents and workers](../AGENTS.md) |
+| Who owns a change? | [Shared rules for all contributors](../AGENTS.md) |
 
-## Design chapters
+## The game
 
-| Concern | Rules and acceptance |
+| Subject | Chapters |
 | --- | --- |
-| Geography, seamanship, stories and recovery | [Navigation](navigation.md) |
-| Markets, construction and companies | [Commerce](commerce.md) |
-| Fleet tactics and coastal campaigns | [Conflict](conflict.md) |
-| AI, models, time and multiplayer | [Operations](operations.md) |
-| Portrait production, model settings and review | [Draw Things](draw-things.md) |
-| How every building is modelled and painted | [Sculpted buildings](sculpted-buildings.md) |
-| What stands in the middle of every town, and its names | [The middle of a town](town-center.md) |
-| How solid forms become a drawing: line, wash, paper, water | [The drawn scene](drawn-scene.md) |
-| People, carts, stalls, boats and trees: how they move and take the light | [Life on the quay](quay-life.md) |
-| Everything still to do | [Pending work](plan.md#pending-work) |
-| Scene, interaction, music and language | [Presentation](presentation.md) |
-| Visual milestones | [Review protocol](visual-review.md) and [art studies](harbor-study.md) and [fixed-camera runtime](harbor-runtime.md) |
+| The world | [Navigation and exploration](navigation.md), [the wide world](wide-world.md), [far waters](far-waters.md), [peoples and shores](peoples-and-shores.md) |
+| Trade and money | [The maritime economy](commerce.md), [partners and hands](company.md), [the regional release](regional-release.md) |
+| Towns and building | [Open ground](open-ground.md), [a town at work](town-works.md), [a harbor that answers](living-harbor.md) |
+| Rivals and war | [Contenders](contenders.md), [conflict](conflict.md), [sea power](sea-power.md) |
+| Stories and people | [Stories told on a stage](stories.md), [the houses](houses.md) |
+| Rhythm, chance and ranks | [Pace, chance and renown](pacing.md) |
+| Time away, models and shared worlds | [Operations](operations.md), [shared waters](shared-waters.md) |
+
+## How it looks and sounds
+
+| Subject | Chapter |
+| --- | --- |
+| Art direction, interface, music and language | [Presentation](presentation.md) |
+| How solid forms become a painting: line, wash, brush, water | [The drawn scene](drawn-scene.md) |
+| Buildings, and the middle of every town | [Sculpted buildings](sculpted-buildings.md), [the middle of a town](town-center.md) |
+| People, carts, stalls, boats and trees | [Life on the quay](quay-life.md) |
+| Portraits and their provenance | [Painted characters](draw-things.md) |
+| Visual milestones | [Review protocol](visual-review.md) |
 
 ## Engineering
 
-The playable game follows the [regional release contract](regional-release.md), extended by the [wide world contract](wide-world.md), the [pace, chance and renown contract](pacing.md), [a harbor that answers](living-harbor.md), [open ground and a working network](open-ground.md), [a town at work](town-works.md), [sea power](sea-power.md), [far waters](far-waters.md), [six houses](houses.md), [partners and hands](company.md), [contenders](contenders.md), [shared waters](shared-waters.md), [peoples and shores](peoples-and-shores.md) and [stories told on a stage](stories.md). Consult the [architecture decisions](architecture.md) for system boundaries and the [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
+[Architecture decisions](architecture.md) set the system boundaries. Chapters marked R1 or R2 in their title are contracts: they state rules and the acceptance for each. Preserve historical evidence when a new experiment replaces an old assumption.
 
-Archived [initial proposal](archive/design-proposal.md) and [second discussion](archive/design-directions.md) record how the ideas evolved. Do not implement from the archive.
+## Archive
+
+History only. Do not implement from it: [initial proposal](archive/design-proposal.md), [second discussion](archive/design-directions.md), [finished work packages](archive/delivery-packages.md), [first harbor study](archive/harbor-study.md), [fixed-camera experiment](archive/harbor-runtime.md).
