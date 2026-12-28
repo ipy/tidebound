@@ -5,7 +5,7 @@ import {mood} from '../sim/region/houses.mjs'
 import {awaiting} from '../sim/region/story.mjs'
 import {PORTS,PORT_IDS,BUILDINGS,HOMES,COMPANIES,MATES,worksAt,WRECK} from '../sim/region/data.mjs'
 import {pulse} from '../sim/region/market.mjs'
-import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
+import {CELLS,ROWS,COLS,cell,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {guestOf,flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
 import {offing} from '../sim/region/coastal.mjs'
@@ -24,7 +24,6 @@ import {parchment} from './parchment.mjs'
 import {createAudio} from './audio.mjs'
 import {createVault,seal,unseal,hoursAway} from './save.mjs'
 import {reply,advise} from './parley.mjs'
-import {join} from './remote.mjs'
 import {plansFor} from '../sim/region/plans.mjs'
 
 const $=id=>document.getElementById(id)
@@ -40,7 +39,7 @@ const guess=()=>{
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,desk:'town',plot:null,work:null,hover:null,ruled:'',plans:{},
   feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,shore:null,target:null,readonly:false,squad:[],
-  refit:false,loan:false,models:false,find:null,fate:null,echo:null,visit:null,beat:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+  refit:false,loan:false,models:false,find:null,fate:null,echo:null,visit:null,beat:null,sheet:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',letters:true,models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
@@ -370,6 +369,7 @@ function render() {
   // The newest line of a story is always in view, and Enter goes on from it.
   const next=$('card').querySelector('.stage .body'); if(next&&ui.beat!==beaten) { beaten=ui.beat; next.scrollTop=next.scrollHeight; $('card').querySelector('button.main')?.focus({preventScroll:true}) }
   if(!had&&$('card').childElementCount) ($('card').querySelector('button.main')??$('card').querySelector('button'))?.focus({preventScroll:true})
+  keys?.settle()
 }
 // The lane as far as the edge of the sheet, where it goes on at the other side.
 const onSheet=points=>{ const cut=points.findIndex((p,i)=>i&&jump(p,points[i-1])); return cut<0?points:points.slice(0,cut) }
@@ -533,7 +533,7 @@ function counsels() {
 }
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
-  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.visit) ui.visit=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  shut() { if(ui.sheet) ui.sheet=null; else if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.visit) ui.visit=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
   view(value) { if(chart) value==='world'?chart.frame():chart.frame(view(false)) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null; unhurried() },
@@ -554,6 +554,7 @@ const uiActions={
   mate() { ui.mate=!ui.mate; mark=null },
   zoomIn() { stage?.zoom(1.25) },zoomOut() { stage?.zoom(.8) },home() { stage?.home() },
   watch() { game.classList.toggle('quiet') },
+  keys() { ui.sheet=keys?.sheet??null },
   export() {
     const url=URL.createObjectURL(new Blob([JSON.stringify(seal(world,Date.now(),settings()))],{type:'application/json'}))
     Object.assign(document.createElement('a'),{href:url,download:`tidebound-${world.hour}.json`}).click()
@@ -620,6 +621,7 @@ game.addEventListener('change',async e=>{
     catch(error) { toast(t('importFail',{why:error.message}),true) }
   } else if(d.set==='lang') language(el.value)
   else if(d.set==='away') ui.settings.away=el.value
+  else if(d.flag) ui.settings[d.flag]=el.checked
   else if(d.set==='to') { if(el.value) { ui.to=el.value; ui.at=null; dirty=true; render(); if(ui.panel==='chart'&&chart) chart.frame(view()) } return }
   else if(d.set) { ui[d.set]=el.value; if(d.set==='site') ui.plot=ui.work=null }
   else if(d.plan) { const n=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(Number(el.value)||0))); planOf(d.ship)[d.plan]=n }
@@ -643,35 +645,18 @@ function pace(n) {
   dirty=true
 }
 addEventListener('pointerdown',()=>audio.start(),true)
-addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey) return
-  audio.start()
-  if((e.key===' '||e.key==='Enter')&&$('story-next')&&!e.target.matches('button')) { e.preventDefault(); return $('story-next').click() }
-  if(e.key==='Escape') {
-    if(game.classList.contains('quiet')) uiActions.watch()
-    else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.echo||ui.visit||ui.story) uiActions.shut()
-    else if(ui.panel==='works'&&(ui.work||ui.plot!==null)) ui.work=ui.plot=null
-    else if(ui.panel) return uiActions.close()
-    else if(ui.at||ui.target) ui.at=ui.target=null
-  } else if('1234'.includes(e.key)&&$('card').childElementCount) {
-    const button=$('card').querySelectorAll('.stack button')[e.key-1]
-    if(button) return button.click()
-    return
-  } else if(ui.intro||ui.resumed) return
-  else if(e.key===' ') { if(e.target.matches('button,summary')&&e.target.closest('#card,#panel')) return; e.preventDefault(); pace(ui.speed?0:ui.resume) }
-  else if(P.placing(world,ui)&&e.key.startsWith('Arrow')) { e.preventDefault(); walk(e.key) }
-  else if(P.placing(world,ui)&&e.key==='Enter'&&ui.plot!==null&&!e.target.matches('button')) { $('panel').querySelector('.main').click(); return }
-  else if('123'.includes(e.key)) pace(Number(e.key))
-  else if(e.key==='m'||e.key==='M') { if(world.battle||world.assault) return; ui.panel=ui.panel==='chart'?'':'chart'; ui.mover=null; unhurried() }
-  else return
-  render()
-})
+// Playing by key alone follows the first harbor too. See docs/presentation.md, Keyboard.
+let keys=null
+const openKeys=()=>import('./keys.mjs').then(m=>{
+  keys=m.createKeys({rules:{flagship,shipOf,cell,rowOf,colOf,ROWS,COLS},ui,game,render,uiActions,pace,command,led,walk,say,toast,world:()=>world,t:()=>t,shown:()=>shown,chart:()=>chart,harbor:()=>harbor,stage:()=>stage,start:()=>audio.start(),seen:s=>P.seen(world,s),placing:()=>P.placing(world,ui),free() { mark=null }})
+  keys.settle()
+}).catch(e=>{ setTimeout(openKeys,4000); toast(t('saveFail',{why:e.message}),true) })
 // The chart is drawn on a canvas, so it is drawn again when its lettering arrives.
 document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart?.resize() })
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart?.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.away||ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.visit||world?.rises.length||(world.pending&&!world.battle&&!world.assault)
+const blocked=()=>ui.away||ui.sheet||ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.visit||world?.rises.length||(world.pending&&!world.battle&&!world.assault)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)
@@ -781,9 +766,9 @@ catch(e) {
 if(record) try { adopt(record); ui.resumed=true; ui.recovered=record.recovered; rotated=0; await catchUp(record.at); if(record.recovered) toast(t('recovered')); if(ui.back===null&&ui.recovered) ui.recovered=false } catch(e) { fault=e; vault=null }
 if(ui.readonly) toast(t('readonly'),true)
 // The first view replaces the world made for a game alone, before anything is drawn.
-if(secret) await new Promise(ready=>{
+if(secret) await import('./remote.mjs').then(({join})=>new Promise(ready=>{
   remote=join({secret,onView(next,clock) { received(next,clock); ready() },onLine(up,why) { if(ui.line&&!up) stale=true; ui.line=up; if(!up&&!ui.shared) toast(why?P.refusal(t,why):t('shared.lost'),true) }})
-})
+}))
 if(fault) toast(t('saveFail',{why:fault.message}),true)
 try {
   art=await painting
@@ -798,6 +783,7 @@ try {
 $('view').setAttribute('aria-label',t('help'))
 arrived(); render()
 $('boot').remove()
+openKeys()
 requestAnimationFrame(loop)
 if(stage) requestAnimationFrame(()=>setTimeout(()=>openSea().then(openChart),300))
 if(new URLSearchParams(location.search).has('debug')) window.tidebound={get tune() { return heard },get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,stage,harbor,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },

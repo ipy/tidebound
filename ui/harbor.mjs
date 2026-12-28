@@ -469,7 +469,7 @@ export function createHarbor({renderer,ink,still},art) {
   function keep(i) {
     const {x,y,z}=spotOf(i),p=new T.Vector3(x,y,z).project(camera),[low,most]=tall()?[.27,.6]:[-.3,.7]
     if(Math.abs(p.x)<.9&&p.y<most&&p.y>low) return
-    tall()?above(x,z):center.set(x,0,z+4); aim()
+    follow=false; tall()?above(x,z):center.set(x,0,z+4); aim()
   }
   return {update,light,home,live,seen:()=>seen,zoom:zoomBy,pan,pick,frame,resize,focus,show:visit,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on }}
 }

@@ -10,7 +10,7 @@
 | The build, played in Chromium | Serve `dist/`, then `node scripts/playtest.mjs [part ...]` |
 | Rhythm of the first sixty days | `node scripts/pacing.mjs`, and `LONG=1 DAYS=480 SEEDS=1,2` before it for a long career |
 
-Run `npm ci` first on a fresh checkout. The playtest lists its parts at the top of the script. `SHOTS` names a folder for captures of failures. Software rendering is slow, so run a few parts at a time.
+Run `npm ci` first on a fresh checkout. The playtest lists its parts at the top of the script. `SHOTS` names a folder for captures of failures. Software rendering is slow, so run a few parts at a time. Parts started in one command share a browser and its single rendering thread, so on a machine with several cores start two or three commands side by side.
 
 ## Budgets
 

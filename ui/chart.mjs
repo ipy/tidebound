@@ -191,6 +191,7 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
     }
     g.restore()
     g.strokeStyle=INK; g.lineWidth=1.5; g.strokeRect(left,top,SX*scale,SY*scale); g.lineWidth=.7; g.strokeRect(left-5,top-5,SX*scale+10,SY*scale+10)
+    if(cursor) { const [x,y]=on(...cursor); for(const [ink,wide] of [['#fff2c6',6],['#a8351f',2.4]]) { g.strokeStyle=ink; g.lineWidth=wide; g.beginPath(); g.arc(x,y,16,0,7); for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) { g.moveTo(x+a*11,y+b*11); g.lineTo(x+a*23,y+b*23) } g.stroke() } }
     if(!phone) compass(right-64,Math.max(top,84)+62,36,title)
     // A round number of miles that fits the page.
     const miles=[20,50,100,200,500,1000,2000].find(m=>m*scale>70)??2000,bx=edge+18,by=foot-18
@@ -252,16 +253,52 @@ export function createChart(canvas,{onPort,onSea,onShip,onShore,skin}) {
   canvas.onpointercancel=e=>fingers.delete(e.pointerId)
   canvas.onpointerup=e=>{
     if(!fingers.delete(e.pointerId)||moved) return
-    const [x,y]=spot(e)
-    // The nearest mark is meant. A port counts as a little nearer, so it wins over the ships that lie in it, but not over a cross beside it.
-    const away=h=>Math.hypot(h.x-x,h.y-y)-(h.port?6:0),hit=hits.filter(h=>Math.hypot(h.x-x,h.y-y)<h.r).sort((a,b)=>away(a)-away(b))[0]
+    choose(...spot(e))
+  }
+  // The nearest mark is meant. A port counts as a little nearer, so it wins over the ships that lie in it, but not over a cross beside it.
+  const meant=(x,y)=>{ const away=h=>Math.hypot(h.x-x,h.y-y)-(h.port?6:0); return hits.filter(h=>Math.hypot(h.x-x,h.y-y)<h.r).sort((a,b)=>away(a)-away(b))[0] }
+  function choose(x,y) {
+    const hit=meant(x,y)
     if(hit?.port) onPort(hit.port)
     else if(hit?.ship) onShip(hit.ship)
     else if(hit?.shore) onShore(hit.shore)
     else if(hit?.at) onSea([...hit.at])
-    else { const at=[(x-ox)/scale,(y-oy)/scale]; if(isSea(...at)) onSea(at) }
+    else { const at=[(x-ox)/scale,(y-oy)/scale]; if(!isSea(...at)) return false; onSea(at) }
+    return true
+  }
+  // The pointer of a captain without a mouse, kept in chart units. One step goes to the next mark that way, a fine step a little over the water.
+  let cursor=null
+  function step(dx,dy,small) {
+    const W=canvas.clientWidth,H=canvas.clientHeight,[above,below]=inset(),start=MOUTH[model.to]??MOUTH[model.flagship?.port]??(model.flagship&&[model.flagship.x,model.flagship.y])
+    const inside=([x,y])=>x>20&&x<W-20&&y>above+10&&y<H-below-10
+    if(!cursor) { cursor=start&&inside(on(...start))?start:[(W/2-ox)/scale,((H+above-below)/2-oy)/scale]; draw(); return where() }
+    const next=()=>{
+      const [x,y]=on(...cursor)
+      return hits.filter(h=>h.port||h.shore||h.at).map(h=>({h,ahead:(h.x-x)*dx+(h.y-y)*dy,off:Math.abs((h.x-x)*dy)+Math.abs((h.y-y)*dx)})).filter(o=>o.ahead>3&&o.off<o.ahead*1.6).sort((a,b)=>a.ahead+2*a.off-b.ahead-2*b.off)[0]?.h
+    }
+    const go=h=>{ cursor=[(h.x-ox)/scale,(h.y-oy)/scale] }
+    if(small) { const [x,y]=on(...cursor); go({x:x+dx*12,y:y+dy*12}) }
+    else {
+      let hit=next()
+      // Nothing more on this part of the sheet, so the sheet moves.
+      if(!hit) { ox-=dx*W*.35; oy-=dy*H*.35; clamp(); draw(); hit=next() }
+      if(hit) go(hit)
+    }
+    const [x,y]=on(...cursor)
+    if(!inside([x,y])) { ox+=Math.max(20-x,0)+Math.min(W-20-x,0)+(x<20?W*.3:x>W-20?-W*.3:0); oy+=y<above+10?H*.3:y>H-below-10?-H*.3:0; clamp() }
+    // The sheet ends somewhere, and the pointer with it.
+    const [u,v]=on(...cursor); go({x:Math.max(8,Math.min(W-8,u)),y:Math.max(8,Math.min(H-8,v))})
+    draw()
+    return where()
+  }
+  function where() {
+    if(!cursor) return null
+    const [x,y]=on(...cursor),b=canvas.getBoundingClientRect()
+    return {x:x+b.left,y:y+b.top,hit:meant(x,y)??null,sea:isSea(...cursor)}
   }
   return {extent,show(next,box) { model=next; resize(); frame(box); draw() },frame(box) { resize(); frame(box); draw() },update(next) { model=next; draw() },resize() { resize(); clamp(); draw() },
+    step,where,choose:()=>Boolean(cursor)&&choose(...on(...cursor)),forget() { if(cursor) { cursor=null; draw() } },
+    zoom(f) { const [x,y]=cursor?on(...cursor):[canvas.clientWidth/2,canvas.clientHeight/2]; zoom(f,x,y) },
     spot(id) { const [x,y]=on(...MOUTH[id]),b=canvas.getBoundingClientRect(); return [x+b.left,y+b.top] }}
 }
 // The page that shows a whole sea, with a margin.

@@ -75,5 +75,5 @@ export function createStage(canvas,{onPick,onHover}) {
     last=ms
     view?.frame(still.matches?0:ms/1000,dt)
   })
-  return {renderer,ink,show,hold:()=>{ held=true },zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still,cover:v=>{ covered=v }}
+  return {renderer,ink,show,hold:()=>{ held=true },zoom:f=>view?.zoom(f,0,0),pan:(x,y)=>view?.pan([x,y],[0,0]),home:()=>view?.home(),still,cover:v=>{ covered=v }}
 }

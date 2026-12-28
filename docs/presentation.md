@@ -14,12 +14,38 @@ The mood is the warmth of a late sail-era waterfront, the open water beyond it a
 
 ## Interface rules
 
-- Mouse, touch and keyboard reach the same commands. Nothing is known only by hovering.
+- Mouse, touch and [keyboard](#keyboard) reach the same commands. Nothing is known only by hovering.
 - Escape backs out one level. Closing a book returns to the same view, selection and pace.
 - Before money is spent, the full cost and result are shown. Only irreversible steps ask for confirmation.
 - A blocked action says why. A refused one changes nothing.
 - A readable book face tells stories, aligned numerals keep accounts, and Chinese and Japanese use their own serif face. Small gold text never lies directly on moving water.
 - A narrow screen gets one sheet at a time, never a stack of desktop panels.
+
+## Keyboard
+
+The whole game can be played without a mouse. `ui/keys.mjs`, about 5 KB, is fetched right after the first harbor. A key presses the button on the screen, so costs, confirmations and refusals are the same for everybody. **?** opens a page with every key, and while the keyboard is in use each button shows its own.
+
+| Where | Keys |
+| --- | --- |
+| Always | Space pauses, 1 to 3 set the pace, Escape goes back one step, + and − zoom, 0 returns, V hides the instruments |
+| Pages | T market, M chart, F fleet, B works, G company, J contracts, L journal, O settings, Q and W the two goals |
+| Any page or card | Arrows go to the nearest button in that direction, Enter presses it, 1 to 9 choose an answer |
+| Building | Arrows walk over ground that can take the building, Enter builds |
+| Chart | Arrows jump from mark to mark, with Shift they move a little, Enter picks the place, S sails |
+| At sea | Left and right steer, up and down change the sails, N goes through the ships in sight, D docks, E surveys, I hails, K attacks, Z blockades |
+| Battle | The wheel as above, F fire, H R C aim, G board, P pumps, T Y U signals, O the mate, K strike |
+| Ashore | Arrows choose the ground, Enter sends the companies there, N chooses a company, A all, S to the flag, X halt, O the officer, K recall |
+
+What browsers allow shapes the rest.
+
+- **Reserved keys.** Nothing uses Ctrl, Alt, Cmd or a function key, since a page cannot be sure to get them. Tab always moves the focus and can leave the page. In full screen the browser may take the first Escape.
+- **Layouts.** Letters go by what is printed on the key. Without Latin letters, or with a Chinese or Japanese input method on, they go by the place of the key. Digits work without Shift on French keyboards.
+- **Fields and lists.** They keep their own keys, so letters type and digits count. Arrows pass a closed list without changing it, and Enter opens it. Escape leaves a field.
+- **Held keys.** Only arrows and zoom repeat. A held Enter never answers two questions.
+- **Focus.** A card keeps Tab to itself and gives the focus back when it closes. If a button in use disappears or is switched off, its nearest neighbor takes over.
+- **Letters can be turned off** on the page of keys, for people who speak to their computer or use a screen reader. Arrows, Tab, Enter, Space and Escape still reach everything.
+
+A new button needs an `id`. If it matters in the moment, add a letter to `LETTERS` in `ui/keys.mjs` and a line to `ui/text-keys.mjs`.
 
 ## Ship's console
 

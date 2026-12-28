@@ -147,7 +147,7 @@ const views={
     }).join('')}</tbody></table>`:''
     return `<div class="tools">${docked.length>1?`<label class="row">${k.pick('trader',docked.map(s=>[s.id,`${esc(s.name)} · ${t('port.'+s.port)}`]),t('nav.fleet'),ship?.id)}</label>`:''}
       <div class="row"><span>${t('batch')}</span><span class="seg">${lots.map(n=>k.set(n==='max'?t('max'):n,'lot',n,{on:String(ui.lot)===String(n)})).join('')}</span>${ship?`<small>${t('hold')} ${loadOf(ship)} / ${capacity(ship)}</small>`:''}</div>${compare}</div>
-      ${ship&&at!==here?`<p class="hint">${t('away.note',{ship:esc(ship.name)})}</p>`:''}${wait}<table class="goods trade"><thead><tr><th><abbr title="${t('onShoreWhy')}" data-tell>${t('onShore')}</abbr></th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}${customs(k,p)}<p class="hint">${t('marketNote')}</p>`
+      ${ship&&at!==here?`<p class="hint">${t('away.note',{ship:esc(ship.name)})}</p>`:''}${wait}<table class="goods trade"><thead><tr><th><abbr title="${t('onShoreWhy')}" data-tell tabindex="0">${t('onShore')}</abbr></th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}${customs(k,p)}<p class="hint">${t('marketNote')}</p>`
   },
   chart(k) {
     const {w,ui,t,dates}=k
@@ -216,7 +216,7 @@ const views={
     const state=o=>o.done?(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span>`:BUILDINGS[o.type].recipe?t('running',{n:made(o)}):o.type==='homes'?t('row.let',{n:Math.round(letting(p,HOMES[o.rank??0].suits)*100),rent:rentOf(p,o)}):'✓'):(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span> `:'')+t('progress',{n:o.left})
     const name=o=>t('work.'+nameOfWork(o)),grown=Math.round((p.pop/PORTS[id].pop-1)*100)
     const head=`${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+p.flag)}</p>
-      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · <abbr title="${t('standingWhy')}" data-tell>${t('standing',{n:Math.round(p.standing)})}</abbr> · ${t('berths',{n:p.berths.length})}</p>`
+      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · <abbr title="${t('standingWhy')}" data-tell tabindex="0">${t('standing',{n:Math.round(p.standing)})}</abbr> · ${t('berths',{n:p.berths.length})}</p>`
     if(b) {
       const men=BUILDINGS[b.type].hands,who=callingOf(b.type)
       return `${head}${k.set(t('allWorks'),'plot',String(lot),{on:false})}<h3>${name(b)}</h3><p>${t('workNote.'+nameOfWork(b))}</p><p>${state(b)}${b.made?` · ${t('produced',{n:b.made})}`:''}</p>
@@ -284,7 +284,7 @@ const views={
       <label>${t('model.key')}<input id="model-key" type="password" data-model="key" value="" placeholder="${ui.keys[ui.rival]?'••••':''}" autocomplete="off"></label>
       <label>${t('model.limit')}<input id="model-limit" type="number" min="1" max="200" data-model="limit" value="${m.limit||10}"></label>
       <label class="row"><input id="model-steer" type="checkbox" data-model="steer"${m.steer?' checked':''}><span>${t('model.steer')}</span></label>${w.plans[ui.rival]?`<p class="hint">${t('model.last',{by:t('by.'+w.plans[ui.rival].by)})}</p>`:''}</details>`}
-      <p class="hint">${t('help')}</p>`
+      <p class="hint">${t('help')}</p><button id="open-keys" data-ui="keys">${t('keys.title')}</button>`
   }
 }
 // Who else sails here. In a shared world the host keeps the save, so there is nothing else to set.
@@ -562,7 +562,7 @@ export function header(k) {
   const {w,ui,t,dates,cash,here,flag}=k,away=viewed(w,ui)
   return `<div class="nameboard board"><div><b class="title">${away?t('port.'+away):here?t('port.'+here):flag?esc(flag.name):t('atSea')}</b><span>${dates.full(w.hour)} · ${String(w.hour%24).padStart(2,'0')}:00</span>${away?`<span class="renown"><em>${here?t('away.port',{port:t('port.'+here)}):t('away.sea')}</em></span>`:crown(w,t)}</div>
     <span class="pace">${['pause','play','fast','faster'].map((id,i)=>`<button id="speed-${i}" class="stud" data-speed="${i}" title="${t(id)}" aria-label="${t(id)}"${press(ui.speed===i)}>${icon(id)}</button>`).join('')}</span></div>
-    <div class="purse board"><span title="${t('purse.tell',{cargo:mine(w).reduce((n,s)=>n+GOOD_IDS.reduce((m,g)=>m+s.basis[g],0),0).toLocaleString('en'),wages:wages(w,'you')})}" data-tell>${pic('cash')}<b id="cash">${cash.toLocaleString('en')}</b></span>${flag&&flag.owner==='you'?`<span title="${t('hold')}" data-tell>${pic('hold')}${loadOf(flag)}/${capacity(flag)}</span><span title="${t('hullState')}" data-tell class="${flag.hp<maxHull(flag)*.5?'bad':''}">${pic('hull')}${Math.round(100*flag.hp/maxHull(flag))}%</span>`:''}
+    <div class="purse board"><span title="${t('purse.tell',{cargo:mine(w).reduce((n,s)=>n+GOOD_IDS.reduce((m,g)=>m+s.basis[g],0),0).toLocaleString('en'),wages:wages(w,'you')})}" data-tell tabindex="0">${pic('cash')}<b id="cash">${cash.toLocaleString('en')}</b></span>${flag&&flag.owner==='you'?`<span title="${t('hold')}" data-tell tabindex="0">${pic('hold')}${loadOf(flag)}/${capacity(flag)}</span><span title="${t('hullState')}" data-tell tabindex="0" class="${flag.hp<maxHull(flag)*.5?'bad':''}">${pic('hull')}${Math.round(100*flag.hp/maxHull(flag))}%</span>`:''}
     <button id="tab-menu" class="stud" data-panel="menu" title="${t('nav.menu')}" aria-label="${t('nav.menu')}"${press(ui.panel==='menu')}>${pic('menu')}</button></div>`
 }
 export const NEWS={parted:'home',surveyed:'chart',grantedCrown:'log',grantedFolk:'log',founded:'star',laterName:'star',openedGood:'works',bread:'grain',claimed:'battery',carried:'hold',bondPaid:'cash',bondLost:'cash',bondLate:'cash',letter:'log',oath:'guild',sounded:'chart',sands:'chart',touched:'hull',ice:'chart',published:'chart',rounded:'star',arrived:'fleet',waypoint:'chart',aground:'hull',hungry:'grain',foundered:'hull',rescued:'fleet',passagePaid:'cash',bounty:'cash',battle:'battery',built:'works',arrears:'cash',accepted:'jobs',paid:'cash',failed:'jobs',forfeit:'jobs',found:'star',hailed:'market',deal:'jobs',joined:'guild',seated:'guild',unseated:'guild',feasted:'wine',called:'cash',refinanced:'cash',rivalShip:'fleet',rivalSold:'fleet',war:'battery',peace:'star',cordon:'battery',cordonOver:'fleet',challenged:'battery',siege:'battery',siegeOver:'battery',dry:'powder',breach:'battery',reliefSails:'fleet',returning:'fleet',reliefSeen:'fleet',defend:'battery',stormed:'star',repelled:'battery',heldOff:'star',recognized:'star',yielded:'star',settled:'star',lostPort:'battery',amended:'cash',enlisted:'star',unrest:'hull',prize:'cash',transferred:'fleet'}
@@ -585,7 +585,7 @@ export function strip(k) {
   return patience(k)+goal+notes
 }
 export const nav=({ui,t})=>PANELS.slice(0,-1).map(id=>`<button id="tab-${id}" data-panel="${id}"${press(ui.panel===id)}><span class="medal">${pic(id)}</span><span class="name">${t('nav.'+id)}</span></button>`).join('')
-export const tools=({t})=>['zoomIn','zoomOut','home','watch'].map(id=>`<button id="${id}" class="stud" data-ui="${id}" title="${t(id)}" aria-label="${t(id)}">${icon(id)}</button>`).join('')
+export const tools=({t})=>['zoomIn','zoomOut','home','watch','keys'].map((id,i,all,name=t(id==='keys'?'keys.title':id))=>`<button id="${id}" class="stud" data-ui="${id}" title="${name}" aria-label="${name}">${id==='keys'?'?':icon(id)}</button>`).join('')
 
 const dial=(angle,label)=>`<svg class="dial" viewBox="0 0 24 24" aria-label="${label}"><circle cx="12" cy="12" r="10.5"/><path d="M12 3v17M8 8l4-5 4 5" transform="rotate(${Math.round(angle*180/Math.PI)} 12 12)"/></svg>`
 export function helm(k) {
@@ -625,6 +625,7 @@ export function card(k) {
   const {w,ui,t}=k
   const wrap=(title,body,buttons,cls='',face='')=>`<div class="veil${face?' talk':''}"><section role="dialog" aria-modal="true" aria-label="${esc(title)}" class="card ${cls}">${face?`<div class="bust">${face}</div>`:''}<h2>${title}</h2><div class="body">${body}</div><div class="stack">${buttons}</div></section></div>`
   const shut=(label=t('close'))=>`<button id="card-close" data-ui="shut">${label}</button>`
+  if(ui.sheet) return ui.sheet(k,wrap,shut)
   if(ui.ask) return wrap(esc(ui.ask.text),'',`<button id="yes" class="main" data-ui="yes">${esc(ui.ask.yes)}</button>${shut()}`)
   if(ui.intro||ui.resumed) return `<section id="opening" role="dialog" aria-modal="true" aria-label="${t('title')}"><h1>${t('title')}</h1><div class="flourish"></div><p>${ui.resumed?`${k.here?t('port.'+k.here):t('atSea')} · ${k.dates.full(w.hour)}`:t('j.begin')}</p>
     <div class="menu">${ui.resumed?`<button id="resume" class="main" data-ui="resume">${t('continue')}</button><button id="anew" data-ui="restart">${t('restart')}</button>`:`<button id="begin" class="main" data-ui="begin">${t('begin')}</button>`}</div>

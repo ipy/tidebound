@@ -10,6 +10,7 @@ import {labor} from './text-works.mjs'
 import {stage} from './text-stage.mjs'
 import {days} from './text-days.mjs'
 import {contenders} from './text-contenders.mjs'
+import {keys} from './text-keys.mjs'
 import {shared} from './text-shared.mjs'
 import {lands} from './text-lands.mjs'
 import {shores} from './text-shores.mjs'
@@ -376,7 +377,7 @@ model.url|接口地址|介面位址|Address|接続先|Dirección
 model.name|模型名|模型名|Model name|モデル名|Modelo
 model.key|密钥|金鑰|Key|鍵|Clave
 model.limit|每次会话最多请求|每次工作階段最多請求|Most requests per session|1回の上限回数|Máximo de consultas por sesión
-help|拖动平移，滚轮或双指缩放。空格暂停，1–3 变速，M 海图，Esc 关闭。|拖動平移，滾輪或雙指縮放。空白鍵暫停，1–3 變速，M 海圖，Esc 關閉。|Drag to pan, scroll or pinch to zoom. Space pauses, 1–3 set the pace, M opens the chart, Esc closes.|ドラッグで移動、ホイールかピンチで拡大縮小。空白キーで停止、1〜3で速度、Mで海図、Escで閉じる。|Arrastra para mover y usa la rueda o pellizca para ampliar. Espacio pausa, 1–3 cambian el ritmo, M abre la carta, Esc cierra.
+help|拖动平移，滚轮或双指缩放。按 ? 查看全部快捷键。|拖動平移，滾輪或雙指縮放。按 ? 查看全部快速鍵。|Drag to pan, scroll or pinch to zoom. Press ? for all keys.|ドラッグで移動、ホイールかピンチで拡大縮小。?でキーの一覧。|Arrastra para mover y usa la rueda o pellizca para ampliar. ? muestra las teclas.
 noWebgl|无法启动 3D 画面。请使用支持 WebGL 2 的浏览器，并打开硬件加速。|無法啟動 3D 畫面。請使用支援 WebGL 2 的瀏覽器，並開啟硬體加速。|The 3D view could not start. Use a browser with WebGL 2 and turn on hardware acceleration.|3D表示を開始できません。WebGL 2対応のブラウザーを使い、ハードウェアアクセラレーションを有効にしてください。|La vista 3D no pudo iniciarse. Usa un navegador con WebGL 2 y activa la aceleración por hardware.
 intro|买下便宜的，运到缺它的地方。扎拉盛产海盐和咸鱼，对岸的安科纳都缺。|買下便宜的，運到缺它的地方。扎拉盛產海鹽和鹹魚，對岸的安科納都缺。|Buy what is cheap and carry it where it is short. Zara has salt and fish to spare. Ancona, across the water, lacks both.|安い物を買い、足りない港へ運ぼう。ザーラは塩と塩漬け魚が豊富で、対岸のアンコーナはどちらも足りない。|Compra lo barato y llévalo donde falta. A Zara le sobran sal y pescado. A Ancona, al otro lado, le faltan ambos.
 begin|开始|開始|Begin|始める|Empezar
@@ -396,7 +397,7 @@ e.standing|声望不足|聲望不足|Your standing is too low|評判が足りな
 e.ordered|此船正在执行航线指令|此船正在執行航線指令|This ship is under standing orders|この船は航路命令を遂行中|Este barco sigue órdenes de ruta
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
 ${world}${sea}
-${harbor}${war}${waters}${houses}${company}${labor}${stage}${days}${contenders}${shared}
+${harbor}${war}${waters}${houses}${company}${labor}${stage}${days}${contenders}${keys}${shared}
 ${lands}
 ${shores}
 ${people}${center}`.trim().split('\n').map(line=>line.split('|'))

@@ -41,6 +41,7 @@ There are 26 kinds of ship. Wind, range and the angle of a broadside decide.
 - **Rise** through eight ranks, borrow money, sit on town councils and deal with houses that remember what you did.
 - **Sail together.** Two to four captains can share one world that you host yourself.
 - **Hear each coast.** Eight regions have harbor music of their own, and storms, feasts, battles and stories change the tune.
+- **Play by keyboard alone.** Press **?** in the game for every key.
 - **Play in five languages:** English, 简体中文, 繁體中文, 日本語 and Español.
 
 A first visit downloads less than 0.8 MB. The game loads no trackers and needs no account.

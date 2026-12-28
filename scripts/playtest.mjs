@@ -29,8 +29,15 @@ async function choose(page,choice) {
 async function begin(page,first) {
   await page.goto(BASE+'?debug')
   if(first) await page.click(first)
-  await page.click('#begin')
+  // Software rendering prepares the whole scene here, which takes longest with two parts at once.
+  await page.click('#begin',{timeout:90000})
   await choose(page,'promise')
+}
+// What a captain without a mouse has: keys, and the arrows or Tab until a button has the focus.
+function hands(page) {
+  const key=k=>page.keyboard.press(k),ui=name=>page.evaluate(n=>tidebound.ui[n],name),focused=()=>page.evaluate(()=>document.activeElement?.id??'')
+  const reach=async (id,ways=['ArrowDown','ArrowRight'],most=60)=>{ for(let n=0;n<most;n++) { if(await focused()===id) return; await key(ways[n%ways.length]) } assert.fail(`cannot reach ${id}, stopped at ${await focused()}`) }
+  return {key,ui,focused,reach}
 }
 const calm=page=>edit(page,`w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; w.omen=1e9; w.rank=7; w.kept=${JSON.stringify(Object.fromEntries(DAY_PORTS.map(id=>[id,'a'])))} }`)
 
@@ -44,7 +51,14 @@ const parts={
     await page.click('#tab-chart'); await page.click('#do-sail')
     // Cargo is still being worked, so the order waits and can be read above the rail.
     await page.waitForSelector('#do-stay'); await page.click('#speed-3')
-    await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='ancona'")
+    // A squall or a stranger may stop the ship on the way, and waits for an answer.
+    for(let n=0;n<6;n++) {
+      await until(page,"w.pending||w.ships.find(s=>s.id===w.you.ship).port==='ancona'",60000)
+      if(await world(page,"w.ships.find(s=>s.id===w.you.ship).port==='ancona'")) break
+      while(await page.locator('#card button:enabled').count()) await page.locator('#card button:enabled').first().click()
+      await page.click('#speed-3')
+    }
+    assert.equal(await world(page,'w.ships.find(s=>s.id===w.you.ship).port'),'ancona')
     await page.click('#tab-market'); await page.click('#sell-fish')
     const after=await world(page,'w.companies.you.cash')
     assert.ok(after>cash,`profit expected, had ${cash}, now ${after}`)
@@ -496,6 +510,91 @@ const parts={
       await page.goto('about:blank'); await other.waitForFunction(()=>tidebound.ui.shared.keeper==='you'); await other.click('#speed-2'); await other.waitForFunction(()=>tidebound.ui.shared.speed===2)
     } finally { await other.close(); await host.close(); rmSync(dir,{recursive:true}) }
     return 'two pages, one stock, a fight the other waited for, and the pace handed on'
+  },
+  // No mouse at all. Whatever this part does, a captain can do with the keyboard alone.
+  async keyboard(page) {
+    const {key,ui,focused,reach}=hands(page)
+    await page.setViewportSize({width:920,height:560}); await page.goto(BASE+'?debug'); await page.waitForSelector('#begin'); await page.waitForFunction(()=>document.querySelector('#nav').inert)
+    assert.equal(await focused(),'begin'); await key('Enter')
+    await page.waitForSelector('#story-next'); while(await page.locator('#story-next').count()) await key('Enter')
+    await reach('do-story-promise',['ArrowDown','ArrowRight','ArrowUp']); await key('Enter')
+    while(await page.locator('#card button').count()) await key('Enter')
+    await calm(page); await key('Space'); assert.equal(await ui('speed'),0)
+    // The help page, its Escape, and every key shown on its button.
+    await key('Shift+Slash'); await page.waitForSelector('.keysheet'); await key('Escape'); assert.equal(await page.locator('.keysheet').count(),0)
+    assert.equal(await page.getAttribute('#tab-market','data-key'),'T'); assert.equal(await page.getAttribute('#tab-market','aria-keyshortcuts'),'T')
+    // Cargo by arrows alone. The focus stays when a button is switched off.
+    await key('t'); assert.equal(await ui('panel'),'market')
+    await reach('set-lot-20',['ArrowRight'],8); await key('Enter'); await reach('buy-fish',['ArrowDown'],20); await key('Enter')
+    assert.equal(await world(page,'w.ships.find(s=>s.id===w.you.ship).cargo.fish'),20)
+    await edit(page,"w=>{ w.companies.you.cash=60 }"); for(let n=0;n<12&&await focused()==='buy-fish';n++) await key('Enter')
+    assert.notEqual(await focused(),'','the focus went on when the money ran out')
+    await edit(page,'w=>{ w.companies.you.cash=9000; for(const p of w.ports) p.standing=20 }')
+    // A field keeps its letters, and Escape leaves it.
+    await key('j'); await key('t'); await page.focus('#sel-to'); await key('Escape'); assert.equal(await ui('panel'),'market'); assert.notEqual(await focused(),'sel-to'); await key('Escape'); assert.equal(await ui('panel'),'')
+    return 'a story, the help page and trade without a mouse'
+  },
+  async keybuild(page) {
+    const {key,ui,reach}=hands(page)
+    await begin(page); await calm(page); await page.setViewportSize({width:920,height:560}); await page.waitForFunction(()=>document.querySelector('#spoken')); await key('Space')
+    await edit(page,'w=>{ w.companies.you.cash=9000; for(const p of w.ports) p.standing=20 }')
+    // A building on the best ground.
+    await key('b'); await reach('set-desk-build',['ArrowRight','ArrowDown'],12); await key('Enter'); await reach('set-work-warehouse',['ArrowDown'],40); await key('Enter')
+    await key('ArrowUp'); await key('Enter'); assert.equal(await world(page,"w.ports.find(p=>p.id==='zara').works.length"),1); for(let n=0;n<4&&await ui('panel');n++) await key('Escape')
+    // Without letters the arrows, Tab, Enter and Escape still do everything.
+    await key('Shift+Slash'); await page.waitForSelector('#letters'); await reach('letters',['ArrowUp'],30); await key('Space'); await key('Escape')
+    await key('t'); assert.equal(await ui('panel'),''); await reach('tab-market',['Tab'],40); await key('Enter'); assert.equal(await ui('panel'),'market')
+    return 'a warehouse on chosen ground, and pages without letters'
+  },
+  async keysea(page) {
+    const {key,ui,focused}=hands(page)
+    await begin(page); await calm(page); await page.setViewportSize({width:1000,height:640}); await page.waitForFunction(()=>document.querySelector('#spoken')); await key('Space')
+    // The chart: from port to port, then a point in open water, then a voyage.
+    await key('m'); assert.equal(await focused(),'chart'); await page.waitForFunction(()=>tidebound.spot('zara'))
+    await key('ArrowUp'); const was=await ui('to'); let moved=''
+    for(const way of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ArrowUp']) { await key(way); await key('Enter'); moved=await ui('to'); if(moved&&moved!==was&&moved!=='zara') break }
+    assert.ok(moved&&moved!==was,'another port was chosen')
+    for(let n=0;n<14&&!await ui('at');n++) { await key('Shift+ArrowLeft'); await key('Shift+ArrowDown'); await key('Enter') }
+    assert.ok(await ui('at'),'a waypoint on open water'); await key('s')
+    await page.keyboard.press('3'); await until(page,'!w.ships.find(s=>s.id===w.you.ship).port',45000); await key('Space'); if(await ui('speed')) await key('Space')
+    // The wheel, on a French and on a Russian keyboard too.
+    const ship="w.ships.find(s=>s.id===w.you.ship)"
+    await key('ArrowRight'); const h=await world(page,ship+'.helm.heading'); await key('ArrowRight'); assert.ok(Math.cos(await world(page,ship+'.helm.heading')-h-Math.PI/12)>1-1e-9)
+    await key('ArrowUp'); await key('ArrowUp'); assert.equal(await world(page,ship+'.helm.sail'),2); await key('ArrowDown'); assert.equal(await world(page,ship+'.helm.sail'),1)
+    const send=(key,code,more={})=>page.evaluate(e=>!document.body.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,...e})),{key,code,...more})
+    assert.equal(await send('ь','KeyM'),true); assert.equal(await ui('panel'),'chart'); assert.equal(await send('Process','KeyM'),true); assert.equal(await ui('panel'),'')
+    assert.equal(await send('&','Digit1'),true); assert.equal(await ui('speed'),1); await key('Space')
+    // What belongs to the browser is left alone.
+    for(const [key,code,more] of [['t','KeyT',{ctrlKey:true}],['l','KeyL',{metaKey:true}],['ArrowLeft','ArrowLeft',{altKey:true}],['F5','F5'],['F1','F1'],['Tab','Tab'],['/','Slash']]) assert.equal(await send(key,code,more),false,`${key} is the browser's`)
+    assert.equal(await ui('panel'),'')
+    return 'a port and a waypoint picked on the chart, the wheel, on three kinds of keyboard'
+  },
+  async keyfight(page) {
+    const {key,ui,reach}=hands(page)
+    await begin(page); await calm(page); await page.setViewportSize({width:920,height:560}); await page.waitForFunction(()=>document.querySelector('#spoken')); await key('Space')
+    await edit(page,'w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port=null; s.x-=22; s.voyage=null; s.helm={heading:0,sail:1} }')
+    // A strange sail, chased down and fought.
+    await edit(page,"w=>{ const me=w.ships.find(s=>s.id===w.you.ship); Object.assign(me,{hull:'galleon',hp:230,crew:92}); const r=w.ships.find(s=>s.owner==='raider'); Object.assign(r,{x:me.x+.4,y:me.y+.4,port:null,quiet:0,prey:me.id}) }")
+    for(let n=0;n<8&&!await page.locator('[id^=do-attack-]:enabled').count();n++) await key('n')
+    await key('k'); if(await page.locator('#yes').count()) await key('Enter')
+    assert.ok(await world(page,'w.battle'),'a battle has begun'); await key('Space')
+    const me=(field)=>world(page,`w.battle.ships.find(s=>s.id===w.battle.mine).${field}`)
+    await key('c'); assert.equal(await me('aim'),'crew'); const course=await me('course'); await key('ArrowLeft'); assert.ok(Math.cos(await me('course')-course+Math.PI/12)>1-1e-9); assert.equal(await ui('mate'),false)
+    await key('ArrowDown'); assert.ok(await me('sail')<2); const board=await me('board'); await key('g'); assert.equal(await me('board'),!board)
+    await key('o'); assert.equal(await ui('mate'),true); await key('3'); await page.waitForSelector('#settle',{timeout:45000}); await key('Enter'); assert.equal(await world(page,'w.battle'),null)
+    return 'a ship picked out, chased down and fought'
+  },
+  async keyland(page) {
+    const {key,ui,focused,reach}=hands(page)
+    await begin(page); await calm(page); await page.setViewportSize({width:920,height:560}); await page.waitForFunction(()=>document.querySelector('#spoken')); await key('Space')
+    // A blockade and a landing.
+    await edit(page,"w=>{ w.pending=null; w.story.stage=5; w.wars=[{a:'venice',b:'ottoman',until:1e9}]; w.commission={issuer:'venice',against:'ottoman'}; for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; const s=w.ships.find(s=>s.id===w.you.ship); Object.assign(s,{hull:'galleon',hp:230,crew:92,troops:200,stores:9000,port:null,voyage:null,x:327,y:327,helm:{heading:0,sail:0}}); s.cargo.powder=12; w.siege={port:'valona',since:w.hour,walls:0,fire:false,relief:null} }")
+    assert.notEqual(await focused(),'do-raise','a new board does not offer to give up'); await reach('do-land-beach',['ArrowRight'],6); await key('Enter'); assert.ok(await world(page,'w.assault'),'ashore'); await key('Space')
+    await key('n'); assert.equal((await ui('squad')).length,1); await key('ArrowUp'); await key('ArrowRight'); await key('Enter')
+    const goals=await world(page,'w.assault.units.filter(u=>u.side===0).map(u=>u.goal)'); assert.ok(goals.some(g=>g!==null&&g!==undefined))
+    await key('a'); await key('s'); assert.ok(await world(page,'w.assault.units.filter(u=>u.side===0&&u.state==="active").every(u=>u.goal===w.assault.seat)'))
+    await key('o'); await key('3'); await page.waitForSelector('#landed',{timeout:45000}); await key('Enter')
+    return 'a landing led by arrows, a company at a time'
   },
   async layout(page) {
     await begin(page); await page.click('#speed-0')
