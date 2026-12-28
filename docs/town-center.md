@@ -20,8 +20,7 @@ Quanzhou and Nanjing keep their painted precinct on all three cells of the terra
 - **Landmarks have four places**: the corner of the square, the head of the square, the water east of the quay, or the hill behind the last terrace. None stands on a plot.
 - **The square is of its coast**: brick laid between pale bands in the south, grey setts and a market cross in the north, pale slabs and a domed fountain where Islam builds in stone, swept earth and a shade tree in the tropics, broad grey slabs and lanterns in China, Korea and Japan.
 - A founded camp has no square. A village has one with a well.
-
-- **Hills start behind the last terrace.** Vesuvius once buried the streets of Naples, and tops lay beyond the furthest view. `mount` gives every hill its foot at the edge of the town, and the view reaches further inland.
+- **Hills start behind the last terrace.** `mount` gives every hill its foot at the edge of the town, and the view reaches further inland.
 
 ## Names
 

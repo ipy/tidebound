@@ -13,15 +13,15 @@ Purpose: one method for every building in the game.
 
 | Group | Count | Where |
 | --- | --- | --- |
-| Dwellings | 20 manners in 72 designs | `ui/homes.mjs` and `ui/adriatic.mjs`. `STYLES` names the manner of each port |
+| Dwellings | 21 manners in 76 designs | `ui/homes.mjs` and `ui/adriatic.mjs`. `STYLES` in `ui/abroad.mjs` names the manner of each port |
 | Storehouses | One for each manner or its neighbor | `barn` in `ui/homes.mjs` |
-| Works of the captain | 13, including steps, well and beacon | `ui/works.mjs`, dressed by `trimOf` in the manner of the port |
+| Works of the captain | All 23, including steps, well and beacon | `ui/works.mjs`, dressed by `trimOf` in the manner of the port |
 | Trades of a town | Salt, grain, timber, cloth, pitch, fish | `yard` in `ui/center.mjs` |
 | Churches, mosques, temples and monuments | Every port | `monument` in `ui/abroad.mjs`, finished by `ui/mason.mjs` |
 
 ## Rules
 
-- The footprint, height and door side of a building stay what the ground plan expects, 5.2 by 4.6 at most.
+- The footprint, height and door side of a building stay what the ground plan expects, 4.9 by 4.2 at most for a house.
 - What a captain carries over the ground, sees going up and owns afterwards is the same model.
 - A house tells its culture by its shape first. Color comes second. No manner is another one repainted.
 - Designs are inventions in the manner of the period, not surveys of real buildings.
