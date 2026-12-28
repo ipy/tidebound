@@ -123,6 +123,7 @@ small{font-size:.8em}
 #strip{top:112px;left:20px;width:min(350px,62vw)}
 #strip p,#strip .aim{display:flex;gap:9px;align-items:center;margin:0 0 7px;padding:5px 15px 5px 9px;color:var(--brown);background:var(--paper);border-radius:3px 14px 3px 14px;box-shadow:0 4px 10px #0007,inset 0 0 0 1px #fff3d0,inset 0 0 16px #a9732a66;font-size:16.5px;line-height:1.25;text-align:left;width:max-content;max-width:100%;animation:enter .35s}
 #strip .aim{pointer-events:auto;font-weight:600}
+abbr{text-decoration:underline dotted 1px;text-underline-offset:3px;cursor:help}
 #strip .aim:hover{filter:brightness(1.06)}
 @keyframes enter{from{opacity:0;transform:translateX(-24px)}}
 

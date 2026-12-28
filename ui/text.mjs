@@ -182,6 +182,7 @@ people|居民 {n}|居民 {n}|{n} residents|住民 {n}|{n} habitantes
 supply|民生供应 {n}%|民生供應 {n}%|Staples supplied {n}%|必需品の充足 {n}%|Abastecimiento {n} %
 stand.moved|声望：{who}|聲望：{who}|Standing: {who}|評判：{who}|Reputación: {who}
 stand.more|另有 {n} 座港口|另有 {n} 座港口|and {n} more ports|ほか{n}港|y otros {n} puertos
+standingWhy|供应短缺货物、履行委托会提高声望，失约会降低声望。|供應短缺貨物、履行委託會提高聲望，失約會降低聲望。|Standing rises when you bring what is short and keep your contracts. It falls when you break them.|不足品を運び、依頼を果たすと評判が上がり、破ると下がる。|La reputación sube si traes lo que falta y cumples los encargos, y baja si los rompes.
 standing|声望 {n}|聲望 {n}|Standing {n}|評判 {n}|Reputación {n}
 berths|泊位 {n}|泊位 {n}|Berths {n}|係留所 {n}|Atraques {n}
 lot.west|西码头|西碼頭|West pier|西の桟橋|Muelle oeste
@@ -254,8 +255,9 @@ head.esposito|内罗·埃斯波西托|內羅·埃斯波西托|Nero Esposito|ネ�
 greet.bellaver|“做生意靠的是记性。你的船我记得，说吧。”|「做生意靠的是記性。你的船我記得，說吧。」|“Trade is memory. I remember your ship. Speak.”|「商いは記憶よ。あなたの船は覚えている。話して」|«El comercio es memoria. Recuerdo tu barco. Habla.»
 greet.marojevic|“拉古萨与所有人往来，但从不白送消息。”|「拉古薩與所有人往來，但從不白送消息。」|“Ragusa deals with everyone and gives nothing away.”|「ラグーザは誰とでも取引するが、ただでは何も渡さん」|«Ragusa trata con todos y no regala nada.»
 greet.esposito|“坐，坐！粮价糟透了，不过喝一杯总行。”|「坐，坐！糧價糟透了，不過喝一杯總行。」|“Sit, sit! Grain is terrible, but there is always wine.”|「座って座って！穀物はひどい値だが、ワインならある」|«¡Siéntate! El grano va fatal, pero vino siempre hay.»
-ask.intel|买下他们的各港行情|買下他們的各港行情|Buy their latest prices|最新相場を買う|Comprar sus últimos precios
-ask.pact|请他们 60 天内不碰{good}|請他們 60 天內不碰{good}|Ask them to leave {good} alone for 60 days|60日間{good}から手を引いてもらう|Pedir que dejen el {good} 60 días
+ask.for|你的请求|你的請求|Your request|頼みごと|Tu petición
+ask.intel|他们最近听到的行情|他們最近聽到的行情|The latest prices they have heard|聞き及んだ最新の相場|Los últimos precios que conocen
+ask.pact|60 天内不碰{good}|60 天內不碰{good}|Leave {good} alone for 60 days|60日間、{good}から手を引くこと|Que dejen el {good} 60 días
 offer|出价|出價|Your offer|提示額|Tu oferta
 propose|提议|提議|Propose|持ちかける|Proponer
 reply.yes|“成交。”|「成交。」|“Agreed.”|「決まりだ」|«Trato hecho.»
@@ -302,6 +304,7 @@ note.built|{port}的{work}完工|{port}的{work}完工|{work} finished at {port}
 note.arrears|薪资拖欠 {owed}|薪資拖欠 {owed}|Wages in arrears: {owed}|賃金の未払い {owed}|Pagas atrasadas: {owed}
 note.accepted|接下前往{to}的委托|接下前往{to}的委託|Took on work for {to}|{to}行きの依頼を引き受けた|Aceptado un encargo para {to}
 note.paid|委托完成，{port}支付 {pay}|委託完成，{port}支付 {pay}|Contract done. {port} paid {pay}|依頼達成。{port}で{pay}を受領|Encargo cumplido. {port} pagó {pay}
+note.forfeit|委托失败，托运的货物已收回，{port}声望下降|委託失敗，託運的貨物已收回，{port}聲望下降|Contract failed. The shipper took back the sealed loads, and standing fell at {port}|依頼失敗。封印荷は荷主が引き取り、{port}での評判が下がった|Encargo fallido. El cargador recuperó los bultos sellados y baja la reputación en {port}
 note.failed|委托失败，{port}声望下降|委託失敗，{port}聲望下降|Contract failed. Standing fell at {port}|依頼失敗。{port}での評判が下がった|Encargo fallido. Baja la reputación en {port}
 note.found|新的见闻已记入日志|新的見聞已記入日誌|A new finding is in the journal|新たな発見を日誌に記した|Un nuevo hallazgo en el diario
 note.hailed|{ship} 交换了各港行情|{ship} 交換了各港行情|{ship} shared its port news|{ship}と各港の情報を交換した|{ship} compartió noticias de los puertos

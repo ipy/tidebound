@@ -9,6 +9,7 @@ import {survey} from '../sim/region/sites.mjs'
 import * as P from '../ui/panels.mjs'
 import {MATES,SHEETS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
+import {accept,overdue} from '../sim/region/contracts.mjs'
 
 const face=(extra={})=>({lang:'en',panel:'',speed:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,plot:null,plans:{},feed:[],rival:'bellaver',keys:{},mate:true,
   settings:{volume:1,music:1,effects:1,away:'guarded',models:{}},...extra})
@@ -79,4 +80,15 @@ test('every panel and card renders in every language from many states',()=>{
       assert.ok(ids.length>5)
     }
   }
+})
+
+test('a failed delivery says that the shipper took the loads back',()=>{
+  const w=start(5)
+  w.contracts=[{id:'f',kind:'freight',port:'zara',to:'ancona',qty:8,pay:90,days:20,offer:9999,taken:false}]
+  accept(w,'f'); const s=w.ships.find(s=>s.id===w.you.ship)
+  assert.equal(s.freight.length,1)
+  w.hour=w.contracts[0].due+1; overdue(w)
+  assert.equal(s.freight.length,0)
+  const n=w.notes.at(-1); assert.equal(n.kind,'forfeit')
+  for(const id of Object.keys(languages)) assert.ok(P.newsline(speaker(id),n).length>10)
 })

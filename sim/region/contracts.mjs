@@ -61,7 +61,7 @@ function finish(w,c,good) {
     note(w,'paid',{contract:c.kind,port:c.to,pay:c.pay})
   } else {
     stand(w,c.port,-8)
-    note(w,'failed',{contract:c.kind,port:c.port}); chronicle(w,'failed',{contract:c.kind,port:c.port})
+    note(w,c.kind==='freight'?'forfeit':'failed',{contract:c.kind,port:c.port}); chronicle(w,'failed',{contract:c.kind,port:c.port})
   }
   for(const s of w.ships) s.freight=s.freight.filter(f=>f.contract!==c.id)
   if(c.ward&&shipOf(w,c.ward)) removeShip(w,shipOf(w,c.ward))

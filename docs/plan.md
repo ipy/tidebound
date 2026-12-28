@@ -29,7 +29,6 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 
 | Work | State | Needs |
 | --- | --- | --- |
-| Play through by an agent that knows nothing of the project | Running on a frozen build. Findings are checked, fixed and logged | Its report |
 | Play by people who have not seen the game | Open | People |
 | Frame time on a real graphics processor and a low-end phone, above all the finish and the water of the [drawn scene](drawn-scene.md) | Open. The picture steps down its own sharpness when frames are slow, which only software rendering has tested | Hardware |
 | Firefox and Safari | Open | Those browsers |
