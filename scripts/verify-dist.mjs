@@ -93,11 +93,11 @@ let most=0
 await reachAbroad()
 // The swatches every building is painted with.
 const depth=Object.keys(LAYER).length
-for(const [file,layers] of [['skins.webp',NEAR],['skins-far.webp',depth-NEAR]]) {
+for(const [file,layers,most] of [['skins.webp',NEAR,120],['skins-far.webp',depth-NEAR,160]]) {
   const bytes=read(file)
   assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',file)
   assert.deepEqual([bytes.readUInt16LE(26)&0x3fff,bytes.readUInt16LE(28)&0x3fff],[SIDE,SIDE*layers],file)
-  assert.ok(bytes.length<=120*1024,file)
+  assert.ok(bytes.length<=most*1024,file)
 }
 // Every design fits its plot, names real swatches, and keeps to its share of triangles.
 const {HOMES}=await import('../ui/homes.mjs'),skins=mesh=>{ const {array}=mesh.geometry.attributes.skin; for(let i=2;i<array.length;i+=4) if(!(array[i]>=0&&array[i]<depth)) assert.fail('missing swatch') }

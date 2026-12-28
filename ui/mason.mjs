@@ -1,6 +1,7 @@
 // Tools for churches, mosques, forts and towers. Monuments are described in plain solids, and these give them
 // laid stone, ribbed roofs, round domes, and doors and windows with stone around them.
 import {INK,sculptor} from './sculpt.mjs'
+import {fired} from './kit.mjs'
 import {dome as round} from './adriatic.mjs'
 
 const PALE=0xf4ead4,GOLD=0xe6b44c
@@ -29,7 +30,7 @@ export function mason(plain,style='painted') {
     tri:(a,b,c,paint,...rest)=>k.tri(a,b,c,tone(paint),...rest),quad:(a,b,c,d,paint,...rest)=>k.quad(a,b,c,d,tone(paint),...rest),
     pole:(a,b,r,paint,top,n)=>k.pole(a,b,r,tone(paint),top,n),
     // Round things are round. Six and eight sides stay where a tower means them.
-    post(x,y,z,h,r,paint,top=r,n) { const m=n>8?Math.max(n,16):n,make=()=>k.post(x,y,z,h,r,tone(paint),top,m),laid=r>.75&&h>2.4&&top>r*.5||n===4&&r>2; laid?k.as('block',make):r>.7&&r<7&&top>.3?k.as('lime',make):make() },
+    post(x,y,z,h,r,paint,top=r,n) { const m=n>8?Math.max(n,16):n,make=()=>k.post(x,y,z,h,r,tone(paint),top,m),laid=r>.75&&h>2.4&&top>r*.5||n===4&&r>2; laid?k.as(fired(paint)?'brick':'block',make):r>.7&&r<7&&top>.3?k.as('lime',make):make() },
     box(x,y,z,w,h,d,paint) {
       const front=d<=.15&&w>.2&&h>.35,side=w<=.15&&d>.2&&h>.35
       if((front||side)&&(GLASS.has(paint)||LEAF.has(paint)&&h>=1)) {
@@ -37,7 +38,7 @@ export function mason(plain,style='painted') {
         return front?fit([x-w/2,y-h/2,z+d/2],FRONT,w,h,door):fit([x+w/2,y-h/2,z+d/2],SIDE,d,h,door)
       }
       // Large faces are laid in courses. Trim and small pieces stay smooth.
-      if(h<1.2||w<1.1||d<1.1) k.box(x,y,z,w,h,d,tone(paint)); else k.as(bright(paint)&&limed?'lime':'stone',()=>k.box(x,y,z,w,h,d,tone(paint)))
+      if(h<1.2||w<1.1||d<1.1) k.box(x,y,z,w,h,d,tone(paint)); else k.as(fired(paint)?'brick':bright(paint)&&limed?'lime':'stone',()=>k.box(x,y,z,w,h,d,tone(paint)))
     }
   }
   return own

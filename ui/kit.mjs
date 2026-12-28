@@ -14,6 +14,8 @@ export function randomSource(seed) {
 // How much ground one square of each swatch covers.
 const SPAN={wash:3,tile:2.4,block:1.9,lime:2.6,wood:1.3,leaf:1.5,grey:2.4,slate:2.1,shingle:1.9,brick:1.5,thatch:1.7,mat:1.5,coral:2,rag:2,mud:2.4,board:1.6}
 const NAMES={plain:null,stone:'block',plank:'board'}
+// The dull reds of fired clay are brick.
+export const fired=c=>{ const r=c>>16,g=c>>8&255,b=c&255; return r>149&&r<190&&g>r*.48&&g<r*.65&&b>g*.7&&b<g*.85 }
 // Brown things are wood unless they say otherwise.
 const wooden=c=>{ const r=c>>16,g=c>>8&255,b=c&255; return r<190&&r>g*1.22&&g>b*1.12&&g<140 }
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
@@ -29,7 +31,7 @@ export function kit(seed = 1,{still=false} = {}) {
   let swatch=null
   const pigment=c=>{
     let row=palette.get(c)
-    if(!row) { const {r,g,b}=new T.Color(c); palette.set(c,row=[r,g,b,wooden(c)?'wood':'wash']) }
+    if(!row) { const {r,g,b}=new T.Color(c); palette.set(c,row=[r,g,b,fired(c)?'brick':wooden(c)?'wood':'wash']) }
     return row
   }
   // Everything drawn inside make takes the named swatch.

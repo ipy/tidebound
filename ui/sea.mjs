@@ -165,6 +165,8 @@ function climateAt(x,y) {
   if((lat>13&&lat<34&&lon>-18&&lon<62)||(lat<-15&&lat>-30&&lon>10&&lon<18)||(lat<-4&&lat>-28&&lon<-69)||(lat>23&&lat<33&&lon<-109)) return CLIMATES.dry
   return Math.abs(lat)<25?CLIMATES.wet:CLIMATES.mild
 }
+// The common tree of a climate, and the rarer one beside it.
+const woods=(c,x,z)=>{ if(c===CLIMATES.cold) return ['fir','broadleaf']; const {lat,lon}=atlas(x*OCEAN,z*OCEAN); return c===CLIMATES.wet||lat<28||lon<-20||lon>46||lat>45.6?['broadleaf','broadleaf']:['olive','cypress'] }
 // One tiling grain shared by terrain and water, so the surf follows the drawn coast exactly.
 const GRAIN=128,grain=(()=>{ const r=randomSource(9); return new Uint8Array(GRAIN*GRAIN).map(()=>r()*255) })()
 const rough=(u,v)=>{ const i=Math.floor(u-.5),j=Math.floor(v-.5),f=u-.5-i,g=v-.5-j,at=(a,b)=>grain[(b&127)*GRAIN+(a&127)]/255; return (at(i,j)*(1-f)+at(i+1,j)*f)*(1-g)+(at(i,j+1)*(1-f)+at(i+1,j+1)*f)*g }
@@ -236,7 +238,7 @@ function realm(art) {
         if(ground.signed(x,z)<.16||taken.some(([u,v])=>Math.hypot(u-x,v-z)<.8)) continue
         const at=[x/TINY,(ground.height(x,z)-.03)/TINY,z/TINY]
         if(!placed&&holy==='church') church(s,...at); else if(placed===1) storehouse(s,style,...at); else house(s,style,placed%designs(style),...at)
-        if(placed%2) anchors.push({kind:'olive',x:x+.9,y:ground.height(x,z)-.04,z:z+.2,width:.7,action:'town:'+id,tint:0xffffff})
+        if(placed%2) anchors.push({kind:woods(climateAt(x*OCEAN,z*OCEAN),x,z)[0],x:x+.9,y:ground.height(x,z)-.04,z:z+.2,width:.7,action:'town:'+id,tint:0xffffff})
         taken.push([x,z]); placed++
       }
       if(taken.length) { const m=settlement(k,'town:'+id); bare.add(m); out.push(m) }
@@ -244,7 +246,7 @@ function realm(art) {
     for(let i=0;i<150;i++) {
       const x=x0+random()*SIZE,z=z0+random()*SIZE,d=ground.signed(x,z),c=climateAt(x*OCEAN,z*OCEAN)
       if(d<.24||random()>c.chance||noise(x*.33+9,z*.33)<.36||taken.some(([u,v])=>Math.hypot(u-x,v-z)<1)) continue
-      anchors.push({kind:c===CLIMATES.cold||random()>.7?'cypress':'olive',x,y:ground.height(x,z)-.04,z,width:.55+random()*.55,action:'town',tint:c.tree})
+      anchors.push({kind:woods(c,x,z)[random()>.7?1:0],x,y:ground.height(x,z)-.04,z,width:.55+random()*.55,action:'town',tint:c.tree})
     }
     if(anchors.length) for(const m of paintedMeshes(anchors.sort((a,b)=>a.z-b.z),art)) { painted.add(m); out.push(m) }
     return out

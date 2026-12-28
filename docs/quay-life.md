@@ -16,7 +16,7 @@ Purpose: say how people, animals, carts, stalls, boats and trees stand in the ha
 ## One way of drawing
 
 - **Sculpted.** People, horses, carts, wagons, stalls, skiffs. They use the kit, its swatches, the sun, the shadow map and the [finish](drawn-scene.md), as houses do.
-- **Painted.** Trees only. Leaves read better as brushwork than as solids.
+- **Painted.** Trees only: olive and cypress around the Mediterranean, broadleaf and fir in the north and in China and Japan, broadleaf beside the palms of hot coasts. The last two have no source painting. `scripts/paint.py` draws them leaf by leaf, after the olive. Leaves read better as brushwork than as solids.
 - There is no third kind. A cutout of a person or an object is not accepted.
 
 ## Figures

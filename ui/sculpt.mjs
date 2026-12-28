@@ -112,12 +112,12 @@ export function sculptor(k,{coarse=false}={}) {
 
   // One plane of a roof. The eave runs from a to b, the ridge from c (over a) to d (over b), as seen from outside.
   // Ribs run square to the eave whatever the outline, so hips and valleys are cut clean. lift curls the corners, sag bends the fall.
-  function slope(a,b,c,d,paint,{cover='tile',lift=0,sag=0,shade=1,thick=.07,rib=.27}={}) {
+  function slope(a,b,c,d,paint,{cover='tile',lift=0,sag=0,shade=1,thick=.07,rib=.225}={}) {
     const e=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),long=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),ca=add(c,a,-1),L=dot(ca,e),R=dot(add(d,a,-1),e),rise=add(ca,e,-L),fall=Math.hypot(...rise),s=unit(rise),n=unit(cross(e,s))
     const ribbed=!coarse&&24*n[0]+43*n[1]+52*n[2]>6&&(cover==='tile'||cover==='grey'),span={tile:rib*8,grey:rib*8,slate:2.1,shingle:1.9,thatch:1.7,board:1.6}[cover]??2,bent=lift||sag
     const reach=u=>u<L?u/L:u>R?(long-u)/Math.max(1e-6,long-R):1
     const point=(u,t,out)=>{ const q=add(add(add(a,e,u),s,fall*t),n,out); if(bent) q[1]+=lift*Math.abs(2*u/long-1)**3*(1-t)**2-sag*fall*Math.sin(Math.PI*t)*.5; return q }
-    const rows=bent?4:1,wave=ribbed?[[0,0],[.25,.85],[.75,.85]]:[[0,0]],count=ribbed?Math.max(2,Math.round(long/rib)):Math.max(2,Math.ceil(long/(bent?.7:9))),step=long/count,high=ribbed?step*.27:0
+    const rows=bent?4:1,wave=ribbed?[[0,0],[.36,1]]:[[0,0]],count=ribbed?Math.max(2,Math.round(long/rib)):Math.max(2,Math.ceil(long/(bent?.7:9))),step=long/count,high=ribbed?step*.34:0
     const us=[]
     for(let i=0;i<count;i++) for(const [o,r] of wave) us.push([(i+o)*step,r*high])
     us.push([long,0])
@@ -182,11 +182,16 @@ export function sculptor(k,{coarse=false}={}) {
 
   // ---- things around a house ----
   function stairs(x,y,z,w,n,rise,run,paint=0xe9d8b8) { as('block',()=>{ for(let i=0;i<n;i++) box(x,y+rise*(i+.5),z-run*i,w,rise,run*1.6,paint) }) }
-  function chimney(x,y,z,h,paint=CREAM,roof=0xd87a4a) {
+  function chimney(x,y,z,h,paint=CREAM,roof=0xe8956a) {
     if(coarse) return box(x,y+h/2+.2,z,.46,h+.4,.46,paint)
     as('lime',()=>box(x,y+h/2,z,.42,h,.42,paint)); box(x,y+h+.03,z,.54,.07,.54,paint)
-    for(const [a,b] of [[-.19,.19],[.19,.19],[.19,-.19],[-.19,-.19]]) box(x+a,y+h+.18,z+b,.1,.26,.1,paint)
-    box(x,y+h+.17,z,.3,.24,.3,INK); as('tile',()=>pole([x,y+h+.3,z],[x,y+h+.52,z],.4,roof,.02,4))
+    // The head: four posts around the smoke, a stone course, and a small roof of tiles on two falls.
+    const t=y+h+.06; box(x,t+.13,z,.28,.26,.28,INK)
+    for(const [a,b] of [[-.17,.17],[.17,.17],[.17,-.17],[-.17,-.17]]) box(x+a,t+.13,z+b,.11,.26,.11,paint)
+    box(x,t+.29,z,.5,.07,.5,paint)
+    as('lime',()=>tri([x-.23,t+.32,z+.23],[x+.23,t+.32,z+.23],[x,t+.49,z+.23],paint))
+    as('tile',()=>{ for(const e of [-1,1]) { const q=[[x+e*.32,t+.29,z+.29],[x+e*.32,t+.29,z-.29],[x,t+.53,z-.29],[x,t+.53,z+.29]]; quad(...(e>0?q:[q[1],q[0],q[3],q[2]]),roof,e>0?.95:1.05) } })
+    pole([x,t+.53,z+.3],[x,t+.53,z-.3],.045,roof,.045,5)
   }
   // Leaves are small faces turned every way, so that a bush has an edge against the wall.
   function leaves(at,spread,count,greens=[0x6f8f3a,0x8aa345,0x55752f],size=.13) {

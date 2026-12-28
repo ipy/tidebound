@@ -53,44 +53,25 @@ const washShader=`
     float shade=corner(at,.26*reach/unit,here,turn,far)*.5+corner(at,.8*reach/unit,here,turn+.39,far)*.5;
     gl_FragColor=vec4(texture2D(ink,at/size).rgb,1.-exp(-shade*.55));
   }`
-// The brush, in three sheets. The first two find which way the form runs at every place, at half size.
-const leanShader=`
-  uniform sampler2D ink; uniform vec2 size;
-  vec3 at(vec2 o){ return texture2D(ink,(gl_FragCoord.xy*2.+o)/size).rgb; }
-  void main(){
-    vec3 a=at(vec2(-2.,-2.)),b=at(vec2(0.,-2.)),c=at(vec2(2.,-2.)),d=at(vec2(-2.,0.)),e=at(vec2(2.,0.)),f=at(vec2(-2.,2.)),g=at(vec2(0.,2.)),h=at(vec2(2.,2.));
-    vec3 u=(c+2.*e+h-a-2.*d-f)*.25,v=(f+2.*g+h-a-2.*b-c)*.25; gl_FragColor=vec4(dot(u,u),dot(u,v),dot(v,v),1.);
-  }`
-const evenShader=`
-  uniform sampler2D lean; uniform vec2 along;
-  void main(){ vec3 s=vec3(0.); float k=0.; for(float i=-4.;i<=4.;i++){ float w=exp(-i*i*.11); s+=w*texelFetch(lean,clamp(ivec2(gl_FragCoord.xy+along*i),ivec2(0),textureSize(lean,0)-1),0).rgb; k+=w; } gl_FragColor=vec4(s/k,1.); }`
-// The third gathers color into planes. Each place takes the calmest of eight wedges around it, drawn out along the form,
-// so that flat washes meet at clean edges and small noise is gone. After Kyprianidis, Kang and Doellner.
-const planeShader=`
-  uniform sampler2D ink,lean; uniform vec2 size; uniform float broad;
-  void main(){
-    vec2 uv=gl_FragCoord.xy/size; vec3 g=texture2D(lean,uv).rgb; float q=sqrt((g.x-g.z)*(g.x-g.z)+4.*g.y*g.y),strong=q/(g.x+g.z+.0004),turn=.5*atan(2.*g.y,g.x-g.z)+1.5708;
-    float c=cos(turn),s=sin(turn); vec2 u=vec2(c,s)*broad*(1.+strong),v=vec2(-s,c)*broad/(1.+strong);
-    vec4 m[8]; vec3 d[8]; for(int k=0;k<8;k++){ m[k]=vec4(0.); d[k]=vec3(0.); }
-    for(float y=-3.;y<=3.;y++) for(float x=-3.;x<=3.;x++) {
-      vec2 p=vec2(x,y)/3.; float l=dot(p,p); if(l>1.05) continue;
-      vec3 t=texture2D(ink,uv+(u*p.x+v*p.y)/size).rgb,tt=t*t; float w[8],sum=0.,z; vec2 h=vec2(.33)-3.77*p*p,e=p*3.;
-      z=max(0.,e.y+h.x); w[0]=z*z; z=max(0.,-e.x+h.y); w[2]=z*z; z=max(0.,-e.y+h.x); w[4]=z*z; z=max(0.,e.x+h.y); w[6]=z*z;
-      e=mat2(.7071,.7071,-.7071,.7071)*e; h=vec2(.33)-3.77*e*e/9.;
-      z=max(0.,e.y+h.x); w[1]=z*z; z=max(0.,-e.x+h.y); w[3]=z*z; z=max(0.,-e.y+h.x); w[5]=z*z; z=max(0.,e.x+h.y); w[7]=z*z;
-      for(int k=0;k<8;k++) sum+=w[k]; float o=exp(-3.125*l)/max(sum,1e-5);
-      for(int k=0;k<8;k++) { float f=w[k]*o; m[k]+=vec4(t*f,f); d[k]+=tt*f; }
-    }
-    vec4 page=vec4(0.); for(int k=0;k<8;k++) { if(m[k].w<1e-6) continue; vec3 a=m[k].rgb/m[k].w,b=abs(d[k]/m[k].w-a*a); float f=1./(1.+pow(900.*(b.r+b.g+b.b),4.)); page+=vec4(a*f,f); }
-    gl_FragColor=vec4(page.rgb/page.w,texture2D(ink,uv).a);
-  }`
 const fragmentShader=`
-  uniform sampler2D paint,wash; uniform vec2 size; uniform float solid,dusk,warm;
+  uniform sampler2D ink,wash,deep; uniform vec2 size; uniform float solid,dusk,warm,pen,range,unit,reach;
+  float far(vec2 o){return texelFetch(deep,clamp(ivec2(gl_FragCoord.xy+o),ivec2(0),ivec2(size)-1),0).r*range;}
+  // A fine pen: a line where the ground falls away behind an edge, and a fainter one where two faces meet.
+  // It compares opposite neighbors, so a flat face gives nothing, however steep it lies.
+  float line(){
+    float here=far(vec2(0.)),edge=0.,fold=0.;
+    for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1.,0.):i==1?vec2(0.,1.):i==2?vec2(1.,1.):vec2(1.,-1.);
+      float a=far(o)-here,b=far(-o)-here,l=length(o)*unit,h=(a+b)/l; edge=max(edge,smoothstep(3.,9.,h)*smoothstep(.3*reach,.75*reach,max(a,b))); fold=max(fold,smoothstep(.7,1.8,abs(h))); }
+    // Seen from afar the pen presses lighter, so that small things do not turn dark.
+    return max(edge,fold*.42)*mix(.58,1.,smoothstep(.024,.009,unit/reach));
+  }
   void main(){
-    vec2 uv=gl_FragCoord.xy/size,grain=vec2(textureSize(wash,0)),p=1./grain,mid=floor(uv*grain+.5)*p; vec4 page=texture2D(paint,uv); vec3 c=page.rgb;
+    vec2 uv=gl_FragCoord.xy/size,grain=vec2(textureSize(wash,0)),p=1./grain,mid=floor(uv*grain+.5)*p; vec4 page=texture2D(ink,uv); vec3 c=page.rgb;
     float shade=(textureLod(wash,mid+p,0.).a+textureLod(wash,mid+p*vec2(-1.,1.),0.).a+textureLod(wash,mid+p*vec2(1.,-1.),0.).a+textureLod(wash,mid-p,0.).a)*.25;
     // Light does not reach into corners, under eaves or along the foot of a wall. The shade there is a warm violet, never grey or black.
     c*=mix(vec3(1.),mix(vec3(.60,.47,.50),vec3(.46,.47,.58),dusk),shade);
+    // The pen is sepia and lets the color under it through.
+    c*=mix(vec3(1.),mix(vec3(.48,.33,.26),vec3(.42,.42,.50),dusk),line()*pen);
     // Light spreads a little into what lies beside it.
     vec3 glow=(texture2D(wash,uv+p*vec2(5.,2.),3.).rgb+texture2D(wash,uv+p*vec2(-2.,5.),3.).rgb+texture2D(wash,uv+p*vec2(-5.,-2.),3.).rgb+texture2D(wash,uv+p*vec2(2.,-5.),3.).rgb)*.25;
     float l=dot(c,vec3(.3,.59,.11));
@@ -103,42 +84,35 @@ const fragmentShader=`
     c+=mix(vec3(.014,.006,.012),vec3(.012,.006,-.008),smoothstep(0.,.6,l))*(1.-dusk);
     // A painter's shade leans to violet blue and a painter's light to cream. The middle tones carry the color.
     float dark=pow(1.-clamp(l/.42,0.,1.),1.4)*warm,lit=clamp((l-.55)/.45,0.,1.)*warm;
-    c=l+(c-l)*(1.+.2*sin(clamp(l,0.,1.)*3.1416)); c+=dark*vec3(.03,.02,.10)+lit*vec3(.03,.012,-.035);
+    c=l+(c-l)*(1.+.08*sin(clamp(l,0.,1.)*3.1416)); c+=dark*vec3(.03,.02,.10)+lit*vec3(.016,.006,-.014);
     gl_FragColor=vec4(clamp(c,0.,1.),max(page.a,solid));
   }`
 
 // Draws a scene for an orthographic camera and lays the finish over it. solid 0 keeps a clear background clear.
-export function createInk(renderer,{solid=1,brush=1,warm=1}={}) {
+export function createInk(renderer,{solid=1,pen=1,warm=1}={}) {
   const page=new T.WebGLRenderTarget(1,1,{samples:4,depthTexture:new T.DepthTexture(1,1)})
   // The page holds screen colors, as the canvas would. three.js writes linear light to any other target.
   page.isXRRenderTarget=true
   Object.assign(page.texture,{colorSpace:T.SRGBColorSpace,internalFormat:'RGBA8'})
   const wash=new T.WebGLRenderTarget(1,1,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
-  const half=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.HalfFloatType}),lean=half(),even=half(),planes=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
-  const uniforms={paint:{value:planes.texture},lean:{value:lean.texture},along:{value:new T.Vector2()},broad:{value:3},warm:{value:warm},ink:{value:page.texture},deep:{value:page.depthTexture},wash:{value:wash.texture},size:{value:new T.Vector2()},range:{value:1},unit:{value:1},dusk:{value:0},reach:{value:1},solid:{value:solid}}
+  const uniforms={pen:{value:pen},warm:{value:warm},ink:{value:page.texture},deep:{value:page.depthTexture},wash:{value:wash.texture},size:{value:new T.Vector2()},range:{value:1},unit:{value:1},dusk:{value:0},reach:{value:1},solid:{value:solid}}
   const sheet=shader=>{
     const mesh=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader,fragmentShader:shader,uniforms,depthTest:false,depthWrite:false}))
     mesh.frustumCulled=false; return new T.Scene().add(mesh)
   }
-  const first=sheet(washShader),last=sheet(fragmentShader),leans=sheet(leanShader),evens=sheet(evenShader),gather=sheet(planeShader),eye=new T.Camera(),size=new T.Vector2()
+  const first=sheet(washShader),last=sheet(fragmentShader),eye=new T.Camera(),size=new T.Vector2()
   // night, from 0 to 1, cools the shade. reach is the size of a town against one in the harbor, so that small towns keep small shade
   // and the low folds of open country take none.
   // lens says how much one point covers and how deep the picture is, where the camera itself cannot tell.
-  // brush 0 leaves the planes out, for a machine that cannot keep up.
-  const tool={brush,draw(scene,camera,night=0,reach=1,lens=null) {
+  // pen 0 draws no line.
+  const tool={pen,draw(scene,camera,night=0,reach=1,lens=null) {
     uniforms.dusk.value=night; uniforms.reach.value=reach
     renderer.getDrawingBufferSize(size)
-    if(page.width!==size.x||page.height!==size.y) { page.setSize(size.x,size.y); for(const t of [wash,lean,even]) t.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2)); planes.setSize(size.x,size.y) }
+    if(page.width!==size.x||page.height!==size.y) { page.setSize(size.x,size.y); wash.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2)) }
     uniforms.size.value.copy(size); uniforms.unit.value=lens?.unit??(camera.top-camera.bottom)/camera.zoom/size.y; uniforms.range.value=lens?.range??camera.far-camera.near
     renderer.setRenderTarget(page); renderer.render(scene,camera)
     renderer.setRenderTarget(wash); renderer.render(first,eye)
-    uniforms.paint.value=tool.brush?planes.texture:page.texture
-    if(tool.brush) {
-      renderer.setRenderTarget(lean); renderer.render(leans,eye)
-      uniforms.lean.value=lean.texture; uniforms.along.value.set(1,0); renderer.setRenderTarget(even); renderer.render(evens,eye)
-      uniforms.lean.value=even.texture; uniforms.along.value.set(0,1); renderer.setRenderTarget(lean); renderer.render(evens,eye)
-      uniforms.lean.value=lean.texture; uniforms.broad.value=tool.brush*renderer.getPixelRatio()*2.3; renderer.setRenderTarget(planes); renderer.render(gather,eye)
-    }
+    uniforms.pen.value=tool.pen
     renderer.setRenderTarget(null); renderer.render(last,eye)
   }}
   return tool

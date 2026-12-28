@@ -121,13 +121,13 @@ export function createHarbor({renderer,ink,still},art) {
   scene.background=new T.Color(0x9cc6c1)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,180)
   const sun=new T.DirectionalLight(0xffe9c4,2.35)
-  sun.position.set(-19,30,14)
+  sun.position.set(-16,24,26)
   Object.assign(sun.shadow.camera,{left:-38,right:38,top:34,bottom:-34,far:100})
   sun.shadow.mapSize.set(2048,2048)
   sun.shadow.normalBias=.025
   sun.shadow.bias=-.00018
   sun.castShadow=true
-  const sky=new T.HemisphereLight(0xfff8ec,0xa5abb9,1.6)
+  const sky=new T.HemisphereLight(0xfff8ec,0xd2b08c,1.7)
   scene.add(sun,sky)
   const reflection=new T.WebGLRenderTarget(1,1)
   reflection.texture.colorSpace=T.SRGBColorSpace
@@ -195,9 +195,10 @@ export function createHarbor({renderer,ink,still},art) {
     mesh.renderOrder=4; mesh.castShadow=false; mesh.material.transparent=true
     tone(mesh); ghost=[mesh]; scene.add(mesh)
   }
+  // A halo is a flat square at one depth. It stands a little nearer the eye, so that a tree beside the lamp does not cut it in a straight line.
   const lamps=new T.Points(new T.BufferGeometry(),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{night:{value:0},size:{value:1}},
-    vertexShader:'uniform float size;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}',
+    vertexShader:'uniform float size;void main(){vec4 eye=modelViewMatrix*vec4(position,1.);eye.z+=3.5;gl_Position=projectionMatrix*eye;gl_PointSize=size;}',
     fragmentShader:'uniform float night;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.66,.28)*(pow(max(0.,1.-d),5.)*.5+pow(max(0.,1.-d),1.6)*.36)*night,1.);}'}))
   scene.add(lamps)
   const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
@@ -279,7 +280,7 @@ export function createHarbor({renderer,ink,still},art) {
   function light(next) {
     hour=next
     const d=daylight(hour)
-    sun.intensity=d.sun; sun.color.copy(d.sunColor); sky.intensity=d.sky
+    sun.intensity=d.sun*1.12; sun.color.copy(d.sunColor); sky.intensity=d.sky*1.06
     sky.color.set(0xfff8ec).lerp(new T.Color(0xa7c6ff),d.night)
     sky.groundColor.set(0xa5abb9).lerp(new T.Color(0x889cc9),d.night)
     sea.material.uniforms.tint.value.set(...d.tint)

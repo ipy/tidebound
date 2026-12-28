@@ -2,7 +2,7 @@
 // x and z are the middle of the ground a house covers, y the ground. Each design stays within 4.9 by 4.2.
 import {CREAM,OAK} from './sculpt.mjs'
 
-const TILE=0xe08d5c,WARM=0xffe6bf,STONE=0xffeac8
+const TILE=0xec9e72,WARM=0xffe6bf,STONE=0xffeac8
 const glazed=(x,y,w=.5,h=.8,more={})=>({x,y,w,h,face:'window',shutters:['shutter',w*.5],...more})
 const barred=(x,y,w=.44,h=.5)=>({x,y,w,h,face:'grille',jambs:true})
 const slit=(x,y)=>({x,y,w:.26,h:.5,face:'slit',jambs:true})
@@ -111,7 +111,11 @@ export function church(s,x,y,z,wall=0xf2e0c0) {
   s.box(X,y+h+1.75,F,.42,.36,.42,STONE); s.box(X,y+h+2.35,F,.09,.85,.09,STONE); s.box(X,y+h+2.45,F,.5,.09,.09,STONE)
   // The porch.
   for(const e of [-1,1]) { s.box(X+e*.82,y+.62,F+.24,.34,.36,.34,STONE); s.post(X+e*.82,y+.8,F+.24,1.35,.115,0xf6ead2,.1,12); s.box(X+e*.82,y+2.2,F+.24,.32,.12,.32,STONE) }
-  s.box(X,y+2.36,F+.22,2.15,.22,.5,STONE); s.tri([X-1.15,y+2.47,F+.45],[X+1.15,y+2.47,F+.45],[X,y+2.98,F+.45],0xf0dfbe); for(const e of [-1,1]) s.quad([X+e*1.18,y+2.47,F+.5],[X,y+3.02,F+.5],[X,y+3.02,F],[X+e*1.18,y+2.47,F],STONE,1.08)
+  s.box(X,y+2.33,F+.22,2.05,.16,.46,STONE); s.box(X,y+2.46,F+.24,2.32,.1,.58,STONE)
+  // The gable over it: a field set back between two raking cornices, and a small roof that falls to both sides.
+  s.as('lime',()=>s.tri([X-1.06,y+2.51,F+.36],[X+1.06,y+2.51,F+.36],[X,y+2.96,F+.36],0xe6cfa6,.86))
+  const rake=(e,a,b,drop,paint)=>{ const A=[X+e*1.2,y+2.51,0],B=[X,y+3.06,0],at=([p,q],z,d)=>[p,q-d,z]; const f=[at(A,F+b,drop),at(B,F+b,drop),at(B,F+b,0),at(A,F+b,0)]; s.quad(...(e<0?f:[f[1],f[0],f[3],f[2]]),paint,1); const r=[at(A,F+b,0),at(B,F+b,0),at(B,F+a,0),at(A,F+a,0)]; s.quad(...(e<0?r:[r[1],r[0],r[3],r[2]]),paint,1.08) }
+  for(const e of [-1,1]) rake(e,0,.54,-.11,STONE)
   // The tower stands at the right, a storey of bells under a tiled dome.
   const T=x+2.15,Z=z+.75,b=1.75,H=5.4
   s.hall(T,y,Z,b,H,b,wall,{skin:'block',plinth:STONE,front:[slit(.74,4.4),slit(.74,2.4)],side:[slit(.74,4.4)]})

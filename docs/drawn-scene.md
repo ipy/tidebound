@@ -30,18 +30,19 @@ Purpose: every view should look like the painted scenes of a great sailing game 
 - **Grade.** Dark tones are warm and slightly lifted, and only the loudest hues are held back.
 - **Points.** The scene is drawn at 1.5 to 2 points for each point of the screen. After a second and a half of slow frames it steps down, twice at most and never below one.
 
-### The brush
+### The hand
 
-The owner asked for solid scenes that end as a hand painting, the way ink and gouache looks are made in animated film. Two tools do it, one while the game runs and one for still pictures.
+The mark for nearness and detail is `art/paint/houses.png`: every tile, stone, shutter and leaf is drawn, and stays clear. Softness comes from color and light, never from blur.
 
-**Live**, in `ui/ink.mjs`, on every harbor, sea and battle:
+**Live**, in every harbor, sea and battle, three things carry the drawing:
 
-1. Two passes at half size find which way the form runs at each place.
-2. `planeShader` gathers color into planes. Each place takes the calmest of eight wedges around it, drawn out along the form (the anisotropic Kuwahara filter of Kyprianidis, Kang and Doellner). Small noise and computed gradients become flat washes with clean edges. The reach is 2.3 screen points, so people, ropes and windows stay legible.
-3. The palette leans shade to violet blue and light to cream, and gives the middle tones more color.
-4. Water is laid on in dabs along the crests (`dabs`). They are fixed to the sea, so they do not slide when the view moves.
+1. **The swatches** (`scripts/swatches.py`, 384 points a side). A roof tile has a lit crest to the left, a deep edge to the right, a curved shadow under its lip and its own tone. Limestone is cream with torn ochre blotches, brown flecks and here and there a joint.
+2. **The pen** (`line` in `ui/ink.mjs`). A thin sepia line where the ground falls away behind an edge, and a fainter one where two faces meet. It lets the color under it through, turns blue-grey at night, and presses lighter from afar, so that small things do not turn dark.
+3. **Water in dabs** along the crests (`dabs`). They are fixed to the sea, so they do not slide when the view moves.
 
-A machine that cannot keep up puts the brush away at its last step down. `?debug` offers `tidebound.stage.hold()` to keep the finest drawing for a picture.
+Do not average the picture. A filter that gathers color into planes (anisotropic Kuwahara) was tried live and removed: it wiped out exactly the detail this section asks for.
+
+A harbor is drawn at two points for each screen point, and at fewer only where a machine cannot keep up. `?debug` offers `tidebound.stage.hold()` to keep the finest drawing for a picture.
 
 **Still pictures**, in `art/brush.mjs`, for meetings and sights. The rendered frame is laid down again in strokes of opaque paint, from broad to fine. Small strokes come only where the broad ones miss the form. A stroke follows the shape under it and ends where the color changes. Every picture is painted at three times its size.
 
@@ -89,4 +90,4 @@ Do not bring back sharpening, outlines, grain, or a contrast curve. Compare ever
 
 ## Cost
 
-The live brush takes 49 samples a point. Neither it nor the rest of the finish has been measured on a real graphics processor or a phone.
+The finish has not been measured on a real graphics processor or a phone.

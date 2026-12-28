@@ -114,7 +114,7 @@ function foliage(map) {
 }
 
 // Round crowns that only the shadow map sees.
-const CROWNS={olive:[[0,.62,.42,.3],[0,.18,.07,.2]],cypress:[[0,.52,.13,.46],[-.3,.42,.11,.36],[.32,.36,.09,.3],[0,.08,.4,.07]]}
+const CROWNS={olive:[[0,.62,.42,.3],[0,.18,.07,.2]],cypress:[[0,.52,.13,.46],[-.3,.42,.11,.36],[.32,.36,.09,.3],[0,.08,.4,.07]],broadleaf:[[0,.66,.45,.32],[0,.18,.05,.2]],fir:[[0,.2,.4,.16],[0,.42,.3,.2],[0,.7,.17,.24]]}
 function crowns(trees) {
   const ball=new T.IcosahedronGeometry(1,1).attributes.position,xyz=[]
   for(const {kind,x,y,z,width} of trees) {

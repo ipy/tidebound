@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-SIZE, MID = 256, .42
+SIZE, MID, Z = 384, .42, 1.5   # Z: points for each unit of the plan of a sheet, which is 256 wide
 rng = np.random.default_rng(1498)
 linear = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 gamma = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055)
@@ -51,53 +51,6 @@ def cloud(scale, n=SIZE, stretch=(1, 1), power=1.6):
     return out / (out.std() * 2)
 
 
-def even(img, strength=.85):
-    """Take out the painted light, keep the pigment."""
-    lum = Image.fromarray((img.mean(-1) * 255).astype(np.uint8))
-    broad = np.asarray(lum.filter(ImageFilter.GaussianBlur(max(img.shape[:2]) / 5)), np.float32) / 255
-    return np.clip(img * (1 + strength * (broad.mean() / np.maximum(broad, .05) - 1))[..., None], 0, 1)
-
-
-def quilt(patches, block=72, lap=22, n=SIZE):
-    """Join random pieces of the patches along the least visible seams into a square that repeats."""
-    out, step = np.zeros((n + lap, n + lap, 3)), block - lap
-    count = math.ceil(n / step)
-    at = [round(i * n / count) for i in range(count)]
-    def seam(err):
-        cost = err.copy()
-        for i in range(1, len(cost)):
-            prev = np.pad(cost[i - 1], 1, constant_values=1e9)
-            cost[i] += np.minimum(np.minimum(prev[:-2], prev[1:-1]), prev[2:])
-        path = [int(np.argmin(cost[-1]))]
-        for i in range(len(cost) - 2, -1, -1):
-            j = path[-1]; lo = max(0, j - 1)
-            path.append(lo + int(np.argmin(cost[i][lo:j + 2])))
-        path = np.array(path[::-1])[:, None]
-        return smooth(-2.5, 2.5, np.arange(err.shape[1])[None] - path)
-    wrap = np.zeros((n, n, 3)); have = np.zeros((n, n), bool)
-    for y in at:
-        for x in at:
-            ys, xs = (np.arange(block) + y) % n, (np.arange(block) + x) % n
-            old, known = wrap[np.ix_(ys, xs)], have[np.ix_(ys, xs)]
-            best, err = None, 1e18
-            for _ in range(70):
-                p = patches[rng.integers(len(patches))]
-                i, j = rng.integers(p.shape[0] - block + 1), rng.integers(p.shape[1] - block + 1)
-                piece = p[i:i + block, j:j + block]
-                if rng.random() < .5: piece = piece[:, ::-1]
-                e = (((piece - old) ** 2).sum(-1) * known).sum()
-                if e < err: best, err = piece, e
-            d, m = ((best - old) ** 2).sum(-1), np.ones((block, block))
-            if known[lap:-lap, :lap].all(): m = np.minimum(m, seam(d[:, :lap] + 0) @ np.eye(lap, block) + (np.arange(block) >= lap))
-            if known[lap:-lap, -lap:].all(): m[:, -lap:] = np.minimum(m[:, -lap:], seam(d[:, ::-1][:, :lap])[:, ::-1])
-            if known[:lap, lap:-lap].all(): m[:lap] = np.minimum(m[:lap], seam(d[:lap].T).T)
-            if known[-lap:, lap:-lap].all(): m[-lap:] = np.minimum(m[-lap:], seam(d[::-1][:lap].T).T[::-1])
-            m = np.where(known, m, 1)[..., None]
-            wrap[np.ix_(ys, xs)] = old * (1 - m) + best * m
-            have[np.ix_(ys, xs)] = True
-    return wrap
-
-
 def level(img, spread=1., hue=1.):
     """Store a tiling swatch around the middle tone."""
     c = linear(np.clip(img, 0, 1)); mean = c.reshape(-1, 3).mean(0)
@@ -117,6 +70,35 @@ def pick(palette, r):
     return palette[np.minimum(x.astype(int), len(palette) - 1)]
 def ink(img, mask, color=(.33, .17, .09), k=.8):
     return img * (1 - k * mask[..., None]) + np.array(color) * k * mask[..., None]
+
+
+def roman(palette, cols=8, rows=9):
+    """Round tiles as the painter of art/paint/houses.png drew them: a lit crest to the left, a deep edge to the right, a curved shadow under each lip."""
+    i = np.floor(U * cols); p = U * cols - i
+    y = V * rows + (dice(i, 3) - .5) * .5 + .02 * cloud(26) + .2 * (4 * p * (1 - p))
+    j = np.floor(y) % rows; q = y - np.floor(y)
+    img = pick(palette, dice(i, j)) * (.93 + .14 * dice(i, j, 5))[..., None]
+    lean = cloud(44, stretch=(1, 1)); img *= (1 + .07 * lean + .05 * cloud(90, stretch=(1, 4)))[..., None]
+    # Some tiles carry a warm or a rosy wash over half their length.
+    wash = smooth(.35, .75, dice(i, j, 11)) * smooth(-.2, .5, cloud(12)); img = img * (1 - .3 * wash[..., None]) + np.array((.93, .62, .38)) * .3 * wash[..., None]
+    lit = np.exp(-((p - .34) / .13) ** 2) * smooth(.1, .3, q) * (1 - smooth(.72, .95, q)); img = img * (1 - .55 * lit[..., None]) + np.array((1., .82, .64)) * .55 * lit[..., None]
+    img *= (1 - .34 * smooth(.58, .95, p) - .12 * (1 - smooth(0, .16, p)))[..., None]
+    img = ink(img, (1 - smooth(.0, .2, q)) * .62, (.42, .17, .08))
+    img = ink(img, smooth(.93, .985, q) * .85, (.36, .15, .08))
+    return ink(img, np.maximum(1 - smooth(.0, .05, p), smooth(.95, 1, p)) * .85, (.36, .15, .08))
+
+
+def stucco():
+    """Limestone under a thin lime wash: cream, ochre blotches with torn edges, brown flecks and here and there the joint of a stone."""
+    img = np.ones((SIZE, SIZE, 3)) * np.array((.945, .845, .70)) * (1 + .035 * cloud(5) + .03 * cloud(24))[..., None]
+    for grain, low, tint, k in ((9, .22, (.90, .72, .50), .55), (16, .42, (.83, .60, .38), .5), (30, .62, (.72, .48, .29), .5), (22, .55, (1., .94, .82), .6)):
+        m = smooth(low, low + .16, cloud(grain, power=1.35) * (1 + .5 * cloud(5))) * k; img = img * (1 - m[..., None]) + np.array(tint) * m[..., None]
+    joint = np.zeros((SIZE, SIZE)); r = np.random.default_rng(5); y0 = (V + .004 * cloud(9)) % 1; x0 = (U + .004 * cloud(9)) % 1
+    for n in range(13):
+        a, b, l = r.random(), round(r.random() * 9) / 9, r.uniform(.06, .16); t = (x0 - a) % 1; d = np.abs((y0 - b + .5) % 1 - .5)
+        joint = np.maximum(joint, (1 - smooth(.0015, .005, d)) * smooth(0, .02, t) * (1 - smooth(l - .03, l, t)))
+        t = (y0 - b) % 1; d = np.abs((x0 - a + .5) % 1 - .5); joint = np.maximum(joint, (1 - smooth(.0015, .005, d)) * smooth(0, .01, t) * (1 - smooth(.07, .1, t)))
+    return ink(img, joint * .5, (.55, .36, .22))
 
 
 def tiles(palette, cols=8, rows=8, wobble=.05, lip=.17, line=.05, streak=.09, cap=1.):
@@ -181,18 +163,18 @@ class Sheet:
     """One square of doors and windows. Each is drawn in its own box and keeps a margin of its own edge color."""
     def __init__(self): self.img, self.spots = np.full((SIZE, SIZE, 3), .4), {}
     def put(self, name, x, y, w, h, art):
-        pad = 3
+        pad = 4; x, y, w, h = (round(v * Z) for v in (x, y, w, h))
         block = np.pad(art, ((pad, pad), (pad, pad), (0, 0)), mode='edge')
         assert art.shape[:2] == (h, w), (name, art.shape)
         self.img[y:y + h + 2 * pad, x:x + w + 2 * pad] = block[:, :]
         self.spots[name] = (x + pad + .5, y + pad + .5, w - 1, h - 1)
     def drawn(self, name, x, y, w, h, back, make):
-        K = 4; im = Image.new('RGB', (w * K, h * K), back); d = ImageDraw.Draw(im)
+        K = 4; W, H4 = round(w * Z), round(h * Z); im = Image.new('RGB', (w * K, h * K), back); d = ImageDraw.Draw(im)
         make(d, w * K, h * K)
-        art = np.asarray(im.filter(ImageFilter.GaussianBlur(.8)).resize((w, h), Image.LANCZOS), np.float32) / 255
-        tone = (.08 * cloud(50) + .09 * cloud(10) + .05 * cloud(70, stretch=(1, 6)))[:h, :w, None]
+        art = np.asarray(im.filter(ImageFilter.GaussianBlur(.6)).resize((W, H4), Image.LANCZOS), np.float32) / 255
+        tone = (.08 * cloud(50) + .09 * cloud(10) + .05 * cloud(70, stretch=(1, 6)))[:H4, :W, None]
         art = art * (1 + tone)
-        fall = np.linspace(1.05, .93, h)[:, None, None]
+        fall = np.linspace(1.05, .93, H4)[:, None, None]
         self.put(name, x, y, w, h, np.clip(art * fall, 0, 1))
 
 
@@ -235,25 +217,20 @@ def lattice(d, w, h, step, bar, back='#2c1e17', diagonal=False, thick=6, frame=.
 
 
 def adriatic():
-    wall = [even(lift(H, q, 150, 190)) for q in (
-        ((664, 752), (702, 757), (664, 838), (702, 822)), ((752, 762), (788, 767), (757, 806), (788, 826)),
-        ((220, 216), (249, 220), (218, 288), (249, 292)), ((236, 336), (262, 340), (234, 384), (262, 388)),
-        ((610, 806), (646, 812), (612, 900), (646, 850)), ((345, 806), (372, 812), (374, 812), (388, 816)),
-        ((60, 860 - 90), (96, 772), (60, 860), (78, 862)), ((610, 748), (626, 750), (610, 800), (626, 802)))[:5]]
     sheet = Sheet(); s = sheet
-    s.put('window', 0, 0, 60, 100, lift(H, ((1115, 699), (1139.5, 703), (1115, 743), (1139.5, 748)), 60, 100))
-    s.put('shutter', 70, 0, 40, 100, lift(H, ((147, 217), (162, 218), (147, 272), (162, 275)), 40, 100))
-    s.put('door', 120, 0, 60, 120, lift(H, ((178, 340), (221, 345), (178, 430), (221, 437)), 60, 120))
-    s.put('grille', 190, 0, 56, 70, lift(H, ((280.5, 364), (307.5, 368), (280.5, 401), (307.5, 405)), 56, 70))
-    s.put('portal', 0, 110, 80, 130, lift(H, ((713, 859), (751, 862), (713, 941), (751, 944)), 80, 130))
-    s.put('plank', 90, 130, 44, 110, lift(H, ((1271.5, 740), (1294, 746), (1271.5, 796), (1294, 801)), 44, 110))
-    s.put('rose', 190, 80, 58, 58, lift(H, ((711, 744), (747, 748), (711, 787), (747, 791)), 58, 58))
-    s.put('slit', 144, 130, 34, 60, lift(H, ((629, 772), (640, 773), (629, 796), (640, 798)), 34, 60))
-    s.put('bell', 190, 150, 50, 90, lift(H, ((812, 620), (831, 622), (812, 664), (831, 668)), 50, 90))
+    s.put('window', 0, 0, 60, 100, lift(H, ((1115, 699), (1139.5, 703), (1115, 743), (1139.5, 748)), 90, 150))
+    s.put('shutter', 70, 0, 40, 100, lift(H, ((147, 217), (162, 218), (147, 272), (162, 275)), 60, 150))
+    s.put('door', 120, 0, 60, 120, lift(H, ((178, 340), (221, 345), (178, 430), (221, 437)), 90, 180))
+    s.put('grille', 190, 0, 56, 70, lift(H, ((280.5, 364), (307.5, 368), (280.5, 401), (307.5, 405)), 84, 105))
+    s.put('portal', 0, 110, 80, 130, lift(H, ((713, 859), (751, 862), (713, 941), (751, 944)), 120, 195))
+    s.put('plank', 90, 130, 44, 110, lift(H, ((1271.5, 740), (1294, 746), (1271.5, 796), (1294, 801)), 66, 165))
+    s.put('rose', 190, 80, 58, 58, lift(H, ((711, 744), (747, 748), (711, 787), (747, 791)), 87, 87))
+    s.put('slit', 144, 130, 34, 60, lift(H, ((629, 772), (640, 773), (629, 796), (640, 798)), 51, 90))
+    s.put('bell', 190, 150, 50, 90, lift(H, ((812, 620), (831, 622), (812, 664), (831, 668)), 75, 135))
     s.drawn('dark', 146, 200, 30, 40, '#33251d', lambda d, w, h: None)
     red, green = hexes('d42a4a', 'e84a63', 'c4203c', 'ef7d86'), hexes('5f7a2c', '7f9a38', '47602a', 'a2b34a', '39521f')
     leaf = strokes(np.broadcast_to(hexes('3a5222')[0], (SIZE, SIZE, 3)), 1500, .05, .022, green, angle=.4, bend=1.6, alpha=.95)
-    tile = hexes('e2824c', 'd96f3c', 'ea9a63', 'cf5f34', 'e58a5c', 'dd7a4a', 'c9583a', 'eeab74')
+    tile = hexes('df8a5c', 'd97f50', 'e39768', 'cf7448', 'dc8659', 'd67a4e', 'c96a45', 'e5a077')
     stone = hexes('e6cba6', 'dcbd95', 'efd9b8', 'd6b48c', 'e9cfae')
     joints = [[.02, .27, .55, .78], [.13, .42, .66, .9], [.05, .3, .5, .82], [.18, .38, .7, .94], [.0, .24, .6, .8], [.1, .45, .72, .92]]
     # The grain of a door, laid as upright boards.
@@ -263,8 +240,8 @@ def adriatic():
     wood = ink(wood, np.maximum(1 - smooth(0, .06, q), smooth(.96, 1, q)) * .8)
     wash = np.ones((SIZE, SIZE, 3)) * .8 * (1 + .05 * cloud(70) + .06 * cloud(18) + .06 * cloud(5))[..., None]
     wash = strokes(wash, 260, .09, .012, hexes('d8d2c6', 'c4bcae', 'e6e0d6'), angle=.9, bend=.5, alpha=.16)
-    return [('wash', level(wash)), ('tile', level(tiles(tile))), ('block', level(courses(stone, 6, joints, gap=.05, mortar=(.62, .44, .3), wash=.06))),
-            ('lime', level(quilt(wall), .75, hue=.75)), ('wood', level(wood, .9)), ('leaf', level(leaf, .9)), ('trim', sheet)]
+    return [('wash', level(wash)), ('tile', level(roman(tile), .95, hue=.8)), ('block', level(courses(stone, 6, joints, gap=.05, mortar=(.62, .44, .3), wash=.06, vary=.7), hue=.55)),
+            ('lime', level(stucco(), .95, hue=.7)), ('wood', level(wood, .9)), ('leaf', level(leaf, .9)), ('trim', sheet)]
 
 
 def afar():
@@ -330,11 +307,11 @@ def afar():
     s.drawn('shop', 120, 160, 56, 80, '#4a3020', lambda d, w, h: panes(d, w, h, 2, 3, 9, '#57646a', '#6d4a2d'))
 
     east = Sheet(); s = east
-    s.put('fretwork', 0, 0, 44, 60, lift(MANOR, ((52, 181), (67.5, 188), (52, 199), (67.5, 207)), 44, 60))
-    s.put('hall', 52, 0, 44, 110, lift(MANOR, ((95.5, 200), (109, 206), (95.5, 252), (109, 260)), 44, 110))
-    s.put('bars', 104, 0, 56, 72, lift(MIN, ((46, 142 ), (64, 151), (46, 169), (64, 178)), 56, 72))
-    s.put('leaf-door', 168, 0, 44, 110, lift(MIN, ((102, 167), (117, 173), (102, 219), (117, 226)), 44, 110))
-    s.put('rail', 0, 118, 90, 36, lift(MANOR, ((92, 163), (158, 190), (92, 179), (158, 206)), 90, 36))
+    s.put('fretwork', 0, 0, 44, 60, lift(MANOR, ((52, 181), (67.5, 188), (52, 199), (67.5, 207)), 66, 90))
+    s.put('hall', 52, 0, 44, 110, lift(MANOR, ((95.5, 200), (109, 206), (95.5, 252), (109, 260)), 66, 165))
+    s.put('bars', 104, 0, 56, 72, lift(MIN, ((46, 142 ), (64, 151), (46, 169), (64, 178)), 84, 108))
+    s.put('leaf-door', 168, 0, 44, 110, lift(MIN, ((102, 167), (117, 173), (102, 219), (117, 226)), 66, 165))
+    s.put('rail', 0, 118, 90, 36, lift(MANOR, ((92, 163), (158, 190), (92, 179), (158, 206)), 135, 54))
     s.drawn('paper', 98, 118, 56, 70, '#f3e9d0', lambda d, w, h: (lattice(d, w, h, 37, '#6a4a30', '#f3e9d0', False, 6, .04)))
     s.drawn('koshi', 162, 118, 60, 70, '#33241a', lambda d, w, h: [d.rectangle([x, 0, x + 9, h], fill='#6b4a31') for x in range(0, w, 20)] + [d.rectangle([0, y, w, y + 10], fill='#5a3d28') for y in (0, h // 2, h - 11)])
     s.drawn('noren', 0, 162, 60, 40, '#2f4a7a', lambda d, w, h: [d.rectangle([x, h * .1, x + 4, h], fill='#1c2c4c') for x in (w // 3, 2 * w // 3)] + [d.ellipse([w * .38, h * .3, w * .62, h * .72], outline='#e9e2cf', width=10)])
@@ -372,7 +349,7 @@ def afar():
 
 def main():
     layers, spots = [], {}
-    for file, made in (('skins', adriatic()), ('skins-far', afar())):
+    for file, made, quality in (('skins', adriatic(), 78), ('skins-far', afar(), 58)):
         sheet = []
         for name, art in made:
             layers.append(name)
@@ -380,7 +357,7 @@ def main():
                 for part, at in art.spots.items(): spots[part] = [len(layers) - 1] + [round(v / SIZE, 5) for v in at]
                 art = art.img
             sheet.append((np.clip(art, 0, 1) * 255 + .5).astype(np.uint8))
-        Image.fromarray(np.concatenate(sheet)).save(ROOT / f'ui/{file}.webp', quality=76, method=6)
+        Image.fromarray(np.concatenate(sheet)).save(ROOT / f'ui/{file}.webp', quality=quality, method=6)
         print(file, len(sheet), 'swatches', (ROOT / f'ui/{file}.webp').stat().st_size // 1024, 'KB')
     near = layers.index('trim') + 1
     (ROOT / 'ui/skins.mjs').write_text('\n'.join(['// Generated by scripts/swatches.py. Layers of skins.webp, then skins-far.webp, each a square of SIDE pixels stacked downward.',

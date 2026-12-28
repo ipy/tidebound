@@ -31,7 +31,8 @@ Purpose: one method for every building in the game. The earlier harbor mixed thr
 | Measure | Limit |
 | --- | --- |
 | First visit in any language | 790 KB. Now 620 to 657 KB |
-| Each of the two sheets of swatches. The second loads after the first harbor | 120 KB |
+| First sheet of swatches, for the Adriatic | 120 KB |
+| Second sheet, for the rest of the world. It loads after the first harbor | 160 KB |
 | Triangles in a port at its opening | 285,000. It was 265,000 until people, horses, carts and stalls became solids too. Lisbon is the fullest |
 | One dwelling | 3,000 triangles |
 

@@ -369,7 +369,7 @@ The owner still saw low-poly models in the pictures, and named the way out: rend
 - **Tests.** `test/sea.test.mjs` checks that a patrol, a fishing boat or a raft never appears in mid-ocean, that a patrol names a real port and flag, that no kind returns within sixty days in a year under way, that the stowaway comes once, and that every text exists in five languages.
 - **Rhythm.** Six simulated sessions of about 17 minutes hold 10 to 12 choices at sea, 8 to 9 moments a minute, and no lull above 41 seconds.
 - **Signs on a touch screen.** A tap on gold, hold, hull or standing names it. **Ground key.** The building bar shows the scale from poor to good and the color of ground that is not free. Both were inspected at 390 and 1100 pixels.
-- Open: the brush has only run in software. A frame there takes seconds at the finest step, and the game then puts the brush away by itself.
+- The live averaging described in the first version of this pass was removed again. See the next section.
 
 ## Painted dock labor, superseded
 
@@ -386,3 +386,15 @@ The earlier berth-driven version passed 150 tests. The simulation's handling fun
 The earlier demonstration advanced a berth manually. In an unmodified start with the default seed, Zara had stock but no berth advance during the first 50 simulated hours. The updated recording above uses the normal Begin and Promise actions, then resumes at speed one after zooming. The hand leaves the cart without an order from the player. Stock staging is a presentation decision, limited to one observation per day and subject to a change in stock after the first visit.
 
 The vertical offset between layers left them on one plane. The corrected layers separate along the camera ray. A test checks the distinct planes through 150 pose updates. In Chromium with SwiftShader, 12 paused captures of the 96 by 96 pixel worker crop were pixel-identical. I inspected the moving sequence at the cart, across the quay, at the receiving point and on the way back. This checks one renderer, without physical device coverage. The full gate passed all 152 tests.
+
+## Drawn, not blurred
+
+The owner found the averaged picture blurred and named `art/paint/houses.png` as the level of detail to reach. The two were laid side by side at the same scale, by eye and by measured color.
+
+- **Averaging removed.** The three filter passes are gone from harbor, sea and battle. A harbor starts at two points for each screen point.
+- **Redrawn swatches**, at 384 points a side instead of 256: roof tiles with crest, edge and lip, mottled limestone, quieter dressed stone. The first sheet is 105 KB, the second 155 KB. Its limit rose from 120 to 160 KB, because it loads after the first harbor.
+- **A sepia pen** on edges and folds, lighter from afar.
+- **Forms**: chimneys with a pierced head and tiled cap, a church porch with a proper gable, brick towers laid in brick instead of boards.
+- **Trees by region.** Lübeck and Quanzhou no longer grow olives.
+- **Light**: the sun stands more in front, so walls are cream instead of grey. Halos of lamps are no longer cut in a straight line by a tree.
+- Open: cost on a real graphics processor or a phone is unmeasured. A courtyard house, distant foreign houses and the great sights are still plainer than the painting.

@@ -15,6 +15,8 @@ import {isFounded} from '../sim/region/founded.mjs'
 let far=null,coming=null
 export const drawable=port=>port in LOOK||far!==null
 export const reachAbroad=()=>coming??=import('./abroad.mjs').then(m=>{ far=m; learn(m) },e=>{ coming=null; throw e })
+// What grows where the olive and the cypress of the Mediterranean do not.
+const WOODS={north:{olive:'broadleaf',cypress:'fir'},palm:{olive:'broadleaf',cypress:'broadleaf'}}
 const manner=port=>port in LOOK?['painted','church','med']:far.STYLES[port]
 const palm=(...a)=>far.palm(...a)
 // Ports where only some of a manner's designs are at home.
@@ -259,7 +261,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   const k=kit(seed,{still:true}),market=kit(seed+1,{still:true})
   const anchors=[],homes=[],folk=[],goods=kit(seed+3,{still:true}),pair=(x,z,yaw)=>{ const [c,s]=[Math.cos(yaw)*.3,Math.sin(yaw)*.3]; folk.push({role:'merchant',x:x-c,y:.77,z:z+s,yaw:yaw-.35,act:'talk'},{role:'merchant',x:x+c,y:.77,z:z-s,yaw:yaw+Math.PI+.35,act:'listen'}) }
   const place=(kind,x,z,width,action='town',y=.78,tint=0xffffff,at=null)=>{
-    anchors.push({kind,x,y,z,width,action,tint,cell:at})
+    anchors.push({kind:WOODS[manner(port)[2]]?.[kind]??kind,x,y,z,width,action,tint,cell:at})
   }
   const {box,random,post}=k,[style,holy,green]=manner(port)
   box(0,.04,-22,160,1.32,44,0xc3a179)
@@ -289,7 +291,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   }
   const plant=(x,y,z,i)=>{
     if(green==='palm'&&hash('palm',i)<.5) palm(k,x,y,z,2.4+hash('ph',i)*1.4,random)
-    else place(green!=='palm'&&hash('tree',i)>.48?'cypress':'olive',x,z,1.8+hash('tw',i)*1.65,'town',y,green==='palm'?0xc6e59a:0xffffff)
+    else place(green!=='palm'&&hash('tree',i)>.48?'cypress':'olive',x,z,1.8+hash('tw',i)*1.65,'town',y,green==='palm'?0xe6f6c4:0xffffff)
   }
   const settle=(i,x,y,z)=>{
     homes.push({style,v:design(port,style,hash(port,i+200)),x,y,z:z-.1,tint:tones[i%tones.length],tall:.95+hash(port,i+400)*.12,cell:i<CELLS?i:null})

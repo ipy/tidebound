@@ -10,7 +10,7 @@ await reachAbroad()
 
 test('painted trees keep the proportions of their painting and every pick target',()=>{
   const norm=Math.hypot(24,52),length=Math.hypot(24,43,52)
-  for(const kind of ['olive','cypress']) {
+  for(const kind of ['olive','cypress','broadleaf','fir']) {
     const [left,top,w,h]=ATLAS[kind],width=4,batches=district([12,27].map(cell=>({kind,width,x:cell,y:0,z:0,cell})))
     assert.deepEqual([...new Set(batches.flatMap(b=>b.cells))],[12,27])
     for(const {xyz,uv,cells} of batches) {
