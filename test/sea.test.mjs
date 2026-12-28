@@ -104,7 +104,7 @@ test('a patrol names a real port nearby and its flag, and never your own',()=>{
   const own=atSea(4); place(own,WATERS.patrol.at); for(const p of own.ports) p.flag='you'
   assert.ok(!possible(own).includes('patrol'))
 })
-test('a year under way never repeats a meeting within sixty days, and the stowaway comes once',()=>{
+test('a year under way never repeats a meeting within four months, nor a third time within eight, and the stowaway comes once',()=>{
   for(const at of [HOME,OCEAN]) {
     const w=atSea(8),met=[]; w.companies.you.cash=5000
     for(let h=0;h<365*24;h++) {
@@ -113,7 +113,7 @@ test('a year under way never repeats a meeting within sixty days, and the stowaw
       if(w.pending) { met.push([w.pending.id,w.hour]); w.pending=null }
     }
     assert.ok(met.length>8&&met.length<120,at+' '+met.length)
-    met.forEach(([id,hour],i)=>{ const last=met.slice(0,i).findLast(m=>m[0]===id); if(last) assert.ok(hour-last[1]>=60*24,id) })
+    met.forEach(([id,hour],i)=>{ const past=met.slice(0,i).filter(m=>m[0]===id); if(past.length) assert.ok(hour-past.at(-1)[1]>=120*24*past.length,id) })
     assert.ok(met.filter(m=>m[0]==='stowaway').length<=1)
   }
 })

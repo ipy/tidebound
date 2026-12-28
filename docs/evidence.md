@@ -435,6 +435,8 @@ The owner asked for production, chains, workers and housing that play better tha
 - **A forecast that promised too much.** The captain built fourteen glassworks in one town, and all stood idle for want of salt and timber. The forecast knew prices and hands, but not whether the materials were there. It does now, and the captain builds five.
 - **Guilds.** Each further workshop in a town costs more, except in a town of the captain's own. With both changes a workshop pays back in ten to twenty weeks.
 - **Not solved.** Coin still piles up: 148,000 and 99,000 on day 420 on the two seeds. The first two hundred days bring a new kind of step again and again. After that a captain who does not found towns or go to war has little left to want.
+- **The same cards again.** On a second ocean voyage the late-game player met ten of eleven events for the second time, some seventy days after the first. A meeting now stays away four months after the first time and longer after each further one.
+- **Where to sell a survey.** The same player docked in Lisbon with a survey to sell and did not find the mapmaker, who is under Contracts. The card now says so.
 - **The chart.** A cross beside a port could not be clicked, because a port always won. The nearest mark now wins.
 
 ## Stories told on a stage

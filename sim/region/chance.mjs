@@ -5,7 +5,8 @@ import {between,pick,roll} from './random.mjs'
 import {flagOf,flagship,gap,harbors,roomIn,cargoOf,portOf,observe,stand,note,need,aboard} from './core.mjs'
 import {earn} from './renown.mjs'
 
-const EVERY=60*24
+// A meeting stays away four months after the first time, eight after the second, and so on.
+const AWAY=120*24
 const EUROPE=['latin','north'],INNER=['latin','ottoman','maghreb'],GALLEYS=[...INNER,'arabia','malabar','malay','main']
 const near=(w,s,most=1600)=>harbors(w).map(id=>[gap(s,{x:MOUTH[id][0],y:MOUTH[id][1]}),id]).filter(p=>p[0]<most).sort((a,b)=>a[0]-b[0]).map(p=>p[1])
 // Everything a meeting may ask about the ship's place and hour.
@@ -65,7 +66,7 @@ export function chanceHour(w) {
   if(--w.omen>0) return
   // Close to a harbor mouth the crew is busy. The meeting waits.
   if(harbors(w).some(id=>distance([s.x,s.y],MOUTH[id])<7)) { w.omen=2; return }
-  const fresh=possible(w).filter(id=>!w.omens[id]||w.hour-w.omens[id].hour>=EVERY),times=id=>w.omens[id]?.times??0
+  const times=id=>w.omens[id]?.times??0,fresh=possible(w).filter(id=>!times(id)||w.hour-w.omens[id].hour>=AWAY*times(id))
   // Nothing new belongs here. The sea is quiet, and the lookout tries again in half a day.
   if(!fresh.length) { w.omen=12; return }
   const least=Math.min(...fresh.map(times)),id=pick(w,fresh.filter(id=>times(id)===least))

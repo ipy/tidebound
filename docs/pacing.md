@@ -20,7 +20,7 @@ Purpose: a newcomer should feel progress in the first ten minutes and never face
 A player found the meetings too many, too alike, out of place and unclear in purpose. A patrol stopped them in empty ocean, because any port within 1,600 miles was near enough. Ten meetings served the whole world and could return after five others. No card said what a choice would cost or bring. These rules replace the first ones.
 
 1. **It belongs where it happens.** Each meeting has a condition on place, season, hour, weather and ship, and does not occur outside it. If nothing fits, nothing happens and the sea is quiet.
-2. **It is news.** No meeting comes twice within sixty days. Among those that fit, the ones met least come first. The stowaway comes once in a game.
+2. **It is news.** A meeting stays away for four months after it first came, eight after the second time, and so on. A quiet sea is better than the same card again. Among those that fit, the ones met least come first. The stowaway comes once in a game.
 3. **It is rarer.** At least 60 to 110 hours under way lie between two meetings in the Adriatic and 170 to 290 outside it.
 4. **It says what it is for.** Under each choice one short line gives what it costs and what it may bring. After the choice, a line lists what changed: money, goods, crew, hull, rigging, stores, renown, standing and time.
 5. **Two choices, both sound.** One is always possible without money, goods or room.
@@ -80,5 +80,5 @@ Every rank used to pay out coin, so the first hour and the thirtieth asked the s
 - In the pacing run every newcomer is solvent after sixty days, has a larger ship within about thirty and climbs at least three ranks.
 - In home waters no stretch longer than about forty seconds passes without news or a decision at the second pace. The ocean may be quieter.
 - Every meeting and choice is covered by tests, and no choice can trap a captain without money or room.
-- Tests sail each meeting's own waters and foreign ones, and it comes only in its own. A year under way never repeats a meeting within sixty days.
+- Tests sail each meeting's own waters and foreign ones, and it comes only in its own. A year under way never repeats a meeting within four months, nor a third time within eight.
 - A person still has to say whether it is fun. The bot measures rhythm only.

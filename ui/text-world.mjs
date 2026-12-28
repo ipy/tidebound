@@ -161,7 +161,7 @@ note.feasted|{port}全城赴宴|{port}全城赴宴|All {port} came to your feast
 note.called|债主收走了 {taken}|債主收走了 {taken}|Lenders collected {taken}|債権者が {taken} を取り立てた|Los prestamistas cobraron {taken}
 e.trek|旗舰要等探险队回来|旗艦要等探險隊回來|The flagship is waiting for the expedition|旗艦は探検隊を待っている|El insignia espera a la expedición
 e.noMarket|这里没人买卖这种货物|這裡沒人買賣這種貨物|Nobody here deals in this|ここでは扱う者がいない|Aquí nadie comercia con esto
-e.mapmaker|威尼斯、拉古萨、里斯本、塞维利亚、安特卫普和伦敦有制图师|威尼斯、拉古薩、里斯本、塞維利亞、安特衛普和倫敦有製圖師|Mapmakers work in Venice, Ragusa, Lisbon, Seville, Antwerp and London|地図師はヴェネツィア、ラグーザ、リスボン、セビーリャ、アントウェルペン、ロンドンにいる|Hay cartógrafos en Venecia, Ragusa, Lisboa, Sevilla, Amberes y Londres
+e.mapmaker|威尼斯、拉古萨、里斯本、塞维利亚、安特卫普和伦敦有制图师，到了那里在“委托”里卖|威尼斯、拉古薩、里斯本、塞維利亞、安特衛普和倫敦有製圖師，到了那裡在「委託」裡賣|Mapmakers in Venice, Ragusa, Lisbon, Seville, Antwerp and London buy them. Look under Contracts there|ヴェネツィア、ラグーザ、リスボン、セビーリャ、アントウェルペン、ロンドンの地図師が買う。現地の「依頼」から|Los compran los cartógrafos de Venecia, Ragusa, Lisboa, Sevilla, Amberes y Londres. Mira allí en Encargos
 e.credit|超出信贷额度|超出信貸額度|Beyond your credit limit|信用の上限を超える|Supera su límite de crédito
 e.rooted|需要在此有一处完工产业|需要在此有一處完工產業|You need one finished work here|ここに完成した施設が必要|Necesita una obra acabada aquí
 e.recent|离上次宴会不足六十天|離上次宴會不足六十天|The last feast was under sixty days ago|前の宴から六十日たっていない|El último banquete fue hace menos de sesenta días
