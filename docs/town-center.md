@@ -1,16 +1,6 @@
 # The middle of a town
 
-Purpose: a captain who looks at a harbor should understand what each thing is and why it stands there. A player asked why a tower stood in the middle of the street in Venice. It was a bell tower meant for a square that was never drawn. This chapter gives the seven cells that every port keeps for itself a plan. It extends [open ground](open-ground.md) and changes no plot, price or rule.
-
-## What was wrong
-
-Measured over all 127 ports before the change:
-
-- Landmarks of ten ports stood in the lane behind the shore, and seven more reached into plots on the hill.
-- The church, mosque or hall was centered between a public cell and the plot to its left, so it cut into the neighbor's ground in almost every port.
-- Quay, square and street were one sheet of the same paving. Nothing said where one ended.
-- Five colored sheets on poles stood for the cloth trade. They read as flags.
-- Nothing told a captain what a building was.
+Purpose: a captain who looks at a harbor should understand what each thing is and why it stands there. Every port keeps seven cells for itself, and they follow one plan. Extends [open ground](open-ground.md) and changes no plot, price or rule.
 
 ## Plan
 

@@ -1,20 +1,12 @@
-# R2-M | A town at work
+# A town at work
 
-Purpose: make building a town a game of its own. People have callings, homes suit a calling, workshops need particular hands and feed each other. Implements "residents and change" of [port development](commerce.md#m2-port-development). Extends [a harbor that answers](living-harbor.md) and [open ground](open-ground.md), and replaces their rules on population, hands and homes. The primary owner decides, builds and reviews it.
+Purpose: make building a town a game of its own. People have callings, homes suit a calling, workshops need particular hands and feed each other. Extends [a harbor that answers](living-harbor.md) and [open ground](open-ground.md).
 
 ## Boundary
 
 One loop, not a list of features: goods and work bring people, people need homes of their kind, better homes and goods turn laborers into craftsmen, craftsmen run finer workshops, and merchants buy what those make. Every rule below serves a link of that loop.
 
 Left out: people moving between towns, plagues, alms, a tax screen, taking on single workers, moving staff between works, and setting prices for each tenant. A shortage is always solved by building, supplying or paying more, never by a daily chore.
-
-## What was wrong
-
-- Hands were a quarter of all residents. In a port of 7,000 they never ran out, so workers mattered only on Comisa.
-- The three classes were moods without people. Nothing depended on which class a town had.
-- Homes were one kind, paid no rent and could not be improved.
-- Five workshops made goods. Iron, timber, pitch, powder, oil, sugar, silk and porcelain could only be bought. No chain was longer than one step.
-- The panel did not say what a workshop would earn before it was paid for.
 
 ## People
 
@@ -54,22 +46,22 @@ A port permits a workshop where its country made that good in 1550. A founded to
 
 | Workshop | Hands | A day | From | Smoke |
 | --- | --- | --- | --- | --- |
-| Salt pans | 18 laborers | 6 salt | | |
+| Salt pans | 18 laborers | 6 salt | nothing | no |
 | Curing shed | 20 laborers | 4 fish | salt | yes |
-| Sawmill | 22 laborers | 5 timber | | |
+| Sawmill | 22 laborers | 5 timber | nothing | no |
 | Tar works | 18 laborers | 3 pitch | timber | yes |
 | Iron foundry | 30 laborers | 2.2 iron | timber | yes |
-| Smithy | 26 craftsmen | 1.5 tools | iron, timber | |
+| Smithy | 26 craftsmen | 1.5 tools | iron, timber | no |
 | Powder mill | 16 craftsmen | 1.4 powder | timber | yes |
-| Wine press | 24 laborers | 3 wine | | |
-| Oil mill | 24 laborers | 2.2 oil | | |
+| Wine press | 24 laborers | 3 wine | nothing | no |
+| Oil mill | 24 laborers | 2.2 oil | nothing | no |
 | Sugar mill | 34 laborers | 2.6 sugar | timber | yes |
-| Weaving shop | 36 craftsmen | 1.3 cloth | wool, or cotton where cotton is worn | |
+| Weaving shop | 36 craftsmen | 1.3 cloth | wool, or cotton where cotton is worn | no |
 | Glassworks | 32 craftsmen | 1.6 glass | salt, timber | yes |
 | Porcelain kiln | 34 craftsmen | 0.8 porcelain | timber | yes |
-| Silk house | 30 craftsmen | 0.6 silk | | |
+| Silk house | 30 craftsmen | 0.6 silk | nothing | no |
 
-**Tools** are the one new good. They earn their place: they end the longest chain (timber, iron, tools), craftsmen everywhere buy them, colonies pay most for them, and they are light enough to carry far.
+**Tools** end the longest chain (timber, iron, tools), craftsmen everywhere buy them, colonies pay most for them, and they are light enough to carry far.
 
 The ground adds one gift at most to a work: the shore for fish, a slope for vines and olives, the woods above the town for timber and tar, water for cloth and silk, and **a supplier next door**. A work within three plots of an own work that makes one of its inputs yields 10% more.
 
@@ -87,15 +79,4 @@ In the harbor the people's own houses follow their callings. Craftsmen's and mer
 
 ## Invalid cases
 
-Raising a row is refused with its reason while it is being built, at the highest step, without the ground it asks for or without money. Counts of the three callings always add up to the residents. Anything that removes residents, such as a siege or settlers leaving, takes from all three. Population stays at or above half its opening value. Saves move to schema 10, and older ones are refused because nothing has shipped.
-
-## Acceptance
-
-- In an old port the fourth or fifth workshop runs short of hands unless homes, goods or pay follow.
-- A town given craftsmen's houses, goods and workshops has clearly more craftsmen than one given cottages alone.
-- A chain of sawmill, foundry and smithy in one port runs without the captain's hand, and earns more close together than apart.
-- The earnings shown before building match the first full weeks within a fifth at steady prices.
-- Merchants' demand moves the price of luxuries.
-- Rent rises with comfort and falls with empty homes.
-- Five unattended years stay bounded, and goods and money balance.
-- Every workshop has a sculpted model in all regional manners, within the triangle budget, and text in five languages.
+Raising a row is refused with its reason while it is being built, at the highest step, without the ground it asks for or without money. Counts of the three callings always add up to the residents. Anything that removes residents, such as a siege or settlers leaving, takes from all three. Population stays at or above half its opening value.

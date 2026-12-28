@@ -1,6 +1,6 @@
 # Sculpted buildings
 
-Purpose: one method for every building in the game. The earlier harbor mixed three: flat paintings of Adriatic and Fujian houses, plain solids with patterns drawn by the shader everywhere else, and the painted 3D towers of Quanzhou. Side by side they looked like three games. The towers set the standard, and this document extends it to everything that is built.
+Purpose: one method for every building in the game.
 
 ## Method
 
@@ -30,10 +30,10 @@ Purpose: one method for every building in the game. The earlier harbor mixed thr
 
 | Measure | Limit |
 | --- | --- |
-| First visit in any language | 790 KB. Now 742 to 780 KB |
+| First visit in any language | 790 KB, see the [evidence log](evidence.md) |
 | First sheet of swatches, for the Adriatic | 120 KB |
 | Second sheet, for the rest of the world. It loads after the first harbor | 160 KB |
-| Triangles in a port at its opening | 310,000. It was 265,000 until people, horses, carts and stalls became solids too, and 285,000 until up to 48 townspeople walked the streets. The fullest port has 305,740 |
+| Triangles in a port at its opening | 310,000 |
 | One dwelling | 3,000 triangles |
 
 The camera never turns. Faces turned away from both the eye and the sun are left out when a building is made, which saves about a seventh. Houses of one design are drawn as instances, and shadows are drawn again only when something is built or the light changes.
@@ -45,6 +45,4 @@ The camera never turns. Faces turned away from both the eye and the sun are left
 
 ## Night lighting of openings
 
-Bloom belongs to a physical source. At midnight in Quanzhou and Elmina a light showed over bare paving because the renderer assumed every town had the same church door. Retire the standard offsets for houses, works, stores and the church. A sculpted lit opening or wall lantern records a local point at its face. Transform these points with each dwelling instance, including height variation, only when rebuilding the town. Keep depth testing and a soft halo so the painted glass remains legible. The tower gate keeps its bespoke source. No point is implied by a building category or construction stage.
-
-Check a dark and a lit opening, repeated instances of different heights, an empty civic square, and a church. Compare the same midnight views before and after, then verify noon, dusk and close zoom. Keep one point draw call and preserve the triangle and transfer budgets.
+A glow belongs to a physical source. A sculpted lit opening or wall lantern records a point at its face, and the point follows the building when the town is rebuilt. No glow is implied by the kind of a building or its stage of construction. All points share one draw call.

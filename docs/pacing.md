@@ -1,15 +1,10 @@
-# R2-C | Pace, chance and renown
+# Pace, chance and renown
 
-Purpose: a newcomer should feel progress in the first ten minutes and never face an empty crossing. The primary owner decides, builds and reviews it. Extends the [wide world contract](wide-world.md).
-
-## What was wrong
-
-`scripts/pacing.mjs` played sixty days with one ship before this change. Four of six newcomers lost everything, the best ended with 734 ducats from 720, and most crossings held no decision. Loading also blocked the order to sail.
+Purpose: a newcomer should feel progress in the first ten minutes and never face an empty crossing. Extends [the wide world](wide-world.md).
 
 ## Rules
 
 - **Cast off.** An order to sail while cargo is moving is kept. The ship leaves in the hour the work ends. Trading again keeps the order. It can be withdrawn.
-- **Prices.** Base prices rise by about half and freight pays more. Wages, dues, ships and buildings cost the same, so a good trade buys more of the world.
 - **Raids.** Raiders send one weak crew after an unknown captain and stronger ones after a famous one. A beaten ship of yours loses half of its cargo and never sealed freight.
 - **Chance.** See [meetings at sea](#meetings-at-sea).
 - **Bottle.** One meeting gives a mark on the chart. Sailing there finds a small hoard.
@@ -17,7 +12,7 @@ Purpose: a newcomer should feel progress in the first ten minutes and never face
 
 ## Meetings at sea
 
-A player found the meetings too many, too alike, out of place and unclear in purpose. A patrol stopped them in empty ocean, because any port within 1,600 miles was near enough. Ten meetings served the whole world and could return after five others. No card said what a choice would cost or bring. These rules replace the first ones.
+A player found the meetings too many, too alike, out of place and unclear in purpose.
 
 1. **It belongs where it happens.** Each meeting has a condition on place, season, hour, weather and ship, and does not occur outside it. If nothing fits, nothing happens and the sea is quiet.
 2. **It is news.** A meeting stays away for four months after it first came, eight after the second time, and so on. A quiet sea is better than the same card again. Among those that fit, the ones met least come first. The stowaway comes once in a game.
@@ -53,7 +48,7 @@ Each has its own picture under the rules of the [drawn scene](drawn-scene.md). T
 
 ## Letters
 
-Every rank used to pay out coin, so the first hour and the thirtieth asked the same question. What each stage opens was in the game but nobody pointed to it. Now each rise is a decision: **coin in hand, or a letter** that pays more, but only toward one thing. The letter names the next part of the game, so whoever takes it has a reason to try it.
+Each rise in rank is a decision: **coin in hand, or a letter** that pays more, but only toward one thing. The letter names the next part of the game, so whoever takes it has a reason to try it.
 
 | Rank | Coin | Letter pays | Toward |
 | --- | --- | --- | --- |
@@ -73,12 +68,4 @@ Every rank used to pay out coin, so the first hour and the thirtieth asked the s
 
 ## Boundaries
 
-`sim/region/chance.mjs` owns meetings, `sim/region/renown.mjs` owns ranks. Both are pure rules that use the world's own random stream. Player text is in `ui/text-sea.mjs`. Saves move to schema 3. An older save starts with renown worked out from its journal.
-
-## Acceptance
-
-- In the pacing run every newcomer is solvent after sixty days, has a larger ship within about thirty and climbs at least three ranks.
-- In home waters no stretch longer than about forty seconds passes without news or a decision at the second pace. The ocean may be quieter.
-- Every meeting and choice is covered by tests, and no choice can trap a captain without money or room.
-- Tests sail each meeting's own waters and foreign ones, and it comes only in its own. A year under way never repeats a meeting within four months, nor a third time within eight.
-- A person still has to say whether it is fun. The bot measures rhythm only.
+`sim/region/chance.mjs` owns meetings, `sim/region/renown.mjs` owns ranks. Both are pure rules that use the world's own random stream. Player text is in `ui/text-sea.mjs`.

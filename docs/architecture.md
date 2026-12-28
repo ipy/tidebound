@@ -1,25 +1,40 @@
-# Architecture decisions
+# Architecture
 
 ## Authority
 
-A view submits plain commands to `step` in `sim/region/world.mjs`. An accepted command returns a new world of plain JSON. A refused one returns `{error:code}` and leaves its input alone. The interface may preview a trade with a transition it throws away, and never edits inventories or coin itself. The state is independent of the player's language.
+A view submits plain commands to `step` in `sim/region/world.mjs`. An accepted command returns a new world of plain JSON. A refused one returns `{error:code}` and leaves its input alone. The interface may preview a trade with a transition it throws away, and never edits stock or coin itself. The state does not depend on the player's language.
+
+The simulation has no DOM, system clock, network or `Math.random`. One integer generator lives in the world, so the same seed and commands give the same history. Pictures, people in the streets and sound only read the world.
 
 In single play the page holds the whole world, seed and rival plans included, so that object must never go over a network. In [shared waters](shared-waters.md) the host holds it and sends each captain only what that captain may see.
 
-## Target boundary for E3 and beyond
+## Time
 
-Proposed envelope fields are protocolVersion, commandId, expectedRevision, kind and payload. Derive player identity from session authority. Responses contain revision, accepted status, stable reason code and visible events. Deduplicate by session and command ID. Reject stale revisions and invalid payloads before advancing RNG. Use one serialized writer per world. A worker adapter first and an authenticated server adapter later must pass the same recorded command fixtures. Only send player-visible projections with dated reports. Keep hidden orders, seeds and credentials behind authority.
+One clock orders everything. `advance(world, hours)` is used unchanged by play, fast-forward and time away, and advancing by *n* then *m* hours equals advancing by *n+m*. It stops when a decision is pending.
 
-One simulation clock orders dated events. The renderer interpolates positions separately. Long actions must become interruptible orders before offline play. A tick settles production, movement and arrivals in a documented stable order independent of rendering speed. Record rule version, seed, accepted external decisions and tick ordering for replay. A change to that order needs a new recorded run.
+A closed browser does nothing. On return the elapsed time is worked out once, in a worker, at one hour for each real minute and at most 30 days.
 
-## Saves and offline progression
+| Policy | While away |
+| --- | --- |
+| Guarded, the default | Runs until the first decision that needs the captain, and discards the rest |
+| Delegated | The mate decides by the standing instruction |
+| Paused | Nothing passes |
 
-Store schema version, content revision, seed state, world, pending orders, last applied command and elapsed-time anchor in one IndexedDB transaction. Validate load and migrate a copy. Retain last good snapshot until success. One active tab advances a save. Reject backward clock deltas and cap positive deltas using published game settings. Checkpoint processed time only. Guarded mode stops before unauthorized decisions and explicitly accounts for the unused interval. Test cancellation, reload, quota failures and tab races. Never issue paid model requests during unattended catch-up by default.
+There is no offline bonus: a delivered cargo had a ship, costs and a buyer.
 
-## Opponents and trust
+## Saves
 
-Conventional planning is mandatory and works offline. Difficulty adjusts horizon and coordination under the same observable data. Optional character configuration references a provider profile, model, decision budget and timeout. Proposals are data from untrusted sources. Validate action type, actors, prices, location, permissions and budget. Record rejection reason and conventional fallback. Never put shared secrets into static files, saves, prompts or logs. Support local providers or an explicit gateway. No model may edit world state or invoke tools directly.
+IndexedDB holds the current and the previous snapshot with schema, checksum and time in one transaction. A Web Lock gives one tab the right to write. An import is validated before it replaces anything. An unknown schema is refused.
 
-## Presentation direction
+## Rivals and models
 
-Target players who enjoy route planning and long-running maritime management. Let a warm illustrated sea and ships occupy the visual center. Keep trade numbers readable, use restrained nautical brass, ivory and deep green. E1 uses a shared vector scene. R1 needs original regional port silhouettes, dynamic water and sky, observable queues and compatible musical layers for port, passage and danger. Respect motion and volume controls. Record asset author, source, license, permitted distribution and changes in the release manifest. The E1 console illustration ui/harbor.svg is original project vector work. V0.4 uses local Three.js 0.180.0 with its MIT license and project-authored models. No installed game assets or scores are bundled.
+Rivals plan by rules, work offline and know only what they could have seen. Difficulty changes how well they plan, never what they own. A rival may also be given an OpenAI-compatible address for [conversation and the monthly plan](contenders.md#models).
+
+- A model's reply is untrusted data. It can choose among bounded, valid options and nothing else.
+- On a timeout, an error or a spent allowance the rules decide, and the player is told why.
+- Keys stay in the tab's session storage. They never enter saves, exports, logs or the world.
+- No model is called for time spent away.
+
+## Delivery
+
+`npm run build` bundles the page with esbuild into `dist/`, which works from any folder of a static host. Far regions, the battle scene, portraits and pictures load when first needed. No tracker, account or outside request is part of the game.

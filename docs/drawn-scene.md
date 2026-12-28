@@ -2,14 +2,6 @@
 
 Purpose: every view should look like the painted scenes of a great sailing game of the late nineties, soft, clear and luminous, never like a model viewer. The mark to reach is the port and sea art of Uncharted Waters IV, without copying any of it. This chapter says how solid geometry becomes such a picture. It extends [sculpted buildings](sculpted-buildings.md), which covers color and swatches.
 
-## What made it look like geometry
-
-- Hulls were six flat panels between seven stations, with a square block for a stern and flat boards for furled sails.
-- Rocks had eight sides, hills had visible facets, and grass was small cones.
-- Nothing had a drawn line, so every form ended in a hard cut of color.
-- Open water sparkled with small random points.
-- Corners were as bright as open walls. That, more than any outline, is what makes a solid look computed.
-
 ## Form
 
 - `soft` in the kit shades curved forms as one surface: corners that meet at less than a crease angle share a normal. Hulls, sails, hills and casks use it. Real corners, such as a wall and its neighbor, stay sharp.

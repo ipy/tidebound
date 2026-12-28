@@ -1,19 +1,6 @@
-# R1 | Adriatic regional release contract
+# Core rules
 
-Written before implementation and corrected where building it changed a number. This contract opens R1 as one integrated single-player release. It folds the unfinished E2 and E3 gates into a new simulation under `sim/region/`. The three-port E1 experiment that came before it has been removed. Results live in the [evidence log](evidence.md).
-
-## Decisions taken for this increment
-
-| Open question | Reversible decision |
-| --- | --- |
-| Region and date | The Adriatic from 1 March 1550. Real coastline, eight historical ports and one founding site on Lissa. |
-| E2 and E3 as separate releases | Built directly in the regional simulation. The E1 price rule is replaced by a days-of-cover curve. |
-| Worker transport (E3.1) | Deferred in R1, delivered with [shared waters](shared-waters.md). |
-| Remote tactical control | The captain commands only the engagement they are present at. Other vessels resolve with the same battle rules under delegation. |
-| City ownership | Direct construction on [open ground](open-ground.md) by the player. Residents raise and leave their own houses. |
-| Idle ratio | One real minute away is one game hour, capped at 30 days. Guarded by default. |
-
-Excluded at the time: other seas and debt instruments, both since added by the [wide world contract](wide-world.md), landing and siege, land battle, multiplayer hosting, spoilage. These remain R2 or later commitments and are not withdrawn.
+The rules every sea shares, first written for the Adriatic, which stays the start of the game. Later chapters extend them, and hold where they differ: [the wide world](wide-world.md), [open ground](open-ground.md), [a town at work](town-works.md) and [sea power](sea-power.md). They live in `sim/region/`.
 
 ## Sources and confidence
 
@@ -34,11 +21,11 @@ The world advances in whole hours. Distance is nautical miles on the projected a
 
 Hourly order: weather, ships in ID order, raiders, contacts. At midnight: production and consumption, construction, wages, rival and captain plans on their next port hour, contracts, reports, population.
 
-## Rules
+## The rules
 
 **Market.** `unit(good, stock, target)` is the marginal price. It falls with stock relative to a port's normal reserve. Buying pays the rounded-up price before each unit is removed. Selling earns 94 percent of the price after each unit is added, rounded down. No immediate round trip can profit. Every port exchanges a small share of its imbalance with its hinterland each day, recorded as overland trade. This is the explicit external source and sink.
 
-**Production.** Recipes consume real inputs. A workshop with no input stands idle and reports the missing good. Residents consume by population. Unmet need is counted. Population follows the supply of grain, salt, fish and wine with a slow lag.
+**Production.** Recipes consume real inputs. A workshop with no input stands idle and reports the missing good. Residents buy by calling, and need that is not met is counted. See [a town at work](town-works.md).
 
 **Handling.** Each port has berths. Loading or landing occupies the earliest free berth at 6 loads an hour. A ship cannot sail before its handling ends. A private berth serves the owner first and lifts the public queue.
 
@@ -50,7 +37,7 @@ Hourly order: weather, ships in ID order, raiders, contacts. At midnight: produc
 
 **Failure.** Losing the flagship moves the captain to the nearest own ship in port, otherwise to the nearest friendly port. Anyone without a ship can take a client passage. The client vessel is not owned, cannot be sold or loaded, and is not a raider target. Pay arrives on delivery. Wages in arrears take at most half of client pay. No death, no age, no game over.
 
-**Companies.** Three rivals trade with the same quotes, handling, wages, winds and raiders. They know their own port visits and dated reports only. Skill changes planning width and patience, never endowment. A company with no ship and no money restructures under recorded external financing after 42 idle days.
+**Companies.** Fourteen rival houses, each in its own waters, trade with the same quotes, handling, wages, winds and raiders. They know their own port visits and dated reports only. Skill changes planning width and patience, never endowment. A company with no ship and no money restructures under recorded external financing after 42 idle days.
 
 **Delegation.** A hired captain takes 2 to 5 stops, a purchase reserve, minimum margin and route style. At each stop: land, repair, plan the next leg from known prices, load, sail. A captain keeps cargo that misses the margin, and suspends with a reason when the order cannot continue.
 
@@ -62,25 +49,6 @@ Hourly order: weather, ships in ID order, raiders, contacts. At midnight: produc
 
 **Story.** *The missing salt convoy*, five stages with two branch points and four recorded outcomes. It can be finished without fighting and survives the loss of a ship.
 
-**Rival parley and optional models.** Each company head accepts bounded deals: price intelligence and a trade pact on one good. The conventional policy answers offline. A character may be given an OpenAI-compatible endpoint, model, call limit and timeout. The reply is parsed as data and can only accept, counter within bounds or refuse. Failures fall back and say why. Keys stay in session storage and never enter saves, exports or world state.
+**Parley.** Each head of a house accepts bounded deals: prices, and a pact on one good. The rules answer offline. A [language model](architecture.md#rivals-and-models) may answer instead, within the same bounds.
 
-**Saves.** IndexedDB holds the current and previous snapshots with schema version, checksum and wall-clock anchor in one transaction. A Web Lock gives one tab write access. Import validates before replacing anything. Unknown versions are refused.
-
-**Catch-up.** Paused, guarded or delegated. Negative elapsed time counts as zero. Guarded stops at the first pending decision and discards the rest. Delegated lets the first officer resolve encounters with the standing instruction. A resume report lists elapsed, processed and discarded time and what changed.
-
-## Interface
-
-Primary owner only. The view follows the captain: harbor when moored, sea when under way, engagement when fighting. The chart opens over either. Each keeps the fixed oblique camera. Panels use the V0.4 wood and paper language. Text ships in five languages. Time control, treasury and dispatches stay at the edges. Time pauses when the flagship reaches a waypoint, grounds or runs out of stores, and drops to normal pace on reaching port.
-
-Music is original, synthesized at runtime from project-authored phrases. Harbor, passage and danger share a mode and tempo grid so layers can cross on a bar line. Separate master, music and effects volumes. Sound starts after the first input.
-
-## Acceptance
-
-- Conservation, round-trip, atomic rejection and split-advance equality tests.
-- Ten-year unattended runs across seeds with nonnegative state, live rivals, bounded saves, no permanent staple collapse.
-- One profitable personal voyage, one profitable delegated route, one measured change from a berth.
-- Lose the only ship with no money, take a client passage, and sail again.
-- Manual and delegated battles end, replay identically and settle once.
-- Story finished by at least two branches in tests.
-- Save round trip, corrupted save, wrong version, two tabs, backward clock.
-- Browser play of trade, voyage, helm, battle, construction, delegation and reload in Chromium, with inspected captures at desktop and phone widths, and overflow checks in five languages.
+Saves and time away are described in [architecture](architecture.md).

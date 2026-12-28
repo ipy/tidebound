@@ -2,17 +2,6 @@
 
 Purpose: say how people, animals, carts, stalls, boats and trees stand in the harbor, move and take the light. It extends [the drawn scene](drawn-scene.md) and replaces painted cutouts for everything except trees.
 
-## What was wrong
-
-| Seen | Cause |
-| --- | --- |
-| A straight line of light across an awning, a cart or a boat | One painting was folded into three flat planes on each side of a corner. Each plane had one normal, so the sun gave each a single brightness and the crease became a line |
-| A straight edge of shade across a tree or a stall | A shadow map falls on a flat card as a plane cut, whatever the painting shows |
-| People and trees bright in the shade of a tower | Their cards ignored light altogether |
-| Hard, cut-out edges | The outline of a cutout, with nothing behind it that turns away from the eye |
-| Same arm and leg together, a permanent stoop | The figure was cut from a painting of a man bent under a sack. Arms followed the leg of their own side |
-| Sacks from nowhere | A sack was switched on at the cart and off at the other end |
-
 ## One way of drawing
 
 - **Sculpted.** People, horses, carts, wagons, stalls, skiffs. They use the kit, its swatches, the sun, the shadow map and the [finish](drawn-scene.md), as houses do.
@@ -53,7 +42,7 @@ The number of people about is the size of the town, and what they do is what the
 | Market | a house, the stall in the square | they stop, then go home with a basket |
 | Water | a house near a well, the well | home with a jar on the head |
 | Quay | a house, the crane | a sack or nothing |
-| Church, temple, mosque | a house, the head of the square | |
+| Church, temple, mosque | a house, the head of the square | they stand and listen for a while |
 | Visit | a house, another house | often two together |
 
 They keep to the lane, walk on its right side and pass each other. Gait is steady: feet stay on their stones, at one pace of a person's own, slower on steps. People stop to talk for a while where two know each other. Children are smaller and quicker, and walk with someone.

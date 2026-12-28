@@ -1,10 +1,8 @@
-# R2-H | Partners and hands
-
-Contract for the open parts of [M2](commerce.md#m2-port-development), [M3](commerce.md#m3-company-operations) and [C1](conflict.md).
+# Partners and hands
 
 ## Purpose
 
-The company can build and sail, but only with its own coin, its own holds and its own people. This increment lets others take part, always in something the captain already owns: a site, a works, a warehouse, a ship. No new building, panel or currency.
+Other people's coin, holds and hands take part in the company, always in something the captain already owns: a site, a works, a warehouse, a ship. No new building, panel or currency.
 
 Excluded: a stock exchange, insurance policies beside the sea loan, interest markets, buildings turned by hand. A building keeps the grain of its street, because turned ones looked wrong beside the paving.
 
@@ -65,13 +63,3 @@ In battle a ship below 45% hull leaks. Hands on the pumps stop four fifths of th
 ## Invalid cases
 
 Each command names its reason: nothing missing, no carrier with the goods, a cordon, too few weeks of accounts, already shared, no room free, a loan already on the ship, too much asked. A refused command changes nothing. Pulling down a shared works needs the share bought back first. A warehouse with rooms let cannot be pulled down below what is let.
-
-## Acceptance
-
-- A site in a port without timber finishes through carriers alone, later than one supplied by hand, and says when the load is due.
-- Goods and coin balance through an order, a delivery with too much material, and a cordon.
-- A shared works pays half, costs more to buy back than it brought, and is staffed first.
-- The same warehouse earns more by a busy quay than by a quiet one, and a captain who needs the room waits for the week's end.
-- A loan is repaid on arrival, forgiven on loss, and turned into debt when late or sold. A lost ship always leaves the captain poorer than a safe one.
-- Pumping saves a hull that would sink and loses a gun duel that would be even.
-- Five unattended years stay bounded. All of it works by keyboard, on a phone, and in five languages.

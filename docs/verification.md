@@ -1,9 +1,40 @@
 # Quality gates
 
-Use node --test test/<module>.test.mjs for scoped checks. Integration runs npm run check for syntax checks on every module, node --test and npm run build followed by geometry and distribution validation. Run npm ci first on a fresh checkout. The distribution check lists every file in dist, including the Three.js and font licenses, and fails when a first visit in any language would exceed 790 KB compressed. Inspect git status. Check documentation links and ownership manually.
+## Code
 
-Long runs use the unattended test directly, for example `SEED=21 YEARS=10 node --test --test-name-pattern=unattended test/region.test.mjs`. Run several seeds in parallel. After building, serve dist and run `node scripts/playtest.mjs`. Name parts to run a subset. Set SHOTS to a folder for failure captures. `scripts/playtest.mjs` lists every part. Software rendering is slow, so run parts in small groups.
+| Gate | Command |
+| --- | --- |
+| Everything that must pass before a push | `npm run check` |
+| One module | `node --test test/<module>.test.mjs` |
+| Long unattended runs | `SEED=21 YEARS=10 node --test --test-name-pattern=unattended test/region.test.mjs` |
+| The build, played in Chromium | Serve `dist/`, then `node scripts/playtest.mjs [part ...]` |
+| Rhythm of the first sixty days | `node scripts/pacing.mjs`, and `LONG=1 DAYS=480 SEEDS=1,2` before it for a long career |
 
-For a documentation checkpoint, check local links and heading anchors, decision coverage, conflicts with historical notes, owners and release status. A green code gate does not demonstrate visual acceptance. Apply [V0–V2](visual-review.md) separately.
+Run `npm ci` first on a fresh checkout. The playtest lists its parts at the top of the script. `SHOTS` names a folder for captures of failures. Software rendering is slow, so run a few parts at a time.
 
-Before R1 add cross-browser save recovery, localized overflow, keyboard, low-end frame timing, offline determinism and unattended long-run simulations. No performance claims before recording hardware and workload.
+## Budgets
+
+`scripts/verify-dist.mjs` enforces these.
+
+| Measure | Limit |
+| --- | --- |
+| First visit in any language, compressed | 790 KB |
+| Triangles in the fullest port | 310,000 |
+| Portrait | 64 KB |
+| Picture of a meeting or sight | 48 KB |
+| Painting of a stage | 150 KB |
+
+## Visual review
+
+A green gate says nothing about looks. The lead looks at the built game in person, side by side with the version before.
+
+- Look at 1280 by 720, 1440 by 900 and a phone width, by day, at dusk and at night, at the closest zoom, and in the longest language, Spanish.
+- A port must be recognizable without its name. Ships, danger and the next step must be clear at a glance.
+- Every control works by mouse, touch and keyboard. Color is never the only sign, and reduced motion is respected.
+- Reject a view that looks like a web dashboard, a building or rock without contact with the ground, a ship that slides, a button out of line, or a picture that is only good as a still.
+
+Record what was measured, on what hardware, in the [evidence log](evidence.md). Never claim speed that was not measured.
+
+## Documents
+
+Check local links and headings, and compare numbers with the code. State a rule in one place and link to it.

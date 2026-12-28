@@ -1,10 +1,10 @@
-# R2-F | Far waters and own soundings
+# Far waters and own soundings
 
-Contract for the open half of [W1](navigation.md#w1-world-and-knowledge): a crossing of the Pacific, high latitudes, rivers, and charts a captain draws, keeps or sells. It extends the [wide world](wide-world.md), whose rules hold unless this page changes them.
+A crossing of the Pacific, high latitudes, rivers, and charts a captain draws, keeps or sells. Extends the [wide world](wide-world.md), whose rules hold unless this page changes them.
 
 ## Purpose
 
-Three questions a captain cannot ask today. Is it worth sailing on instead of back? Will the ship float where I want to take it, with this load? Who should know what I found?
+Three questions for a captain. Is it worth sailing on instead of back? Will the ship float where I want to take it, with this load? Who should know what I found?
 
 Excluded: tides by the hour, pilots as staff, a sea passage north of Asia, rivers inland of the ports named here, ships wintering in ice by accident.
 
@@ -61,15 +61,3 @@ Callao, Acapulco and Manila on the Pacific. Masulipatam behind the shoals of Cey
 ## Invalid cases
 
 Unknown passage, sounding while under way or in battle, sounding twice at once, buying what is already charted at the same depth, selling a bought or sold chart, sailing into ice. Each leaves the world unchanged and returns a code with text in five languages.
-
-## Acceptance
-
-- Every pair of ports is still joined by water or by a named passage, and no route crosses land.
-- Manila to Acapulco crosses the Pacific without passing Africa. A voyage west around the world returns to its first port and is recorded once.
-- Survey a shoal, save a route through it, load deeper, and read a warning with the number of loads to land. Unloading that number clears it.
-- An old chart of a sandy passage can put a ship aground, and corrects itself.
-- Selling a sounding shortens a rival's voyage.
-- Kholmogory can be reached in summer and refuses in January.
-- Goods balance, and five unattended years keep the new towns supplied.
-- The first download stays within its limit.
-- Browser play of a sounding, a warning, a sale and a crossing on desktop and phone.

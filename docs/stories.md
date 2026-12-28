@@ -1,12 +1,6 @@
-# R2-N | Stories told on a stage
+# Stories told on a stage
 
-Purpose: the moments a captain remembers should be seen, not read off a card. Extends [people](peoples-and-shores.md#people), [the unfinished map](wide-world.md) and [pictures of what is met](drawn-scene.md). The primary owner writes, paints and reviews it. No new system comes with it, and no new companion.
-
-## What was wrong
-
-- A main scene looked like any other card: one portrait, one block of text, two buttons.
-- *The Unfinished Map* had a beginning, six errands in any order and an end. Nothing happened between them, and nothing on the way changed the last scene.
-- A captain could send hired ships to all six keepers and hear nothing. Keepers, companions and meetings wait for the captain in person, and the game did not say so.
+Purpose: the moments a captain remembers should be seen, not read off a card. Extends [people](peoples-and-shores.md#people), [the unfinished map](wide-world.md) and [pictures of what is met](drawn-scene.md).
 
 ## The stage
 
@@ -33,8 +27,6 @@ The last scene opens with the letter, line by line, then recalls both choices. T
 
 ## What a companion leaves
 
-The three parts of a companion's story were told on cards, and a companion who settled ashore was a line in a list.
-
 - **The last part is told on the stage.** Its painting is the town where it happens, with the companion's corner of the square in it. It has two or three beats.
 - **A companion who settles has a corner on that town's square.** The craft decides what stands there: a chart table, sickbeds under an awning, a gun or a bell, a counting table, facing benches, a boat on blocks, a soup kettle, measuring poles, a lectern, a fire basket. The companion stands beside it.
 - **The corner can be visited.** A click shows the portrait, how the story ended and what the companion does for the captain there. It is not a new system. The effects are those of [people](peoples-and-shores.md#people).
@@ -42,7 +34,7 @@ The three parts of a companion's story were told on cards, and a companion who s
 
 ## Days worth sailing for
 
-A port used to be the same on every day of the year, apart from its fair. Now twelve of the ports a captain visits most have **one day of their own**: a real custom of the time, on its true date, that a flagship lying there can take part in. It gives a voyage a date to keep, which no price list does.
+Twelve of the ports a captain visits most have **one day of their own**: a real custom of the time, on its true date, that a flagship lying there can take part in. It gives a voyage a date to keep, which no price list does.
 
 | Port | Around | The day |
 | --- | --- | --- |
@@ -74,12 +66,3 @@ A port used to be the same on every day of the year, apart from its fair. Now tw
 ## Bounds
 
 Paintings are fetched when a scene opens, at most 150 KB each, and never with the first visit. A scene whose painting is late shows its words at once on a dark ground. Rules stay in `story.mjs`, and the page only shows them.
-
-## Acceptance
-
-- Every scene of the two stories has a painting, and its beats are equal in number in all five languages.
-- The two scenes come once, in any port, after the third and the fifth sheet, and never before.
-- Each of the four ways through the middle shows in the last scene, and the Senate's price follows it.
-- Keyboard, touch and a screen reader reach every beat and every choice. A phone shows painting and plate without covering either.
-- Every settled companion is seen in the harbor of the last part's town, and the corner opens a visit. Walkers do not pass through it.
-- A hired ship never wins a sheet, and the player is told why.

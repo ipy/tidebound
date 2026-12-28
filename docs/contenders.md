@@ -1,10 +1,8 @@
-# R2-I | Contenders
-
-Contract for the open parts of [N1](operations.md#n1-conventional-agents) and [N2](operations.md#n2-optional-models), and for the contest over markets that the [wide world audit](wide-world.md#audit-against-the-two-references) names as missing.
+# Contenders
 
 ## Purpose
 
-A house that only picks its next cargo cannot be a rival. Each house now holds one plan for a month, chosen from the same short list by its own rules or, when the player sets it up, by a language model. What it competes for is visible: who supplies each port.
+A house that only picks its next cargo cannot be a rival. Each house holds one plan for a month, chosen from the same short list by its own rules or, when the player sets it up, by a language model. What it competes for is visible: who supplies each port.
 
 Excluded: hidden stock or capital for harder rivals, price wars below cost, sabotage, models that steer ships or move money.
 
@@ -54,13 +52,3 @@ A profile may be allowed to choose the plan as well as answer offers. After a re
 ## What the captain can learn
 
 A house tells its plan to a captain who sits in its parlor, unless they are at feud. A house that is well disposed lets it be known in the company panel as well.
-
-## Acceptance
-
-- With equal seeds, purses and ships, a typical house earns more at the hardest setting than at the easiest. Not every house does in every season.
-- A courted port receives more of that house's cargo than without the plan.
-- A house acts only on its own reports. A changed stock it has not heard of does not change its plan.
-- The first supplier pays no dues, and loses the place when it stops landing goods.
-- Two profiles with different addresses work side by side. When one fails, the other goes on and the failed house keeps its own plan. With no profile there are no requests.
-- A plan that is not on the list, late, or a second one is refused and changes nothing.
-- Five unattended years stay bounded, on the easiest and the hardest setting as well.

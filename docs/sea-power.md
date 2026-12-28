@@ -1,10 +1,10 @@
-# R2-B | Sea power
+# Sea power
 
-Purpose: let sea power decide who may trade where. Implements [combat](conflict.md#c1-at-sea) for more than one ship and [the coast](conflict.md#c2-on-the-coast): commissions, blockade, landing, siege and holding a port. The primary owner decides, builds and reviews it.
+Purpose: let sea power decide who may trade where. It covers squadrons, commissions, blockade, landing, siege and holding a port.
 
 ## Boundary
 
-War stays on ports and their approaches. No inland map, no land empire, no victory screen. A captain who never fires a gun can ignore all of it, yet still feels wars through prices. One new good, **powder**, because sieges need a cost that arrives by ship. Everything else reuses what exists: hulls, holds, wages, stock, standing, the harbor's own lanes and steps.
+War stays on ports and their approaches. No inland map, no land empire, no victory screen. A captain who never fires a gun can ignore all of it, yet still feels wars through prices. Sieges use **powder**, a cost that arrives by ship. Everything else reuses what exists: hulls, holds, wages, stock, standing, the harbor's own lanes and steps.
 
 ## Several ships as one
 
@@ -54,13 +54,3 @@ Deeds, warehouses and stock keep their owners. A held port with an empty garriso
 ## Invalid cases
 
 One siege at a time, only by the flagship's squadron, only at sea. Comisa cannot be attacked. Sailing away lifts the blockade. A landing needs 20 soldiers. A siege, a landing or a boarding settles once. Unattended time under guard stops at every such decision. Delegated time turns back from a cordon, lets the officer meet a relief fleet and takes a ransom.
-
-## Acceptance
-
-- One port three ways: buy back access, run a cordon with cargo, or land and take it. Each leaves different stock, losses and rights.
-- Two light traders beat a raider that one alone loses to, on average over seeds. Against an equal number of crowded raiders they still need heavier hulls or a third ship.
-- A blockaded port runs short only through its real stock, and recovers after.
-- The same landing replays exactly. Night, beach, steps and broken walls each change the losses in the stated direction.
-- A held port pays, can be retaken, and can be left with its deeds intact.
-- Goods still balance, and five unattended years with wars stay supplied and bounded.
-- Browser play of a squadron battle, a blockade, a landing and a settlement on desktop and phone, in five languages.

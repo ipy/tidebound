@@ -1,10 +1,10 @@
-# R2-E | Open ground and a working network
+# Open ground and a working network
 
-Purpose: let the captain lay out a town, and let works in several ports feed each other. Implements [rights, siting, space and work](commerce.md#m2-port-development) and the conditional trade and supply mandate rows of [company operations](commerce.md#m3-company-operations). Extends [a harbor that answers](living-harbor.md). The primary owner decides, builds and reviews it.
+Purpose: let the captain lay out a town, and let works in several ports feed each other. Extends [a harbor that answers](living-harbor.md).
 
 ## Boundary
 
-Two parts, both named in the chapters above. No ranks, elections or plagues. Rents, callings and further workshops came later with [a town at work](town-works.md). Three small civic works join the list because the chapter asks for them: steps, a well and a market. Buildings keep one facing, because the painted views have one light and one angle. Rival houses do not buy ground yet. The townspeople do.
+No elections or plagues. Callings, homes, rents and workshops are in [a town at work](town-works.md). Buildings keep one facing, because the painted views have one light and one angle. The townspeople buy ground, rival houses do not.
 
 ## Ground
 
@@ -56,12 +56,3 @@ Supply comes before a captain's own trading. Cargo meant for a later stop is not
 ## Invalid cases
 
 Reserved, occupied and unreachable cells are refused with a reason before payment. Steps that others depend on cannot be pulled down. A rule needs a finished warehouse, a whole level from 0 to 400 and a positive price. Rules rest while the purse is empty. Saves of an earlier version are refused: nothing has shipped.
-
-## Acceptance
-
-- The same works laid out well and badly give clearly different output and population.
-- Steps open a terrace. Residents then settle it without orders.
-- A forecast equals the result.
-- A weaving shop fed by captains from another port runs without the owner's hand, and stops when the rule is removed.
-- Goods and money balance across all of it. Five unattended years stay bounded.
-- Every cell can be chosen in the scene and by keyboard, and on a phone also from the grid, in five languages.

@@ -1,6 +1,6 @@
-# R2-G | The houses
+# The houses
 
-Contract for the open parts of [W3](navigation.md#w3-one-captain) and [W4](navigation.md#w4-stories): rivals as characters, regional stories, and companions with more than one scene. One mechanism serves all three, so the player learns one thing and not three.
+Rivals as characters, regional stories, and companions with more than one scene. One mechanism serves all three, so the player learns one thing and not three.
 
 ## Purpose
 
@@ -72,12 +72,3 @@ Goods given come from the hold and are counted as used. Grain that moves is take
 ## Invalid cases
 
 A way without its goods, coin or companion is refused with a reason and changes nothing. A settled matter cannot be opened again. A matter waits if its port changes hands, is closed by a cordon, or the captain is without a ship.
-
-## Acceptance
-
-- Each matter can be settled in every way, once, by commerce or travel alone. Each lasting change is measured in the rules, not only told.
-- Regard moves only for the listed causes, stays in its range, and is explained on the card in five languages.
-- A feuding house refuses bargains. A trusted one writes once a month.
-- Goods and coin balance through every ending. An ended matter survives saving.
-- A matter can be finished after its home port has changed hands.
-- Browser play of one matter from opening to ending, on desktop and phone.

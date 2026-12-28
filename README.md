@@ -6,18 +6,35 @@ Tidebound is an open-world sailing, trading and city-building game that runs in 
 
 If you like *Patrician III* for its economy and *Uncharted Waters* for its voyages and stories, this game is built for you.
 
-![Quanzhou harbor in Tidebound, with a Fuchuan junk at the quay below twin pagodas](docs/art/shots/quanzhou.webp)
+![Quanzhou harbor in Tidebound, with a Fuchuan junk at the quay below twin pagodas](docs/art/shots/quanzhou.jpg)
 
 ## What you can do
 
-| | |
-| --- | --- |
-| **Trade** in markets where every load moves the price, and where distant ports show only their last report and its date | ![World chart with trade routes between 127 ports](docs/art/shots/chart.webp) |
-| **Build** on open ground: warehouses, homes and fourteen kinds of workshop that feed each other, for laborers, craftsmen and merchants with needs of their own | ![City building at Zara, with the needs of its residents](docs/art/shots/works.webp) |
-| **Follow stories** told on painted stages: an unfinished map in six sheets, 24 companions, fourteen rival houses, and twelve ports with a feast day of their own | ![The Marriage of the Sea, a feast day story in Venice](docs/art/shots/feast.webp) |
-| **Fight or slip away** with 26 kinds of ship, where wind, range and the angle of a broadside decide | ![A galleon fighting two raiders at sea](docs/art/shots/battle.webp) |
+### Trade across the world
 
-There is more to grow into:
+Every load you buy or sell moves the price. Distant ports show only their last report and its date, so a good margin is a judgment, not a lookup.
+
+![World chart with trade routes between 127 ports](docs/art/shots/chart.jpg)
+
+### Build a town that works
+
+Place warehouses, homes and fourteen kinds of workshop on open ground. Workshops feed each other, and laborers, craftsmen and merchants each have needs of their own.
+
+![City building at Zara, with the needs of its residents](docs/art/shots/works.jpg)
+
+### Follow stories
+
+Painted scenes tell of an unfinished map in six sheets, 24 companions, fourteen rival houses and twelve ports with a feast day of their own.
+
+![The Marriage of the Sea, a feast day story in Venice](docs/art/shots/feast.jpg)
+
+### Fight or slip away
+
+There are 26 kinds of ship. Wind, range and the angle of a broadside decide.
+
+![A galleon fighting two raiders at sea](docs/art/shots/battle.jpg)
+
+### And more to grow into
 
 - **Found a town** on a shore you surveyed yourself. Its goods, growth and difficulty follow from where it lies.
 - **Hire captains** and give them routes with a reserve, a minimum margin and orders for when they are attacked.

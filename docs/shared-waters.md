@@ -1,6 +1,4 @@
-# R2-J | Shared waters
-
-Contract for [T2 authority](operations.md#t2-authority) and the worker of E3.1. It applies the envelope of the [architecture record](architecture.md).
+# Shared waters
 
 ## Purpose
 
@@ -55,14 +53,3 @@ A view holds what that captain may know. Removed are other captains' records, ri
 ## Worker
 
 Catching up on time away runs in a worker, so that a month at sea does not freeze the page. It runs the same function with the same result. Where a worker cannot start, the page does it itself.
-
-## Acceptance
-
-- Two clients buy the last units of the same stock. One receives them, the other is refused with a reason, and goods and coin balance.
-- Sending a payment again after reconnecting does not pay twice, even after the host was restarted.
-- A view contains no other captain's cash, reports, notices, stores or orders, and no hidden stock.
-- An absent captain's encounter does not stop the others.
-- A battle sent with false results, impossible orders or too many ticks cannot win more than the host's own calculation.
-- A shared world with one seat runs exactly as the single-player world does.
-- The static build works with no host and makes no request to one.
-- Worker and page give identical worlds for 30 days, including one stopped by a decision.

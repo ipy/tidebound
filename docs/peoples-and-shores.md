@@ -1,6 +1,6 @@
-# R2-K | Peoples and shores
+# Peoples and shores
 
-Contract for a wider world: more ports, ships of every coast, towns a captain founds on any shore, and more people with stories of their own. It extends the [wide world](wide-world.md), [open ground](open-ground.md) and [houses](houses.md), whose rules hold unless this page changes them.
+More ports, ships of every coast, towns a captain founds on any shore, and more people with stories of their own. Extends the [wide world](wide-world.md), [open ground](open-ground.md) and [houses](houses.md), whose rules hold unless this page changes them.
 
 ## Purpose
 
@@ -146,15 +146,3 @@ Free harbor dues belong to the heads of rival houses alone, who have the influen
 ## Invalid cases
 
 A coast shut by ice all year, a cell within 32 miles of a port (12 in the Adriatic), more than twelve founded towns in a world, a name that is empty, too long or holds markup, leave that has run out, a site no water joins to the rest. Each leaves the world unchanged and gives a reason in five languages.
-
-## Acceptance
-
-- Every pair of ports is joined by water or a named passage. No position lies inland on the chart or in another port's water.
-- Every port trades at a profit with some other, and stays supplied through five unattended years.
-- Ports of different cultures look different, and every port has its own layout and landmark.
-- Every hull sails, fights, loads and is drawn. Rigs rank differently close to the wind than before it.
-- The same shore always gives the same report. A sample of a thousand shores gives valid towns with at least one good.
-- A town founded and supplied grows. The same town left alone dwindles. A better place outgrows a worse one with the same investment, and investment speeds both.
-- Goods and coin balance through every step. Founded towns survive saving, time away and a shared world.
-- Every storyline can be finished in each way, and each ending changes something that lasts.
-- The first download stays within its limit. Stories arrive after the first harbor.
