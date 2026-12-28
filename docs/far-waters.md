@@ -48,9 +48,9 @@ Sand shifts each winter, rock does not. The depths are choices made for play and
 
 | Command | Needs | Changes |
 | --- | --- | --- |
-| `sound {id}` | Flagship near, fair wind, at rest | The ship waits. Then `charts[id]`, renown, a note |
-| `buyChart {id}` | In the port that sells it, coin | `charts[id]` with the seller as source |
-| `sellChart {id}` | In a mapmaker's port, own sounding, unsold | Coin, `published` |
+| `sound {passage}` | Flagship near, fair wind, at rest | The ship waits. Then `charts[passage]`, renown, a note |
+| `buyChart {passage}` | In the port that sells it, coin | `charts[passage]` with the seller as source |
+| `sellChart {passage}` | In a mapmaker's port, own sounding, unsold | Coin, `published` |
 
 A quote names the passages it uses. When a charted passage would save 4 percent or more but the ship is too deep, the quote says which, and how many loads to land first. When ice is the reason for a refusal it says so.
 

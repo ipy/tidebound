@@ -8,7 +8,7 @@ The world beyond the Adriatic. It extends the [core rules](regional-release.md).
 
 **Wind and supply.** Climate outside the Adriatic depends on latitude, ocean and month. Stores last 10 to 130 days by hull. The quote warns when a passage may outlast them.
 
-**Trade abroad.** Sugar, cotton, pepper, cloves, ivory, porcelain and silk trade only where a port lists them. Prices rise with distance from the source. News travels within a sea, so a distant port stays unknown until a ship calls.
+**Trade abroad.** Sugar, cotton, pepper, cloves, ivory, porcelain, silk and furs trade only where a port lists them. Prices rise with distance from the source. News travels within a sea, so a distant port stays unknown until a ship calls.
 
 **Companions.** They draw a daily wage and each has a calling that helps the flagship. See [people](peoples-and-shores.md#people).
 
