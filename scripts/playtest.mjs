@@ -299,10 +299,21 @@ const parts={
     })
     await begin(page); await calm(page)
     const levels={}
-    const hear=async name=>{ await page.waitForTimeout(5000); const [rms,peak]=await page.evaluate(()=>listen()); levels[name]=rms.toFixed(3)+'/'+peak.toFixed(2); assert.ok(rms>.002&&peak<1,`${name} rms ${rms} peak ${peak}`) }
+    const hear=async name=>{ await page.waitForTimeout(3000); const [rms,peak]=await page.evaluate(()=>listen()); levels[name]=rms.toFixed(3)+'/'+peak.toFixed(2); assert.ok(rms>.002&&peak<1,`${name} rms ${rms} peak ${peak}`) }
     await hear('harbor')
-    await page.click('#tab-chart'); await page.click('#do-sail'); await hear('passage')
-    await edit(page,"w=>{ const r=w.ships.find(s=>s.owner==='raider'); w.pending={kind:'raid',foes:[r.id]} }"); await hear('danger')
+    const plays=name=>page.waitForFunction(n=>tidebound.tune===n,name,{timeout:20_000}).catch(async()=>assert.equal(await page.evaluate(()=>tidebound.tune),name))
+    await plays('latin')
+    // Each country has a harbor tune of its own, and Quanzhou holds its fair in March.
+    const put=(port,more='')=>edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.free=w.hour; s.voyage=null; w.hour=Math.floor(w.hour/24)*24+12; ${more} }`)
+    await page.click('#speed-0')
+    for(const [port,name] of [['quanzhou','feast:ming'],['malacca','malay'],['kilwa','swahili']]) { await put(port); await plays(name); await hear(name) }
+    // Paused at midnight the quay falls quiet.
+    await put('kilwa','w.hour+=12'); await plays('night'); await hear('night')
+    await put('zara'); await plays('latin'); for(let i=0;i<3;i++) await page.keyboard.press('Escape')
+    await page.click('#tab-chart'); await page.click('#do-sail'); await plays('passage'); await hear('passage')
+    await edit(page,"w=>{ const r=w.ships.find(s=>s.owner==='raider'); w.pending={kind:'raid',foes:[r.id]} }"); await plays('danger'); await hear('danger')
+    await page.click('#raid-fight'); await plays('battle'); await hear('battle')
+    await edit(page,'w=>{ w.battle=null; w.pending=null }'); await plays('passage')
     await page.evaluate(()=>{ tidebound.ui.panel='menu'; tidebound.render(); const v=document.querySelector('#vol-volume'); v.value=0; v.dispatchEvent(new Event('input',{bubbles:true})) })
     await page.waitForTimeout(2500)
     assert.ok((await page.evaluate(()=>listen()))[0]<.001,'master volume silences everything')

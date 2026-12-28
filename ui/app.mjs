@@ -11,6 +11,7 @@ import {guestOf,flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/regi
 import {offing} from '../sim/region/coastal.mjs'
 import {fetchSpeaker,languages,named} from './languages.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
+import {isDay} from '../sim/region/days.mjs'
 import {marksOf} from './settle.mjs'
 import * as P from './panels.mjs'
 import {morph} from './morph.mjs'
@@ -731,10 +732,26 @@ function loop(now) {
   scenery()
   if((stale||world.battle||world.assault)&&now-drawnAt>(world.battle||world.assault?160:240)) { drawnAt=now; render() }
   const f=flagship(world)
-  audio.scene(world.battle||world.assault||['raid','cordon','relief'].includes(world.pending?.kind)?'danger':f&&!f.port?'passage':'harbor')
+  // In one place a new hour or a new wind must last a while, so that fast time does not chop the music.
+  const tune=tuneNow(f),place=f?.port??null
+  if(tune!==wished) { wished=tune; wishedAt=now }
+  if(tune!==heard&&(place!==heardAt||URGENT.has(tune)||URGENT.has(heard)||now-wishedAt>10_000)) { heard=tune; heardAt=place; audio.scene(tune) }
   if(f) audio.weather(f.port?6:wind(world,f.x,f.y).knots,!f.port)
   if(dirty&&now-savedAt>8000) { savedAt=now; save() }
   requestAnimationFrame(loop)
+}
+const URGENT=new Set(['battle','landing','danger','tale'])
+let wished='',wishedAt=0,heard='',heardAt=''
+// What the music is for just now. See docs/presentation.md, Music and sound.
+function tuneNow(f) {
+  if(world.assault) return 'landing'
+  if(world.battle) return 'battle'
+  if(['raid','cordon','relief'].includes(world.pending?.kind)||world.siege) return 'danger'
+  const {port}=f??{},feast=port&&(portOf(world,port).fair||isDay(port,world.hour))
+  if($('card').querySelector('.stage')&&!(port&&isDay(port,world.hour))) return 'tale'
+  if(!port) return f&&wind(world,f.x,f.y).knots>(heard==='storm'?23:27)?'storm':'passage'
+  const hour=world.hour%24,{culture}=PORTS[port]
+  return hour>=21||hour<5?'night':feast?'feast:'+culture:culture
 }
 let hiddenAt=0
 addEventListener('visibilitychange',()=>{
@@ -783,5 +800,5 @@ arrived(); render()
 $('boot').remove()
 requestAnimationFrame(loop)
 if(stage) requestAnimationFrame(()=>setTimeout(()=>openSea().then(openChart),300))
-if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,stage,harbor,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
+if(new URLSearchParams(location.search).has('debug')) window.tidebound={get tune() { return heard },get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,stage,harbor,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
   plot:i=>{ const [x,y]=harbor.spot(i),b=$('view').getBoundingClientRect(); return [b.left+x*b.width,b.top+y*b.height] },offing:id=>offing(world)===id}

@@ -58,15 +58,32 @@ These rules keep the picture consistent and the first visit small.
 
 ## Music and sound
 
-The score is original and synthesized at runtime from phrases written for this project. Harbor, passage and danger share a mode and a tempo, so that layers cross on a bar line.
+The score is original and played live by the synthesizer in `ui/audio.mjs` from written notes, never from recordings. The first harbor's tune comes with the game. All the others and their instruments are in `ui/scores.mjs`, 12 KB, fetched once sound has begun.
 
-| State | Musical treatment | Spatial sound and priority |
+| Where | Tune | Instruments |
 | --- | --- | --- |
-| Moored | Gentle regional pulse and sparse melody | Ropes, gulls, hammering, voices on the quay |
-| Under way | Long phrases, open harmonies, room for silence | Wind, waterline, sail strain and rigging |
-| Approaching a storm | Gradual low texture tied to actual exposure | Rain, rigging and warning bell above music |
-| Engagement | Rhythmic intensity follows danger with a release tail | Directional cannon, orders, hull damage and ceasefire |
-| Discovery or safe return | Short earned variation, then settle | One distinct cue, no repeated reward chime |
+| Italy, Iberia, the Adriatic, Spanish America | `latin` | Two lutes |
+| Northern Europe, Russia | `north` | Lute, pipe, fiddle, three in a bar |
+| Ottoman lands, Arabia, the Maghreb | `levant` | Oud, reed flute, frame drum, the mode Hijaz |
+| West and East Africa | `africa` | Balafon in call and answer, bell in twelve |
+| India, Ceylon | `india` | Long-necked lute, bamboo flute, drone |
+| Siam, the Malay islands | `isles` | Bronze in five nearly equal steps, gong |
+| China, Korea | `china` | Bamboo flute, zither, five tones |
+| Japan, Ryukyu | `japan` | Koto with half steps, end-blown flute |
+
+| When | Tune |
+| --- | --- |
+| A fair or a port's own day | A `dance` in Latin and northern ports. Elsewhere the harbor's own tune, quicker and with more drums |
+| Night in port | `night`, mostly silence |
+| Under way, and in more than 27 knots of wind | `passage`, `storm` |
+| A strange sail, a cordon, a siege | `danger` |
+| A sea battle, a fight ashore | `battle`, `landing` |
+| A story on its stage | `tale` |
+
+- **Rests.** Each harbor alternates its tune, a second one and a round without either, so that a long stay stays quiet.
+- **Changes.** A fight or a new port changes the music at once. Night, wind and feasts within one place must last ten real seconds, so that fast time does not chop it.
+- **Craft.** The tunes are inventions with the scales, rhythms and instruments of a region in mind. They quote no melody and are not a scholar's reconstruction.
+- **Tools.** `test/music.test.mjs` checks that every bar is full and in its mode. `node scripts/music.mjs [folder] [tune ...]` measures loudness and writes each tune to a file for listening.
 
 Sound starts after the first input. Master, music and effects have their own volume, and every important sound has a visible equal.
 

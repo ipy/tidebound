@@ -40,6 +40,7 @@ There are 26 kinds of ship. Wind, range and the angle of a broadside decide.
 - **Hire captains** and give them routes with a reserve, a minimum margin and orders for when they are attacked.
 - **Rise** through eight ranks, borrow money, sit on town councils and deal with houses that remember what you did.
 - **Sail together.** Two to four captains can share one world that you host yourself.
+- **Hear each coast.** Eight regions have harbor music of their own, and storms, feasts, battles and stories change the tune.
 - **Play in five languages:** English, 简体中文, 繁體中文, 日本語 and Español.
 
 A first visit downloads less than 0.8 MB. The game loads no trackers and needs no account.
@@ -99,6 +100,7 @@ Rival houses can optionally negotiate through an OpenAI-compatible address that 
 | `node scripts/playtest.mjs` | Plays the served build in Chromium. Needs Playwright |
 | `node scripts/pacing.mjs` | Lets a simulated newcomer play sixty days and prints the rhythm |
 | `node scripts/scenes.mjs` | Renders the story and scene pictures again. Needs Playwright |
+| `node scripts/music.mjs out` | Writes every tune to a file for listening. Needs Playwright |
 | `python3 scripts/paint.py` | Rebuilds the painted trees and rock. Only for changing that art. Needs Python with Pillow and NumPy |
 | `node scripts/fittings.mjs`, `node scripts/pictures.mjs` | Rebuild the wood, gold and small pictures of the interface. Need Playwright |
 
