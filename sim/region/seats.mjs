@@ -5,7 +5,7 @@ import {PORTS,GOOD_IDS,RIVALS} from './data.mjs'
 
 const OWN=['you','notes','journal','ledger','contracts','pacts','found','done','story','fame','rank','landed','omen','omens','cache','pilot','bounty','pending','battle','hails','stance',
   'charts','sounding','rounded','commission','siege','assault','mates','tales','atlas','houses','regard','sold','oath','offices','debt','trek','feasts','carts','crimes','dues','surveys','grants','prospect']
-const AT_PORT=['standing','store','storeCost','terms','let','treaty','works','held','claim']
+const AT_PORT=['standing','store','storeCost','terms','let','treaty','works','held','claim','pay']
 export const isSeat=owner=>typeof owner==='string'&&owner.startsWith('seat-')
 const move=(from,to,key)=>{ if(from[key]===undefined) delete to[key]; else to[key]=from[key]; delete from[key] }
 const rename=(o,from,to)=>{ if(from in o) { o[to]=o[from]; delete o[from] } }
@@ -102,7 +102,7 @@ export function view(world,id,{seen,visible,offing,told,remembered}) {
     p.news={}; p.rest={}
     if(open[p.id]) continue
     const report=w.reports.you[p.id],then=report&&remembered(p.id,report)
-    Object.assign(p,{stock:then?{...then.stock}:empty(),pop:then?then.pop:PORTS[p.id].pop,brought:{},others:[],unmet:{},trade:0,moved:0,levied:0})
+    Object.assign(p,{stock:then?{...then.stock}:empty(),pop:then?then.pop:PORTS[p.id].pop,middle:then?.middle,rich:then?.rich,week:null,brought:{},others:[],unmet:{},trade:0,moved:0,levied:0})
     p.berths=p.berths.map(()=>0)
     if(near!==p.id&&w.siege?.port!==p.id&&p.flag!=='you') p.guard={men:p.guard.full,full:p.guard.full}
   }

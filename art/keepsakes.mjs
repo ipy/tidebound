@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {randomSource} from '../ui/kit.mjs'
 import {stall} from '../ui/quay.mjs'
-import {WORKS,trimOf} from '../ui/works.mjs'
+import {WORKS,trimOf,bench,mansion} from '../ui/works.mjs'
 import {house} from '../ui/dwellings.mjs'
 import {ship,ball,thing,lamp,parcel,blend,rough} from './studio.mjs'
 
@@ -121,6 +121,15 @@ export const KEEPSAKES={
   star:{...FRONT,eye:[0,1.4,7],make:()=>pose((s,k)=>{ for(const [n,R1,R2,off,h,a,b] of [[4,.72,.2,PI/4,.1,0xf6cf6a,0xb97a22],[4,1.1,.27,0,.2,0xffdf80,0xc88628]]) for(let i=0;i<n;i++) { const t=off+i*PI/2+PI/2,z=off?0:.03,tip=[cos(t)*R1,1+sin(t)*R1,z]; for(const e of [-1,1]) { const m=[cos(t+e*PI/4)*R2,1+sin(t+e*PI/4)*R2,z],c=[0,1,z+h]; e>0?k.tri(c,tip,m,a,1.05):k.tri(c,m,tip,b,1.05) } } ring(k,[0,1,-.02],.56,.035,GOLD,'z'); ball(k,[0,1,.22],[.08,.08,.04],0xfff0b0,14) })},
 
   home:{eye:[-2.4,2.6,7],make:()=>pose((s,k)=>house(s,'painted',0,0,0,0),{size:.4})},
+  homes1:{eye:[-2.4,2.6,7],make:()=>pose((s,k)=>{ house(s,'painted',3,0,0,0); bench(s,trimOf('painted'),0,0,0) },{size:.4})},
+  homes2:{eye:[-2.4,2.6,7],make:()=>pose((s,k)=>mansion(s,trimOf('painted'),0,0,0),{size:.36})},
+  // A hammer and a broad axe lean on a crate of nails.
+  tools:{...FRONT,eye:[-1.2,2.2,7],make:()=>pose((s,k)=>{
+    k.as('plank',()=>{ for(const [x,z,w,d] of [[0,.42,1.3,.08],[0,-.42,1.3,.08],[-.61,0,.08,.84],[.61,0,.08,.84]]) k.box(x,.3,z,w,.6,d,z>0?0xc48f5a:0xa87443); k.box(0,.06,0,1.24,.1,.8,OAK) }); k.box(0,.24,.47,1.3,.05,.02,IRON); k.box(0,.42,.47,1.3,.05,.02,IRON)
+    heap(k,[0,.5,0],.55,.14,46,6,(p,q)=>{ const a=q()*TAU; tube(k,[[p[0]-cos(a)*.13,p[1],p[2]*.65-sin(a)*.13],[p[0]+cos(a)*.13,p[1]+.05,p[2]*.65+sin(a)*.13]],.017,0x7d888d,5); ball(k,[p[0]-cos(a)*.13,p[1],p[2]*.65-sin(a)*.13],[.035,.035,.035],0x9aa6aa,6) })
+    tube(k,[[-1.02,.03,.72],[-.42,1.62,.2]],t=>.062-.012*t,0xb07842,10,'wood'); const h=[-.44,1.56,.22]; k.as('wash',()=>{ k.box(h[0],h[1],h[2],.62,.27,.27,0x6b777c); k.box(h[0]-.33,h[1],h[2],.09,.32,.32,0x8b979c) }); k.quad([h[0]+.31,h[1]+.13,h[2]+.13],[h[0]+.31,h[1]-.13,h[2]+.13],[h[0]+.62,h[1]-.03,h[2]+.13],[h[0]+.62,h[1]+.03,h[2]+.13],0x5f6a6f); k.quad([h[0]+.31,h[1]+.13,h[2]-.13],[h[0]+.31,h[1]+.13,h[2]+.13],[h[0]+.62,h[1]+.03,h[2]+.13],[h[0]+.62,h[1]+.03,h[2]-.13],0x9aa6aa)
+    tube(k,[[1.12,.03,.66],[.52,1.58,.22]],t=>.058-.008*t,0x9a6238,10,'wood'); const a=(u,v,w)=>[.6+u*.93+v*.36,1.4-u*.36+v*.93,.24+w],edge=[[.02,.17],[.3,.36],[.52,.42],[.56,0],[.52,-.42],[.3,-.3],[.02,-.15]]; for(const w of [.06,-.06]) for(let i=1;i<edge.length-1;i++) k.tri(a(...edge[0],w),a(...edge[i],w*(i>1&&i<5?.2:1)),a(...edge[i+1],w*(i+1>1&&i+1<5?.2:1)),i>0&&i<5?0xaab6ba:0x7d888d); k.box(...a(-.04,0,0),.17,.34,.2,0x6b777c)
+  },{size:.9})},
   steps:{make:()=>pose((s,k)=>{ for(let i=0;i<5;i++) k.as('block',()=>k.box(0,.12+i*.24,.72-i*.34,1.9,.24,.36+(4-i)*0+.34,i%2?0xe3cda6:0xf4e4c2)); k.as('block',()=>k.box(0,.6,-.95,1.9,1.2,.4,0xeadab8)); for(const e of [-1,1]) { k.as('block',()=>{ k.box(e*1.12,.62,-.15,.34,1.24,2,0xd4b792); k.box(e*1.12,1.28,-.15,.44,.12,2.1,0xf6e8c8); k.box(e*1.12,.3,1.0,.5,.6,.5,0xe3cda6); k.box(e*1.12,.63,1.0,.6,.08,.6,0xf6e8c8) }); turned(k,[[.12,.66],[.2,.78],[.22,.92],[.24,.96]],0xc77b58,{x:e*1.12,z:1}); for(let i=0;i<9;i++) ball(k,[e*1.12+cos(i*2.4)*.13,1.08+.1*(i%3),1+sin(i*2.4)*.13],[.15,.14,.15],[0x6f8f3a,0x86a54a,0xd8344c][i%5===4?2:i%2],9) } },{yaw:.3})},
   well:{make:()=>pose((s,k)=>{ k.as('block',()=>{ k.post(0,0,0,.72,.82,0xf0dcb6,.8,18); k.post(0,.68,0,.12,.92,0xfff0d0,.92,18) }); k.post(0,.79,0,.02,.66,0x2f7f8f,.66,18); for(const e of [-1,1]) k.as('wood',()=>k.box(e*.82,1.25,0,.15,1.2,.15,OAK)); tube(k,[[-1,1.62,0],[1,1.62,0]],.075,OAK,9); tube(k,[[0,1.6,.05],[0,1.12,.05]],.025,ROPE,6); keg(k,0,.86,.05,.32,{wood:0xb07842}); s.gabled(0,1.84,0,2,1.2,.62,0xe08050,{cover:'tile',end:.1,over:.2}) },{yaw:.35})},
   stall:{make:()=>pose((s,k)=>stall(s,0,0,0,[0xfaf0da,0xd2402e]),{yaw:.3})},

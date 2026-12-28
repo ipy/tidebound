@@ -1,15 +1,15 @@
 // The authority: start, step for commands, advance for time.
 import {earn,landfall} from './renown.mjs'
 import {chanceHour,answer} from './chance.mjs'
-import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,sightOf,VALUE,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
+import {GOODS,GOOD_IDS,PORTS,PORT_IDS,CULTURES,fairNow,HULLS,REFITS,BUILDINGS,HOMES,recipeOf,COMMON_WORKS,CHARTER,FOUNDING,COMPANIES,RIVALS,RAIDER_WATERS,SITES,SCHEMA,ADRIATIC,sightOf,VALUE,TREKS,MATES,MATE_IDS,MATE_WAGE,CABINS,OFFICE,FEAST,PASSAGES,trades,rangeOf,worksAt} from './data.mjs'
 import {MOUTH,TAU,WINDS,wind,current,knotsFor,bearing,distance,isSea,maxHull,capacity,nearestPort,route,DOCKING,wrap,jump,TURN,frozen,PASSAGE_IDS} from './nav.mjs'
 import {sound,soundHour,buyChart,sellChart,shiftSands,touch,openPort} from './passages.mjs'
-import {townDay,make,target,buyAt,sellAt,growth,manned,glut,USUAL,total} from './market.mjs'
-import {CELLS,OPENING,RESERVED,site,yields,holds} from './ground.mjs'
+import {townDay,make,target,buyAt,sellAt,growth,manned,wageOf,glut,USUAL,total} from './market.mjs'
+import {CELLS,OPENING,RESERVED,site,yields,holds,raising} from './ground.mjs'
 import {roll,between,pick} from './random.mjs'
 import {createBattle,tick,resolve,AIMS} from './battle.mjs'
 import {Refusal,need,zero,portOf,shipOf,mine,flagship,whereabouts,loadOf,roomIn,cargoOf,storeRoom,storeCap,stow,built,note,chronicle,stand,newShip,observe,hear,
-  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,skilled,resident,havenOf,favor,mapmaker,buildCost,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
+  buy,sell,closeTrip,setSail,canClear,repair,repairQuote,shipValue,removeShip,quote,beaconNear,inLee,visible,day,aboard,skilled,resident,havenOf,favor,mapmaker,buildCost,nameOfWork,pace,creditLimit,officeIncome,consorts,flagOf,draught,havens,harbors,freshPort,mayBuild,yearOf,traders,gap,esteem,landed,leads} from './core.mjs'
 import {captainHour,rivalHour,departures,rivalWeek,raiderHour,freshName,freshCaptain,PACK,valueOf,lull} from './agents.mjs'
 import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
@@ -304,7 +304,7 @@ export function settle(w,b) {
 function construction(w,p) {
   const c=w.companies.you
   for(const b of p.works) {
-    const def=BUILDINGS[b.type]
+    const def=b.rank?HOMES[b.rank]:BUILDINGS[b.type],work=nameOfWork(b)
     if(!b.done) {
       b.why=null
       for(const g in b.mats) {
@@ -324,18 +324,19 @@ function construction(w,p) {
       if(b.left<=0) {
         b.done=true; b.why=null
         if(def.berth) p.berths.push(w.hour)
-        note(w,'built',{port:p.id,work:b.type}); chronicle(w,'built',{port:p.id,work:b.type}); earn(w,14)
+        note(w,'built',{port:p.id,work}); chronicle(w,'built',{port:p.id,work}); earn(w,14)
         stand(w,p.id,3)
       }
       continue
     }
     if(def.wage) {
-      if(c.cash<def.wage) { b.why='cash'; continue }
-      c.cash-=def.wage; b.run=(b.run||0)-def.wage
+      const wage=wageOf(p,b.type)
+      if(c.cash<wage) { b.why='cash'; continue }
+      c.cash-=wage; b.run=(b.run||0)-wage
     }
     b.why=null
     if(!def.recipe) continue
-    const [good,rate,inputs]=def.recipe,stocked=built(p,'warehouse'),hands=manned(p,b),place=yields(p,b.type,b.lot)
+    const [good,rate,inputs]=recipeOf(p.id,b.type),stocked=built(p,'warehouse'),hands=manned(p,b),place=yields(p,b.type,b.lot)
     if((!stocked||storeRoom(p)<=0)&&glut(p,good)) { b.why='glut'; continue }
     for(const [g,per] of Object.entries(inputs)) {
       const want=Math.max(0,Math.ceil(rate*place*per)-p.store[g])
@@ -693,6 +694,21 @@ const commands={
     w.companies.you.cash-=price
     if(place.home) { p.houses=p.houses.filter(i=>i!==lot); stand(w,port,-1) }
     p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:price,why:null})
+  },
+  // A row of homes is raised in place and keeps its tenants meanwhile.
+  improve(w,{port,lot}) {
+    const p=portOf(w,port),b=p?.works.find(b=>b.lot===lot)
+    need(b&&visible(w,port),'present')
+    const why=raising(p,b); need(!why,why)
+    const next=(b.rank??0)+1,{days,price,mats}=HOMES[next],cost=buildCost(w,port,price)
+    need(w.companies.you.cash>=cost,'cash')
+    w.companies.you.cash-=cost
+    Object.assign(b,{rank:next,done:false,left:days,mats:{...mats},spent:b.spent+cost,why:null})
+  },
+  pay(w,{port,good}) {
+    const p=portOf(w,port)
+    need(p&&visible(w,port)&&typeof good==='boolean','input'); need(p.works.length,'present')
+    p.pay=good
   },
   raze(w,{port,lot}) {
     const p=portOf(w,port),b=p?.works.find(b=>b.lot===lot)

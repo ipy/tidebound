@@ -1,14 +1,15 @@
+import {Color} from 'three'
 import {kit} from './kit.mjs'
 import {LANES,REACH} from './porters.mjs'
 import {cart,wagon,stall,skiff,pallet,sack,freight} from './quay.mjs'
 import {coastOf} from './figures.mjs'
 import {sculptor} from './sculpt.mjs'
 import {mason} from './mason.mjs'
-import {WORKS,trimOf} from './works.mjs'
+import {WORKS,trimOf,bench,mansion} from './works.mjs'
 import {course,CORNER,HEAD,STORES,middle,paving,yard} from './center.mjs'
-import {learn,designs,house,storehouse,church,rows} from './dwellings.mjs'
+import {learn,designs,house,storehouse,church,rows,doorOf} from './dwellings.mjs'
 import {COLS,ROWS,CELLS,RESERVED,OPENING,TERRACES,cell,rowOf,colOf,hash,reach} from '../sim/region/ground.mjs'
-import {PORTS} from '../sim/region/data.mjs'
+import {PORTS,BUILDINGS} from '../sim/region/data.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
 
 // The first nine towns are drawn from this file. The architecture of every other coast follows once it is needed.
@@ -185,28 +186,53 @@ function flight(k,i) {
   for(const side of [-1.85,1.85]) { box(x+side,y+.22,z-.1,.26,.44,5.3,0xd4b792); box(x+side,y+.46,z-.1,.36,.08,5.4,0xeadcb8) }
   for(const side of [-1.85,1.85]) { post(x+side,y+.5,z+2.4,.5,.22,0xc77b58,.28,8); post(x+side,y+.95,z+2.4,.42,.3,0x6f8a4a,.1,7) }
 }
+// Poles tied around the two sides in view, with planks where the masons stand, a ladder and dressed stone.
+function scaffold(k,x,y,z,top) {
+  const {box,pole,post}=k,high=Math.max(1.5,Math.min(4.6,top*.72)),tie=0xa87a4c,F=z+2.02,R=x+2.5
+  for(const a of [-2.35,-.8,.8,2.5]) post(x+a,y,F,high+.3,.05,0x8a5a38,.04,6)
+  for(const b of [-1.6,.2]) post(R,y,z+b,high+.3,.05,0x8a5a38,.04,6)
+  for(let h=1.35;h<high+.2;h+=1.35) {
+    pole([x-2.55,y+h,F],[R+.15,y+h,F],.035,tie,.035,5); pole([R,y+h,z-1.75],[R,y+h,F+.15],.035,tie,.035,5)
+    k.as('plank',()=>{ box(x,y+h+.05,F-.2,4.8,.05,.34,0xc79a62); box(R-.18,y+h+.05,z+.1,.32,.05,3.5,0xc79a62) })
+  }
+  for(const e of [0,.34]) pole([x+1.3+e,y,F+.5],[x+1.3+e,y+2.1,F+.06],.035,timber,.03,5); for(let j=1;j<8;j++) pole([x+1.3,y+j*.26,F+.5-j*.054],[x+1.64,y+j*.26,F+.5-j*.054],.022,timber,.022,4)
+  k.as('block',()=>{ for(let j=0;j<6;j++) box(x-1.9+j%3*.42+(j>2?.2:0),y+.16+(j>2?.26:0),F+.3,.38,.25,.3,[0xe0c9a0,0xd4bb90][j%2]) })
+}
+// A building that goes up: the thing itself, to be shown as far as share says, and what stands around it.
+function rising(name,{x,y,z},share,make,base=y) {
+  const whole=kit(7,{still:false}),around=kit(9,{still:true}); make(sculptor(whole))
+  const mesh=whole.finish(name); mesh.geometry.computeBoundingBox()
+  const top=mesh.geometry.boundingBox.max.y-base
+  around.box(x,y,z,5.2,.06,4.6,0xc7a878); if(top>1.5) scaffold(around,x,y,z,top)
+  // The poles are always one stage ahead of the walls.
+  const poles=around.finish(name); poles.userData.grow={from:y+1.7,to:y+top+1.7,share}
+  mesh.userData.grow={from:y+.1,to:y+top+.05,share}
+  return [poles,mesh]
+}
 // What the captain owns, in the manner of the coast.
 function cellWork(work,port) {
-  const i=work.lot,k=kit(70+i,{still:true}),{x,y,z}=spotOf(i),{box,post,pole}=k,id='cell'+i,style=manner(port)[0]
-  if(work.type==='steps'&&work.done) { flight(k,i); return k.finish(id) }
-  box(x,y,z,5.2,.06,4.6,0xc7a878)
-  if(work.done) {
-    const s=sculptor(k)
+  const i=work.lot,k=kit(70+i,{still:true}),at=spotOf(i),{x,y,z}=at,id='cell'+i,style=manner(port)[0],old=()=>design(port,style,hash(port,i+200))
+  const make=s=>{
     if(work.type==='warehouse') storehouse(s,style,x,y,z-.1)
-    else if(work.type==='homes') house(s,style,design(port,style,hash(port,i+200)),x,y,z-.1)
-    else WORKS[work.type](s,trimOf(style),x,y,z)
-    return k.finish(id)
+    else if(work.type==='homes'&&work.rank===2) mansion(s,trimOf(style),x,y,z,i)
+    else if(work.type==='homes') { house(s,style,old(),x,y,z-.1); if(work.rank) bench(s,trimOf(style),x,y,z) }
+    else (WORKS[work.type]??far.CRAFTS[work.type])(s,trimOf(style),x,y,z)
   }
-  // Going up: a floor, walls in courses as far as the work has come, and poles tied around them.
-  const share=work.share,high=.4+share*2.6
-  k.as('block',()=>box(x,y+.17,z,4.2,.3,3.4,0xcdb48e))
-  for(const a of [-2.2,-.75,.75,2.2]) for(const b of [-1.8,1.8]) post(x+a,y,z+b,3.7,.06,timber,.05,6)
-  for(const h of [1.25,2.45,3.5]) { for(const b of [-1.8,1.8]) pole([x-2.45,y+h,z+b],[x+2.45,y+h,z+b],.045,0x9c6b41,.045,5); for(const a of [-2.2,2.2]) pole([x+a,y+h,z-2],[x+a,y+h,z+2],.045,0x9c6b41,.045,5) }
-  k.as('plank',()=>{ for(const b of [1.62]) box(x,y+1.3,z+b,4.5,.06,.42,0xb98350); if(share>.5) box(x,y+2.5,z+1.62,4.5,.06,.42,0xb98350) })
-  if(share>.1) k.as('block',()=>{ for(const [a,b,w,d] of [[0,1.2,3.7,.28],[0,-1.2,3.7,.28],[1.71,0,.28,2.4],[-1.71,0,.28,2.4]]) box(x+a,y+.3+high/2,z+b,w,high,d,0xe0c9a0); for(let j=0;j<4;j++) box(x-1.4+j*.95,y+.42+high,z+1.2,.44,.24,.28,0xd4bb90) })
-  pole([x+.6,y,z+2.35],[x+.6,y+2.6,z+1.75],.04,timber,.04,5); pole([x+.95,y,z+2.35],[x+.95,y+2.6,z+1.75],.04,timber,.04,5); for(let j=1;j<9;j++) pole([x+.6,y+j*.28,z+2.35-j*.065],[x+.95,y+j*.28,z+2.35-j*.065],.025,timber,.025,4)
-  k.as('block',()=>{ for(let j=0;j<7;j++) box(x-1.7+j%4*.42+(j>3?.2:0),y+.16+(j>3?.26:0),z+2.15,.38,.25,.3,[0xe0c9a0,0xd4bb90][j%2]) })
-  return k.finish(id)
+  if(work.type==='steps'&&work.done) { flight(k,i); return [k.finish(id)] }
+  if(!work.done&&!(work.type==='homes'&&work.rank)) return work.type==='steps'?rising(id,at,work.share,s=>flight(s,i)):rising(id,at,work.share,make)
+  k.box(x,y,z,5.2,.06,4.6,0xc7a878)
+  if(work.done) make(sculptor(k))
+  // A row being raised keeps its house, with builders' poles up to the eaves.
+  else { house(sculptor(k),style,old(),x,y,z-.1); scaffold(k,x,y,z,6) }
+  return [k.finish(id)]
+}
+// The house that stands on a plot of the townspeople: always the same one.
+const homeOf=(port,i)=>{ const [style]=manner(port),tones=(LOOK[port]??far.LOOK[port])[1]; return {style,v:design(port,style,hash(port,i+200)),tint:tones[i%tones.length],tall:.95+hash(port,i+400)*.12} }
+// That house, just begun.
+export function building(port,i) {
+  const at=spotOf(i),{style,v,tint,tall}=homeOf(port,i),made=rising('town',at,0,s=>house(s,style,v,0,0,0),0),mesh=made[1],geometry=mesh.geometry,{r,g,b}=new Color(tint),color=geometry.attributes.color
+  geometry.scale(1,tall,1).translate(at.x,at.y,at.z-.1); for(let n=0;n<color.count;n++) color.setXYZ(n,color.getX(n)*r,color.getY(n)*g,color.getZ(n)*b)
+  return made
 }
 
 // Ports with a painted stone precinct of their own, in towers.mjs.
@@ -237,7 +263,7 @@ const AWNINGS=[0xc8503c,0x4f7f8a,0xd39a35,0x6f8a4a,0x8a4f6a]
 // How busy the quay looks, from 0 to 3, by loads handled in a week.
 export const bustle=trade=>trade<12?0:trade<45?1:trade<110?2:3
 // One building alone, to carry over the ground while a captain chooses.
-export const sketch=(port,type,lot)=>cellWork({type,lot,done:true,share:1},port)
+export const sketch=(port,type,lot)=>cellWork({type,lot,done:true,share:1},port)[0]
 // houses and steps are cells of the townspeople. works is what the player owns, piers left out.
 // A founded town opens as a camp, becomes a village and then looks like any other port of its country.
 export const ageOf=(port,houses)=>!isFounded(port)||houses.length>11?'town':houses.length>4?'village':'camp'
@@ -252,7 +278,7 @@ function tent(k,x,y,z,w,d,paint) {
   for(const e of [-1,1]) { pole([x+e*w/2,y+.02,f],[x+e*(w/2+.35),y,f+.3],.018,0xd9c49a,.018,4); box(x+e*(w/2+.35),y+.06,f+.3,.07,.16,.07,timber) }
 }
 // Solid ground and works, houses as rows of one design each, painted cards for trees, and where people stand.
-export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[]}={}) {
+export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[],begun=[]}={}) {
   const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const age=ageOf(port,houses),camp=age==='camp'
@@ -294,7 +320,7 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     else place(green!=='palm'&&hash('tree',i)>.48?'cypress':'olive',x,z,1.8+hash('tw',i)*1.65,'town',y,green==='palm'?0xe6f6c4:0xffffff)
   }
   const settle=(i,x,y,z)=>{
-    homes.push({style,v:design(port,style,hash(port,i+200)),x,y,z:z-.1,tint:tones[i%tones.length],tall:.95+hash(port,i+400)*.12,cell:i<CELLS?i:null})
+    homes.push({...homeOf(port,i),x,y,z:z-.1,cell:i<CELLS?i:null})
     if(rowOf(i)) plant(x-2.9,y+.03,z+2.45,i)
   }
   for(let i=0;i<CELLS;i++) if(!RESERVED.has(i)&&!works.some(w=>w.lot===i)) {
@@ -356,9 +382,14 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
       if(i%2===0) place('olive',x,-.44,3.07)
     }
   }
-  const lots=works.map(w=>cellWork(w,port))
+  const lots=works.flatMap(w=>cellWork(w,port))
   // What the port makes most of waits where ships load.
   if(!camp) [...PORTS[port].makes].sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([good],i)=>freight(sculptor(k),good,[13.5,15.8][i],.75,[-1.75,-1.45][i]))
   if(!camp) crane(market,11.1,-1.45)
-  return {terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),goods.finish('goods'),...lots],houses:rows(homes,'town'),homes,anchors,folk,coast:coastOf(style)}
+  // Ways in, for the people who live and work here. A workshop without a door toward the street has its yard.
+  const doors=homes.map(h=>({...doorOf(h),fresh:begun.includes(h.cell),row:rowOf(h.cell??0)||Math.round((-12.5-h.z)/6)+1,cell:h.cell})).filter(d=>d.row<=top||d.cell===null&&d.row<=top)
+  const shops=works.filter(w=>w.done&&BUILDINGS[w.type].hands).map(w=>{ const {x,y,z}=spotOf(w.lot),d=lots.find(m=>m.name==='cell'+w.lot).geometry.userData.doors[0]; return {row:rowOf(w.lot),...d?{x:d[0],y:d[1],z:d[2]}:{x,y:y+.04,z:z+1.95,yard:true}} }).filter(s=>s.row<=top)
+  for(const w of works) if(w.done&&w.type==='homes') { const d=lots.find(m=>m.name==='cell'+w.lot).geometry.userData.doors[0]; if(d&&rowOf(w.lot)<=top) doors.push({x:d[0],y:d[1],z:d[2],row:rowOf(w.lot),cell:w.lot}) }
+  const flights=[...steps,...works.filter(w=>w.type==='steps'&&w.done).map(w=>w.lot)]
+  return {doors,shops,flights,terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),goods.finish('goods'),...lots],houses:rows(homes.filter(h=>!begun.includes(h.cell)),'town'),homes,anchors,folk,coast:coastOf(style)}
 }

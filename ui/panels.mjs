@@ -1,11 +1,11 @@
 // Pure functions from world and interface state to markup. No DOM access, so tests can render every panel.
-import {GOOD_IDS,PORTS,PORT_IDS,SITES,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
-import {buyAt,sellAt,target,cover,classes,wants,pulse,staffing,manned} from '../sim/region/market.mjs'
-import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields} from '../sim/region/ground.mjs'
+import {GOOD_IDS,PORTS,PORT_IDS,SITES,CULTURES,nextFair,HULLS,REFITS,BUILDINGS,HOMES,recipeOf,COMMON_WORKS,COMPANIES,RIVALS,FOUNDING,CHARTER,GOODS,SEAS,portsIn,listed,TREKS,MATES,MATE_IDS,CABINS,SHEETS,SHEET_IDS,RANKS,PASSAGES,HOUSES,RAIDER_WATERS,worksAt} from '../sim/region/data.mjs'
+import {buyAt,sellAt,target,cover,classes,wants,pulse,manned,folk,hands,posts,callingOf,wageOf,plight,prospect,letting,rentAt,rentOf} from '../sim/region/market.mjs'
+import {COLS,ROWS,RESERVED,cell,rowOf,colOf,reach,site,merit,yields,raising} from '../sim/region/ground.mjs'
 import {capacity,maxHull,wind,distance,nearestPort,MOUTH,gunsOf,inAdriatic,airName,DOCKING,PASSAGE_IDS} from '../sim/region/nav.mjs'
 import {step,headway,tribute,feastCost,feastOf,trekPlan,accountValue} from '../sim/region/world.mjs'
 import {progress} from '../sim/region/renown.mjs'
-import {mayBuild,portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers,mapmaker,buildCost,favor,resident} from '../sim/region/core.mjs'
+import {mayBuild,nameOfWork,portOf,shipOf,mine,flagship,whereabouts,cargoOf,loadOf,roomIn,storeRoom,storeCap,built,storeOf,remembered,visible,quote,repairQuote,shipValue,cash as purse,creditLimit,officeIncome,consorts,draught,shallow,leader,part,sight,seen,strangers,mapmaker,buildCost,favor,resident} from '../sim/region/core.mjs'
 export {sight,seen}
 import {soundable} from '../sim/region/passages.mjs'
 import {mood,answered} from '../sim/region/houses.mjs'
@@ -136,7 +136,7 @@ const views={
     }).join('')}</tbody></table>`:''
     return `<div class="tools">${docked.length>1?`<label class="row">${k.pick('trader',docked.map(s=>[s.id,`${esc(s.name)} · ${t('hold')} ${loadOf(s)} / ${capacity(s)}`]),t('nav.fleet'),ship?.id)}</label>`:''}
       <div class="row"><span>${t('batch')}</span><span class="seg">${lots.map(n=>k.set(n==='max'?t('max'):n,'lot',n,{on:String(ui.lot)===String(n)})).join('')}</span>${ship?`<small>${t('hold')} ${loadOf(ship)} / ${capacity(ship)}</small>`:''}</div>${compare}</div>
-      ${wait}<table class="goods trade"><thead><tr><th>${t('onShore')}</th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}${customs(k,p)}<p class="hint">${t('marketNote')}</p>`
+      ${wait}<table class="goods trade"><thead><tr><th><abbr title="${t('onShoreWhy')}" data-tell>${t('onShore')}</abbr></th><th>${t('aboard')}</th><th>${t('buy')}</th><th>${t('sell')}</th><th>${t('port.'+to)}</th></tr></thead><tbody>${rows}</tbody></table>${stock}${customs(k,p)}<p class="hint">${t('marketNote')}</p>`
   },
   chart(k) {
     const {w,ui,t,dates}=k
@@ -178,7 +178,7 @@ const views={
       const status=s.join?t('join.line'):s.order?.why?`<span class="bad">${t('why.'+s.order.why)}</span>`:s.order?t('onRoute'):s.captain?t('idle'):''
       const goods=GOOD_IDS.filter(g=>s.cargo[g]).map(g=>`<span title="${t('good.'+g)}">${pic(g)}${s.cargo[g]}</span>`).join('')
       const fix=near?repairQuote(w,s):null
-      const detail=!open?'':`<div class="bars">${k.bar(t('hullState'),s.hp,maxHull(s))}${k.bar(t('rigState'),s.rig,100)}${k.bar(t('crew'),s.crew,HULLS[s.hull].crew)}${k.bar(t('stores'),s.stores/24,HULLS[s.hull].days,.12)}</div>
+      const detail=!open?'':`<div class="bars">${k.bar(t('hullState'),s.hp,maxHull(s))}${k.bar(t('rigState'),s.rig,100)}${k.bar(t('crew'),s.crew,HULLS[s.hull].crew)}${k.bar(t('stores'),s.stores/24,HULLS[s.hull].days,.12)}</div><p class="hint">${t('storesWhy')}</p>
         <p class="hint">${t('hold')} ${loadOf(s)} / ${capacity(s)} · ${t('guns')} ${gunsOf(s)} · ${t('wage')} ${HULLS[s.hull].wage+(s.captain?2:0)}${s.troops?` · ${t('levy.title')} ${s.troops}`:''}</p>${goods?`<p class="load">${goods}</p>`:''}
         ${s.captain?`<p>${t('captain')} ${s.captain.name}, ${t('trait.'+s.captain.trait)}${status?' · '+status:''}</p>`:''}
         <div class="row">${near?`${fix.price?k.act(t('repair',{n:fix.price}),{type:'repair',ship:s.id}):''}
@@ -201,25 +201,26 @@ const views={
     const p=portOf(w,id),open=w.ports.map(p=>p.id).filter(id=>visible(w,id))
     const lot=ui.plot===null?undefined:/^\d+$/.test(ui.plot)?Number(ui.plot):ui.plot,b=p.works.find(o=>o.lot===lot)
     if(ui.work) return bar(k,p,ui.work,lot)
-    const mans=o=>BUILDINGS[o.type].hands,made=o=>Math.round(BUILDINGS[o.type].recipe[1]*manned(p,o)*yields(p,o.type,o.lot)*10)/10
-    const state=o=>o.done?(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span>`:BUILDINGS[o.type].recipe?t('running',{n:made(o)}):'✓'):(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span> `:'')+t('progress',{n:o.left})
-    const may=mayBuild(p)
-    let detail=''
-    if(b) detail=`<h3>${t('work.'+b.type)}</h3><p>${t('workNote.'+b.type)}</p><p>${state(b)}${b.made?` · ${t('produced',{n:b.made})}`:''}</p>${b.done&&mans(b)?`<p class="hint">${t('staffed',{n:Math.floor(mans(b)*manned(p,b)),all:mans(b)})}${(BUILDINGS[b.type].recipe||b.type==='warehouse')&&b.net!==undefined?` · ${t('weekNet',{n:signed(b.net)})}`:''}</p>`:''}${b.type==='warehouse'&&b.done?rules(k,p)+rooms(k,p):''}${b.done?shares(k,p,b):carriers(k,p,b)}${k.act(t('raze'),{type:'raze',port:id,lot},{ask:t('razeSure')})}`
-    else if(may) {
-      const kinds=[...PORTS[id].yards,...COMMON_WORKS,'berth'].filter(type=>!BUILDINGS[type].single||!p.works.some(o=>o.type===type))
-      detail=`${lot===undefined?'':`<p class="hint">${ground(t,p,lot)}</p>`}<h3>${t('buildWhat')}</h3><div class="kinds">${kinds.map(type=>`<button id="set-work-${type}" data-set="work" data-value="${type}">${pic(sign(type))}<span><b>${t('work.'+type)}</b><small>${t('workNote.'+type)}</small></span><b>${BUILDINGS[type].price}</b></button>`).join('')}</div>`
+    const made=o=>Math.round(BUILDINGS[o.type].recipe[1]*manned(p,o)*yields(p,o.type,o.lot)*10)/10,earns=o=>o.net!==undefined&&(BUILDINGS[o.type].recipe||['homes','warehouse'].includes(o.type))
+    const state=o=>o.done?(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span>`:BUILDINGS[o.type].recipe?t('running',{n:made(o)}):o.type==='homes'?t('row.let',{n:Math.round(letting(p,HOMES[o.rank??0].suits)*100),rent:rentOf(p,o)}):'✓'):(o.why?`<span class="bad">${t('stalled',{what:lack(t,o.why)})}</span> `:'')+t('progress',{n:o.left})
+    const name=o=>t('work.'+nameOfWork(o)),grown=Math.round((p.pop/PORTS[id].pop-1)*100)
+    const head=`${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+p.flag)}</p>
+      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · <abbr title="${t('standingWhy')}" data-tell>${t('standing',{n:Math.round(p.standing)})}</abbr> · ${t('berths',{n:p.berths.length})}</p>`
+    if(b) {
+      const men=BUILDINGS[b.type].hands,who=callingOf(b.type)
+      return `${head}${k.set(t('allWorks'),'plot',String(lot),{on:false})}<h3>${name(b)}</h3><p>${t('workNote.'+nameOfWork(b))}</p><p>${state(b)}${b.made?` · ${t('produced',{n:b.made})}`:''}</p>
+        ${b.done&&men?`<p class="hint">${t('works.hands')} ${Math.floor(men*manned(p,b))} / ${t('hire.'+who,{n:men})} · ${t('wage')} ${wageOf(p,b.type)}${earns(b)?` · ${t('weekNet',{n:signed(b.net)})}`:''}</p>`:''}${b.done&&BUILDINGS[b.type].recipe?sources(k,p,b):''}${b.type==='homes'?better(k,p,b):''}
+        ${b.type==='warehouse'&&b.done?rules(k,p)+rooms(k,p):''}${b.done?shares(k,p,b):carriers(k,p,b)}${b.type==='homes'&&b.rank&&!b.done?'':k.act(t('raze'),{type:'raze',port:id,lot},{ask:t('razeSure')})}`
     }
-    // Everything built here. A row brings its building into view.
-    const own=p.works.length?`<h3>${t('yourWorks')}</h3><div class="stack holdings">${p.works.map(o=>`<button id="set-plot-${o.lot}" data-set="plot" data-value="${o.lot}">${pic(sign(o.type))}<span><b>${t('work.'+o.type)}</b><small>${state(o)}</small></span></button>`).join('')}</div>`:''
-    const mood=classes(p),lacks=rank=>wants(p,rank).filter(g=>p.stock[g]<target(p,g)*.35).slice(0,3).map(g=>t('good.'+g)).join(', ')
-    const short=Object.keys(mood).flatMap(rank=>wants(p,rank)).sort((a,b)=>p.stock[a]/target(p,a)-p.stock[b]/target(p,b)).slice(0,3).map(g=>t('good.'+g)).join(', ')
-    const now=pulse(p),grown=Math.round((p.pop/PORTS[id].pop-1)*100)
-    const homes=`<p class="pulse ${now}">${t('pulse.'+now,{what:short})}</p><h3>${t('classes')}</h3><div class="ranks">${Object.entries(mood).map(([rank,v])=>`<div>${k.bar(t('class.'+rank),v*100,100)}<small class="hint">${lacks(rank)?t('class.lacks',{what:lacks(rank)}):'✓'}</small></div>`).join('')}</div>`
-    const civic=`<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote',{goods:Object.entries(feastOf(id)).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
-    const permit=id===FOUNDING?p.founder==='you'?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:!may?`<p class="hint">${t('buildStanding')}</p>`:''
-    return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+p.flag)}</p>
-      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · <abbr title="${t('standingWhy')}" data-tell>${t('standing',{n:Math.round(p.standing)})}</abbr> · ${t('berths',{n:p.berths.length})}</p>${b?'':supplier(w,t,p)}${permit}${!b&&F.seat(w,id)?F.settlement(k,p):''}${b?k.set(t('allWorks'),'plot',String(lot),{on:false})+detail:homes.slice(0,homes.indexOf('<h3>'))+detail+own+(lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic)}`
+    const permit=id===FOUNDING?p.founder==='you'?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:mayBuild(p)?'':`<p class="hint">${t('buildStanding')}</p>`
+    const desk=lot!==undefined?'build':ui.desk,tabs=`<span class="seg even">${['town','works','build'].map(d=>k.set(t('desk.'+d),'desk',d,{on:desk===d})).join('')}</span>`
+    if(desk==='build') return `${head}${tabs}${permit}${lot===undefined?'':`<p class="hint">${ground(t,p,lot)}</p>`}${mayBuild(p)?kinds(k,p):''}`
+    if(desk==='works') {
+      const sum=p.works.reduce((n,o)=>n+(earns(o)?o.net:0),0)
+      return `${head}${tabs}${permit}${p.works.length?`<p class="pulse ${sum<0?'fall':'grow'}">${t('works.week',{n:signed(sum)})}</p><div class="stack holdings">${p.works.map(o=>`<button id="set-plot-${o.lot}" data-set="plot" data-value="${o.lot}">${pic(sign(nameOfWork(o)))}<span><b>${name(o)}</b><small>${state(o)}</small></span>${earns(o)?`<b class="${o.net<0?'bad':''}">${signed(o.net)}</b>`:''}</button>`).join('')}</div>
+        <h3>${t('pay.title')}</h3><span class="seg even">${[false,true].map(v=>`<button id="pay-${v}" data-cmd='${JSON.stringify({type:'pay',port:id,good:v})}'${press(Boolean(p.pay)===v)}>${t('pay.'+v)}</button>`).join('')}</span><p class="hint">${t('pay.note')}</p>`:`<p>${t('works.none')}</p>`}`
+    }
+    return `${head}${tabs}${permit}${F.seat(w,id)?F.settlement(k,p):''}${people(k,p)}${supplier(w,t,p)}${civic(k,p)}`
   },
   guild(k) {
     const {w,t,dates,here}=k
@@ -317,6 +318,43 @@ export function assault(k) {
     <div class="squad">${own.map((u,i)=>`<button id="unit-${u.id}" data-unit="${u.id}" aria-label="${t('field.company',{n:i+1,men:Math.round(u.men)})}"${press(chosen.includes(u.id))}${off(!active(u))}><b>${Math.round(u.men)}</b><i><b style="width:${Math.round(u.heart*100)}%"></b></i></button>`).join('')}</div>
     <div class="row"><button id="field-all" data-ui="squad"${press(chosen.length===live.length)}>${t('field.all')}</button>${order(t(b.mine?'field.guardseat':'field.seat'),{type:'march',units,to:b.seat},'field-seat')}${order(t('field.halt'),{type:'march',units,to:null},'field-halt')}${order(t('field.officer'),{type:'officer'},'field-officer',!b.units.some(u=>u.hand))}${b.mine?'':`<button id="field-recall" data-cmd='{"type":"recall"}' data-ask="${t('field.recall')}?">${t('field.recall')}</button>`}</div></div>`}`
 }
+// The three callings: how many, how they fare, whether their hands are wanted and what would bring more.
+const EMBLEM={poor:'home',middle:'homes1',rich:'homes2'}
+function people(k,p) {
+  const {t,ui}=k,mood=classes(p),count=folk(p),now=pulse(p),lacks=who=>wants(p,who).filter(g=>p.stock[g]<target(p,g)*.35).slice(0,3).map(g=>t('good.'+g)).join(', ')
+  const short=Object.keys(mood).flatMap(who=>wants(p,who)).sort((a,b)=>p.stock[a]/target(p,a)-p.stock[b]/target(p,b)).slice(0,3).map(g=>t('good.'+g)).join(', ')
+  const jobs=who=>{ if(who==='rich') return ''; const free=hands(p,who)-posts(p,who); return ` · <span class="${free<0?'bad':''}">${free<0?t('folk.short',{n:-free}):t('folk.free',{n:free})}</span>` }
+  return `<p class="pulse ${now}">${t('pulse.'+now,{what:short})}</p><h3>${t('folk.title')}</h3><div class="folk">${Object.keys(mood).map(who=>{ const state=plight(p,who),none=lacks(who); return `<div>${pic(EMBLEM[who])}<span><b>${t('class.'+who)} ${count[who].toLocaleString(ui.lang)}</b>${jobs(who)}<small class="${['homes','fall'].includes(state)?'bad':''}">${t('plight.'+state)}${none?` · ${t('class.lacks',{what:none})}`:''}</small></span>${k.bar(t('folk.supply'),mood[who]*100,100)}</div>` }).join('')}</div>
+    ${p.week?`<p class="hint">${t('folk.week',{n:signed(p.week.came)||0,rose:p.week.rose})}</p>`:''}`
+}
+function civic(k,p) {
+  const {w,t}=k,id=p.id
+  return `<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote',{goods:Object.entries(feastOf(id)).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
+}
+// Everything that may be built here. A workshop tells its hands and what it would earn before any ground is chosen.
+function kinds(k,p) {
+  const {t}=k,open=type=>!BUILDINGS[type].single||!p.works.some(o=>o.type===type)
+  const row=type=>{
+    const def=BUILDINGS[type],plan=def.recipe?prospect(p,type):null,uses=plan?Object.keys(recipeOf(p.id,type)[2]):[]
+    const note=plan?`${uses.length?uses.map(g=>t('good.'+g)).join(' + ')+' → ':''}${t('good.'+plan.good)}</small><small><i class="${plan.crew<.9?'bad':''}">${t('hire.'+callingOf(type),{n:def.hands})}</i> · ${t('about.week',{n:signed(plan.net)})}`:t('workNote.'+type)
+    return `<button id="set-work-${type}" data-set="work" data-value="${type}">${pic(sign(type))}<span><b>${t('work.'+type)}</b><small>${note}</small></span><b>${def.price}</b></button>`
+  }
+  const groups=[['make',PORTS[p.id].yards.filter(type=>BUILDINGS[type].recipe)],['live',['homes','steps','well','market']],['town',['warehouse','berth',...PORTS[p.id].yards.filter(type=>type==='ropeyard'),'beacon','battery']]]
+  return groups.map(([name,list])=>[name,list.filter(open)]).filter(g=>g[1].length).map(([name,list])=>`<h3>${t('kinds.'+name)}</h3><div class="kinds">${list.map(row).join('')}</div>`).join('')
+}
+// Where a work finds what it uses.
+function sources(k,p,b) {
+  const {t}=k,uses=Object.keys(recipeOf(p.id,b.type)[2])
+  if(!uses.length) return ''
+  return `<h3>${t('from.title')}</h3>${uses.map(g=>`<p class="hint">${pic(g)} ${t('from.line',{good:t('good.'+g),store:p.store[g],market:p.stock[g]})}${p.works.some(o=>o.done&&BUILDINGS[o.type].recipe?.[0]===g)?` · ${t('from.own')}`:''}</p>`).join('')}`
+}
+// The next step for a row of homes.
+function better(k,p,b) {
+  const {t}=k,next=(b.rank??0)+1
+  if(!b.done||next>=HOMES.length) return ''
+  const {price}=HOMES[next],why=raising(p,b)
+  return `<p class="hint">${t('row.after',{n:Math.round(rentAt(p,next,b.lot)/Math.max(.01,letting(p,HOMES[next].suits)))})}</p>${k.act(t('row.raise',{work:t('work.homes'+next),n:buildCost(k.w,p.id,price),more:matsCost(p,HOMES[next])}),{type:'improve',port:p.id,lot:b.lot},{cls:'main',key:'improve'})}`
+}
 const ground=(t,p,i)=>typeof i==='string'?t('lot.'+i):`${t(rowOf(i)?'terrace':'shoreRow',{n:rowOf(i)})} · ${t(p.houses.includes(i)?'townHouse':rowOf(i)>reach(p)?'noLane':'lotFree')}`
 // A narrow screen also gets the plots as a plan under the harbor, wide enough for a finger. Both show the same choice.
 function plots(k,p,work,lot) {
@@ -334,22 +372,26 @@ function plots(k,p,work,lot) {
 function bar(k,p,work,lot) {
   const {ui,t}=k,def=BUILDINGS[work],over=lot??(ui.hover===null?undefined:ui.hover),fits=over!==undefined&&(def.berth||!site(p,work,over).why)
   const needs=Object.entries(def.mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')
-  const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over,staffing(p))}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b>${def.berth?'':`<span class="key">${t('key.poor')}<i></i>${t('key.best')}<u></u>${t('key.shut')}</span>`}<small>${t('workNote.'+work)}</small>`
+  const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over)}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b>${def.berth?'':`<span class="key">${t('key.poor')}<i></i>${t('key.best')}<u></u>${t('key.shut')}</span>`}<small>${t('workNote.'+work)}</small>`
   const price=fits&&!def.berth?site(p,work,over).price:def.price,label=t('buildThen',{n:buildCost(k.w,p.id,price),more:matsCost(p,def)})
-  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}</small></div></div>
+  return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.recipe?wageOf(p,work):def.wage}`:''}<br>${t('needs')} ${needs}</small></div></div>
     ${ui.small?plots(k,p,work,lot):''}<div class="about" aria-live="polite">${about}</div>
     <div class="go">${lot===undefined?`<button class="main" disabled>${label}</button>`:k.act(label,{type:'build',port:p.id,work,lot},{cls:'main',key:`build-${p.id}-${work}`})}${k.set(t('otherWork'),'work',work,{on:false})}</div>`
 }
 // What a building would do here, each reason on its own line. Good lines first.
-function forecast(t,p,work,i,crew) {
+function forecast(t,p,work,i) {
   const s=site(p,work,i)
   if(s.why) return ''
   const lines=[[s.plot||s.home?0:1,s.plot?t('f.land',{n:s.plot}):t('f.free')]]
   if(s.home) lines.push([-1,t('f.home',{n:s.home})])
-  if(s.share!==null) lines.push([s.share>=1?1:s.share<.8?-1:0,t('f.yield',{n:Math.round(BUILDINGS[work].recipe[1]*crew*s.share*10)/10,share:Math.round(s.share*100),far:s.haul})])
+  if(s.share!==null) {
+    const plan=prospect(p,work,i)
+    lines.push([plan.net>0?1:-1,t('f.earn',{n:signed(plan.net)})],[s.share>=1?1:s.share<.8?-1:0,t('f.yield',{n:plan.made,share:Math.round(s.share*100),far:s.haul})])
+    if(plan.crew<.95) lines.push([-1,t('f.hands',{n:Math.round(plan.crew*100)})])
+  }
   else if(work==='warehouse') lines.push([s.haul<5?1:0,t('f.haul',{far:s.haul})])
   if(s.gift) lines.push([1,t('f.'+s.gift)])
-  if(work==='homes') lines.push([1,t('f.rooms',{n:s.rooms})],[s.water?1:-1,t(s.water?'f.well':'f.dry')],[s.market?1:-1,t(s.market?'f.shops':'f.shopless')],...s.foul?[[-1,t('f.foul')]]:[])
+  if(work==='homes') lines.push([1,t('f.rooms',{n:s.rooms})],[1,t('f.rent',{n:rentAt(p,0,i)})],[s.water?1:-1,t(s.water?'f.well':'f.dry')],[s.market?1:-1,t(s.market?'f.shops':'f.shopless')],...s.foul?[[-1,t('f.foul')]]:[])
   if(work==='well'||work==='market') lines.push([s.helps?1:-1,t('f.helps',{n:s.helps})])
   if(work==='steps') lines.push([s.opens?1:0,t(s.opens?'f.opens':'f.short')])
   if(s.harms) lines.push([-1,t('f.harms',{n:s.harms})])
@@ -375,7 +417,7 @@ function rooms(k,p) {
   return `<h3>${t('let.title')}</h3><p class="hint">${t('let.note')}</p><div class="row"><span class="dial-row"><small>${t('let.offer')}</small><button id="let-less" aria-label="${t('let.offer')} −" ${cmd(want-50)}${off(want<50)}>−</button><b>${want}</b><button id="let-more" aria-label="${t('let.offer')} +" ${cmd(want+50)}${off(want+50>cap)}>+</button></span><small>${t('let.line',{held,n:Math.round(held*RENT)})}</small></div>`
 }
 function rules(k,p) {
-  const {ui,t}=k,inputs=p.works.flatMap(b=>Object.keys(BUILDINGS[b.type].recipe?.[2]??{}))
+  const {ui,t}=k,inputs=p.works.flatMap(b=>BUILDINGS[b.type].recipe?Object.keys(recipeOf(p.id,b.type)[2]):[])
   const traded=GOOD_IDS.filter(g=>listed(p.id,g)),shown=traded.filter(g=>p.store[g]||p.terms[g]||inputs.includes(g)||ui.ruled===g)
   const more=traded.filter(g=>!shown.includes(g))
   const cmd=(g,rule)=>`data-cmd='${JSON.stringify({type:'terms',port:p.id,good:g,...rule})}'`
@@ -385,7 +427,7 @@ function rules(k,p) {
     return `<article class="rule"><span>${pic(g)}<b>${t('good.'+g)}</b> <small>${p.store[g]}</small></span><span class="seg">${['leave','stock','sell'].map(mode=>`<button id="rule-${g}-${mode}" ${cmd(g,{mode,...(mode==='leave'?{}:r?.mode===mode?{keep:r.keep,price:r.price}:fresh[mode])})}${press((r?.mode??'leave')===mode)}>${t('rule.'+mode)}</button>`).join('')}</span>${r?`<div>${dial('keep',10,400)}${dial('price',step,9999)}<small class="hint">${t(r.mode==='stock'?'buy':'sell')} ${r.mode==='stock'?buyAt(p,g):sellAt(p,g)}</small></div>`:''}</article>`
   }).join('')}${more.length?`<label class="row"><span>${t('ruleAdd')}</span>${k.pick('ruled',[['','·'],...more.map(g=>[g,t('good.'+g)])],t('ruleAdd'),'')}</label>`:''}`
 }
-const sign=type=>({berth:'fleet',warehouse:'hold',market:'stall',curing:'fish',saltpans:'salt',press:'wine',weaving:'cloth',glassworks:'glass',ropeyard:'rope',homes:'home'})[type]??type
+const sign=type=>({berth:'fleet',warehouse:'hold',market:'stall',curing:'fish',saltpans:'salt',press:'wine',weaving:'cloth',glassworks:'glass',ropeyard:'rope',homes:'home',sawmill:'timber',tarworks:'pitch',foundry:'iron',smithy:'tools',powdermill:'powder',oilmill:'oil',sugarmill:'sugar',kiln:'porcelain',silkhouse:'silk'})[type]??type
 // What a house thinks of the captain, in one word and one cause.
 const regard=(w,t,id)=>`${t('regard.'+mood(w,id),{name:t('company.'+id)})}${w.regard[id].why?` · ${t('because.'+w.regard[id].why,words(t,w.regard[id].data))}`:''}`
 const plan=(w,t,id)=>t('plan.'+w.plans[id].kind,{port:w.plans[id].port?t('port.'+w.plans[id].port):''})

@@ -399,3 +399,20 @@ The owner found the averaged picture blurred and named `art/paint/houses.png` as
 - **Trees by region.** Lübeck and Quanzhou no longer grow olives.
 - **Light**: the sun stands more in front, so walls are cream instead of grey. Halos of lamps are no longer cut in a straight line by a tree.
 - Open: cost on a real graphics processor or a phone is unmeasured. A courtyard house, distant foreign houses and the great sights are still plainer than the painting.
+
+## A town at work, and people in its streets
+
+The owner asked for production, chains, workers and housing that play better than in Patrician III, and then for people whose growth can be watched. Rules are in [a town at work](town-works.md), the streets in [quay life](quay-life.md). Migration between towns is left out on purpose.
+
+- **People count.** Laborers, craftsmen and merchants are numbers that add up to the residents. Works ask for one calling, so an old port runs short of hands at the fourth or fifth workshop.
+- **Homes are raised in place**, from cottages to craftsmen's and merchants' houses, and pay rent by comfort and by who fills them.
+- **Fourteen workshops in place of five**, and one new good, tools, at the end of timber, iron and tools. A work beside its supplier yields 10% more. A test runs that chain in one port without the captain.
+- **Said before paid.** The works panel has three pages, and each workshop shows what it would earn in a week. A test holds that figure to within a fifth of what the first weeks bring.
+- **Balance.** Five unattended years in every port stay between half and 1.43 times the opening population, with a median of 0.97, the same shape as under the old rules.
+- **Streets.** Six to 48 walkers come out of doors, take stairs and lanes to the market, the well, the quay, the church, a workshop or a friend, and go home through a door. `test/streets.test.mjs` follows 450 seconds of a town and fails if anyone appears, vanishes or jumps in the open. It also finds a way between sampled doors in every port.
+- **Growth.** A week that brought people sends families along the quay with their bundles. A new house rises course by course within its poles for twenty seconds. The captain's works show the share that is built.
+- **Found by looking.** The first poles were a cage taller than the house. Walkers crossed the church steps and passed through the men who talk in the square. All three were changed and seen again in Zara. Danzig by day and Quanzhou at night were inspected as well.
+- **Cost.** A first visit is 742 to 780 KB. Spanish and English passed the limit of 790 KB at first. Three workshops that no Adriatic port has now load with the far regions, and the picture sheet is packed a little tighter. The triangle limit of a port rose from 285,000 to 310,000 for the walkers.
+- Open: nobody but the builder has played these rules yet. Whether they are more fun than Patrician III is for players to say.
+- **Late-game player, first notes.** The number of days beside a good, stores and how standing rises were not explained. The market's first column, the fleet panel and the note on strangers' dues now say it. The notice about cargo says when the ship can sail.
+- **Gowns.** The hem followed the thighs alone, so a walking woman seemed to bend backward. It now follows the shins below the knee, and a test keeps it over the feet.

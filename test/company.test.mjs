@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {start,step,advance} from '../sim/region/world.mjs'
 import {GOOD_IDS,BUILDINGS} from '../sim/region/data.mjs'
 import {portOf,flagship,newShip,storeRoom,removeShip,shipValue,creditLimit} from '../sim/region/core.mjs'
-import {manned,posts} from '../sim/region/market.mjs'
+import {manned,posts,hands} from '../sim/region/market.mjs'
 import {createBattle,tick} from '../sim/region/battle.mjs'
 import {carriage,missing,sharePrice,buyBack,bondMost,RENT} from '../sim/region/partners.mjs'
 
@@ -47,7 +47,7 @@ test('townspeople buy half of what earns, are paid half, and man it first',()=>{
   const price=sharePrice(b),cash=w.companies.you.cash; assert.equal(price,360)
   w=ok(w,{type:'share',port:'comisa',lot:41,on:true}); assert.equal(w.companies.you.cash,cash+price)
   const q=portOf(w,'comisa'),[a,s]=q.works
-  assert.ok(posts(q)>q.pop*.25); assert.ok(manned(q,s)>manned(q,a)); assert.ok(Math.abs(manned(q,s)*18+manned(q,a)*18-Math.min(36,Math.floor(q.pop*.25)))<1e-9)
+  assert.ok(posts(q)>hands(q,'poor')); assert.ok(manned(q,s)>manned(q,a)); assert.ok(Math.abs(manned(q,s)*18+manned(q,a)*18-Math.min(36,hands(q,'poor')))<1e-9)
   refused(w,{type:'share',port:'comisa',lot:41,on:true},'shared'); refused(w,{type:'raze',port:'comisa',lot:41},'shared')
   assert.ok(buyBack(s)>price)
   const alone=structuredClone(w); portOf(alone,'comisa').works.shift()

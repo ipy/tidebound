@@ -81,7 +81,7 @@ export function wagon(k,x,y,z,yaw=0,{coat=0x8a5230,load='sacks'}={}) {
 const SHIPPED={grain:['sack',0xe2cfa4],salt:['sack',0xf4f0e6],sugar:['sack',0xe9dcc4],pepper:['sack',0xa98a66],cloves:['sack',0xb08a5c],
   wine:['cask'],fish:['cask'],pitch:['cask',0x3a2c24],powder:['cask',0x9c5a3c],oil:['jar',0xb56a42],
   wool:['bale',0xefe6d2],cotton:['bale',0xf6f1e4],cloth:['bale',0xb5574a],silk:['bale',0xc9486a],hides:['bale',0xa9744a],furs:['bale',0x86583a],
-  timber:['log',0x9a6f45],iron:['bar',0x5c6469],silver:['bar',0xc9d0d2],glass:['crate'],porcelain:['crate'],ivory:['crate'],wax:['crate']}
+  timber:['log',0x9a6f45],iron:['bar',0x5c6469],silver:['bar',0xc9d0d2],glass:['crate'],tools:['crate'],porcelain:['crate'],ivory:['crate'],wax:['crate']}
 export function freight(s,good,x,y,z) {
   const [kind,paint]=SHIPPED[good]
   if(kind==='sack') for(let j=0,n=5;j<3;j++,n--) for(let i=0;i<n;i++) sack(s,x+(i-(n-1)/2)*.27,y+j*.15,z+.1+(i%2)*.05,paint)

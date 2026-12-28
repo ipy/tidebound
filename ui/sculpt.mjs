@@ -28,6 +28,8 @@ export function sculptor(k,{coarse=false}={}) {
   function opening(o,right,s,paint,skin) {
     const n=cross(right,[0,1,0]),{x,y,w,h,deep=.16,face,lit=false,arch=0,trim=CREAM,sill=true,lintel=true,jambs=false,shutters=null,box:flowers=false,glow=lit}=s
     const p=(u,v,d=0)=>add(add([o[0],o[1]+v,o[2]],right,u),n,d)
+    // A way in at street level, for people to use.
+    if(right[0]===1&&h>=1&&y<.5) k.doors.push(p(x+w/2,y,.1))
     const spring=h-arch*w/2,head=t=>arch?spring+Math.sqrt(Math.max(0,1-(2*t-1)**2))*w/2*arch*(s.point?1+.35*(1-Math.abs(2*t-1)):1):h,top=arch?head(.5):h,STEPS=arch?10:1
     if(face&&glow) k.lights.push(p(x+w/2,y+top/2,.03))
     if(face&&s.bare&&arch) {

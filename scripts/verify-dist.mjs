@@ -4,6 +4,7 @@ import {gzipSync} from 'node:zlib'
 import {portraitIds,MEETINGS,SIGHTS} from '../ui/faces.mjs'
 import {porters,shift} from '../ui/porters.mjs'
 import {crowd} from '../ui/figures.mjs'
+import {FOLK} from '../ui/streets.mjs'
 import {district} from '../ui/paint.mjs'
 import {town,reachAbroad,sketch,spotOf,precinct} from '../ui/town.mjs'
 import {designs,house} from '../ui/dwellings.mjs'
@@ -12,7 +13,7 @@ import {sculptor} from '../ui/sculpt.mjs'
 import {SIDE,NEAR,LAYER} from '../ui/skins.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
-import {PORT_IDS,HULLS,BUILDINGS} from '../sim/region/data.mjs'
+import {PORT_IDS,PORTS,HULLS,BUILDINGS,COMMON_WORKS} from '../sim/region/data.mjs'
 import {OPENING,RESERVED,CELLS,cell} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
@@ -115,11 +116,14 @@ for(const port of ['quanzhou','zara','hirado']) for(const type of ['homes','ware
   const lot=OPENING[port].houses[0],built=town(port,{works:[{type,lot,done:true}]}).terrain.find(m=>m.name==='cell'+lot)
   assert.deepEqual(sketch(port,type,lot).geometry.attributes.position.array,built.geometry.attributes.position.array)
 }
+// The townspeople who walk about, all of them at once.
+const streets=triangles(crowd(FOLK.map(({role})=>({role,coast:'west'})),23,{coarse:.48}))
 for (const port of PORT_IDS) {
-  const kinds=Object.keys(BUILDINGS).filter(b=>b!=='berth')
+  // Whatever this port allows, with a row of every rank.
+  const kinds=[...Object.keys(BUILDINGS).filter(b=>b!=='berth'&&(COMMON_WORKS.includes(b)||PORTS[port].yards.includes(b))),'homes','homes'],rank=(type,n)=>type==='homes'&&n>=kinds.length-2?n-kinds.length+3:0
   const cells=[...Array(CELLS).keys()].filter(i=>!RESERVED.has(i)&&!OPENING[port].steps.includes(i))
   for(const done of [true,false]) {
-    const works=kinds.map((type,n)=>({type,lot:cells[n*5%cells.length],done,share:.5}))
+    const works=kinds.map((type,n)=>({type,rank:rank(type,n),lot:cells[n*5%cells.length],done,share:.5}))
     const {terrain,houses,anchors,folk,coast}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
     const batches=district(anchors)
     terrain.forEach(skins)
@@ -147,7 +151,7 @@ for (const port of PORT_IDS) {
     }
     if(done) {
       layouts.add(JSON.stringify(anchors.map(a=>[a.kind,Math.round(a.x),Math.round(a.z)])))
-      const people=triangles(crowd(folk.map(p=>({...p,coast})),3))
+      const people=triangles(crowd(folk.map(p=>({...p,coast})),3))+streets
       const solid=people+terrain.reduce((n,m)=>n+count(m),precincts[port]??0),lived=houses.reduce((n,m)=>n+triangles(m)*m.count,0)
       most=Math.max(most,solid+lived)
       console.log(port,solid,'+',lived,'solid triangles and',anchors.length,'painted trees and rocks')
@@ -157,6 +161,6 @@ for (const port of PORT_IDS) {
 const crewCost=porters('west',3,.77,shift()).meshes.filter(m=>m.name!=='shadows').reduce((n,m)=>n+triangles(m)*(m.isInstancedMesh?m.count:1),0)
 most+=crewCost
 console.log('fullest port',most,'triangles including',crewCost,'for the busiest crew')
-assert.ok(most<=285000,'too many triangles in a port')
+assert.ok(most<=310000,'too many triangles in a port')
 assert.equal(layouts.size,PORT_IDS.length,'each port has its own layout')
 console.log(Object.keys(HULLS).map(h=>`${h} ${count(vessel(h,0xffffff))}`).join(', '),'triangles, pier',count(pier()))

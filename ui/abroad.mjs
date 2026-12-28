@@ -17,6 +17,7 @@ export const STYLES=withFounded({
 },id=>SHORES[id].slice(0,3))
 STYLES.hirado[0]='machiya'; STYLES.elmina[0]='clay'; STYLES.mozambique[0]='coral'
 export {HOMES,DESIGNS,barn} from './homes.mjs'
+export {CRAFTS} from './works-far.mjs'
 export function palm({pole,tri},x,y,z,h,random) {
   const lean=(random()-.5)*.9,mid=[x+lean*.35,y+h*.55,z],top=[x+lean,y+h,z],turn=random()*2
   pole([x,y,z],mid,.13,0x8a6a46,.1,6); pole(mid,top,.1,0x9a7850,.075,6)

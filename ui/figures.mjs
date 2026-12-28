@@ -33,8 +33,9 @@ const OVER=[0x4d3b30,0x3d4848,0x63322d,0x3b4759,0x56503a]
 export const coastOf=style=>COAST[style]??'west'
 
 // One skin for many figures. Every ring or ball names the bones it hangs from.
-function tailor({coarse=false}={}) {
-  const few=n=>coarse?Math.max(5,Math.round(n*.62)):n
+// coarse is the share of the facets that is kept for people seen from afar, or 0 for all of them.
+function tailor({coarse=0}={}) {
+  const few=n=>coarse?Math.max(4,Math.round(n*coarse)):n
   const position=[],normal=[],color=[],skin=[],skinIndex=[],skinWeight=[],palette=new Map()
   const dye=c=>{ if(!palette.has(c)) { const {r,g,b}=new T.Color(c); palette.set(c,[r,g,b]) } return palette.get(c) }
   let first=0
@@ -81,6 +82,8 @@ const OPEN=[.5,Math.PI*2-.5],FRONT=[-.95,.95]
 const ring=(x,y,z,rx,rz,...bones)=>({at:[x,y,z],rx,rz,bones:bones.map(b=>Array.isArray(b)?b:[b,1])})
 const shaded=(r,shade)=>({...r,shade})
 const B=BONE
+// Which bones long cloth follows at a height: the hips, then both thighs, and below the knee both shins, so that the hem stays over the feet.
+const share=y=>{ const w=clamp((.62-y)/.2)/2,low=clamp((.42-y)/.2); return low>0?[[B.thighR,(1-low)/2],[B.thighL,(1-low)/2],[B.shinR,low/2],[B.shinL,low/2]]:[[B.pelvis,1-2*w],[B.thighR,w],[B.thighL,w]] }
 // role: hand, merchant, woman, keeper, driver, fisher or soldier. livery: coat and sash of a company.
 export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
   const look=LOOKS[coast],pick=list=>list[Math.floor(random()*list.length)],fine=role==='merchant',woman=role==='woman'
@@ -90,7 +93,7 @@ export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
   sleeve([ring(0,1.115,0,.035,.04,B.chest),ring(0,1.095,0,.06,.085,B.chest),ring(0,1.055,0,.082,.14,B.chest),ring(.004,.97,0,.094,.145,B.chest),ring(.006,.86,0,.088,.125,B.chest),ring(.004,.76,0,.082,.115,[B.chest,.5],[B.pelvis,.5]),shaded(ring(.004,.59,0,.122,.158,[B.pelvis,.6],[B.thighR,.2],[B.thighL,.2]),.86)],upper,10)
   sleeve([ring(.003,.79,0,.092,.127,[B.chest,.5],[B.pelvis,.5]),ring(.003,.735,0,.093,.127,B.pelvis)],sash,10)
   if(!nude&&(role==='driver'||role==='hand'&&(coast==='west'||random()<.4))) sleeve([ring(0,1.066,0,.092,.135,B.chest),ring(.004,.97,0,.107,.159,B.chest),shaded(ring(.004,.79,0,.106,.144,B.chest),.9)],pick(look.coat),10,{arc:OPEN})
-  if(role==='keeper'||woman&&coast==='west') sleeve([ring(.006,role==='keeper'?.95:.75,0,.1,.13,B.chest),ring(.012,.68,0,.128,.15,[B.chest,.5],[B.pelvis,.5]),shaded(ring(.03,.3,0,.18,.17,[B.pelvis,.6],[B.thighR,.2],[B.thighL,.2]),.88)],LINEN,6,{arc:FRONT})
+  if(role==='keeper'||woman&&coast==='west') sleeve([ring(.006,role==='keeper'?.95:.75,0,.1,.13,B.chest),ring(.012,.66,0,woman?.158:.128,.155,[B.chest,.3],[B.pelvis,.7]),ring(.012,.5,0,woman?.176:.15,.164,...share(.5)),shaded(ring(.012,.29,0,woman?.192:.17,.17,...share(.29)),.88)],LINEN,6,{arc:FRONT})
   // Neck, head, hair and hat.
   sleeve([ring(.008,1.15,0,.036,.036,B.head),ring(.002,1.085,0,.04,.042,B.chest)],flesh,7)
   ball([.014,1.205,0],[.071,.087,.064],B.head,flesh,{n:9,m:6})
@@ -124,12 +127,12 @@ export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
     sleeve([ring(0,.36,hz,.038,.036,[thigh,.35],[shin,.65]),ring(-.008,.27,hz,.042,.038,shin),ring(-.002,.13,hz,.027,.026,shin),ring(0,.045,hz,.026,.026,[shin,.5],[foot,.5])],hose,7)
     ball([.034,.026,hz],[.078,.03,.035],foot,bare&&!fine?flesh:0x4a3124,{n:7,m:3})
   }
-  // Long cloth follows both legs. A wrap ends at the knee, a gown at the ankle.
+  // A wrap ends at the knee, a gown at the ankle.
   if(long||look.legs==='wrap') {
-    const hem=long?.08:.33,flare=woman?1.35:1,share=(y,side)=>{ const w=clamp((.62-y)/.4)*.42; return [[B.pelvis,1-2*w],[B.thighR,w+w*.55*side],[B.thighL,w-w*.55*side]] }
+    const hem=long?.08:.33,flare=woman?1.35:1
     const level=(y,rx,rz,shade=1)=>({y,rx:rx*flare,rz:rz*flare,shade})
     const rows=[level(.76,.09/flare,.122/flare),level(.66,.11,.14),level(.5,.122,.15),level((.5+hem)/2,.132,.16,.95),level(hem+.05,.142,.17,.9)]
-    const cloth=(rows,paint,n,more)=>sleeve(rows.map(r=>({at:[0,r.y,0],rx:r.rx,rz:r.rz,shade:r.shade,bones:share(r.y,0)})),paint,n,more)
+    const cloth=(rows,paint,n,more)=>sleeve(rows.map(r=>({at:[0,r.y,0],rx:r.rx,rz:r.rz,shade:r.shade,bones:share(r.y)})),paint,n,more)
     const trim=pick([0xc9a04c,LINEN,0x6f4a2f])
     cloth(rows,lower,18,{pleats:.06}); cloth([rows[4],level(hem,.146,.174,.85),level(hem+.012,.11,.135,.45)],trim,14,{pleats:.05})
     // A merchant wears a coat over it, open in front.
@@ -190,8 +193,8 @@ function set(bones,i,{x,y,z,yaw=0,size=1},pose) {
   return j
 }
 // All the figures of one place as a single skinned mesh. set(i,at,pose) places one of them.
-export function crowd(people,seed=5) {
-  const make=tailor(),random=randomSource(seed)
+export function crowd(people,seed=5,cut) {
+  const make=tailor(cut),random=randomSource(seed)
   // Neighbors never wear the same color.
   const start=Math.floor(random()*4); people.forEach((p,i)=>dress(make,p,random,start+i))
   const bones=Array.from({length:people.length*BONES},()=>{ const b=new T.Bone(); b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false; return b })
@@ -203,7 +206,7 @@ export function crowd(people,seed=5) {
 }
 // One man cast in a pose, for many copies.
 export function cast(person,pose,seed=5) {
-  const make=tailor({coarse:true}); dress(make,person,randomSource(seed))
+  const make=tailor({coarse:.62}); dress(make,person,randomSource(seed))
   const geometry=make.geometry(),still=new T.SkinnedMesh(geometry),bones=Array.from({length:BONES},()=>new T.Bone()); still.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
   const body=set(bones,0,{x:0,y:0,z:0},pose),p=geometry.attributes.position,n=geometry.attributes.normal,{skinIndex:who,skinWeight:how}=geometry.attributes,v=new T.Vector3(),at=new T.Vector3(),up=new T.Vector3()
   for(let i=0;i<p.count;i++) {
@@ -216,8 +219,15 @@ export function cast(person,pose,seed=5) {
 }
 export const world=({x,y,z,yaw=0},v)=>{ const [a,b,c]=turnY(v,yaw); return [x+a,y+b,z+c] }
 
-const slow=(t,every,share,at=0)=>{ const u=((t+at)%every)/every/share; return u<1?Math.sin(Math.PI*u)**2:0 }
+const smoother=t=>t*t*(3-2*t),slow=(t,every,share,at=0)=>{ const u=((t+at)%every)/every/share; return u<1?Math.sin(Math.PI*u)**2:0 }
 const STAND=[{f:.02,out:.012},{f:-.035,out:.02}]
+// A steady walk. u counts whole rounds of two paces, each pace long. A foot stays on its stone for half of the round and is carried forward in the other half.
+const ease=u=>u*u*(3-2*u)
+const footing=(u,pace)=>{ u=(u%1+1)%1; if(u<.5) return {f:pace*(.5-u*2),up:0,tip:u<.08?.22:0}; const w=u*2-1; return {f:pace*(ease(w)-.5),up:.085*Math.sin(Math.PI*w),tip:.45*w-.25} }
+export function gait(u,pace=.42) {
+  const feet=[footing(u,pace),footing(u+.5,pace)],wide=Math.abs(feet[0].f-feet[1].f)/2,swing=(feet[1].f-feet[0].f)/pace
+  return {drop:.014+.62*(.64-Math.sqrt(.41-wide*wide)),twist:.05*swing,hips:-.08*swing,feet,swing}
+}
 // Small movements of people who stay where they are.
 export const IDLE={
   talk(t) { const say=slow(t,7,.62),beat=Math.sin(t*3.1)*say; return {drop:.012,sway:.018*Math.sin(t*.5),lean:.03+.02*say,twist:.06*Math.sin(t*.4),nod:.05+.05*beat,feet:STAND,hands:[[.22+.05*beat,.86+.12*say+.03*beat,.2],{swing:.05,bend:.35}]} },
@@ -225,5 +235,6 @@ export const IDLE={
   sell(t) { const give=slow(t,5.5,.55); return {drop:.01,lean:.1+.16*give,nod:.08,look:.25*Math.sin(t*.45),feet:STAND,hands:[[.24+.12*give,.84+.03*give,.13-.06*give],[.22,.82,-.16]]} },
   browse(t) { const point=slow(t,8,.4,2); return {drop:.012,sway:.015*Math.sin(t*.42),lean:.07+.06*point,nod:.16,look:.2*Math.sin(t*.31),feet:STAND,hands:[{swing:.03,bend:.5},[.16+.18*point,.8+.04*point,-.13+.05*point]]} },
   lead(t) { return {drop:.012,lean:.01,look:.3*Math.sin(t*.27),nod:.03,sway:.014*Math.sin(t*.44),feet:STAND,hands:[[.13,.92,.24],{swing:-.02,bend:.3}]} },
+  toil(t) { const u=(t*.55)%1,blow=u<.6?smoother(u/.6):1-smoother((u-.6)/.4); return {drop:.04,lean:.12+.22*(1-blow),twist:.14*blow,nod:.12,feet:[{f:.12,out:.03},{f:-.1,out:.03}],hands:[[.24+.06*(1-blow),.74+.42*blow,.1],[.24,.72+.3*blow,.02]]} },
   mend(t) { const pull=Math.sin(t*1.3); return {drop:.4,shift:-.06,lean:.22,nod:.3,feet:[{f:.27,out:.03},{f:.3,out:.02}],hands:[[.25+.03*pull,.62+.06*pull,.08],[.26,.6-.02*pull,-.07]]} }
 }

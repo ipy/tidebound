@@ -1,7 +1,7 @@
 // Other people's coin, holds and hands: carriers to a site, shares, rooms to let and loans on a ship. See docs/company.md.
 import {PORTS,PORT_IDS,GOOD_IDS,trades,BUILDINGS} from './data.mjs'
 import {MOUTH,route} from './nav.mjs'
-import {buyAt,sellAt} from './market.mjs'
+import {buyAt,sellAt,rentOf} from './market.mjs'
 import {cordoned} from './coastal.mjs'
 import {need,note,portOf,shipOf,shipValue,stand,quote,built,storeCap,storeOf,visible} from './core.mjs'
 
@@ -89,6 +89,7 @@ export function partnersWeek(w,p) {
     c.cash-=paid; c.arrears+=part-paid
     stand(w,p.id,.25)
   }
+  for(const b of p.works) if(b.type==='homes'&&(b.done||b.rank)) { const rent=rentOf(p,b); c.cash+=rent; b.net=rent }
   if(!p.let.want&&!p.let.held) return
   const rent=Math.round(p.let.held*RENT),store=p.works.find(b=>b.done&&b.type==='warehouse')
   c.cash+=rent; if(store) store.run=(store.run||0)+rent

@@ -4,9 +4,10 @@ import {lightPositions} from './kit.mjs'
 import {reef} from './relief.mjs'
 import {porters,shift,stockBook} from './porters.mjs'
 import {crowd,IDLE} from './figures.mjs'
+import {bustleOf,townsfolk} from './streets.mjs'
 import {paintedMeshes} from './paint.mjs'
 import {quarter} from './center.mjs'
-import {TOWERS,town,precinct,sketch,cellAt,spotOf} from './town.mjs'
+import {TOWERS,town,building,precinct,sketch,cellAt,spotOf} from './town.mjs'
 import {CELLS,COLS,ROWS,RESERVED,rowOf,OPENING} from '../sim/region/ground.mjs'
 import {vessel,pier} from './ship.mjs'
 import {daylight} from './stage.mjs'
@@ -203,7 +204,16 @@ export function createHarbor({renderer,ink,still},art) {
   scene.add(lamps)
   const cityPort=()=>cityKey?JSON.parse(cityKey)[0]:''
   const stageStock=stockBook()
-  let customs='west', fleet=[], city=[], people=[], folk=null, hands=null, crew, quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
+  // Houses begun while the captain looks, and buildings shown only as far as they have come.
+  const RAISE=20
+  let walkers=null,begun=[],settled='',shadeDue=0
+  const streets=bustleOf()
+  function show(mesh,share) {
+    const {from,to}=mesh.userData.grow
+    mesh.material.clippingPlanes??=[new T.Plane(new T.Vector3(0,-1,0),0)]; mesh.material.clipShadows=true
+    mesh.material.clippingPlanes[0].constant=from+(to-from)*share
+  }
+  let clock=12, lived=[], customs='west', fleet=[], city=[], people=[], folk=null, hands=null, crew, quayTime=0, cityKey='', fleetKey='', planKey='', ghostKey='', placing=false, fighting=false, selection='', hour=12, busy=true
   function drop(items) {
     for(const item of items) { scene.remove(item); item.geometry?.dispose(); item.material?.dispose(); item.dispose?.() }
   }
@@ -213,15 +223,23 @@ export function createHarbor({renderer,ink,still},art) {
     if(mesh.material.emissive&&!mesh.material.userData.foliage) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) { const d=daylight(hour),k=mesh.material.userData.foliage?1-.5*d.night:1; mesh.material.color.setRGB(...d.tint.map((v,i)=>v*k*(lit?[1.2,1.1,.84][i]:1))) }
   }
-  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[],flag=''}) {
-    const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.lot,b.done,b.done?0:Math.round(b.share*6)])])
+  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,folk:census=null,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[],flag=''}) {
+    const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.rank??0,b.lot,b.done,b.done?0:Math.round(b.share*10)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
       drop([...city,...people])
-      const {terrain,houses:built,anchors,folk:standing,coast:custom}=town(port,{houses,steps,bustle,works})
+      // A new house in a town already on view is built before the captain's eyes. One day of the game may add several.
+      const fresh=moved||laying||still.matches?[]:houses.filter(i=>!lived.includes(i)&&!works.some(b=>b.lot===i))
+      begun=begun.filter(b=>!moved&&houses.includes(b.lot)&&b.age<RAISE).concat(fresh.map((lot,n)=>({lot,age:-n*1.5})))
+      if(!laying) lived=houses
+      const {terrain,houses:built,anchors,folk:standing,coast:custom,...ways}=town(port,{houses,steps,bustle,works,begun:begun.map(b=>b.lot)})
+      for(const b of begun) { b.meshes=building(port,b.lot); for(const m of b.meshes) show(m,Math.max(0,b.age/RAISE)) }
+      for(const m of terrain) if(m.userData.grow) show(m,m.userData.grow.share)
+      streets.settle({...ways,steps:ways.flights,pop:census?.pop??0,pulse:census?.pulse},moved); if(moved) { settled=''; streets.fill(now) }
+      for(const b of fresh) streets.welcome(1,true,b)
       coast.draw(anchors)
-      city=[...terrain,...built,...paintedMeshes(anchors,art)]
+      city=[...terrain,...built,...begun.flatMap(b=>b.meshes),...paintedMeshes(anchors,art)]
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
       if(moved) crew=shift()
       customs=custom
@@ -229,8 +247,9 @@ export function createHarbor({renderer,ink,still},art) {
       mesh.castShadow=true
       folk=t=>standing.forEach((p,i)=>mesh.userData.set(i,p,IDLE[p.act](t+i*2.7)))
       hands=porters(custom,bustle,.77,crew)
-      people=[mesh,...hands.meshes]
-      folk(quayTime); hands.pose(quayTime); hands.tone(daylight(hour))
+      walkers=townsfolk(custom,streets)
+      people=[mesh,...hands.meshes,...walkers.meshes]
+      folk(quayTime); hands.pose(quayTime); walkers.pose(quayTime); hands.tone(daylight(hour)); walkers.tone(daylight(hour))
       scene.add(...city,...people)
       const lights=lightPositions([...terrain,...built])
       if(towers&&TOWERS.has(port)) lights.push(precinct.x+towers.gate(port)-.42,precinct.y+.97,precinct.z+1.26)
@@ -272,6 +291,12 @@ export function createHarbor({renderer,ink,still},art) {
     if(Boolean(fight)!==fighting) { fighting=Boolean(fight); fade(); fighting?watch(fight):home() }
     field.update(fight,{steps,works},squad,flag==='ottoman'?'levant':customs)
     crew.observe(berths,now,bustle,stageStock(port,now,stock))
+    // Each week's gain or loss is seen once: families who come along the street, or leave by it.
+    if(census) {
+      clock=now; streets.count(census)
+      const week=port+Math.floor(now/168)
+      if(settled!==week&&census.came) { settled=week; streets.welcome(Math.min(3,Math.ceil(Math.abs(census.came)/25)),census.came>0) }
+    }
     for(const p of people) p.visible=!fighting
     selection=select??''
     for(const mesh of [...city,...Object.values(docks)]) if(mesh.name!=='shadows') tone(mesh)
@@ -287,7 +312,7 @@ export function createHarbor({renderer,ink,still},art) {
     scene.background.setRGB(.61*d.tint[0],.776*d.tint[1],.757*d.tint[2])
     sea.material.uniforms.night.value=lamps.material.uniforms.night.value=dusk.value=d.night
     for(const mesh of city) if(mesh.name!=='shadows') tone(mesh)
-    hands?.tone(d)
+    hands?.tone(d); walkers?.tone(d)
     dirty=true
   }
 
@@ -388,6 +413,18 @@ export function createHarbor({renderer,ink,still},art) {
     }
     return ['town','shore',''].includes(name)?null:name
   }
+  // Everyone and everything that moves by itself ashore.
+  function live(dt) {
+    quayTime+=dt
+    crew.advance(dt); streets.advance(dt,clock)
+    folk(quayTime); hands.pose(quayTime); walkers.pose(quayTime)
+    // Houses rise course by course. The shadows follow a few times a second at most.
+    const active=begun.filter(b=>b.meshes[1].material.clippingPlanes)
+    if(active.length) {
+      for(const b of active) { b.age+=dt; const share=Math.max(0,b.age/RAISE); for(const m of b.meshes) show(m,share); if(share>=1) { b.meshes[1].material.clippingPlanes=null; b.meshes[1].material.needsUpdate=true; b.meshes[0].visible=false; shadeDue=0 } }
+      if((shadeDue-=dt)<=0) { shadeDue=.7; shaded() }
+    }
+  }
   function frame(t,dt) {
     sea.material.uniforms.time.value=t
     for(const [i,s] of fleet.entries()) {
@@ -396,18 +433,14 @@ export function createHarbor({renderer,ink,still},art) {
       if(s.position.z>5) s.rotation.y=s.userData.turn+.07*Math.sin(t*.21+i)
     }
     if(field.on()) chase(dt)
-    if(busy&&!still.matches&&!fighting&&Number.isFinite(dt)&&dt>0) {
-      quayTime+=dt
-      crew.advance(dt)
-      folk(quayTime); hands.pose(quayTime)
-    }
+    if(busy&&!still.matches&&!fighting&&Number.isFinite(dt)&&dt>0) live(dt)
     if(dirty) {
       // Reflect the eye below sea level. Flip vertical sampling in the shader.
       mirror.copy(camera)
       mirror.position.y*=-1
       mirror.lookAt(center)
       sea.visible=lamps.visible=false
-      const moving=[...hands?.meshes??[]],ashore=field.ground.visible; field.ground.visible=false; for(const m of moving) m.visible=false
+      const moving=[...hands?.meshes??[],...walkers?.meshes??[]],ashore=field.ground.visible; field.ground.visible=false; for(const m of moving) m.visible=false
       const bg=scene.background
       scene.background=null
       renderer.setClearColor(0,0)
@@ -431,12 +464,12 @@ export function createHarbor({renderer,ink,still},art) {
     else center.set(x+9,0,z-4)
     aim()
   }
-  const show=i=>{ const {x,z}=spotOf(i); focus(x,z) }
+  const visit=i=>{ const {x,z}=spotOf(i); focus(x,z) }
   // Moves the view only when a plot chosen by key lies outside it.
   function keep(i) {
     const {x,y,z}=spotOf(i),p=new T.Vector3(x,y,z).project(camera),[low,most]=tall()?[.27,.6]:[-.3,.7]
     if(Math.abs(p.x)<.9&&p.y<most&&p.y>low) return
     tall()?above(x,z):center.set(x,0,z+4); aim()
   }
-  return {update,light,home,seen:()=>seen,zoom:zoomBy,pan,pick,frame,resize,focus,show,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on }}
+  return {update,light,home,live,seen:()=>seen,zoom:zoomBy,pan,pick,frame,resize,focus,show:visit,keep,spot:i=>field.screen(i,camera),enter:shaded,work:on=>{ busy=on }}
 }

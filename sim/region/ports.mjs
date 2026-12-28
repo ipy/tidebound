@@ -230,6 +230,28 @@ for(const [id,list] of Object.entries({venice:'greatgalley galley',ragusa:'tarta
 // Yards east of the Cape and south of the Sahara never built Adriatic traders.
 for(const id of ['hormuz','calicut','masulipatam','bantam','quanzhou','nanjing','hirado','manila','mozambique']) PORTS[id].sells=PORTS[id].sells.filter(h=>!['brigantine','marciliana','carrack','galleon'].includes(h))
 export const PORT_IDS=Object.keys(PORTS)
+// Tools. Towns known for their smiths sell them, every other town buys them, and coasts without iron pay most.
+for(const [id,n] of Object.entries({venice:.7,genoa:.6,antwerp:1.2,london:.4,hamburg:1,lubeck:.5,barcelona:.8,bilbao:1,stockholm:.5,constantinople:.8,surat:.5,sakai:.8,guangzhou:1.4,makassar:.4})) { PORTS[id].makes.push(['tools',n*TRAFFIC,{iron:.6}]); if(!PORTS[id].makes.some(m=>m[0]==='iron')) PORTS[id].uses.iron=Math.max(PORTS[id].uses.iron??0,n*TRAFFIC) }
+export const toolsWorth=worth=>Math.max(1,Math.round((worth.iron??1)*90)/100)
+for(const id of PORT_IDS) {
+  const p=PORTS[id]
+  if(!p.makes.some(m=>m[0]==='tools')) p.uses.tools=Math.max(.05,Math.round(.32*(p.pop/10000)**.6*(['main','guinea'].includes(p.culture)?1.6:1)*100)/100)*TRAFFIC
+  p.worth={...p.worth,tools:toolsWorth(p.worth)}
+}
+// Workshops follow what a country made. Smiths also settle in any large town, and weavers where there is fibre to weave.
+const TRADES={salt:'saltpans',fish:'curing',timber:'sawmill',pitch:'tarworks',iron:'foundry',tools:'smithy',powder:'powdermill',wine:'press',oil:'oilmill',sugar:'sugarmill',cloth:'weaving',glass:'glassworks',porcelain:'kiln',silk:'silkhouse'}
+export const COTTON=new Set(['guinea','swahili','arabia','hind','malabar','siam','malay','ming','ryukyu','japan','joseon','main'])
+export function yardsFor({makes,uses,culture,pop,yards}) {
+  const made=makes.map(m=>m[0]),fibre=g=>made.includes(g)||g in uses
+  const list=new Set([...yards,...made.map(g=>TRADES[g]).filter(Boolean),...made.includes('iron')||pop>=20000?['smithy']:[]])
+  if(!made.includes('wine')) list.delete('press')
+  // Train oil is boiled on the ships.
+  if(culture==='north') list.delete('oilmill')
+  if(!fibre('wool')&&!(COTTON.has(culture)&&fibre('cotton'))) list.delete('weaving')
+  return Object.values(TRADES).filter(t=>list.has(t)).concat(list.has('ropeyard')?['ropeyard']:[])
+}
+for(const [id,type] of Object.entries({elmina:'smithy',luanda:'saltpans',cartagena:'saltpans',veracruz:'sugarmill'})) PORTS[id].yards=[...PORTS[id].yards,type]
+for(const id of PORT_IDS) PORTS[id].yards=yardsFor(PORTS[id])
 // An old village grows by other numbers than a town. Founded towns bring their own.
 PORTS.comisa.young={camp:140,roof:90,draw:320,cap:9,pace:.07}
 withFounded(PORTS,id=>founding.define(id))

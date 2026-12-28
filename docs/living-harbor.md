@@ -4,6 +4,8 @@ Purpose: make the systems already in the game act on each other, so that trade, 
 
 ## Boundary
 
+Rules on population, hands and homes were replaced by [a town at work](town-works.md). The consequences of choices below still stand.
+
 No new goods, buildings, panels, currencies or offices. Every change connects two things that already exist. A feature of another game is never a reason to add one here. The [scope filter](requirements.md#scope-filter) decides.
 
 ## What was wrong

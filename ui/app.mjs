@@ -3,7 +3,8 @@ import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/wor
 import {idle} from '../sim/region/idle.mjs'
 import {mood} from '../sim/region/houses.mjs'
 import {awaiting} from '../sim/region/story.mjs'
-import {PORTS,PORT_IDS,BUILDINGS,COMPANIES,worksAt,WRECK} from '../sim/region/data.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,HOMES,COMPANIES,worksAt,WRECK} from '../sim/region/data.mjs'
+import {pulse} from '../sim/region/market.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
 import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
@@ -36,7 +37,7 @@ const guess=()=>{
   }
   return 'en'
 }
-const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,plot:null,work:null,hover:null,ruled:'',plans:{},
+const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,desk:'town',plot:null,work:null,hover:null,ruled:'',plans:{},
   feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,shore:null,target:null,readonly:false,squad:[],
   refit:false,loan:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
@@ -321,9 +322,10 @@ function scenery() {
       requestedTowers=true
       loadTowers(precinct).then(kit=>{ towers=kit; scenery() }).catch(error=>console.error('Regional buildings',error))
     }
-    harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),berths:p.berths,stock:p.stock,now:world.hour,works:[...worksAt(p).map(b=>({type:b.type,lot:b.lot,done:b.done,share:1-b.left/Math.max(1,b.left+3)})),...trial],
+    harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),berths:p.berths,stock:p.stock,now:world.hour,works:[...worksAt(p).map(b=>({type:b.type,rank:b.rank??0,lot:b.lot,done:b.done,share:1-b.left/(b.type==='homes'?HOMES[b.rank??0]:BUILDINGS[b.type]).days})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
       fight:ashore,flag:p?.flag,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
+      folk:{pop:p.pop,pulse:pulse(p),came:p.week?.came??0},
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
     harbor.work(ui.speed>0)
     const q=Math.floor(hour*4)
@@ -582,7 +584,9 @@ game.addEventListener('click',e=>{
     if(d.set==='lang') language(d.value)
     else if(d.set==='ship') { ui.ship=ui.ship===d.value?null:d.value }
     else if(d.set==='plot') { choose(d.value); if(ui.plot!==null&&shown==='harbor') P.placing(world,ui)?/^\d/.test(ui.plot)&&harbor?.keep(Number(ui.plot)):/^\d/.test(ui.plot)?harbor?.show(Number(ui.plot)):harbor?.focus({west:-9,east:9}[ui.plot]) }
+    else if(d.set==='desk') { ui.desk=d.value; ui.plot=ui.work=null }
     else if(d.set==='work') {
+      ui.desk='build'
       ui.work=ui.work===d.value?null:d.value
       ui.hover=null
       // Ground chosen first is kept if the building can stand there.
@@ -770,5 +774,5 @@ arrived(); render()
 $('boot').remove()
 requestAnimationFrame(loop)
 if(stage) requestAnimationFrame(()=>setTimeout(()=>openSea().then(openChart),300))
-if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,stage,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
+if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,stage,harbor,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
   plot:i=>{ const [x,y]=harbor.spot(i),b=$('view').getBoundingClientRect(); return [b.left+x*b.width,b.top+y*b.height] },offing:id=>offing(world)===id}

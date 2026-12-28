@@ -4,7 +4,7 @@ Purpose: let the captain lay out a town, and let works in several ports feed eac
 
 ## Boundary
 
-Two parts, both named in the chapters above. No rents, ranks, elections, plagues or new goods. Three small civic works join the list because the chapter asks for them: steps, a well and a market. Buildings keep one facing, because the painted views have one light and one angle. Rival houses do not buy ground yet. The townspeople do.
+Two parts, both named in the chapters above. No ranks, elections or plagues. Rents, callings and further workshops came later with [a town at work](town-works.md). Three small civic works join the list because the chapter asks for them: steps, a well and a market. Buildings keep one facing, because the painted views have one light and one angle. Rival houses do not buy ground yet. The townspeople do.
 
 ## Ground
 

@@ -26,7 +26,7 @@ await page.route('http://ui.local/**',route=>{ const name=new URL(route.request(
 await page.goto('http://ui.local/index.html'); await page.addScriptTag({content:code.text})
 // With a file and names, a large sheet of those alone is written for inspection.
 const review=only[0]?.endsWith('.png'),ids=review&&only.length>1?only.slice(1):await page.evaluate(()=>window.ids),rows=Math.ceil(ids.length/COLS)
-const out=Buffer.from(await page.evaluate(a=>window.sheet(...a),review?[ids,240,6,0]:[ids,CELL,COLS,.8]),'base64')
+const out=Buffer.from(await page.evaluate(a=>window.sheet(...a),review?[ids,240,6,0]:[ids,CELL,COLS,.76]),'base64')
 await browser.close()
 if(review) writeFileSync(only[0],out)
 else {

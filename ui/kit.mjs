@@ -27,7 +27,7 @@ const hidden=([x,y,z])=>24*x+43*y+52*z<=.5&&-19*x+30*y+14*z<=.5
 // still is for things that never turn: sides hidden from both the eye and the sun are left out.
 export function kit(seed = 1,{still=false} = {}) {
   const random = randomSource(seed)
-  const lights=[],position=[],normal=[],color=[],skin=[],palette=new Map()
+  const lights=[],doors=[],position=[],normal=[],color=[],skin=[],palette=new Map()
   let swatch=null
   const pigment=c=>{
     let row=palette.get(c)
@@ -117,7 +117,7 @@ export function kit(seed = 1,{still=false} = {}) {
   function geometry() {
     const geo=new T.BufferGeometry()
     for(const [name,list,size] of [['position',position,3],['normal',normal,3],['color',color,3],['skin',skin,4]]) geo.setAttribute(name,new T.Float32BufferAttribute(list,size))
-    geo.userData.lights=lights
+    geo.userData.lights=lights; geo.userData.doors=doors
     return geo
   }
   function finish(name) {
@@ -126,7 +126,7 @@ export function kit(seed = 1,{still=false} = {}) {
     mesh.name=name
     return mesh
   }
-  return {lights,random,as,soft,tri,quad,part,box,pole,post,geometry,finish}
+  return {lights,doors,random,as,soft,tri,quad,part,box,pole,post,geometry,finish}
 }
 
 // Pigment times swatch. The second number of a face tells a repeating swatch from a single picture, and a lit window from a dark one.

@@ -39,6 +39,37 @@ A sack is always on the cart, on the pallet or in his hands, and moves without a
 
 Errands come from the port's berth times. A berth that advances asks for a few trips, at most two waiting per hand. A stocked port shows one trip on the first visit and one a day when its goods change. Otherwise he waits. Nothing here changes stock, time or saves. Movement stops during pause, reduced motion and battle.
 
+## Townspeople in the streets
+
+The number of people about is the size of the town, and what they do is what the town does. A captain who has fed and housed a town sees more people on its lanes without opening a panel.
+
+**How many.** Six to forty-eight walkers, by residents. A few carry on at night; most come out after dawn, and evening sends them home. A town that is leaving, by the [pulse](living-harbor.md), has fewer.
+
+**Errands, not laps.** A person comes out of a door, walks the lane, climbs a flight of steps if the way needs it, does something, and goes home through a door. Nobody appears or disappears in the open. The errands, by weight:
+
+| Errand | From, to | Seen |
+| --- | --- | --- |
+| Work | a house, one of the captain's workshops | in the morning, home at dusk. Only as many as the works employ |
+| Market | a house, the stall in the square | they stop, then go home with a basket |
+| Water | a house near a well, the well | home with a jar on the head |
+| Quay | a house, the crane | a sack or nothing |
+| Church, temple, mosque | a house, the head of the square | |
+| Visit | a house, another house | often two together |
+
+They keep to the lane, walk on its right side and pass each other. Gait is steady: feet stay on their stones, at one pace of a person's own, slower on steps. People stop to talk for a while where two know each other. Children are smaller and quicker, and walk with someone.
+
+**Newcomers.** When a week has brought people, some of them arrive while the captain looks: a family with bundles comes along the quay from the edge of the town, goes up to a house or a building site and moves in. People who leave go the other way. This is the town's own growth. Nobody is moved between ports.
+
+## Houses going up
+
+A house the townspeople have decided on is not switched on. Its plot is cleared, builders' poles stand up, and the house itself is drawn from the ground upward, course by course, until the roof closes and the poles come down. It takes about twenty seconds at any speed of the game, and starts when the captain can see it. The captain's own works go up the same way, as far as the days of work have come, so the building is recognizable long before it is done. A row of homes being raised keeps its house within the poles.
+
+A house that is given up simply goes, and the plot turns to meadow.
+
+## Bounds
+
+All of this is presentation. It reads the town and changes nothing in it, no stock, time or save. It stops during pause and battle, with everyone in place. With reduced motion people stand where they are and a new house is simply there. All forty-eight walkers are one jointed mesh of about 23,000 triangles, and what they carry is drawn as copies, so the street costs a handful of draw calls.
+
 ## Goods on the quay
 
 Beside the crane lie the two goods the port makes most of, so a captain sees what to buy before opening the market. Danzig stacks grain and timber, Zara salt and salt fish. `freight()` in `ui/quay.mjs` knows five ways to lie: sacks, casks, bales, jars, and logs or bars. The good colors them. Awnings are striped in the dye of their coast.

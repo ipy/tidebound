@@ -1,6 +1,7 @@
 // What a shore is good for. Pure functions of the position: the same cove gives every captain the same report.
 import {PORTS,PORT_IDS,GOODS,CULTURES,FLEETS,WORTH,TRAFFIC} from './data.mjs'
 import {SHORES,RIVERS,LATER,shoreAt} from './shores.mjs'
+import {yardsFor,toolsWorth} from './ports.mjs'
 import {MOUTH,TURN,anchorage,lee,atlas,frozen,inAdriatic} from './nav.mjs'
 import {project} from './coast.mjs'
 import {founding,isFounded} from './founded.mjs'
@@ -8,8 +9,7 @@ import {founding,isFounded} from './founded.mjs'
 export const MOST_TOWNS=12,LANDING={settlers:60,timber:30,iron:6,grain:24}
 // Loads a day from a hundred people at work on one gift of the land.
 const YIELD={grain:.36,salt:.34,fish:.3,wine:.15,oil:.11,timber:.36,iron:.1,pitch:.15,wool:.11,hides:.12,wax:.06,cloth:.045,silver:.014,sugar:.12,cotton:.12,pepper:.045,cloves:.026,ivory:.022,porcelain:.036,silk:.024,furs:.036}
-const NEEDS={grain:.032,fish:.012,salt:.012,timber:.018,iron:.008,cloth:.006}
-const WORKS={fish:'curing',salt:'saltpans',wine:'press',oil:'press',wool:'weaving',cotton:'weaving',timber:'ropeyard',pitch:'ropeyard'}
+const NEEDS={grain:.032,fish:.012,salt:.012,timber:.018,iron:.008,cloth:.006,tools:.004}
 const apart=(a,b)=>{ const d=Math.abs(a[0]-b[0]); return Math.hypot(Math.min(d,Math.abs(TURN-d)),a[1]-b[1]) }
 const nearestOf=(table,at)=>Object.keys(table).map(id=>[id,apart(at,project(table[id][0],table[id][1]))]).reduce((a,b)=>b[1]<a[1]?b:a)
 export const spacing=id=>id.startsWith('cove')?12:32
@@ -38,9 +38,10 @@ const define=id=>{
   if(!r) return undefined
   const {shore,goods,most}=r,adriatic=inAdriatic(...r.at)&&id.startsWith('cove'),sea=adriatic?'adriatic':PORTS[PORT_IDS.filter(p=>PORTS[p].sea!=='adriatic').reduce((a,b)=>apart(MOUTH[b],r.at)<apart(MOUTH[a],r.at)?b:a)].sea
   const taste=Object.fromEntries(Object.entries(CULTURES[shore.culture].uses).filter(([g])=>!(g in NEEDS)).slice(0,4).map(([g])=>[g,GOODS[g].family==='exotic'?.003:.006]))
-  return {at:r.at,flag:shore.crown??'you',pop:100,berths:1,sea,culture:shore.culture,worth:WORTH[sea],yards:[...new Set([...goods.map(g=>WORKS[g]).filter(Boolean),...r.wood?['ropeyard']:[]])],sells:r.wood>1?FLEETS[shore.culture].trade.slice(0,1):[],
+  const place={at:r.at,flag:shore.crown??'you',pop:100,berths:1,sea,culture:shore.culture,worth:{...WORTH[sea],tools:toolsWorth(WORTH[sea])},sells:r.wood>1?FLEETS[shore.culture].trade.slice(0,1):[],
     uses:Object.fromEntries(Object.entries({...NEEDS,...taste}).map(([g,n])=>[g,n*TRAFFIC])),makes:goods.map(g=>[g,YIELD[g]*TRAFFIC,g==='fish'?{salt:.12}:{}]),
     young:{camp:60,roof:Math.max(34,most/52),draw:most,cap:most*1.2/100,pace:r.pace,fields:.25+.2*(3-r.soil)}}
+  return {...place,yards:yardsFor({...place,yards:r.wood?['ropeyard']:[]})}
 }
 founding.define=define
 // Whether a town could stand here now. Returns a refusal code or null.

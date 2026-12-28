@@ -130,6 +130,11 @@ export function load(job,now) {
 
 // The sun throws a point this far for each unit of height, east and north.
 export const THROW=[19/30,-14/30]
+// A round soft spot, for the shade of people seen from afar.
+export function spot() {
+  const n=32,map=new T.DataTexture(Uint8Array.from({length:n*n*4},(_,i)=>{ const p=i>>2,d=Math.hypot(p%n-15.5,(p/n|0)-15.5)/16; return 255*smooth(Math.max(0,1-d)) }),n,n)
+  return Object.assign(map,{magFilter:T.LinearFilter,minFilter:T.LinearFilter,needsUpdate:true})
+}
 const LIMBS=6
 // Soft shade under someone who moves, too often for the shadow map. It is gone where the sun does not reach.
 function shade(count) {

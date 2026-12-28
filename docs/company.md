@@ -6,7 +6,7 @@ Contract for the open parts of [M2](commerce.md#m2-port-development), [M3](comme
 
 The company can build and sail, but only with its own coin, its own holds and its own people. This increment lets others take part, always in something the captain already owns: a site, a works, a warehouse, a ship. No new building, panel or currency.
 
-Excluded: a stock exchange, insurance policies beside the sea loan, interest markets, rent collected house by house, buildings turned by hand. A building keeps the grain of its street, because turned ones looked wrong beside the paving.
+Excluded: a stock exchange, insurance policies beside the sea loan, interest markets, buildings turned by hand. A building keeps the grain of its street, because turned ones looked wrong beside the paving.
 
 ## Carriage to a site
 

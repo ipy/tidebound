@@ -3,13 +3,13 @@ import {OPENING} from './ground.mjs'
 import {MAPMAKERS,GOOD_IDS,PORTS,CULTURES,FOUNDING,fairNow,HULLS,FLEETS,BUILDINGS,SHEETS,STORE,PASSAGES,RAIDER_WATERS,worksAt,MATES,MATE_IDS,RIVALS,COMPANIES} from './data.mjs'
 import {anyone,isSeat} from './seats.mjs'
 import {MOUTH,route,wind,knotsFor,bearing,capacity,maxHull,distance,shelter,current,RAIDER,jump,passageAt,frozen,TURN,PASSAGE_IDS,inAdriatic} from './nav.mjs'
-import {buyAt,sellAt,target,growth,USUAL} from './market.mjs'
+import {buyAt,sellAt,target,growth,folk,USUAL} from './market.mjs'
 
 export class Refusal extends Error { constructor(code) { super(code); this.code=code } }
 export const need=(ok,code)=>{ if(!ok) throw new Refusal(code) }
 export const zero=()=>Object.fromEntries(GOOD_IDS.map(g=>[g,0]))
 // A port as it stands at the opening of its story.
-export const freshPort=(id,hour=0)=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:USUAL[id],trade:0,moved:0,standing:0,fair:fairNow(PORTS[id].culture,Math.floor(hour/24)),berths:Array(PORTS[id].berths).fill(0),
+export const freshPort=(id,hour=0)=>({id,stock:zero(),rest:{},unmet:{},pop:PORTS[id].pop,supply:.8,ease:{...USUAL[id]},trade:0,moved:0,standing:0,fair:fairNow(PORTS[id].culture,Math.floor(hour/24)),berths:Array(PORTS[id].berths).fill(0),
   houses:[...OPENING[id].houses],steps:[...OPENING[id].steps],works:[],store:zero(),storeCost:zero(),terms:{},let:{want:0,held:0},brought:{},news:{},flag:PORTS[id].flag,treaty:false,held:null,levied:0,guard:{men:0,full:0}})
 // Who may raise works here: a founder, a friend of the town, or whoever holds it.
 export const mayBuild=p=>p.founder==='you'||p.id!==FOUNDING&&(p.treaty||p.flag==='you'||p.standing>=3)
@@ -32,6 +32,8 @@ export const roomIn=s=>capacity(s)-loadOf(s)
 export const storeOf=p=>GOOD_IDS.reduce((n,g)=>n+p.store[g],0)
 // Stores are private. Everything else that stands serves whoever is there.
 export const built=(p,type)=>(type==='warehouse'?p.works:worksAt(p)).some(b=>b.type===type&&b.done)
+// Rows of homes carry the name of their rank.
+export const nameOfWork=b=>b.type+(b.rank||'')
 export const storeCap=p=>STORE*p.works.filter(b=>b.done&&b.type==='warehouse').length
 export const storeRoom=p=>storeCap(p)-storeOf(p)-p.let.held
 // What a warehouse rule keeps back from captains and the market.
@@ -76,7 +78,7 @@ export function hear(w,company,id,report) {
   if(book&&(!book[id]||book[id].hour<report.hour)) book[id]=report
 }
 export function observe(w,company,p) {
-  const report={hour:w.hour,stock:{...p.stock},...p.fair?{fair:true}:{},growth:growth(p),...p.opened?{opened:[...p.opened]}:{}}
+  const report={hour:w.hour,stock:{...p.stock},...p.fair?{fair:true}:{},growth:growth(p),middle:folk(p).middle,rich:folk(p).rich,...p.opened?{opened:[...p.opened]}:{}}
   hear(w,company,p.id,report)
   p.news[p.id]=report
   // Quayside talk goes both ways, but only about the same sea.
@@ -84,7 +86,7 @@ export function observe(w,company,p) {
   for(const [id,r] of Object.entries(w.reports[company]||{})) if(PORTS[id].sea===PORTS[p.id].sea) if(!p.news[id]||p.news[id].hour<r.hour) p.news[id]=r
 }
 // The market as that report described it, usable by the ordinary quote functions.
-export const remembered=(id,report)=>({id,stock:report.stock,fair:!!report.fair,pop:Math.round(PORTS[id].pop*report.growth)})
+export const remembered=(id,report)=>({id,stock:report.stock,fair:!!report.fair,pop:Math.round(PORTS[id].pop*report.growth),middle:report.middle,rich:report.rich})
 export const visible=(w,id)=>whereabouts(w)===id||built(portOf(w,id),'warehouse')||w.ships.some(s=>s.owner==='you'&&s.port===id)
 
 // Sight from a deck, shorter in the dark. An informer tells of raiders wherever they are.

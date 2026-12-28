@@ -134,7 +134,7 @@ test('what a settled companion does for their town follows from their calling',(
     broker:(w,s,p)=>{ s.cargo.salt=12; const c=w.companies.you.cash; return -(ok(w,{type:'trade',ship:s.id,good:'salt',qty:-12}).companies.you.cash-c) },
     surveyor:(w,s,p)=>{ p.standing=50; const c=w.companies.you.cash; for(let lot=0;lot<71;lot++) { const n=step(w,{type:'build',port:p.id,work:'warehouse',lot}); if(!n.error) return c-n.companies.you.cash } throw Error('no ground') },
     scholar:(w,s)=>{ w.found.giza={hour:1,sold:false}; const n=step(w,{type:'sellFinding',site:'giza'}); return n.error?0:-(n.companies.you.cash-w.companies.you.cash) },
-    surgeon:(w,s,p)=>{ const a=p.pop; for(let d=0;d<140;d++) { p.stock=Object.fromEntries(GOOD_IDS.map(g=>[g,999])); p.ease=1; p.trade=900; townDay(w,p); w.hour+=24 } return -(p.pop-a) },
+    surgeon:(w,s,p)=>{ const a=p.pop; for(let d=0;d<140;d++) { p.stock=Object.fromEntries(GOOD_IDS.map(g=>[g,999])); p.ease={poor:1,middle:1,rich:1}; p.trade=900; townDay(w,p); w.hour+=24 } return -(p.pop-a) },
     gunner:(w,s,p)=>{ garrisonWeek(w,p); return -p.guard.full },
     pilot:(w,s)=>{ s.hp=1000; s.port=null; strain(w,s,{knots:50},1); return 1000-s.hp },
     interpreter:(w,s,p)=>{ const near=anchorageNear(...MOUTH[p.id]); const a=asking(w,near); return a.cash??Object.values(a.goods??{zero:0}).reduce((x,y)=>x+y,0) }

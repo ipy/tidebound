@@ -162,9 +162,9 @@ seatYield|每周 {n}。轻税让人口增长更快，重税会损声望。|每�
 feast|设宴款待全城 −{n}|設宴款待全城 −{n}|Hold a feast −{n}|町に宴を開く −{n}|Dar un banquete −{n}
 feastNote|用市场上的{goods}，声望 +7，六十天一次。|用市場上的{goods}，聲望 +7，六十天一次。|Takes {goods} from the market. Standing +7, once in sixty days.|市場の{goods}を使う。評判+7、六十日に一度。|Usa {goods} del mercado. Reputación +7, una vez cada sesenta días.
 classes|各阶层的满足程度|各階層的滿足程度|How well each household is supplied|各層の満足度|Abastecimiento de cada clase
-class.poor|平民|平民|Labourers|庶民|Jornaleros
-class.middle|匠人|匠人|Artisans|職人|Artesanos
-class.rich|富户|富戶|Merchants|富裕層|Mercaderes
+class.poor|平民|平民|Laborers|庶民|Jornaleros
+class.middle|匠人|匠人|Craftsmen|職人|Artesanos
+class.rich|商人|商人|Merchants|商人|Mercaderes
 class.lacks|缺 {what}|缺 {what}|want {what}|不足 {what}|falta {what}
 note.joined|{mate}上船了|{mate}上船了|{mate} came aboard|{mate}が乗船した|{mate} subió a bordo
 note.seated|你进入了{port}市政会|你進入了{port}市政會|You took a seat on the council of {port}|{port}の議席を得た|Ocupó un escaño en el concejo de {port}

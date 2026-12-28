@@ -40,7 +40,7 @@ test('Comisa needs goods, work and ground together, and names the missing one',(
 test('works without enough hands make less and report it',()=>{
   const run=pop=>{ const w=fresh(),p=portOf(w,'comisa'); works(w,'comisa',['curing','press','saltpans','warehouse']); p.pop=pop; p.store.salt=60; const c=w.hour; while(w.hour<c+24*6) { p.pop=pop; advance(w,1); w.pending=null } return p }
   const few=run(120),many=run(900),made=p=>p.works.reduce((n,b)=>n+(b.made||0),0)
-  assert.ok(staffing(few)<.5&&staffing(many)===1&&posts(few)===70)
+  assert.ok(staffing(few,'poor')<.5&&staffing(many,'poor')===1&&posts(few)===70)
   assert.ok(made(few)<made(many)*.6,`${made(few)} ${made(many)}`); assert.equal(few.works[1].why,'hands'); assert.equal(many.works[1].why,null)
 })
 test('traffic over the quay is counted and works report a weekly result',()=>{

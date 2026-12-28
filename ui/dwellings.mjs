@@ -19,6 +19,8 @@ function shape(style,v) {
   if(!shapes.has(key)) { const s=sculptor(kit(v*31+7,{still:true})); house(s,style,v,0,0,0); shapes.set(key,s.geometry()) }
   return shapes.get(key)
 }
+// Where people go in, or the middle of the front where a design hides its door.
+export function doorOf({style,v,x,y,z}) { const [a,b,c]=shape(style,v).userData.doors[0]??[0,0,1.4]; return {x:x+a,y:y+b,z:z+c} }
 // A list of {style, v, x, y, z, tint, tall, cell} as one mesh for each design. cells tells which plot an instance stands on.
 export function rows(list,name) {
   const groups=new Map(),at=new T.Matrix4(),tint=new T.Color()

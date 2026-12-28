@@ -30,10 +30,10 @@ Purpose: one method for every building in the game. The earlier harbor mixed thr
 
 | Measure | Limit |
 | --- | --- |
-| First visit in any language | 790 KB. Now 620 to 657 KB |
+| First visit in any language | 790 KB. Now 742 to 780 KB |
 | First sheet of swatches, for the Adriatic | 120 KB |
 | Second sheet, for the rest of the world. It loads after the first harbor | 160 KB |
-| Triangles in a port at its opening | 285,000. It was 265,000 until people, horses, carts and stalls became solids too. Lisbon is the fullest |
+| Triangles in a port at its opening | 310,000. It was 265,000 until people, horses, carts and stalls became solids too, and 285,000 until up to 48 townspeople walked the streets. The fullest port has 305,740 |
 | One dwelling | 3,000 triangles |
 
 The camera never turns. Faces turned away from both the eye and the sun are left out when a building is made, which saves about a seventh. Houses of one design are drawn as instances, and shadows are drawn again only when something is built or the light changes.

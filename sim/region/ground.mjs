@@ -1,6 +1,6 @@
 // The ground of a port: which cells can be built on, how far goods are carried, and what a place is good for.
 // Contract: docs/open-ground.md
-import {PORTS,BUILDINGS,worksAt} from './data.mjs'
+import {PORTS,BUILDINGS,HOMES,worksAt} from './data.mjs'
 import {withFounded} from './founded.mjs'
 
 export const COLS=13,ROWS=6,CELLS=COLS*ROWS
@@ -63,7 +63,7 @@ export function haul(p,i) {
   return stores.length?Math.min(quay[i],distances(steps,stores.map(j=>[j,quay[j]/2]))[i]):quay[i]
 }
 const near=(a,b,cols,rows)=>a!==b&&Math.abs(colOf(a)-colOf(b))<=cols&&Math.abs(rowOf(a)-rowOf(b))<=rows
-export const FOUL=['curing','glassworks','battery']
+export const FOUL=Object.keys(BUILDINGS).filter(type=>BUILDINGS[type].smoke)
 const SQUARE=cell(0,0)
 export const watered=(p,i)=>finished(p,'well').some(j=>near(i,j,3,2))||rowOf(i)<3&&Math.abs(colOf(i))<4
 export const served=(p,i)=>finished(p,'market').some(j=>near(i,j,4,2))||near(i,SQUARE,4,2)
@@ -71,14 +71,26 @@ export const fouled=(p,i)=>worksAt(p).filter(b=>FOUL.includes(b.type)&&near(i,b.
 // How many people one roof here suits, against an ordinary one.
 export const comfort=(p,i)=>Math.max(.4,.7+(watered(p,i)?.2:0)+(served(p,i)?.2:0)-.25*fouled(p,i))
 // What the ground itself gives a work, by name.
-const GIFTS={shore:1.15,slope:1.15,water:1.1}
-const gift=(p,type,i)=>type==='curing'&&!rowOf(i)?'shore':type==='press'&&rowOf(i)>2?'slope':type==='weaving'&&finished(p,'well').some(j=>near(i,j,3,2))?'water':null
+const GIFTS={shore:1.15,slope:1.15,woods:1.15,water:1.1,next:1.1}
+const WET=['weaving','silkhouse']
+// An own work close by that makes what this one uses.
+const supplied=(p,type,i)=>worksAt(p).some(b=>b.done&&near(i,b.lot,3,1)&&BUILDINGS[b.type].recipe?.[0] in (BUILDINGS[type].recipe?.[2]??{}))
+const gift=(p,type,i)=>type==='curing'&&!rowOf(i)?'shore':['press','oilmill'].includes(type)&&rowOf(i)>2?'slope':['sawmill','tarworks'].includes(type)&&rowOf(i)>2?'woods':WET.includes(type)&&finished(p,'well').some(j=>near(i,j,3,2))?'water':supplied(p,type,i)?'next':null
 // Output of a work here, against its recipe.
 export const yields=(p,type,i)=>Math.round(Math.max(.6,Math.min(1.1,1.16-.04*haul(p,i)))*(GIFTS[gift(p,type,i)]??1)*100)/100
 const START=Object.fromEntries(Object.entries(OPENING).map(([id,o])=>[id,o.houses.reduce((n,i)=>n+comfort({works:[]},i),0)]))
 // People under one ordinary roof. Opening houses always hold three tenths more than the opening population.
 export const roof=id=>PORTS[id].young?.roof??PORTS[id].pop*1.3/START[id]
-export const housing=p=>Math.round((PORTS[p.id].young?.camp??0)+roof(p.id)*(p.houses.reduce((n,i)=>n+comfort(p,i),0)+3*finished(p,'homes').reduce((n,i)=>n+comfort(p,i),0)))
+const rowsOf=p=>worksAt(p).filter(b=>b.type==='homes'&&(b.done||b.rank))
+// Room in rows of homes, by the calling they suit. A row being raised keeps the room it had.
+export function rowRooms(p) {
+  const sum={poor:0,middle:0,rich:0},each=roof(p.id)
+  for(const b of rowsOf(p)) { const h=HOMES[(b.rank??0)-(b.done?0:1)]; sum[h.suits]+=each*h.roofs*comfort(p,b.lot) }
+  return {poor:Math.round(sum.poor),middle:Math.round(sum.middle),rich:Math.round(sum.rich)}
+}
+export const housing=p=>{ const rows=rowRooms(p); return Math.round((PORTS[p.id].young?.camp??0)+roof(p.id)*p.houses.reduce((n,i)=>n+comfort(p,i),0))+rows.poor+rows.middle+rows.rich }
+// Why a row cannot be raised now, or null.
+export const raising=(p,b)=>b.type!=='homes'||!b.done?'input':(b.rank??0)>=HOMES.length-1?'highest':!watered(p,b.lot)?'dry':b.rank&&!served(p,b.lot)?'shopless':b.rank&&fouled(p,b.lot)?'smoke':null
 export function land(p,i) {
   const size=Math.max(.5,Math.min(2.2,(PORTS[p.id].pop/7000)**.25)),home=p.houses.includes(i)
   const plot=PORTS[p.id].young?0:Math.round((30+170/(1+haul(p,i)/3))*size/5)*5
@@ -100,7 +112,7 @@ export function site(p,type,i) {
 export function merit(p,type,i) {
   const s=site(p,type,i)
   if(s.why) return null
-  const v=type==='homes'?(comfort(p,i)-.4)/.7:s.share!==null?(s.share-.6)/.6-.06*s.harms:type==='well'||type==='market'?s.helps/8:type==='steps'?(s.opens?1:.3):type==='warehouse'?1-s.haul/14:.7-.06*s.harms
+  const v=type==='homes'?(comfort(p,i)-.4)/.7:s.share!==null?(s.share-.6)/.65-.06*s.harms:type==='well'||type==='market'?s.helps/8:type==='steps'?(s.opens?1:.3):type==='warehouse'?1-s.haul/14:.7-.06*s.harms
   return Math.max(0,Math.min(1,v-(s.home?.25:0)))
 }
 // Where the townspeople would build next, or null when no lane leads to free ground.

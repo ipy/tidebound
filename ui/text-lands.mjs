@@ -193,7 +193,7 @@ hull.panokseon|板屋船|板屋船|Panokseon|板屋船|Panokseon
 hull.balsa|轻木筏|輕木筏|Balsa raft|バルサ筏|Balsa
 fair|{port}正值市集。{goods}可多卖三成。|{port}正值市集。{goods}可多賣三成。|It is fair time in {port}. {goods} sell for three tenths more.|{port}は市の月。{goods}が三割高く売れる。|Es feria en {port}. {goods} se venden tres décimas más caros.
 fairWhen|市集：{month}。{goods}价高三成。|市集：{month}。{goods}價高三成。|Fair: {month}. {goods} sell for three tenths more.|市：{month}。{goods}が三割高。|Feria: {month}. {goods}, tres décimas más caros.
-strangers|生客港税为常例的 {n} 倍，声望到 10 即免。|生客港稅為常例的 {n} 倍，聲望到 10 即免。|Strangers pay {n} times the usual dues, until a standing of 10.|よそ者の港湾税は通常の{n}倍。評判10で通常に戻る。|Los forasteros pagan {n} veces la tasa habitual, hasta una reputación de 10.
+strangers|生客港税为常例的 {n} 倍，声望到 10 即免。卖来本城紧缺的货物可提高声望。|生客港稅為常例的 {n} 倍，聲望到 10 即免。賣來本城緊缺的貨物可提高聲望。|Strangers pay {n} times the usual dues, until a standing of 10. Selling what the port lacks raises it.|よそ者の港湾税は通常の{n}倍。評判10で通常に戻る。品薄の荷を売ると評判が上がる。|Los forasteros pagan {n} veces la tasa habitual, hasta una reputación de 10. Sube al vender lo que falta en el puerto.
 e.later|船匠还不会造这种船|船匠還不會造這種船|No shipwright builds these yet|まだ造れる船大工がいない|Ningún carpintero los construye todavía
 hullNote.tartane|地中海的小货船。一张三角帆，八个人就能走。|地中海的小貨船。一張三角帆，八個人就能走。|A small Mediterranean trader. One lateen sail and eight hands.|地中海の小型商船。大三角帆ひとつ、八人で動く。|Pequeño mercante mediterráneo. Una vela latina y ocho manos.
 hullNote.galley|桨手过百，无风也能追。粮水只够两周。|槳手過百，無風也能追。糧水只夠兩週。|Over a hundred at the oars. She hunts in a calm, but carries two weeks of food.|漕ぎ手百人余り。凪でも追えるが、糧は二週間分。|Más de cien remeros. Caza en calma, pero lleva víveres para dos semanas.

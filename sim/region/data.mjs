@@ -1,11 +1,12 @@
 // Tunable content for the Adriatic release. Every number is a game assumption.
 import {project} from './coast.mjs'
-import {PORTS,PORT_IDS} from './ports.mjs'
+import {PORTS,PORT_IDS,COTTON} from './ports.mjs'
 
 const row=(base,family)=>({base:Math.round(base*1.5),family})
 export const GOODS={
   grain:row(8,'staple'),salt:row(7,'staple'),fish:row(14,'staple'),wine:row(16,'staple'),oil:row(23,'staple'),
   timber:row(7,'yard'),iron:row(19,'yard'),pitch:row(12,'yard'),powder:row(34,'yard'),
+  tools:row(41,'yard'),
   wool:row(26,'craft'),hides:row(24,'craft'),wax:row(40,'craft'),cloth:row(62,'fine'),glass:row(50,'fine'),silver:row(140,'fine'),
   sugar:row(34,'exotic'),cotton:row(30,'exotic'),pepper:row(70,'exotic'),cloves:row(130,'exotic'),ivory:row(95,'exotic'),porcelain:row(90,'exotic'),silk:row(120,'exotic'),furs:row(110,'exotic')
 }
@@ -44,19 +45,39 @@ const works=(price,days,timber,iron,pitch,extra={})=>({price,days,mats:{timber,i
 export const BUILDINGS={
   berth:works(380,8,16,2,4,{berth:true}),
   warehouse:works(320,8,18,3,2,{wage:1,hands:8}),
-  curing:works(620,12,14,2,2,{wage:4,hands:20,recipe:['fish',4,{salt:.3}]}),
+  // craft: the hands must be craftsmen. smoke: homes nearby suffer. See docs/town-works.md.
   saltpans:works(540,14,10,2,0,{shore:true,wage:3,hands:18,recipe:['salt',6,{}]}),
-  press:works(900,16,18,4,2,{wage:6,hands:24,recipe:['wine',3,{}]}),
-  weaving:works(1500,20,22,5,2,{wage:12,hands:36,recipe:['cloth',1.3,{wool:.8}]}),
-  glassworks:works(1700,22,20,8,2,{wage:13,hands:32,recipe:['glass',1.6,{salt:.3,timber:.5}]}),
+  curing:works(620,12,14,2,2,{wage:4,hands:20,smoke:true,recipe:['fish',4,{salt:.3}]}),
+  sawmill:works(520,10,8,5,1,{wage:4,hands:22,recipe:['timber',5,{}]}),
+  tarworks:works(480,10,12,2,0,{wage:3,hands:18,smoke:true,recipe:['pitch',3,{timber:.4}]}),
+  foundry:works(980,18,18,4,2,{wage:6,hands:30,smoke:true,recipe:['iron',2.2,{timber:.6}]}),
+  smithy:works(1200,16,16,8,2,{wage:9,hands:26,craft:true,recipe:['tools',1.5,{iron:.6,timber:.2}]}),
+  powdermill:works(1300,18,18,6,4,{wage:6,hands:16,craft:true,smoke:true,recipe:['powder',1.4,{timber:.3}]}),
+  press:works(900,16,18,4,2,{wage:5,hands:24,recipe:['wine',3,{}]}),
+  oilmill:works(860,16,16,5,1,{wage:5,hands:24,recipe:['oil',2.2,{}]}),
+  sugarmill:works(1150,18,24,6,2,{wage:7,hands:34,smoke:true,recipe:['sugar',2.6,{timber:.3}]}),
+  weaving:works(1500,20,22,5,2,{wage:12,hands:36,craft:true,recipe:['cloth',1.3,{wool:.8}]}),
+  glassworks:works(1700,22,20,8,2,{wage:12,hands:32,craft:true,smoke:true,recipe:['glass',1.6,{salt:.3,timber:.5}]}),
+  kiln:works(1700,22,18,5,2,{wage:12,hands:34,craft:true,smoke:true,recipe:['porcelain',.8,{timber:.6}]}),
+  silkhouse:works(1900,20,20,4,1,{wage:11,hands:30,craft:true,recipe:['silk',.6,{}]}),
   ropeyard:works(700,14,16,4,6,{single:true,wage:3,hands:20}),
   homes:works(420,12,22,3,1),
   beacon:works(560,12,14,4,4,{single:true,wage:2,hands:4}),
-  battery:works(1100,18,16,14,2,{shore:true,single:true,wage:7,hands:16}),
+  battery:works(1100,18,16,14,2,{shore:true,single:true,smoke:true,wage:7,hands:16}),
   steps:works(90,3,4,1,0),
   well:works(150,4,4,2,0),
   market:works(360,8,14,2,0,{wage:1,hands:6})
 }
+// Rows of homes by rank: whom they suit, ordinary roofs of room, rent a week when full. A row is raised one rank at a time.
+export const HOMES=[
+  {suits:'poor',roofs:3,rent:34},
+  {suits:'middle',roofs:2.4,rent:78,...works(360,10,10,3,0),mats:{timber:10,iron:3,glass:3}},
+  {suits:'rich',roofs:1.6,rent:170,...works(980,16,12,4,0),mats:{timber:12,iron:4,glass:6,cloth:3}}
+]
+// Good pay costs this much more, and frees this share of the hands who serve the town's own masters.
+export const PAY={more:1.4,bound:.88,usual:.95,comers:.8}
+// Weavers work the fibre their country wears.
+export const recipeOf=(id,type)=>{ const r=BUILDINGS[type].recipe; return type==='weaving'&&!PORTS[id].makes.some(m=>m[0]==='wool')&&COTTON.has(PORTS[id].culture)?['cloth',r[1],{cotton:.8}]:r }
 export const COMMON_WORKS=['homes','steps','well','market','warehouse','beacon','battery']
 export const STORE=200
 export const CHARTER={price:900,standing:12}
@@ -183,6 +204,6 @@ export const SHIP_NAMES=['Santa Fosca','Stella','San Nicolò','Fortuna','Aquila'
 export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','Bianca','Matteo','Jela','Antonio','Stipan','Orsola']
 // Everything built at a port: the captain's own works, and in a shared world those of the others.
 export const worksAt=p=>p.others?.length?[...p.works,...p.others]:p.works
-export const SCHEMA=9
+export const SCHEMA=10
 // Renown needed for each rank and the gift that comes with it.
 export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]

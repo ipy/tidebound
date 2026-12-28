@@ -6,6 +6,7 @@ import {war} from './text-war.mjs'
 import {waters} from './text-waters.mjs'
 import {houses} from './text-houses.mjs'
 import {company} from './text-company.mjs'
+import {labor} from './text-works.mjs'
 import {contenders} from './text-contenders.mjs'
 import {shared} from './text-shared.mjs'
 import {lands} from './text-lands.mjs'
@@ -104,13 +105,15 @@ sell|卖|賣|Sell|売る|Vender
 batch|每次|每次|Lot|単位|Lote
 max|最多|最多|Max|最大|Máx.
 onShore|岸上|岸上|Ashore|市中|En tierra
+onShoreWhy|市场存量，以及本城几天会用完。红色表示紧缺，卖价好，还能提高声望。|市場存量，以及本城幾天會用完。紅色表示緊缺，賣價好，還能提高聲望。|What the market holds, and in how many days the town will have used it up. Red is short: it sells well and raises your standing.|市場の在庫と、町が使い切るまでの日数。赤は品薄で、高く売れて評判も上がる。|Lo que hay en el mercado y en cuántos días lo gastará la ciudad. En rojo, lo que falta: se paga bien y sube tu reputación.
+storesWhy|给养是船员的饮食。每次离港时自动补满，费用计入航程。|給養是船員的飲食。每次離港時自動補滿，費用計入航程。|Stores are the crew's food and water. They are filled each time the ship leaves a port, and the course shows the cost.|糧食は船員の食べ物と水。出港のたびに満たされ、費用は航路に含まれる。|Los víveres son la comida y el agua de la tripulación. Se llenan cada vez que el barco deja un puerto, y la ruta muestra el coste.
 aboard|船上|船上|Aboard|船内|A bordo
 paidEach|成本|成本|Cost each|仕入値|Coste
 inStore|仓库|倉庫|Warehouse|倉庫|Almacén
 stow|入库|入庫|Store|入庫|Guardar
 load|装船|裝船|Load|積込|Cargar
 cover|够用|夠用|Cover|備蓄|Reserva
-handling|装卸中，还需 {n}|裝卸中，還需 {n}|Working cargo, {n} left|荷役中、残り {n}|En carga, faltan {n}
+handling|装卸货物还需 {n}，之后才能出港|裝卸貨物還需 {n}，之後才能出港|Loading and unloading, {n} left before she can sail|荷の積み下ろし中。出港まで {n}|Cargando y descargando, faltan {n} para zarpar
 elsewhere|其他港口的最近报价|其他港口的最近報價|Last word from other ports|他港の最新情報|Últimas noticias de otros puertos
 seen|{date} 所见|{date} 所見|Seen {date}|{date} 時点|Visto el {date}
 live|现价|現價|Live|現在値|Actual
@@ -204,10 +207,10 @@ workNote.warehouse|存放 200 件货物，随时掌握当地行情，并有管�
 workNote.curing|耗盐制作咸鱼。|耗鹽製作鹹魚。|Turns salt and the local catch into salt fish.|塩で魚を塩漬けにする。|Convierte sal y pesca local en pescado salado.
 workNote.saltpans|每天产盐，无需原料。|每天產鹽，無需原料。|Yields salt daily with no inputs.|原料なしで毎日塩ができる。|Produce sal a diario sin materias primas.
 workNote.press|用本地葡萄酿酒。|用本地葡萄釀酒。|Makes wine from local grapes.|地元の葡萄でワインを造る。|Hace vino con uva local.
-workNote.weaving|将羊毛织成呢绒。|將羊毛織成呢絨。|Weaves wool into cloth.|羊毛を毛織物に仕立てる。|Teje la lana en paños.
+workNote.weaving|匠人织成呢绒，或用羊毛，或用棉花，随当地习惯。|匠人織成呢絨，或用羊毛，或用棉花，隨當地習慣。|Craftsmen weave cloth from wool, or from cotton where cotton is worn.|職人が羊毛を、綿をまとう土地では綿花を織る。|Los artesanos tejen paños de lana, o de algodón donde se viste algodón.
 workNote.glassworks|用盐碱与燃料烧制玻璃。|用鹽鹼與燃料燒製玻璃。|Makes glass from salts and fuel timber.|塩類と薪でガラスを作る。|Hace vidrio con sales y leña.
 workNote.ropeyard|修理省三成，可在此改装。|修理省三成，可在此改裝。|Repairs cost 30% less and refits become possible.|修理費が三割減り、改装もできる。|Reparar cuesta un 30 % menos y permite reformas.
-workNote.homes|容纳更多居民，他们做工也购物。不收租金。|容納更多居民，他們做工也購物。不收租金。|Room for more residents, who work and buy. They pay no rent.|住民が増え、働き手と買い手になる。家賃は入らない。|Espacio para más vecinos, que trabajan y compran. No pagan alquiler.
+workNote.homes|平民的住处，每周收租。附近有水井后可以改建得更好。|平民的住處，每週收租。附近有水井後可以改建得更好。|Cottages for laborers, who pay rent each week. With a well nearby they can be rebuilt as better houses.|庶民の家。毎週家賃が入る。井戸が近ければ、よりよい家に建て替えられる。|Casitas para jornaleros, que pagan renta cada semana. Con un pozo cerca se pueden mejorar.
 workNote.beacon|减轻附近船只的风暴损伤。|減輕附近船隻的風暴損傷。|Ships nearby suffer less in a gale.|付近の船の荒天被害を減らす。|Los barcos cercanos sufren menos en los temporales.
 workNote.battery|扩大海盗不敢进入的水域。|擴大海盜不敢進入的水域。|Widens the water raiders will not enter.|海賊が近寄れない海域を広げる。|Amplía las aguas que los corsarios evitan.
 build|开工 −{n}|開工 −{n}|Begin work −{n}|着工 −{n}|Empezar obra −{n}
@@ -396,7 +399,7 @@ e.standing|声望不足|聲望不足|Your standing is too low|評判が足りな
 e.ordered|此船正在执行航线指令|此船正在執行航線指令|This ship is under standing orders|この船は航路命令を遂行中|Este barco sigue órdenes de ruta
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
 ${world}${sea}
-${harbor}${war}${waters}${houses}${company}${contenders}${shared}
+${harbor}${war}${waters}${houses}${company}${labor}${contenders}${shared}
 ${lands}
 ${shores}
 ${people}${center}`.trim().split('\n').map(line=>line.split('|'))

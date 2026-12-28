@@ -51,7 +51,7 @@ export function parapet(s,x,y,z,w,d,paint,skin='mud',{h=.3,merlon=null}={}) {
 }
 
 const cask=(s,x,y,z,n)=>{ for(let i=0;i<n;i++) s.barrel(x+i*.52,y,z+(i%2)*.12,1) }
-const basket=(s,x,y,z,r=.22,fill=0xd9a441)=>{ s.as('mat',()=>s.post(x,y,z,r*1.1,r*.72,0xc49a5c,r,9)); s.leaves([x,y+r*1.15,z],[r*.75,.05,r*.75],12,[fill],.07) }
+export const basket=(s,x,y,z,r=.22,fill=0xd9a441)=>{ s.as('mat',()=>s.post(x,y,z,r*1.1,r*.72,0xc49a5c,r,9)); s.leaves([x,y+r*1.15,z],[r*.75,.05,r*.75],12,[fill],.07) }
 // Bolts of cloth on a line between two posts, w wide, turned to the quay. Each hangs in soft folds from a pegged edge.
 export function drying(s,x,y,z,w,colors,h=1.95) {
   for(const e of [-1,1]) { s.pole([x+e*w/2,y,z],[x+e*w/2,y+h+.12,z],.06,OAK,.05,6); s.pole([x+e*w/2,y+h*.62,z],[x+e*(w/2+.02),y,z-.55],.035,OAK,.035,5) }
@@ -64,7 +64,77 @@ export function drying(s,x,y,z,w,colors,h=1.95) {
     for(const n of [1,N/2,N-1]) { const p=at(n,0); s.box(p[0],p[1],p[2]+.03,.03,.1,.03,0xd9b787) }
   }
 }
+// Sawn boards stacked with gaps to dry, and round logs in a heap. Both lie along x.
+const boards=(s,x,y,z,w,rows,n=4)=>s.as('plank',()=>{ for(let j=0;j<rows;j++) for(let i=0;i<n;i++) s.box(x+(j%2?.05:-.04),y+.08+j*.13,z+(i-(n-1)/2)*.27,w,.08,.24,[0xd9a566,0xc78f52,0xe6b87a][(i+j)%3]) })
+export const logs=(s,x,y,z,w,base,r=.17)=>{ for(let j=0;j<base;j++) for(let i=0;i<base-j;i++) { const a=[x-w/2+(i+j)%2*.07,y+r+j*r*1.72,z+(i-(base-1-j)/2)*r*2.05],b=[a[0]+w,a[1],a[2]]; s.as('wood',()=>s.pole(a,b,r,[0x8f6540,0x7d5636,0xa07148][(i+j*2)%3],r*.92,9)); s.as('wood',()=>s.pole([b[0]-.01,b[1],b[2]],[b[0]+.015,b[1],b[2]],r*.86,0xe2b67c,r*.86,9)) } }
+export const embers=(s,at,right,w,h,arch=1)=>s.opening(at,right,{x:0,y:0,w,h,arch,face:'saffron',lit:true,sill:false,deep:.14,trim:0xeadcc0},0xc4664a,'brick')
+export const chimney=(s,x,y,z,h,r=.34,paint=0xb8573f)=>{ s.as('brick',()=>{ s.post(x,y,z,h,r,paint,r*.72,10); s.post(x,y+h,z,.16,r*.88,0xa84a36,r*.88,10) }) }
+const crossed=(s,x,y,z,n,paint)=>{ for(let i=0;i<n;i++) s.post(x+(i%3)*.4,y,z+(i>2?.36:0),.5,.17,paint,.2,9) }
+// An open shed: posts and a roof in the manner of the coast.
+export function shed(s,t,x,y,z,w,d,h) {
+  s.as('wood',()=>{ for(const a of [-1,0,1]) for(const b of [-1,1]) s.box(x+a*(w/2-.12),y+h/2,z+b*(d/2-.12),.15,h,.15,OAK); for(const b of [-1,1]) s.box(x,y+h-.06,z+b*(d/2-.12),w,.14,.14,OAK) })
+  if(t.flat) { s.as('thatch',()=>s.box(x,y+h+.09,z,w+.5,.16,d+.5,0xd0a95e)); s.as('wood',()=>{ for(let i=0;i<=6;i++) s.pole([x-w/2+i*w/6,y+h+.02,z-d/2-.35],[x-w/2+i*w/6,y+h+.02,z+d/2+.35],.045,OAK,.045,5) }) }
+  else s.gabled(x,y+h,z,w,d,Math.min(1.1,h*.45),t.roof,{cover:t.cover,over:.3,end:.2,sag:t.sag??0,cap:t.cover==='grey'?0xb9b4a6:t.roof})
+}
 export const WORKS={
+  sawmill(s,t,x,y,z) {
+    shed(s,t,x-.55,y,z-.75,3.5,2.1,2.05)
+    // A log on trestles with the long saw standing in it, between the man above and the man below.
+    s.as('wood',()=>{ for(const a of [-1.75,.45]) for(const b of [-1,1]) s.pole([x+a,y,z-.75+b*.5],[x+a,y+1.02,z-.75+b*.12],.075,OAK,.075,6) })
+    s.as('wood',()=>s.pole([x-2.15,y+1.2,z-.75],[x+.95,y+1.2,z-.75],.24,0x8f6540,.21,11)); s.as('wood',()=>s.pole([x+.94,y+1.2,z-.75],[x+.97,y+1.2,z-.75],.19,0xe2b67c,.19,11))
+    s.slab([x-.62,y+.55,z-.46],F,.13,1.35,.03,0xc3ccd0); s.as('wood',()=>{ for(const h of [.52,1.93]) s.pole([x-.86,y+h,z-.45],[x-.24,y+h,z-.45],.04,0x9a6238,.04,6) })
+    boards(s,x-1.2,y,z+1.35,2.3,6); logs(s,x+1.55,y,z+.95,1.9,4)
+    s.as('wash',()=>s.post(x-.4,y,z+.35,.26,.55,0xe8c78e,.08,12)); s.as('wood',()=>{ s.box(x+2.05,y+.24,z-1.15,.4,.48,.4,0x8a5530); s.pole([x+2.05,y+.45,z-1.15],[x+2.35,y+1.1,z-1.05],.035,0xc08a52,.03,5) }); s.slab([x+1.92,y+.42,z-1.0],F,.24,.22,.04,0x9aa6aa)
+  },
+  tarworks(s,t,x,y,z) {
+    // Billets smolder under turf. The tar runs down a gutter into casks.
+    s.as('leaf',()=>{ s.post(x-.95,y+.04,z-.35,1.15,1.6,0x8a8450,1.02,16); s.post(x-.95,y+1.19,z-.35,.5,1.02,0x7c7846,.34,16) }); s.as('mud',()=>{ s.post(x-.95,y,z-.35,.3,1.72,0xa07c56,1.62,16); s.post(x-.95,y+1.69,z-.35,.16,.36,0x4a382c,.3,12) })
+    for(let i=0;i<11;i++) { const a=-.35-i*.26; s.as('wood',()=>s.pole([x-.95+Math.cos(a)*1.66,y+.06,z-.35-Math.sin(a)*1.66],[x-.95+Math.cos(a)*1.1,y+1.15,z-.35-Math.sin(a)*1.1],.075,0x7d5636,.06,6)) }
+    embers(s,[x-1.2,y+.1,z+1.27],F,.5,.5)
+    s.as('wood',()=>{ s.pole([x+.45,y+.42,z+.2],[x+1.3,y+.3,z+.75],.11,0x6b4628,.11,7) }); for(let i=0;i<5;i++) { const a=x+.95+(i%3)*.52,b=z+1.05+(i>2?.5:0); s.as('wood',()=>s.post(a,y,b,.62,.21,0x3a2c24,.21,10)); for(const u of [.08,.48]) s.post(a,y+u,b,.05,.225,0x201813,.225,10); if(i%2) s.post(a,y+.6,b,.03,.17,0x15100d,.17,10) }
+    shop(s,t,x+1.45,y,z-1.1,1.9,1.7,1.55,{door:.3,windows:0,open:.8}); logs(s,x-1.35,y,z+1.85,1.6,2,.13)
+  },
+  foundry(s,t,x,y,z) {
+    shop(s,t,x+1.05,y,z-.55,2.7,2.5,2,{door:.35,open:1.1})
+    // The furnace is a tapering stack of stone, charged from a ramp behind.
+    s.as('block',()=>{ s.post(x-1.35,y,z-.35,.4,1.32,0xd9c4a0,1.28,4); s.post(x-1.35,y+.4,z-.35,2.5,1.24,0xe6d2ae,.74,8) }); s.as('brick',()=>{ s.post(x-1.35,y+2.9,z-.35,.75,.74,0xb8573f,.6,10); s.post(x-1.35,y+3.65,z-.35,.18,.7,0xa84a36,.7,10) }); s.post(x-1.35,y+3.84,z-.35,.02,.5,0x3a2018,.5,10)
+    for(const h of [1.05,1.9]) s.post(x-1.35,y+h,z-.35,.07,1.17-.2*h+.14,0x4a4643,1.15-.2*h+.14,8)
+    embers(s,[x-1.72,y+.16,z+.86],F,.74,.78); s.as('mud',()=>s.box(x-1.35,y+.1,z+1.5,.8,.14,1.05,0xb08a5e)); s.part('saffron',[x-1.42,y+.19,z+2],[x-1.28,y+.19,z+2],[x-1.28,y+.19,z+.95],[x-1.42,y+.19,z+.95],{lit:true,tint:0xffa040})
+    s.as('wash',()=>{ s.box(x-.05,y+.62,z+.25,.62,.4,.5,0x8a5a3a) }); s.pole([x-.35,y+.6,z+.2],[x-.85,y+.45,z-.05],.07,0x4a4643,.05,7)
+    for(let j=0;j<3;j++) for(let i=0;i<4-j;i++) s.box(x+.85+i*.24+j*.12,y+.1+j*.14,z+1.45,.2,.12,1,[0x5c6469,0x6b757a][(i+j)%2]); s.as('wash',()=>{ s.post(x+2.1,y,z+1.35,.42,.48,0x2c2623,.1,11); s.post(x+2.35,y,z+1.8,.26,.32,0x38302c,.08,10) })
+  },
+  smithy(s,t,x,y,z) {
+    const top=shop(s,t,x-.75,y,z-.55,3,2.4,1.95,{door:.72,windows:1,size:.7}); chimney(s,x-1.7,top-.5,z-.9,1.95)
+    // The forge stands in the open shade beside the house.
+    s.as('wood',()=>{ for(const [a,b] of [[2.35,.75],[2.35,-1.55],[.85,.75]]) s.box(x+a,y+.95,z+b,.14,1.9,.14,OAK); s.box(x+1.6,y+1.86,z+.75,1.7,.13,.14,OAK) })
+    if(t.flat) s.as('thatch',()=>s.box(x+1.6,y+2,z-.4,1.95,.12,2.7,0xd0a95e)); else s.gabled(x+1.6,y+1.92,z-.4,1.6,2.4,.62,t.roof,{along:'z',cover:t.cover,over:.2,end:.18,cap:t.cover==='grey'?0xb9b4a6:t.roof})
+    s.as('brick',()=>s.box(x+1.75,y+.42,z-.85,1.05,.84,.95,0xb8573f)); s.as('wash',()=>s.post(x+1.75,y+.84,z-.85,.1,.36,0x2c2623,.26,10)); s.part('saffron',[x+1.5,y+.95,z-.62],[x+2,y+.95,z-.62],[x+2,y+.95,z-1.05],[x+1.5,y+.95,z-1.05],{lit:true,tint:0xff9a3c})
+    s.as('wood',()=>s.post(x+1.35,y,z+.35,.46,.25,0x8a5530,.23,10)); s.box(x+1.35,y+.56,z+.35,.3,.2,.2,0x4c5559); s.box(x+1.35,y+.7,z+.35,.52,.12,.24,0x5f6a6f); s.pole([x+1.6,y+.7,z+.35],[x+1.86,y+.72,z+.35],.09,0x5f6a6f,.01,7)
+    // What it makes, on a rack toward the street.
+    s.as('wood',()=>{ for(const a of [-1.9,-.3]) s.box(x+a,y+.6,z+1.5,.09,1.2,.09,OAK); for(const h of [.55,1.12]) s.box(x-1.1,y+h,z+1.5,1.7,.07,.07,OAK) })
+    for(let i=0;i<5;i++) { const u=x-1.75+i*.33; s.as('wood',()=>s.pole([u,y+.12,z+1.62],[u,y+1.3,z+1.52],.026,0xb98350,.026,5)); if(i%3===0) s.box(u,y+1.32,z+1.52,.3,.11,.09,0x5f6a6f); else if(i%3===1) s.slab([u-.12,y+1.16,z+1.57],F,.24,.26,.03,0x8b979c); else for(const a of [-.08,0,.08]) s.pole([u+a,y+1.28,z+1.52],[u+a,y+1.52,z+1.52],.014,0x5f6a6f,.01,4) }
+    s.crate(x+.3,y,z+1.65,.46); s.barrel(x+2.2,y,z+1.6)
+  },
+  powdermill(s,t,x,y,z) {
+    // Thick walls, a light roof and a turning edge stone, away from any fire.
+    s.as('block',()=>{ for(const [a,b,w,d] of [[-1,-1.55,3,.42],[-2.35,-.55,.42,2],[.35,-.55,.42,2]]) s.box(x+a,y+.95,z+b,w,1.9,d,0xe6d2ae) })
+    s.as('wood',()=>{ s.box(x-1,y+1.86,z+.38,3,.15,.16,OAK); for(const a of [-2.35,.35]) s.box(x+a,y+.95,z+.42,.2,1.9,.2,OAK) })
+    if(t.flat) s.as('thatch',()=>s.box(x-1,y+2,z-.6,3.5,.13,2.6,0xd0a95e)); else s.gabled(x-1,y+1.92,z-.6,3.1,2.3,.85,t.roof,{cover:t.cover,over:.25,end:.2,cap:t.cover==='grey'?0xb9b4a6:t.roof})
+    s.as('block',()=>{ s.post(x-1,y,z-.4,.42,.98,STONE,.94,14); s.pole([x-1.12,y+.9,z-.05],[x-.88,y+.9,z-.05],.48,0xd8c8a8,.48,16) }); s.post(x-1,y+.42,z-.4,.03,.8,0x3a3632,.8,14); s.as('wood',()=>{ s.box(x-1,y+1.05,z-.4,.14,1.3,.14,OAK); s.pole([x-1,y+.9,z-.5],[x-1,y+.9,z+.9],.05,0x9a6238,.05,6) })
+    // The store is a low vault with an iron door, behind a bank of earth.
+    s.as('block',()=>{ s.box(x+1.7,y+.6,z-.95,1.5,1.2,1.5,STONE); s.pole([x+.95,y+1.2,z-.95],[x+2.45,y+1.2,z-.95],.74,0xf0dcb6,.74,14) }); s.opening([x+1.42,y+.05,z-.19],F,{x:0,y:0,w:.56,h:.95,face:t.door,arch:1,sill:false,deep:.03,trim:STONE},STONE,'block')
+    s.as('leaf',()=>{ for(const [a,b,r] of [[2.4,.15,.55],[1.2,.3,.42],[1.85,.42,.36]]) s.post(x+a,y,z+b,r*.8,r,0x8a9450,r*.35,10) })
+    for(let i=0;i<6;i++) { const a=x-.55+(i%3)*.46,b=z+1.25+(i>2?.44:0); s.as('wood',()=>s.post(a,y,b,.46,.17,0x9c5a3c,.17,10)); for(const u of [.07,.33]) s.post(a,y+u,b,.04,.182,0xd9a441,.182,10) }
+    s.pole([x-2.2,y,z+1.7],[x-2.2,y+1.9,z+1.7],.045,OAK,.03,6); s.quad([x-2.2,y+1.25,z+1.7],[x-1.45,y+1.3,z+1.75],[x-1.45,y+1.72,z+1.75],[x-2.2,y+1.82,z+1.7],0xc8402e,[.8,1.05,1.05,.8])
+  },
+  oilmill(s,t,x,y,z) {
+    shop(s,t,x+.95,y,z-.6,2.9,2.4,1.9,{door:.68,windows:1})
+    // A round trough with its upright stone, driven by a beam that a mule walks round.
+    s.as('block',()=>{ s.post(x-1.25,y,z+.1,.5,1.12,STONE,1.06,16); s.post(x-1.25,y+.5,z+.1,.12,1.14,0xffeeca,1.14,16) }); s.post(x-1.25,y+.62,z+.1,.02,.96,0x6b6a2e,.96,16)
+    s.as('block',()=>s.pole([x-1.02,y+1.12,z+.42],[x-.72,y+1.12,z+.52],.52,0xe2cfa6,.52,16)); s.as('wood',()=>{ s.box(x-1.25,y+1.35,z+.1,.17,1.5,.17,OAK); s.pole([x-1.25,y+1.14,z+.1],[x+.5,y+1.02,z+.75],.055,0x9a6238,.055,6) })
+    for(let i=0;i<4;i++) s.jar(x+.55+i*.5,y,z+1.15+(i%2)*.32,1.05,[0xb56a42,0xc47a4e][i%2]); for(const [a,b,c] of [[-2.2,1.5,0x59603a],[-1.65,1.75,0x6d6a3a]]) basket(s,x+a,y,z+b,.27,c)
+    s.as('mat',()=>{ for(let i=0;i<5;i++) s.post(x+2.35,y+i*.09,z+.95,.075,.29,i%2?0xc49a5c:0xb58a4c,.29,12) })
+  },
   press(s,t,x,y,z) {
     shop(s,t,x-.7,y,z-.45,3.1,2.4,1.9,{door:.3,open:1.05})
     // The beam press stands in the yard: two posts, a long lever, a stone and a vat.
@@ -143,4 +213,37 @@ export const WORKS={
     for(let j=0;j<3;j++) for(let n=0;n<3-j;n++) s.post(x+1.7+n*.17+j*.085,y+.95+j*.14,z-1.3,.14,.085,0x3a3632,.05,7)
     s.pole([x-2.2,y+.9,z-1.4],[x-2.2,y+4.1,z-1.4],.05,OAK,.035,6); s.quad([x-2.2,y+3.3,z-1.4],[x-1,y+3.2,z-1.25],[x-1,y+3.85,z-1.25],[x-2.2,y+4,z-1.4],0xc8402e,[.8,1.05,1.05,.8])
   }
+}
+// What makes a row of homes more than cottages. Craftsmen keep a bench and a sign before their door.
+export function bench(s,t,x,y,z) {
+  const Z=z+1.75
+  s.as('wood',()=>{ s.box(x-1.35,y+.5,Z,1.15,.08,.42,0xb07c4c); for(const a of [-.48,.48]) for(const b of [-.14,.14]) s.box(x-1.35+a,y+.24,Z+b,.07,.48,.07,OAK); s.box(x-1.62,y+.6,Z,.24,.12,.16,0x9a6238); s.pole([x-1.3,y+.57,Z],[x-.95,y+.57,Z+.08],.03,0xd9a566,.03,5) })
+  s.awning(x-1.35,y+1.72,Z-.42,1.5,.72,.3,[SAIL,0x2f6f86],.2); s.as('wood',()=>{ for(const a of [-.68,.68]) s.pole([x-1.35+a,y,Z+.24],[x-1.35+a,y+1.44,Z+.24],.035,OAK,.035,5) })
+  s.pole([x+1.75,y,Z],[x+1.75,y+1.85,Z],.05,OAK,.04,6); s.pole([x+1.75,y+1.75,Z],[x+1.2,y+1.75,Z],.03,INK,.03,5); s.as('board',()=>s.box(x+1.45,y+1.42,Z,.44,.4,.05,0xd9a030)); s.box(x+1.45,y+1.42,Z+.04,.08,.26,.02,0x5b3a22); s.box(x+1.45,y+1.52,Z+.045,.24,.08,.02,0x5b3a22)
+  s.barrel(x+2.15,y,Z-.25); s.crate(x+.55,y,Z+.05,.42)
+}
+// A merchant's house: tall, with an arcade or a colonnade below, a balcony on the main floor and a walled court with trees in pots.
+export function mansion(s,t,x,y,z,v=0) {
+  const swept=t.cover==='grey',w=3.7,d=2.7,low=1.55,high=t.cover==='thatch'||t.raised?1.65:1.75,Y=y+(t.raised??.12),Z=z-.35+d/2,cz=z-.35,upper=t.flat||t.cover==='tile'||t.cover==='slate'||t.cover==='shingle'?1.35:swept?1.15:0
+  s.yard(x,y,z,5,4.4,0xf0dcb6)
+  if(t.raised) s.as('wood',()=>{ for(const a of [-.46,-.15,.15,.46]) for(const b of [-.42,.42]) s.post(x+a*w,y,cz+b*d,t.raised,.1,OAK); s.box(x,Y-.05,cz,w+.5,.12,d+.6,OAK) }); else s.as('block',()=>s.box(x,y+.09,cz,w+.24,.18,d+.24,t.plinth??STONE))
+  const arch=t.arch||t.cover==='tile'?1:0,bays=[.3,1.12,1.94,2.76]
+  s.hall(x,Y,cz,w,low,d,t.wall,{skin:t.skin,corners:t.corners??null,front:bays.map((u,i)=>i===1+v%2?{x:u,y:.04,w:.66,h:1.22,face:t.door,sill:false,trim:t.frame,arch}:{x:u+.05,y:.3,w:.54,h:.86,face:t.window,trim:t.frame,arch,lit:i===0,shutters:null}),side:[{x:.5,y:.45,w:.45,h:.6,face:t.window,trim:t.frame},{x:1.6,y:.45,w:.45,h:.6,face:t.window,trim:t.frame}]})
+  s.hall(x,Y+low,cz,w,high,d,t.wall,{skin:t.skin,corners:t.corners??null,front:bays.map((u,i)=>({x:u+.03,y:i===1||i===2?.12:.38,w:.56,h:i===1||i===2?1.16:.9,face:t.window,trim:t.frame,arch,lit:i%2===1,sill:!(i===1||i===2)})),side:[{x:.5,y:.4,w:.45,h:.75,face:t.window,trim:t.frame,lit:true},{x:1.6,y:.4,w:.45,h:.75,face:t.window,trim:t.frame}]})
+  let top=Y+low+high
+  if(upper) { s.hall(x,top,cz,w,upper,d,t.wall,{skin:t.skin,corners:t.corners??null,front:bays.map((u,i)=>({x:u+.08,y:.32,w:.46,h:.66,face:t.window,trim:t.frame,lit:i===2})),side:[{x:.55,y:.3,w:.4,h:.6,face:t.window,trim:t.frame}]}); top+=upper }
+  if(t.beams) { beams(s,x,Y+low,cz,w,high,d,t.beams); if(upper) beams(s,x,Y+low+high,cz,w,upper,d,t.beams) }
+  if(t.posts) for(let i=0;i<=4;i++) s.post(x-w/2+i*w/4,Y,Z+.05,low+high,.08,t.posts,.08,8)
+  // A course of stone at each floor and a balcony before the two tall windows.
+  for(const h of upper?[Y+low,Y+low+high]:[Y+low]) s.slab([x-w/2-.03,h-.06,Z],F,w+.06,.12,.08,t.corners??t.frame??CREAM)
+  const by=Y+low+.06,bz=Z+.3,wood=Boolean(t.beams||t.posts||t.raised)
+  s.as(wood?'wood':'block',()=>{ s.box(x,by,bz,1.95,.1,.62,wood?OAK:STONE); for(const a of [-.8,.8]) s.box(x+a,by-.16,Z+.14,.14,.26,.24,wood?OAK:STONE); s.box(x,by+.5,bz+.27,1.95,.07,.09,wood?OAK:STONE); for(const e of [-1,1]) s.box(x+e*.94,by+.5,bz,.08,.07,.6,wood?OAK:STONE); for(let i=0;i<=8;i++) s.post(x-.92+i*.23,by+.05,bz+.27,.44,.045,wood?0x9a6238:0xfff4e0,.035,6) })
+  if(t.flat) { parapet(s,x,top,cz,w,d,t.wall,t.skin,{h:.4}); s.awning(x+.7,top+1.35,cz-.7,1.7,1.4,.2,[SAIL,0x2f6f86],.25); s.as('wood',()=>{ for(const [a,b] of [[-.1,.6],[1.5,.6],[-.1,-.7],[1.5,-.7]]) s.pole([x+a,top,cz+b],[x+a,top+(b>0?1.15:1.35),cz+b],.04,OAK,.04,5) }) }
+  else if(t.cover==='grey'||t.cover==='thatch') s.gabled(x,top,cz,w,d,t.cover==='thatch'?1.6:1,t.roof,{cover:t.cover,wallPaint:t.wall,skin:t.skin,sag:t.sag??0,over:.5,end:.32,cap:t.cover==='grey'?0xb9b4a6:t.roof,lift:swept?.3:0})
+  else { s.hipped(x,top,cz,w,d,1.15,t.roof,{cover:t.cover,over:.36,ridge:1.5}); for(const e of [-1,1]) chimney(s,x+e*1.2,top+.3,cz-.4,1.15,.2,t.skin==='brick'?0xa84a36:0xe6cda2) }
+  // The ridge of an eastern house sweeps up to its ends.
+  if(swept) for(const e of [-1,1]) for(let i=0;i<5;i++) { const at=q=>[x+e*(.5+q*.36),top+1.08+(q/5)**2*.62,cz]; s.pole(at(i),at(i+1),.085,0xf0e8d6,.08,6) }
+  // The court: a low wall with a gate, and orange trees in pots.
+  s.as('block',()=>{ for(const e of [-1,1]) { s.box(x+e*1.62,y+.3,z+2.02,1.65,.6,.2,t.corners??t.wall); s.box(x+e*1.62,y+.63,z+2.02,1.72,.08,.28,STONE); s.box(x+e*.7,y+.52,z+2.02,.3,1.04,.3,STONE); s.post(x+e*.7,y+1.04,z+2.02,.24,.05,0xe6b44c,.13,8) } })
+  for(const e of [-1,1]) { const u=x+e*1.75,q=z+1.45; s.post(u,y,q,.36,.17,0xb56a42,.24,10); s.pole([u,y+.3,q],[u,y+.85,q],.035,0x7a5a3a,.03,5); s.leaves([u,y+1.08,q],[.34,.34,.34],60,[0x4f7a3a,0x6b9444,0x87ab50],.13); s.leaves([u,y+1.06,q+.12],[.3,.26,.26],9,[0xe9902c],.09) }
 }

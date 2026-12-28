@@ -22,6 +22,7 @@ The [register](requirements.md) defines intent. The [evidence log](evidence.md) 
 | R2-J, E3.1, T2 | Integrated, test with people open | [Shared waters](shared-waters.md). Two to four captains in one world on a host one of them runs, and catching up in a worker |
 | R2-K | Integrated | [Painted characters and regional buildings](draw-things.md) joined with the wide world: Nanjing and Hirado share the regional kit, and seven ports that opened almost empty have their towns |
 | R2-L | Integrated | [Peoples and shores](peoples-and-shores.md): 127 ports of seventeen cultures, 26 hulls, towns founded on any coast, 24 companions and 14 houses with stories in three parts, a line about every port. All companions, heads and local speakers have portraits |
+| R2-M | Integrated, human playtest open | [A town at work](town-works.md). Callings, homes that are raised, fourteen workshops that feed each other. [Streets](quay-life.md) where townspeople run errands, newcomers arrive and houses rise |
 
 ## Pending work
 

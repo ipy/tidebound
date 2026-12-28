@@ -85,7 +85,7 @@ const parts={
   async works(page) {
     await begin(page); await calm(page)
     await edit(page,'w=>{ w.companies.you.cash=9000; for(const p of w.ports) p.standing=20 }')
-    await page.click('#tab-works'); await page.click('#set-work-berth'); await page.keyboard.press('ArrowRight'); await page.click('#do-build-zara-berth')
+    await page.click('#tab-works'); await page.click('#set-desk-build'); await page.click('#set-work-berth'); await page.keyboard.press('ArrowRight'); await page.click('#do-build-zara-berth')
     await page.click('#tab-fleet'); await page.click('#do-buyShip-brigantine')
     const id=await world(page,'w.ships.at(-1).id')
     await page.click('#set-ship-'+id); await page.click('#do-hire-'+id); await page.click(`#stop-${id}-zara`); await page.click(`#stop-${id}-ancona`)
@@ -101,7 +101,7 @@ const parts={
     // Zara on bare shelves and Zara well supplied, a year each, read from the panel and the painted harbor.
     await begin(page); await calm(page); await page.click('#speed-0')
     const year=async(shelves)=>{
-      await page.evaluate(share=>{ const w=structuredClone(tidebound.world),p=w.ports.find(p=>p.id==='zara'); p.pop=7200*share; p.houses=share>1?p.houses:p.houses.filter((_,i)=>i%5); p.ease=share>1?1:.4; p.trade=share>1?150:4; tidebound.world=w },shelves)
+      await page.evaluate(share=>{ const w=structuredClone(tidebound.world),p=w.ports.find(p=>p.id==='zara'); p.pop=7200*share; p.houses=share>1?p.houses:p.houses.filter((_,i)=>i%5); p.ease={poor:share>1?1:.4,middle:share>1?1:.4,rich:share>1?1:.4}; p.trade=share>1?150:4; tidebound.world=w },shelves)
       await page.waitForTimeout(900)
       if(process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/town-${shelves}.png`})
       await page.click('#tab-works'); const said=await page.textContent('.pulse'); await page.click('#tab-works')
@@ -116,7 +116,7 @@ const parts={
     await begin(page); await calm(page); await page.click('#speed-0'); await page.setViewportSize({width:1100,height:680})
     await edit(page,"w=>{ w.companies.you.cash=40000; for(const p of w.ports) p.standing=25; for(const g of ['timber','iron','pitch']) w.ports.find(p=>p.id==='zara').stock[g]=300 }")
     const works="w.ports.find(p=>p.id==='zara').works",ui=key=>page.evaluate(k=>tidebound.ui[k],key),shot=async n=>{ if(process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({path:`${process.env.SHOTS}/ground-${n}.png`}) } }
-    await page.click('#tab-works'); await page.click('#set-work-warehouse')
+    await page.click('#tab-works'); await page.click('#set-desk-build'); await page.click('#set-work-warehouse')
     assert.equal(await page.locator('.plots').count(),0,'the harbor is the only plan on a wide window')
     // Move over the scene until some ground answers, then set the building down there.
     let over=null,at
@@ -132,13 +132,13 @@ const parts={
     await page.keyboard.press('Enter'); assert.equal(await world(page,works+'.length'),2)
     await page.keyboard.press('Escape'); assert.deepEqual([await ui('panel'),await ui('work')],['works',null])
     // The same choice on a phone, from the plan under the harbor.
-    await page.setViewportSize({width:390,height:800}); await page.click('#set-work-well'); await page.click('.plots .m4 >> nth=0'); await shot('phone')
+    await page.setViewportSize({width:390,height:800}); await page.click('#set-desk-build'); await page.click('#set-work-well'); await page.click('.plots .m4 >> nth=0'); await shot('phone')
     const box=await page.evaluate(()=>{ const p=document.querySelector('.plots').getBoundingClientRect(),c=[...document.querySelectorAll('.plots>:is(button,i)')].map(e=>e.getBoundingClientRect()); return [c[0].left-p.left,p.right-c[12].right,new Set(c.map(r=>Math.round(r.width))).size] })
     assert.ok(Math.abs(box[0]-box[1])<1&&box[2]<=2,`plots sit evenly in their frame ${box}`)
     await page.click('#do-build-zara-well'); assert.equal(await world(page,works+'.length'),3)
     await page.keyboard.press('Escape'); await page.click('#close'); await page.setViewportSize({width:760,height:600})
     await edit(page,"w=>{ for(const b of w.ports.find(p=>p.id==='zara').works) b.left=1 }"); await page.click('#speed-3'); await until(page,works+'.every(b=>b.done)',40000); await page.click('#speed-0')
-    await page.click('#tab-works'); await page.click('#set-plot-'+over); await page.click('#rule-salt-sell'); await page.click('#keep-more-salt')
+    await page.click('#tab-works'); await page.click('#set-desk-works'); await page.click('#set-plot-'+over); await page.click('#rule-salt-sell'); await page.click('#keep-more-salt')
     assert.equal(await world(page,"w.ports.find(p=>p.id==='zara').terms.salt.keep"),10)
     return `warehouse on ground ${over} for ${told}, salt pans by arrow keys, a well from the phone plan`
   },
@@ -394,7 +394,7 @@ const parts={
     await edit(page,`w=>{ const p=w.ports.find(p=>p.id==='zara'),b=(type,lot,more)=>p.works.push({type,lot,done:true,left:0,mats:{},spent:540,why:null,...more})
       w.companies.you.cash=4000; p.standing=20; p.stock.timber=0; p.trade=120
       b('homes',30,{done:false,left:12,mats:{timber:22,iron:3}}); b('saltpans',31,{net:30,book:[30,30,30,30]}); b('warehouse',32) }`)
-    await page.click('#tab-works'); await page.click('#set-plot-30'); await page.click('#do-supply')
+    await page.click('#tab-works'); await page.click('#set-desk-works'); await page.click('#set-plot-30'); await page.click('#do-supply')
     assert.equal(await world(page,'w.carts.length'),1)
     await page.click('#set-plot-30'); await page.click('#set-plot-31'); await page.click('#do-share')
     assert.match(await page.textContent('#panel'),/The townspeople own half/)

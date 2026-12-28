@@ -3,18 +3,12 @@
 import * as T from 'three'
 import {kit,surface} from './kit.mjs'
 import {sculptor} from './sculpt.mjs'
-import {cast} from './figures.mjs'
-import {THROW} from './porters.mjs'
+import {cast,gait} from './figures.mjs'
+import {spot,THROW} from './porters.mjs'
 
 const STEPS=8,PACE=.42,MOST=100
 export const SIZE=1.12,MARCH=2*PACE*SIZE
-const ease=u=>u*u*(3-2*u)
-// A foot stays on its stone for half of the round and is carried forward in the other half.
-const footing=u=>{ u=(u%1+1)%1; if(u<.5) return {f:PACE*(.5-u*2),up:0,tip:u<.08?.22:0}; const w=u*2-1; return {f:PACE*(ease(w)-.5),up:.085*Math.sin(Math.PI*w),tip:.45*w-.25} }
-export function march(u,arm) {
-  const feet=[footing(u),footing(u+.5)],wide=Math.abs(feet[0].f-feet[1].f)/2,swing=(feet[1].f-feet[0].f)/PACE
-  return {drop:.014+.62*(.64-Math.sqrt(.41-wide*wide)),lean:.05,twist:.05*swing,hips:-.08*swing,feet,hands:[grip(arm),{swing:-.5*swing+.05,bend:.4}]}
-}
+export function march(u,arm) { const {swing,...body}=gait(u,PACE); return {...body,lean:.05,hands:[grip(arm),{swing:-.5*swing+.05,bend:.4}]} }
 const grip=arm=>arm==='pike'?[.17,.86,.2]:[.19,.9,.13]
 const stand=arm=>({drop:.014,lean:.02,feet:[{f:.05,out:.03},{f:-.05,out:.03}],hands:[grip(arm),{swing:.06,bend:.4}]})
 function armed(person,arm,pose,seed) {
@@ -25,10 +19,6 @@ function armed(person,arm,pose,seed) {
   for(const [name,{itemSize,array}] of Object.entries(body.attributes)) whole.setAttribute(name,new T.Float32BufferAttribute([...array,...tool.attributes[name].array],itemSize))
   body.dispose(); tool.dispose()
   return whole
-}
-function spot() {
-  const n=32,map=new T.DataTexture(Uint8Array.from({length:n*n*4},(_,i)=>{ const p=i>>2,d=Math.hypot(p%n-15.5,(p/n|0)-15.5)/16; return 255*ease(Math.max(0,1-d)) }),n,n)
-  return Object.assign(map,{magFilter:T.LinearFilter,minFilter:T.LinearFilter,needsUpdate:true})
 }
 // sides: [{coast,livery}]. Call begin, add every man, then end.
 export function ranks(sides) {

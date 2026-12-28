@@ -14,6 +14,7 @@ export function daylight(hour) {
 }
 export function createStage(canvas,{onPick,onHover}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:false})
+  renderer.localClippingEnabled=true
   // Drawn finer than the screen where the machine keeps up, never coarser than the screen's own points.
   const finest=()=>2,RATIOS=[1,.8,.62]
   let grade=0,slow=0,heavy=0,held=false
