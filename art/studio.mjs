@@ -10,6 +10,8 @@ import {createInk,SWELLS,chance} from '../ui/ink.mjs'
 import {dusk,loadSkins,loadFarSkins} from '../ui/skin.mjs'
 
 const color=c=>new T.Color(c).convertLinearToSRGB(),rgb=c=>new T.Vector3(...color(c).toArray())
+// Pigments of the sea are mixed with a little grey violet, so that sails and cloth keep the color.
+const quiet=c=>{ const v=rgb(c),l=v.x*.3+v.y*.59+v.z*.11; return v.lerp(new T.Vector3(l*.95,l*1.02,l*1.16),.34) }
 // The sea stands still for its picture. Script and shader know the same waves, so that things ride on them.
 const WAVES=[[.42,.9,.34,.3],[.95,-.5,.62,1.7],[-.3,1.2,1.15,4.1],[1.1,.8,1.9,2.2]]
 export const wave=(x,z,tall)=>tall*WAVES.reduce((h,[a,b,f,p],i)=>h+(1-2*Math.abs(Math.sin((a*x+b*z)*f+p)))*[.42,.27,.13,.07][i],0)
@@ -18,9 +20,9 @@ const SKY=`
   float cloudAt(vec2 a){ float h=0.,k=.55; for(int i=0;i<5;i++){ h+=k*soft(a); a=a*2.03+vec2(7.1,3.3); k*=.5; } return h; }
   vec3 heaven(vec3 d){
     float up=clamp(d.y,0.,1.); vec3 c=mix(low,top,1.-exp(-up*3.2)); float s=max(dot(d,normalize(sun)),0.);
-    c+=sunColor*(pow(s,14.)*.22+pow(s,160.)*.5+smoothstep(.9988,.9993,s)*.7);
+    c+=sunColor*(pow(s,3.)*.10+pow(s,14.)*.22+pow(s,160.)*.5+smoothstep(.9988,.9993,s)*.7);
     vec2 a=d.xz/(up+.16)*.85+vec2(3.,1.); float body=cloudAt(a),lit=cloudAt(a+normalize(sun.xz+.001)*.16);
-    float m=smoothstep(.62-cloud*.34,.9-cloud*.3,body)*smoothstep(0.,.12,up);
+    float m=smoothstep(.62-cloud*.34,.9-cloud*.3,body)*smoothstep(.01,.07,up);
     vec3 fluff=mix(mix(top,cloudColor,.35)*.86,cloudColor,smoothstep(-.12,.14,body-lit+.03))+sunColor*pow(s,5.)*.18;
     c=mix(c,fluff,m*.92);
     if(stars>0.) { vec2 g=d.xy*95./max(.3,-d.z),i=floor(g); float r=soft(i*7.7+.5); vec2 o=fract(g)-.5; c+=stars*step(.86,r)*smoothstep(.13,.02,length(o))*(.4+.6*soft(i*3.1)); }
@@ -39,7 +41,7 @@ function water(u,s,mirror) {
   const {deep=0x1d5470,shoal=0x3f9aa0,tall=.3,foam=[],glow=[]}=s.sea,list=(l,n=8)=>Array.from({length:n},(_,i)=>new T.Vector4(...(l[i]??[0,0,0,0]).slice(0,4))),turns=(l,n=8)=>Array.from({length:n},(_,i)=>l[i]?.[4]??0)
   const near=new T.PlaneGeometry(1,1,420,420); near.rotateX(-Math.PI/2)
   { const p=near.attributes.position; for(let i=0;i<p.count;i++) { const x=p.getX(i)*2,z=p.getZ(i)*2,far=v=>Math.sign(v)*(Math.abs(v)*18+Math.abs(v)**4*260); p.setXYZ(i,far(x)+(s.at?.[0]??0),0,far(z)+(s.at?.[2]??0)) } }
-  const mesh=new T.Mesh(near,new T.ShaderMaterial({uniforms:{...u,deep:{value:rgb(deep)},shoal:{value:rgb(shoal)},tall:{value:tall},mirror:{value:mirror.texture},size:{value:new T.Vector2(mirror.width,mirror.height)},foam:{value:list(foam)},foamTurn:{value:turns(foam)},glow:{value:list(glow)},glowTurn:{value:turns(glow)},lampAt:{value:list(s.lamps??[],4)},mist:{value:s.mist??0}},
+  const mesh=new T.Mesh(near,new T.ShaderMaterial({uniforms:{...u,deep:{value:quiet(deep)},shoal:{value:quiet(shoal)},tall:{value:tall},mirror:{value:mirror.texture},size:{value:new T.Vector2(mirror.width,mirror.height)},foam:{value:list(foam)},foamTurn:{value:turns(foam)},glow:{value:list(glow)},glowTurn:{value:turns(glow)},lampAt:{value:list(s.lamps??[],4)},mist:{value:s.mist??0}},
     vertexShader:`uniform float tall; varying vec3 at;
       float crest(vec2 a){ return ${WAVES.map(([a,b,f,p],i)=>`${[.42,.27,.13,.07][i]}*(1.-2.*abs(sin((a.x*${a.toFixed(3)}+a.y*${b.toFixed(3)})*${f.toFixed(3)}+${p.toFixed(3)})))`).join('+')}; }
       void main(){ at=position; at.y=tall*crest(at.xz)*smoothstep(60.,12.,length(at.xz-cameraPosition.xz)); gl_Position=projectionMatrix*viewMatrix*vec4(at,1.); }`,
@@ -78,7 +80,7 @@ export function ship(hull,{x=0,y=0,z=0,yaw=0,heel=0,pitch=0,size=1,pennant=0xcc3
   v.rotation.set(heel,0,pitch); g.add(v); g.position.set(x,y,z); g.rotation.y=yaw; g.scale.setScalar(size); g.name=hull; return g
 }
 export function folk(people,seed=5) {
-  const mesh=crowd(people,seed); mesh.castShadow=true; people.forEach((p,i)=>mesh.userData.set(i,p,p.pose)); return mesh
+  const mesh=crowd(people,seed,{fine:true}); mesh.castShadow=true; people.forEach((p,i)=>mesh.userData.set(i,p,p.pose)); return mesh
 }
 export const STAND=[{f:.02,out:.02},{f:-.03,out:.03}]
 export function ball(k,[x,y,z],[a,b,c],paint,n=12) {
@@ -135,6 +137,30 @@ export const ground=(x,z)=>fields.length?max(...fields.map(f=>f(x,z))):null
 let lowest=.12
 export const site=(make,low=.12)=>()=>{ fields.length=0; lowest=low; return make() }
 const seated=places=>places.map(([x,y,z,...more])=>[x,more.includes('here')?y:ground(x,z)??y,z,...more.filter(v=>v!=='here')]).filter(([,y])=>y>lowest)
+// Ground as a painter covers it: sand in wind ripples with small stones, grass in short strokes, warm and cool patches over both.
+function earth() {
+  const m=surface(),base=m.onBeforeCompile
+  m.onBeforeCompile=shader=>{
+    base(shader)
+    shader.vertexShader='varying vec3 spot;\n'+shader.vertexShader.replace('cloth=skin;','cloth=skin;spot=(modelMatrix*vec4(position,1.)).xyz;')
+    shader.fragmentShader=`varying vec3 spot;
+      float die(vec2 a){return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453);}
+      float mild(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(die(i),die(i+vec2(1.,0.)),f.x),mix(die(i+vec2(0.,1.)),die(i+1.),f.x),f.y);}
+      vec3 cover(vec3 c){
+        vec2 a=spot.xz; float away=length(spot-cameraPosition),near=smoothstep(26.,5.,away),green=smoothstep(1.02,1.3,c.g/max(c.r,.001)),patchy=mild(a*.55)*.6+mild(a*1.7+9.)*.4;
+        c*=mix(vec3(.84,.84,.95),vec3(1.12,1.07,.94),smoothstep(.25,.75,patchy));
+        float bend=mild(a*1.3)*5.+mild(a*4.)*1.2,ripple=sin(a.y*15.+a.x*4.+bend),deep=smoothstep(.35,.7,mild(a*.8+4.));
+        vec3 sand=c*(1.+near*deep*(.10*smoothstep(.1,.9,ripple)-.13*smoothstep(-.2,-.95,ripple)));
+        for(int k=0;k<2;k++){ float s=k==0?4.5:11.; vec2 q=a*s+float(k)*17.,i=floor(q),f=fract(q)-.5; float r=die(i+3.); vec2 o=f-(vec2(die(i),die(i+7.))-.5)*.5; o.x*=.75; float w=.1+.14*die(i+5.),d=length(o)/w;
+          if(r>.86) { sand*=1.-near*.42*smoothstep(1.3,.5,length((o-vec2(.05,.03))/w)); vec3 stone=mix(vec3(.46,.38,.31),vec3(.86,.78,.66),die(i+11.))*(1.-.5*dot(o/w,vec2(.6,.5))); sand=mix(sand,stone*.75,near*smoothstep(1.,.8,d)*.85); } }
+        float blade=mild(vec2(a.x*34.+a.y*7.,a.y*7.+spot.y*9.)),tuft=mild(a*5.);
+        vec3 grass=c*(.66+.42*blade+.36*tuft)*mix(vec3(.92,.98,1.02),vec3(1.16,1.04,.76),mild(a*2.1+30.));
+        return mix(sand,grass,green);
+      }\n`+shader.fragmentShader.replace('#include <emissivemap_fragment>','diffuseColor.rgb=cover(diffuseColor.rgb);\n#include <emissivemap_fragment>')
+  }
+  m.customProgramCacheKey=()=>'painted earth'
+  return m
+}
 export function land(height,[x0,x1],[z0,z1],[nx,nz],paint) {
   fields.push(height)
   const g=new T.PlaneGeometry(1,1,nx,nz),p=g.attributes.position,colors=[],skin=[],c=new T.Color()
@@ -145,18 +171,41 @@ export function land(height,[x0,x1],[z0,z1],[nx,nz],paint) {
     const face=step(.12,.42,steep),cleft=(u,v)=>crag(u*.62+z*.35,v*.42+u*.12,5),q=cleft(x,y),dx=(cleft(x+.09,y)-q)*9,dy=(cleft(x,y+.09)-q)*9
     c.multiplyScalar(1-face*(.62-q)*.95); const m=new T.Vector3(n.getX(i)-dx*face*.55,n.getY(i)-dy*face*.4,n.getZ(i)).normalize(); n.setXYZ(i,m.x,m.y,m.z); colors.push(c.r,c.g,c.b); skin.push((x+z*.3)/2.6,(z*.4+y)/2.6,0,0) }
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3)); g.setAttribute('skin',new T.Float32BufferAttribute(skin,4))
-  const mesh=new T.Mesh(g,surface()); mesh.castShadow=mesh.receiveShadow=true; return mesh
+  const mesh=new T.Mesh(g,earth()); mesh.castShadow=mesh.receiveShadow=true; return mesh
 }
 // Broad crowns, cypresses and palms at a list of places [x,y,z,size].
 export function trees(places,kind='crown',greens=[0x5f7f3a,0x7a9446,0x4c6a34],seed=3) {
   const r=randomSource(seed); places=seated(places)
   return thing((s,k)=>{ for(const [x,y,z,b=1] of places) { const c=greens[Math.floor(r()*greens.length)]
     if(kind==='crown') { k.post(x,y-.1*b,z,.5*b,.05*b,0x5a4028,.04*b,6); for(let i=0;i<4;i++) { const a=i*1.6+r()*2,d=i?.22*b:0; ball(k,[x+Math.cos(a)*d,y+(.62+r()*.2)*b,z+Math.sin(a)*d],[.32*b,.26*b,.32*b],i?blend(c,0xa8b45c,r()*.35):c,9) } }
-    else if(kind==='cypress') k.soft(()=>k.as('leaf',()=>{ const n=8,p=(j,i)=>{ const t=j/7,a=i/n*6.2832,w=.17*b*Math.sin(Math.PI*Math.min(1,t*.85+.13))**.7; return [x+Math.cos(a)*w,y+t*1.5*b,z+Math.sin(a)*w] }; for(let j=0;j<7;j++) for(let i=0;i<n;i++) k.quad(p(j,i),p(j,i+1),p(j+1,i+1),p(j+1,i),c) }))
+    else if(kind==='cypress') { k.soft(()=>k.as('leaf',()=>{ const n=8,p=(j,i)=>{ const t=j/7,a=i/n*6.2832,w=.17*b*Math.sin(Math.PI*Math.min(1,t*.85+.13))**.7; return [x+Math.cos(a)*w,y+t*1.5*b,z+Math.sin(a)*w] }; for(let j=0;j<7;j++) for(let i=0;i<n;i++) k.quad(p(j,i),p(j,i+1),p(j+1,i+1),p(j+1,i),c) }))
+      // Sprays of leaf that climb around it, lit at the tips.
+      k.as('leaf',()=>{ for(let i=0;i<150;i++) { const t=i/150,a=i*2.4,w=.165*b*Math.sin(Math.PI*Math.min(1,t*.85+.13))**.7; ball(k,[x+Math.cos(a)*w,y+t*1.46*b,z+Math.sin(a)*w],[.034*b,(.07+r()*.05)*b,.034*b],blend(c,[0x2f4a30,0x9aa858,0x5a7a40][i%3],.2+r()*.3),6) } }) }
     else if(kind==='pine') k.soft(()=>k.as('leaf',()=>{ for(let j=0;j<4;j++) k.pole([x,y+(.12+j*.27)*b,z],[x,y+(.58+j*.29)*b,z],(.36-j*.075)*b,c,.02*b,9) }),40)
-    else { const lean=(r()-.5)*.5*b,h=(1.1+r()*.5)*b; let a=[x,y-.1,z]; for(let i=1;i<6;i++) { const t=i/5,q=[x+lean*t*t,y+h*t,z]; k.pole(a,q,.045*b,0x8a6a44,.04*b,6); a=q } for(let i=0;i<11;i++) { const t=i*.571+r()*.3,L=(.6+r()*.2)*b,q=u=>[a[0]+Math.cos(t)*L*u,a[1]+.2*b*Math.sin(u*2.6)-.34*b*u*u,a[2]+Math.sin(t)*L*u],side=[-Math.sin(t)*.09*b,0,Math.cos(t)*.09*b]; for(let j=0;j<5;j++) { const u=j/5,v=(j+1)/5,A=q(u),B=q(v),wa=Math.sin(Math.PI*(u*.85+.12)),wb=Math.sin(Math.PI*(v*.85+.12))*(j===4?.1:1); for(const e of [-1,1]) k.quad(A,B,[B[0]+side[0]*wb*e,B[1]-.05*b*wb,B[2]+side[2]*wb*e],[A[0]+side[0]*wa*e,A[1]-.05*b*wa,A[2]+side[2]*wa*e],e>0?c:blend(c,0xb8c060,.3)) } } }
+    // Woods on a far slope: crowns shoulder to shoulder, lit from above, without a trunk to be seen.
+    else if(kind==='wood') k.as('leaf',()=>{ for(let i=0;i<5;i++) { const a=i*1.3+r()*2,d=i?.42*b:0,h=(i?.12:.4)*b+r()*.16*b; ball(k,[x+Math.cos(a)*d,y+h,z+Math.sin(a)*d*.7],[.42*b,.34*b,.38*b],blend(c,i?0x35543c:0xa8a852,i?.3+r()*.3:.25),10) } })
+    // A palm: a ringed trunk that leans, and fronds of single leaflets that hang as they grow older.
+    else { const lean=(r()-.5)*.5*b,h=(1.1+r()*.5)*b,n=16; let a=[x,y-.1,z]; for(let i=1;i<=n;i++) { const t=i/n,q=[x+lean*t*t,y+h*t,z],w=.045*b*(1.25-.5*t); k.soft(()=>k.pole(a,q,w*.86,blend(0xb09470,0x8a6d4c,r()),w*1.02,14)); a=q }
+      for(let i=0;i<4;i++) ball(k,[a[0]+Math.cos(i*1.6)*.05*b,a[1]-.03*b,a[2]+Math.sin(i*1.6)*.05*b],[.035*b,.04*b,.035*b],0x7a6a34,9)
+      for(let i=0;i<19;i++) { const t=i*2.4+r()*.3,old=i/19,L=(.62+r()*.22)*b,q=u=>[a[0]+Math.cos(t)*L*u*(1-.12*old),a[1]+.32*b*(1-old*1.1)*Math.sin(u*2)-(.3+.35*old)*b*u*u,a[2]+Math.sin(t)*L*u*(1-.12*old)],out=[-Math.sin(t),Math.cos(t)],green=blend(c,[0xa8a850,0x3f5f38,0x8f8a48][i%3],.2+r()*.25)
+        for(let j=0;j<26;j++) { const u=.08+j/26*.92,A=q(u),B=q(Math.min(1,u+.05)),w=.2*b*Math.sin(Math.PI*(u*.86+.1))**.7; for(const e of [-1,1]) { const drop=w*(.35+.5*r()),tip=[A[0]+out[0]*w*e+(B[0]-A[0])*2.2,A[1]-drop,A[2]+out[1]*w*e+(B[2]-A[2])*2.2]; k.tri(A,B,tip,blend(green,e>0?0xc8c060:0x2f4f34,.22),[.8,.8,1.12]) } }
+        let p=q(0); for(let j=1;j<=6;j++) { const v=q(j/6); k.pole(p,v,.009*b,0xa09a50,.007*b,4); p=v } } }
   } },{},seed)
 }
+// What lies and grows on open ground near the eye. beach: grass tufts, shells, stones and drift. meadow: long grass and flowers.
+export function strewn([x0,x1],[z0,z1],n,kind='beach',seed=4) {
+  const r=randomSource(seed)
+  return thing((s,k)=>{ for(let i=0;i<n;i++) {
+    const x=x0+r()*(x1-x0),z=z0+r()*(z1-z0),y=ground(x,z)??0,what=r(),clump=rough(x*.9+7,z*.9)
+    if(y<.2) continue
+    if(kind==='meadow'?clump>.36:clump>.52&&what<.8) {
+      const tall=(kind==='meadow'?.13:.2)*(.6+r()*.9),tone=kind==='meadow'?[0x5f7a3c,0x7d9048,0x9aa65a,0x486634]:[0x8f9150,0xb0a860,0x6f7d44,0xc8b878]
+      for(let b=0;b<14;b++) { const a=r()*6.28,out=tall*(.25+r()*.7),w=.0045+r()*.004,p=[x+(r()-.5)*.1,y-.02,z+(r()-.5)*.1],m=[p[0]+cos(a)*out*.35,y+tall*.7,p[2]+sin(a)*out*.35],e=[p[0]+cos(a)*out,y+tall*(.75+r()*.3),p[2]+sin(a)*out],c=tone[Math.floor(r()*4)]; k.as('wash',()=>{ k.quad([p[0]-w,p[1],p[2]],[p[0]+w,p[1],p[2]],[m[0]+w*.8,m[1],m[2]],[m[0]-w*.8,m[1],m[2]],c,[.75,.75,1,1]); k.tri([m[0]-w*.8,m[1],m[2]],[m[0]+w*.8,m[1],m[2]],e,c,1.1) }) }
+      if(kind==='meadow'&&what<.3) ball(k,[x,y+tall,z],[.02,.018,.02],[0xf4ead2,0xe0b04a,0xc8607a][Math.floor(r()*3)],6)
+    } else if(kind==='beach'&&what>.5) { const w=.018+r()*r()*.07; ball(k,[x,y+w*.2,z],[w*1.3,w*.7,w],[0xf0e2c8,0xb9a68c,0x8f7f6e,0xe0b8a0][Math.floor(r()*4)],9) }
+  } },{},seed)
+}
+const {sin,cos}=Math
 // Smoke, cloud and spray: soft puffs, lit from one side.
 export function puffs(from,n,{to=[2,5,0],size=[.6,2.4],color=0xe8ded2,shade=0x8a7f7c,opacity=.5,wild=.35,seed=2}={}) {
   const r=randomSource(seed),g=new T.Group(),map=[color,shade].map(c=>{ const e=document.createElement('canvas'); e.width=e.height=96; const d=e.getContext('2d'),q='#'+new T.Color(c).getHexString(); for(let i=0;i<14;i++) { const a=r()*6.28,u=r()*20,w=14+r()*16,x=48+Math.cos(a)*u,y=48+Math.sin(a)*u,f=d.createRadialGradient(x,y,0,x,y,w); f.addColorStop(0,q+'50'); f.addColorStop(1,q+'00'); d.fillStyle=f; d.fillRect(0,0,96,96) } return Object.assign(new T.CanvasTexture(e),{colorSpace:T.SRGBColorSpace}) })
@@ -168,7 +217,7 @@ export function houses(places,{wall=[0xf0e2c4,0xe6d2aa],roof=[0xc8704a,0xb8623e]
   return thing((s,k)=>seated(places).forEach(([x,y,z,w=1,h=1,d=.8,turn=0],i)=>{ const c=wall[i%wall.length]; k.as(skin,()=>k.box(x,y+h/2-.3,z,w,h+.6,d,c)); if(flat) k.as(skin,()=>k.box(x,y+h+.03,z,w*1.06,.07,d*1.06,blend(c,0xffffff,.25))); else s.gabled(x,y+h,z,w,d,h*.42,roof[i%roof.length],{over:.08,end:.05,along:turn?'z':'x',cover,wallPaint:c,skin}); for(let q=0;q<Math.max(1,Math.round(w/.55));q++) for(let f=0;f<Math.max(1,Math.round(h/.8));f++) k.box(x-w/2+(q+.5)*w/Math.max(1,Math.round(w/.55)),y+h*(f+.55)/Math.max(1,Math.round(h/.8)),z+d/2+.005,.11,.18,.02,0x3a2a22) }))
 }
 
-export const DAY={sky:[0x5f9fbd,0xf0dcb4,0xfff3dc],sun:[-.5,.55,.6],sunColor:0xffe2b0,light:[0xffedcc,2.5],shade:[0xd4e4ea,0x7f8f86,1.7]}
+export const DAY={sky:[0x5f9fbd,0xf0dcb4,0xfff3dc],sun:[-.5,.55,.6],sunColor:0xffe2b0,light:[0xffe9c6,3.3],shade:[0xb4c6ea,0x9c8672,1.35]}
 export const EVE={sky:[0x54678c,0xf2a868,0xffcf9a],sun:[.35,.16,-1],sunColor:0xffb060,light:[0xffb878,2.4],shade:[0xb7b4cc,0x6f6470,1.35]}
 export const NIGHT={sky:[0x0d2140,0x23486a,0x2f4d6e],sun:[-.6,.5,-.7],sunColor:0x7fa0c8,light:[0xa8c4ee,1.2],shade:[0x5f7ea8,0x26384c,1.05],night:1,stars:1}
 export const INSIDE={dark:0x1c120b,sun:[.3,.7,.6],light:[0xffc88a,.35],shade:[0x9a7a5a,0x3a2a1e,.55]}
@@ -197,7 +246,7 @@ export async function studio(scale=2) {
     scene.add(sun,sun.target,new T.HemisphereLight(top,low,hp))
     if(s.dark!==undefined) scene.background=new T.Color(s.dark)
     const u=uniformsOf({...s,sky:s.sky??[s.dark,s.dark]})
-    if(s.sky) { scene.add(heavens(u)); scene.fog=new T.Fog(...(s.fog??[new T.Color(s.sky[1]).lerp(new T.Color(s.sky[0]),.2),22,s.far??230])) }
+    if(s.sky) { scene.add(heavens(u)); scene.fog=new T.Fog(...(s.fog??[new T.Color(s.sky[1]).lerp(new T.Color(s.sky[0]),.2),16,s.far??150])) }
     if(s.sea) {
       // The world upside down is what the water gives back.
       const kept=scene.background,sky=scene.children.find(c=>c.geometry?.type==='SphereGeometry'); if(sky) sky.visible=false; scene.background=null; world.scale.y=-1; world.traverse(o=>{ if(o.name==='glow'||o.name==='clear') o.visible=false })

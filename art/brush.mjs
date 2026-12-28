@@ -8,9 +8,12 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v
 function blur(src,W,H,n,sigma) {
   const r=Math.max(1,Math.round(Math.sqrt(sigma*sigma+.25)-.5)),k=1/(2*r+1); let a=Float32Array.from(src),b=new Float32Array(src.length)
   if(sigma<.5) return a
+  const w=W*n,sum=new Float64Array(w)
   for(let pass=0;pass<3;pass++) {
-    for(let y=0;y<H;y++) for(let c=0;c<n;c++) { const at=x=>(y*W+clamp(x,0,W-1))*n+c; let s=0; for(let x=-r;x<=r;x++) s+=a[at(x)]; for(let x=0;x<W;x++) { b[at(x)]=s*k; s+=a[at(x+r+1)]-a[at(x-r)] } }
-    for(let x=0;x<W;x++) for(let c=0;c<n;c++) { const at=y=>(clamp(y,0,H-1)*W+x)*n+c; let s=0; for(let y=-r;y<=r;y++) s+=b[at(y)]; for(let y=0;y<H;y++) { a[at(y)]=s*k; s+=b[at(y+r+1)]-b[at(y-r)] } }
+    for(let y=0;y<H;y++) { const o=y*w; for(let c=0;c<n;c++) { let s=0; for(let x=-r;x<=r;x++) s+=a[o+clamp(x,0,W-1)*n+c]; for(let x=0;x<W;x++) { b[o+x*n+c]=s*k; s+=a[o+(x+r+1<W?x+r+1:W-1)*n+c]-a[o+(x>r?x-r:0)*n+c] } } }
+    // Down the page whole rows are summed at once, in the order they lie in memory.
+    sum.fill(0); for(let y=-r;y<=r;y++) { const o=clamp(y,0,H-1)*w; for(let x=0;x<w;x++) sum[x]+=b[o+x] }
+    for(let y=0;y<H;y++) { const o=y*w,p=(y+r+1<H?y+r+1:H-1)*w,q=(y>r?y-r:0)*w; for(let x=0;x<w;x++) { a[o+x]=sum[x]*k; sum[x]+=b[p+x]-b[q+x] } }
   }
   return a
 }
@@ -45,12 +48,14 @@ function planes(src,W,H,way,R) {
 function palette(src,cool,rich) {
   for(let i=0;i<src.length;i+=3) {
     const l=src[i]*.3+src[i+1]*.59+src[i+2]*.11,dark=(1-clamp(l/.42,0,1))**1.4*cool,lit=clamp((l-.55)/.45,0,1)*cool,k=1+rich*Math.sin(clamp(l,0,1)*Math.PI),tint=[dark*.045+lit*.03,dark*.03+lit*.012,dark*.15-lit*.035]
-    for(let c=0;c<3;c++) src[i+c]=clamp(l+(src[i+c]-l)*k+tint[c],0,1)
+    // Raw pigments are broken: grass leans to olive, water to grey, and the loudest hue gives way first.
+    let A=src[i],B=src[i+1],C=src[i+2]; const leaf=Math.max(0,B-Math.max(A,C)),sea=Math.max(0,Math.min(B,C)-A); A+=leaf*.3+sea*.16; B-=leaf*.14; C-=sea*.05
+    const loud=Math.max(A,B,C)-Math.min(A,B,C),calm=k/(1+.42*loud*loud); [A,B,C].forEach((v,c)=>{ src[i+c]=clamp(l+(v-l)*calm+tint[c],0,1) })
   }
 }
 // layers: [half width of the brush, how far the paint may be off before a stroke is laid, longest stroke in widths]
-export const LAYERS=[[34,.03,6],[19,.045,7],[10,.07,8],[5,.085,9],[2.4,.1,9],[1.2,.16,12]]
-export function brush(pixels,W,H,{layers=LAYERS,seed=7,lively=.03,rest=0,plane=7,cool=.6,rich=.2}={}) {
+export const LAYERS=[[34,.03,6],[17,.04,7],[8,.055,8],[4,.075,9]]
+export function brush(pixels,W,H,{layers=LAYERS,seed=7,lively=.03,rest=0,plane=3,keep=1,cool=.7,rich=.16}={}) {
   let src=new Float32Array(W*H*3); const r=randomSource(seed); for(let i=0;i<W*H;i++) for(let c=0;c<3;c++) src[i*3+c]=pixels[i*4+c]/255
   // Fine rigging and faces are painted from the picture itself, all the rest from its planes.
   const flat=planes(src,W,H,grain(src,W,H,1.6,10),plane),busy=new Float32Array(W*H); for(let i=0;i<W*H;i++) busy[i]=Math.abs(src[i*3]-flat[i*3])+Math.abs(src[i*3+1]-flat[i*3+1])+Math.abs(src[i*3+2]-flat[i*3+2])
@@ -68,6 +73,8 @@ export function brush(pixels,W,H,{layers=LAYERS,seed=7,lively=.03,rest=0,plane=7
     for(let i=spots.length-1;i>0;i--) { const j=r()*(i+1)|0; [spots[i],spots[j]]=[spots[j],spots[i]] }
     for(const at of spots) stroke(at,half,long,ref,off)
   }
+  // The finest brush of all: what the strokes missed, a tile, a face, a rope, is drawn over them as it is. Calm surfaces keep the strokes.
+  if(keep) { const miss=new Float32Array(W*H); for(let i=0;i<W*H;i++) miss[i]=Math.abs(page[i*3]-src[i*3])+Math.abs(page[i*3+1]-src[i*3+1])+Math.abs(page[i*3+2]-src[i*3+2]); const wide=blur(miss,W,H,1,2.4); for(let i=0;i<W*H;i++) { const t=clamp((Math.max(wide[i],miss[i]*.7)-.035)/.08,0,1),k=(.3+.7*t*t*(3-2*t))*keep; for(let c=0;c<3;c++) page[i*3+c]+=(src[i*3+c]-page[i*3+c])*k } }
   const out=new Uint8ClampedArray(W*H*4); for(let i=0;i<W*H;i++) { for(let c=0;c<3;c++) out[i*4+c]=page[i*3+c]*255; out[i*4+3]=255 }
   return out
   function stroke(at,half,long,ref,off) {

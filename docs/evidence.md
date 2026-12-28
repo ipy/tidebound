@@ -427,6 +427,13 @@ The owner asked for production, chains, workers and housing that play better tha
 - **The lot that seemed to reset.** The late-game player believed that the market went back to one load after every purchase. The lot was kept. A button bought what was left and hid that this was one. It now shows the number whenever it differs from the chosen lot. The days beside a stock read as a restocking time and now say that they are what is left.
 - **Names in one letter.** ć, š, ō and their like were missing from the two typefaces, so names such as Marojević mixed two faces. The letters were added from the same release.
 
+## Port and companion pictures, painted again
+
+The owner found that the pictures of the port days still looked like simple 3D models. An art pass changed what lies under the brush, and all twelve port days and 24 companion pictures were rendered again with `scripts/scenes.mjs`.
+
+- **Changed.** Cloth with folds, veils and capes that hide the arm joints, stones and grass on bare sand, palms with leaflets, a warm low sun with cool shade, calmer sea colors and round bollards.
+- **Still weak.** People near the viewer still read as figurines, above all with raised arms. The whale and the giant of Antwerp look like toys. Hakata, Hormuz and Bergen gained least.
+
 ## The long game, measured
 
 `LONG=1 DAYS=480 SEEDS=1,2 node scripts/pacing.mjs` plays a captain who trades, buys ships for hired captains, builds what pays back soonest and sits in councils. It stays in one sea, keeps ten ships at most and never founds a town.

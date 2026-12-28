@@ -278,7 +278,7 @@ function tent(k,x,y,z,w,d,paint) {
   for(const e of [-1,1]) { pole([x+e*w/2,y+.02,f],[x+e*(w/2+.35),y,f+.3],.018,0xd9c49a,.018,4); box(x+e*(w/2+.35),y+.06,f+.3,.07,.16,.07,timber) }
 }
 // Solid ground and works, houses as rows of one design each, painted cards for trees, and where people stand.
-export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[],begun=[],guest=null}={}) {
+export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[],begun=[],guest=null,fine=false}={}) {
   const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const age=ageOf(port,houses),camp=age==='camp'
@@ -300,9 +300,9 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     for(let i=-44;i<44;i++) post(i*1.55,-.3,-.02,1.1,.13,timber)
   } else paving(k,stone,style)
   for(let x=-32;x<33;x+=2.4) {
-    // Cast bollards, worn round, with a turn of rope on every other one.
-    const ring=(rows,paint,n=9)=>k.soft(()=>{ for(let j=1;j<rows.length;j++) for(let i=0;i<n;i++) { const at=([y,r],i)=>[x+Math.cos(i/n*Math.PI*2)*r,y,-.33+Math.sin(i/n*Math.PI*2)*r]; k.quad(at(rows[j-1],i+1),at(rows[j-1],i),at(rows[j],i),at(rows[j],i+1),paint) } },70)
-    ring([[.75,.17],[.83,.105],[1.03,.1],[1.09,.16],[1.16,.13],[1.2,0]],0x5c4a3e)
+    // Cast bollards, worn round, with a turn of rope on every other one. A painting is drawn once and can afford them rounder.
+    const ring=(rows,paint,n=fine?24:9)=>k.soft(()=>{ for(let j=1;j<rows.length;j++) for(let i=0;i<n;i++) { const at=([y,r],i)=>[x+Math.cos(i/n*Math.PI*2)*r,y,-.33+Math.sin(i/n*Math.PI*2)*r]; k.quad(at(rows[j-1],i+1),at(rows[j-1],i),at(rows[j],i),at(rows[j],i+1),paint) } },70)
+    ring(fine?[[.75,.17],[.78,.135],[.84,.107],[.94,.099],[1.02,.105],[1.06,.13],[1.09,.155],[1.13,.158],[1.165,.135],[1.19,.085],[1.2,0]]:[[.75,.17],[.83,.105],[1.03,.1],[1.09,.16],[1.16,.13],[1.2,0]],0x5c4a3e)
     if(Math.round(x/2.4)%2===0) ring([[.87,.11],[.9,.14],[.93,.115],[.96,.14],[.99,.11]],0xb99a64)
   }
   // Terraces hold a lane where one leads. Beyond them the hill is olives and scrub.

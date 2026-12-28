@@ -34,13 +34,14 @@ export const coastOf=style=>COAST[style]??'west'
 
 // One skin for many figures. Every ring or ball names the bones it hangs from.
 // coarse is the share of the facets that is kept for people seen from afar, or 0 for all of them.
-function tailor({coarse=0}={}) {
+// fine is for paintings, which are drawn once: rings are eased into each other, cloth falls in folds and its valleys lie in cool shade.
+function tailor({coarse=0,fine=false}={}) {
   const few=n=>coarse?Math.max(4,Math.round(n*coarse)):n
   const position=[],normal=[],color=[],skin=[],skinIndex=[],skinWeight=[],palette=new Map()
   const dye=c=>{ if(!palette.has(c)) { const {r,g,b}=new T.Color(c); palette.set(c,[r,g,b]) } return palette.get(c) }
   let first=0
   function corner({p,n,bones,shade},paint) {
-    position.push(...p); normal.push(...n); color.push(...mul(dye(paint),shade)); skin.push((p[0]+p[2])/1.4,p[1]/1.4,LAYER.wash,0)
+    position.push(...p); normal.push(...n); const tone=dye(paint); color.push(...Array.isArray(shade)?tone.map((v,i)=>v*shade[i]):mul(tone,shade)); skin.push((p[0]+p[2])/1.4,p[1]/1.4,LAYER.wash,0)
     const list=bones.slice(0,4); for(let i=0;i<4;i++) { skinIndex.push(first+(list[i]?.[0]??0)); skinWeight.push(list[i]?.[1]??0) }
   }
   const face=(a,b,c,paint)=>{ corner(a,paint); corner(b,paint); corner(c,paint) }
@@ -54,7 +55,8 @@ function tailor({coarse=0}={}) {
   }
   // Rings from the top down: {at:[x,y,z], rx, rz, bones, shade}. The way is smooth from ring to ring.
   // pleats folds the cloth, more toward the hem. arc leaves the front open, or covers only the front.
-  function sleeve(rings,paint,n=7,{pleats=0,arc=[0,Math.PI*2]}={}) {
+  function sleeve(rings,paint,n=7,{pleats=0,arc=[0,Math.PI*2],bare=false}={}) {
+    if(fine) return drape(rings,paint,{pleats,arc,bare})
     n=few(n)
     const whole=arc[1]-arc[0]>6.28
     const rows=rings.map((ring,k)=>{
@@ -64,13 +66,30 @@ function tailor({coarse=0}={}) {
     })
     skinned(rows,paint)
   }
+  // The same sleeve as a painter sees it. Folds hang from the waist and widen to the hem, and a sleeve or a shirt creases across.
+  let turned=0
+  function drape(rings,paint,{pleats,arc,bare}) {
+    const rows=[],last=rings.length-1,whole=arc[1]-arc[0]>6.28,big=Math.max(...rings.map(r=>r.rx+r.rz)),n=Math.round(clamp(big*150,12,54)*(whole?1:.8)),seed=turned++*2.399
+    const ease=(k,t,f)=>{ const [a,b,c,d]=[k-1,k,k+1,k+2].map(i=>f(rings[clamp(i,0,last)])),v=.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),room=Math.abs(b-c)*.06; return clamp(v,Math.min(b,c)-room,Math.max(b,c)+room) }
+    for(let k=0;k<=last;k++) for(let q=0,steps=k<last?big>.12?5:3:1;q<steps;q++) {
+      const t=q/steps,a=rings[k],b=rings[Math.min(last,k+1)],how=new Map(); for(const [list,w] of [[a.bones,1-t],[b.bones,t]]) for(const [bone,v] of list) if(v*w>0) how.set(bone,(how.get(bone)??0)+v*w)
+      const best=[...how].sort((x,y)=>y[1]-x[1]).slice(0,4),sum=best.reduce((v,x)=>v+x[1],0),down=(k+t)/last
+      rows.push({at:[0,1,2].map(i=>ease(k,t,r=>r.at[i])),rx:ease(k,t,r=>r.rx),rz:ease(k,t,r=>r.rz),bones:best.map(([bone,v])=>[bone,v/sum]),shade:(a.shade??1)*(1-t)+(b.shade??1)*t,down})
+    }
+    // Depth of the folds at a place, from -1 in the valley to 1 on the crest.
+    const fold=(a,row)=>{ if(bare) return 0; const y=row.at[1]*(pleats?1:26),u=pleats?Math.sin(a*7+seed+1.6*Math.sin(a*2+seed)+y*1.7)*.6+Math.sin(a*12-seed*2+1.2*Math.sin(a*3)-y*2.3)*.4:Math.sin(y*2.1+a*2+seed+Math.sin(a*3+seed))*.55+Math.sin(y*1.2-a*3+seed*3)*.45; return u<0?-(Math.abs(u)**.8):u*.8 }
+    const grid=rows.map(row=>Array.from({length:n+1},(_,i)=>{ const a=arc[0]+(whole?i%n:i)/n*(arc[1]-arc[0]),d=fold(a,row),k=pleats?pleats*2.1*Math.min(1,row.down*1.25+.08):.06,w=1+d*k,hollow=clamp(-d)*(pleats?Math.min(1,row.down*1.6+.15):.72),lit=clamp(d)*(pleats?.13:.08)
+      return {p:[row.at[0]+Math.cos(a)*row.rx*w,row.at[1],row.at[2]+Math.sin(a)*row.rz*w],a,row,shade:[.62,.58,.42].map(v=>row.shade*(1-hollow*v+lit)) } }))
+    skinned(grid.map((line,j)=>line.map(({p,a,row,shade},i)=>{ const A=grid[Math.max(0,j-1)][i].p,B=grid[Math.min(grid.length-1,j+1)][i].p,C=line[whole?(i-1+n)%n:Math.max(0,i-1)].p,D=line[whole?(i+1)%n:Math.min(n,i+1)].p; let m=cross(sub(B,A),sub(D,C)); const out=[Math.cos(a)/Math.max(row.rx,.004),0,Math.sin(a)/Math.max(row.rz,.004)]; if(Math.hypot(...m)<1e-9) m=[0,1,0]; else if(dot(m,out)<0) m=mul(m,-1); return {p,n:unit(m),bones:row.bones,shade} })),paint)
+  }
   function ball([x,y,z],[rx,ry,rz],bone,paint,{n=8,m=5,from=0,to=1,shade=1}={}) {
+    if(fine) { n=Math.max(10,Math.round(n*2)); m=Math.max(6,m*2) }
     n=few(n); m=coarse?Math.max(2,m-1):m
     skinned(Array.from({length:m+1},(_,j)=>{ const u=(from+(to-from)*j/m)*Math.PI
       return Array.from({length:n+1},(_,i)=>{ const t=i%n/n*Math.PI*2,d=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)]
         return {p:[x+d[0]*rx,y+d[1]*ry,z+d[2]*rz],n:unit([d[0]/rx,d[1]/ry,d[2]/rz]),bones:[[bone,1]],shade} }) }),paint)
   }
-  return {sleeve,ball,next:()=>{ first+=BONES },geometry() {
+  return {sleeve,ball,fine,next:()=>{ first+=BONES },geometry() {
     const g=new T.BufferGeometry()
     for(const [name,list,size] of [['position',position,3],['normal',normal,3],['color',color,3],['skin',skin,4],['skinWeight',skinWeight,4]]) g.setAttribute(name,new T.Float32BufferAttribute(list,size))
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndex,4))
@@ -85,25 +104,35 @@ const B=BONE
 // Which bones long cloth follows at a height: the hips, then both thighs, and below the knee both shins, so that the hem stays over the feet.
 const share=y=>{ const w=clamp((.62-y)/.2)/2,low=clamp((.42-y)/.2); return low>0?[[B.thighR,(1-low)/2],[B.thighL,(1-low)/2],[B.shinR,low/2],[B.shinL,low/2]]:[[B.pelvis,1-2*w],[B.thighR,w],[B.thighL,w]] }
 // role: hand, merchant, woman, keeper, driver, fisher or soldier. livery: coat and sash of a company.
-export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
+export function dress({sleeve,ball,next,fine:painted},{role,coast,livery},random,turn=0) {
   const look=LOOKS[coast],pick=list=>list[Math.floor(random()*list.length)],fine=role==='merchant',woman=role==='woman'
   const flesh=pick(look.skin),hair=pick(look.hair),long=fine||woman||look.robe&&role!=='hand'&&!livery,nude=!long&&!livery&&random()<(look.bare??0)
   const upper=livery?livery[0]:nude?flesh:fine||woman?worn(look.rich[turn%look.rich.length]):pick(look.top),lower=fine?upper:woman?worn(pick(look.rich),.45):look.legs==='wrap'?worn(pick(look.rich)):pick(look.coat),sash=livery?livery[1]:pick([0x9a4a38,0xc09a4c,0x55657a,0x6f4a2f]),over=pick(OVER)
   // Trunk. The shirt hangs over the belt and turns with the chest.
-  sleeve([ring(0,1.115,0,.035,.04,B.chest),ring(0,1.095,0,.06,.085,B.chest),ring(0,1.055,0,.082,.14,B.chest),ring(.004,.97,0,.094,.145,B.chest),ring(.006,.86,0,.088,.125,B.chest),ring(.004,.76,0,.082,.115,[B.chest,.5],[B.pelvis,.5]),shaded(ring(.004,.59,0,.122,.158,[B.pelvis,.6],[B.thighR,.2],[B.thighL,.2]),.86)],upper,10)
+  sleeve([ring(0,1.115,0,.035,.04,B.chest),ring(0,1.095,0,.06,.085,B.chest),ring(0,1.055,0,.082,.14,B.chest),ring(.004,.97,0,.094,.145,B.chest),ring(.006,.86,0,.088,.125,B.chest),ring(.004,.76,0,.082,.115,[B.chest,.5],[B.pelvis,.5]),painted&&(long||look.legs==='wrap')?ring(.004,.7,0,.07,.1,B.pelvis):shaded(ring(.004,.59,0,.122,.158,[B.pelvis,.6],[B.thighR,.2],[B.thighL,.2]),.86)],upper,10)
   sleeve([ring(.003,.79,0,.092,.127,[B.chest,.5],[B.pelvis,.5]),ring(.003,.735,0,.093,.127,B.pelvis)],sash,10)
   if(!nude&&(role==='driver'||role==='hand'&&(coast==='west'||random()<.4))) sleeve([ring(0,1.066,0,.092,.135,B.chest),ring(.004,.97,0,.107,.159,B.chest),shaded(ring(.004,.79,0,.106,.144,B.chest),.9)],pick(look.coat),10,{arc:OPEN})
-  if(role==='keeper'||woman&&coast==='west') sleeve([ring(.006,role==='keeper'?.95:.75,0,.1,.13,B.chest),ring(.012,.66,0,woman?.158:.128,.155,[B.chest,.3],[B.pelvis,.7]),ring(.012,.5,0,woman?.176:.15,.164,...share(.5)),shaded(ring(.012,.29,0,woman?.192:.17,.17,...share(.29)),.88)],LINEN,6,{arc:FRONT})
+  if(role==='keeper'||woman&&coast==='west') sleeve([ring(.006,role==='keeper'?.95:.75,0,.1,.13,B.chest),ring(.012,.66,0,woman?.158:.128,.155,[B.chest,.3],[B.pelvis,.7]),ring(.012,.5,0,woman?painted?.196:.176:.15,.164,...share(.5)),shaded(ring(.012,.29,0,woman?painted?.218:.192:.17,.17,...share(.29)),.88)],LINEN,6,{arc:FRONT})
   // Neck, head, hair and hat.
-  sleeve([ring(.008,1.15,0,.036,.036,B.head),ring(.002,1.085,0,.04,.042,B.chest)],flesh,7)
+  sleeve([ring(.008,1.15,0,.036,.036,B.head),ring(.002,1.085,0,.04,.042,B.chest)],flesh,7,{bare:true})
   ball([.014,1.205,0],[.071,.087,.064],B.head,flesh,{n:9,m:6})
-  ball([.086,1.198,0],[.016,.02,.013],B.head,flesh,{n:5,m:3})
-  if(!(woman&&coast==='west')) ball([-.012,1.222,0],[.073,.081,.071],B.head,hair,{n:9,m:3,to:woman?.8:.6})
-  if(woman&&coast!=='west') ball([-.07,1.17,0],[.04,.045,.045],B.head,hair,{n:7,m:4})
+  ball(painted?[.08,1.196,0]:[.086,1.198,0],painted?[.014,.022,.009]:[.016,.02,.013],B.head,flesh,{n:5,m:3})
+  if(painted) { ball([-.018,1.226,0],[.07,.08,.071],B.head,hair,{n:9,m:5}); ball([-.034,1.18,0],[.048,.062,.056],B.head,hair,{n:8,m:5}) }
+  else if(!(woman&&coast==='west')) ball([-.012,1.222,0],[.073,.081,.071],B.head,hair,{n:9,m:3,to:woman?.8:.6})
+  if(woman&&coast!=='west'&&!painted) ball([-.07,1.17,0],[.04,.045,.045],B.head,hair,{n:7,m:4})
   if(!woman&&random()<(look.beard??.35)) ball([.045,1.145,0],[.042,.052,.046],B.head,hair,{n:7,m:4})
   const hat=livery&&coast==='west'?'helm':woman?(coast==='west'?'scarf':'bare'):fine?look.fine:role==='fisher'?(coast==='west'?'brim':pick(look.hats)):pick(look.hats),dyed=fine?worn(over,.1):pick([0x9a4a38,0x6f5a3f,0x55657a,0xbf9c54]),disc=(y,r,h,paint)=>sleeve([ring(0,y+h,0,.01,.01,B.head),ring(0,y+h*.7,0,r*.5,r*.5,B.head),ring(0,y,0,r,r,B.head),shaded(ring(0,y-.006,0,r*.9,r*.9,B.head),.55),shaded(ring(0,y+.01,0,.03,.03,B.head),.5)],paint,12)
-  for(const e of [-1,1]) ball([.078,1.213,e*.027],[.007,.01,.007],B.head,0x1d1512,{n:4,m:2})
-  if(hat==='cap'||hat==='scarf') { ball([-.01,1.245,0],[.08,.07,.076],B.head,hat==='scarf'?LINEN:dyed,{n:9,m:4,to:hat==='scarf'?.6:.56}); if(hat==='scarf') sleeve([ring(-.03,1.25,0,.058,.074,B.head),ring(-.045,1.18,0,.05,.072,B.head),shaded(ring(-.06,1.08,0,.05,.08,[B.head,.4],[B.chest,.6]),.9)],LINEN,9) }
+  for(const e of [-1,1]) ball([painted?.0765:.078,1.213,e*(painted?.025:.027)],painted?[.004,.0055,.0075]:[.007,.01,.007],B.head,painted?0x3a2820:0x1d1512,{n:4,m:2})
+  if(painted) {
+    // Lips and a chin, and for women cloth or hair that falls and has a shape of its own.
+    ball([.074,1.166,0],[.007,.005,.017],B.head,0xa4574a,{n:5,m:3}); ball([.042,1.142,0],[.034,.026,.03],B.head,flesh,{n:6,m:4}); for(const e of [-1,1]) ball([.0765,1.23,e*.026],[.004,.0035,.012],B.head,hair,{n:4,m:2})
+    const veiled=woman&&(coast==='west'||coast==='levant'||coast==='swahili'||coast==='hind'&&turn%2===0),cloth=coast==='west'?pick([LINEN,0xe6d6b8,0xd9c7ae,0xc9b7a0]):worn(pick([0xc8703f,0xd9b25a,0x8f4a58,0x4f7f86,0xe9dcc0]))
+    if(veiled) sleeve([ring(-.006,1.306,0,.008,.008,B.head),ring(-.008,1.297,0,.042,.04,B.head),ring(-.01,1.262,0,.079,.074,B.head),ring(-.016,1.2,0,.085,.082,B.head),ring(-.024,1.13,0,.078,.086,[B.head,.7],[B.chest,.3]),ring(-.028,1.06,0,.092,.132,[B.head,.15],[B.chest,.85]),ring(-.03,.97,0,.108,.168,B.chest),shaded(ring(-.034,coast==='west'?.9:.76,0,.112,.172,B.chest),.94)],cloth,12,{pleats:.045,arc:[.72,Math.PI*2-.72]})
+    else if(woman) { ball([-.066,1.222,0],[.056,.058,.062],B.head,hair,{n:9,m:5}); ball([-.09,1.262,0],[.036,.034,.04],B.head,hair,{n:8,m:4}); sleeve([ring(-.02,1.092,0,.06,.1,B.chest),ring(-.01,1.05,0,.1,.158,B.chest),ring(-.012,.97,0,.118,.182,B.chest),shaded(ring(-.02,.88,0,.12,.178,B.chest),.92)],cloth,12,{pleats:.05,arc:[.5,Math.PI*2-.75]}) }
+    // A short cape rounds a man's shoulders.
+    if(fine&&look.fine!=='round') sleeve([ring(-.006,1.112,0,.052,.062,B.chest),ring(-.006,1.082,0,.086,.13,B.chest),ring(-.008,1.02,0,.112,.186,B.chest),ring(-.016,.92,0,.124,.2,B.chest),shaded(ring(-.024,.8,0,.128,.196,B.chest),.9)],worn(over,.15),12,{pleats:.05,arc:[.62,Math.PI*2-.62]})
+  }
+  if(hat==='cap'||hat==='scarf'&&!painted) { ball([-.01,1.245,0],[.08,.07,.076],B.head,hat==='scarf'?LINEN:dyed,{n:9,m:4,to:hat==='scarf'?.6:.56}); if(hat==='scarf') sleeve([ring(-.03,1.25,0,.058,.074,B.head),ring(-.045,1.18,0,.05,.072,B.head),shaded(ring(-.06,1.08,0,.05,.08,[B.head,.4],[B.chest,.6]),.9)],LINEN,9) }
   if(hat==='brim'||hat==='gat') { const c=hat==='gat'?0x241f1f:0xd9b868; disc(1.262,.155,.02,c); sleeve([ring(0,1.36,0,.01,.01,B.head),ring(0,1.355,0,.05,.05,B.head),ring(0,1.265,0,.072,.07,B.head)],c,10) }
   if(hat==='helm') { ball([0,1.265,0],[.083,.092,.078],B.head,0xb9bfc4,{n:10,m:4,to:.56}); disc(1.25,.125,.018,0xa3abb2) }
   if(hat==='cone') disc(1.245,.17,.115,0xd4b270)
@@ -114,17 +143,18 @@ export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
   if(hat==='knot') ball([-.02,1.315,0],[.028,.034,.028],B.head,hair,{n:7,m:4})
   if(hat==='band') sleeve([ring(0,1.27,0,.074,.069,B.head),ring(0,1.232,0,.079,.074,B.head)],dyed,10)
   for(const [side,arm,fore,thigh,shin,foot] of [[1,B.armR,B.foreR,B.thighR,B.shinR,B.footR],[-1,B.armL,B.foreL,B.thighL,B.shinL,B.footL]]) {
-    const z=SHOULDER[2]*side,wide=long?1.35:1,rolled=role==='hand'||role==='fisher'
-    sleeve([ring(0,1.095,z*.86,.012,.02,[B.chest,.6],[arm,.4]),ring(0,1.075,z*.96,.047,.045,[B.chest,.5],[arm,.5]),ring(0,1.0,z,.045,.043,arm),ring(0,.9,z,.04*wide,.038*wide,arm),ring(0,.85,z,.038*wide,.037*wide,[arm,.5],[fore,.5]),rolled?shaded(ring(0,.825,z,.039,.038,fore),.8):shaded(ring(0,.68,z,.036*wide*1.1,.034*wide*1.1,fore),.92)],upper,7)
-    sleeve([ring(0,rolled?.84:.7,z,.03,.029,fore),ring(0,.76,z,.03,.028,fore),ring(0,.65,z,.021,.02,fore)].slice(rolled?0:2-1),flesh,6)
-    ball([.004,.622,z],[.026,.036,.02],fore,flesh,{n:6,m:3})
+    const z=SHOULDER[2]*side,wide=long?painted?1.18:1.35:1,rolled=role==='hand'||role==='fisher'
+    sleeve([ring(0,1.095,z*.86,.012,.02,[B.chest,.6],[arm,.4]),ring(0,1.075,z*.96,.047,.045,[B.chest,.5],[arm,.5]),ring(0,1.0,z,painted?.041:.045,painted?.037:.043,arm),ring(0,.9,z,.04*wide,.038*wide,arm),ring(0,.85,z,.038*wide,.037*wide,[arm,.5],[fore,.5]),rolled?shaded(ring(0,.825,z,.039,.038,fore),.8):shaded(ring(0,.68,z,.036*wide*1.1,.034*wide*1.1,fore),.92)],upper,7)
+    sleeve([ring(0,rolled?.84:.7,z,.03,.029,fore),ring(0,.76,z,.03,.028,fore),ring(0,.65,z,.021,.02,fore)].slice(rolled?0:2-1),flesh,6,{bare:true})
+    if(painted) { ball([.002,.634,z],[.021,.026,.014],fore,flesh,{n:6,m:3}); for(let i=0;i<4;i++) sleeve([ring(-.014+i*.0105,.625,z,.0062,.0065,fore),ring(-.013+i*.0105,.602,z*1.002,.0058,.006,fore),ring(-.01+i*.009,.583+Math.abs(i-1.6)*.005,z*.995,.003,.003,fore)],flesh,5,{bare:true}); sleeve([ring(.02,.645,z,.008,.008,fore),ring(.032,.618,z*.99,.005,.005,fore)],flesh,5,{bare:true}) }
+    else ball([.004,.622,z],[.026,.036,.02],fore,flesh,{n:6,m:3})
     const hz=HIP[2]*side,knee=HIP[1]-THIGH,trouser=!long&&look.legs!=='wrap',bare=coast==='africa'||coast==='malay'||coast==='hind'
     if(trouser) {
       const full=look.legs==='trousers'?1.25:1.1,low=look.legs==='trousers'?.12:.31
       sleeve([ring(0,.7,hz*.8,.075,.062,B.pelvis),ring(0,.6,hz,.068*full,.058*full,[thigh,.75],[B.pelvis,.25]),ring(0,.46,hz,.06*full,.055*full,thigh),ring(0,knee,hz,.056*full,.052*full,[thigh,.5],[shin,.5]),shaded(ring(0,low,hz,.05*full,.047*full,shin),.85),shaded(ring(0,low-.004,hz,.03,.03,shin),.6)],lower,8)
-    } else if(!long) sleeve([ring(0,.62,hz,.06,.056,[thigh,.75],[B.pelvis,.25]),ring(0,.45,hz,.054,.05,thigh),ring(0,knee,hz,.043,.041,[thigh,.5],[shin,.5]),ring(0,.3,hz,.043,.04,shin)],flesh,7)
+    } else if(!long) sleeve([ring(0,.62,hz,.06,.056,[thigh,.75],[B.pelvis,.25]),ring(0,.45,hz,.054,.05,thigh),ring(0,knee,hz,.043,.041,[thigh,.5],[shin,.5]),ring(0,.3,hz,.043,.04,shin)],flesh,7,{bare:true})
     const hose=trouser&&look.legs==='breeches'?LINEN:flesh
-    sleeve([ring(0,.36,hz,.038,.036,[thigh,.35],[shin,.65]),ring(-.008,.27,hz,.042,.038,shin),ring(-.002,.13,hz,.027,.026,shin),ring(0,.045,hz,.026,.026,[shin,.5],[foot,.5])],hose,7)
+    sleeve([ring(0,.36,hz,.038,.036,[thigh,.35],[shin,.65]),ring(-.008,.27,hz,.042,.038,shin),ring(-.002,.13,hz,.027,.026,shin),ring(0,.045,hz,.026,.026,[shin,.5],[foot,.5])],hose,7,{bare:true})
     ball([.034,.026,hz],[.078,.03,.035],foot,bare&&!fine?flesh:0x4a3124,{n:7,m:3})
   }
   // A wrap ends at the knee, a gown at the ankle.
@@ -132,11 +162,11 @@ export function dress({sleeve,ball,next},{role,coast,livery},random,turn=0) {
     const hem=long?.08:.33,flare=woman?1.35:1
     const level=(y,rx,rz,shade=1)=>({y,rx:rx*flare,rz:rz*flare,shade})
     const rows=[level(.76,.09/flare,.122/flare),level(.66,.11,.14),level(.5,.122,.15),level((.5+hem)/2,.132,.16,.95),level(hem+.05,.142,.17,.9)]
-    const cloth=(rows,paint,n,more)=>sleeve(rows.map(r=>({at:[0,r.y,0],rx:r.rx,rz:r.rz,shade:r.shade,bones:share(r.y)})),paint,n,more)
+    const cloth=(rows,paint,n,more)=>sleeve(rows.map(r=>({at:[painted&&woman?-.02*clamp((.76-r.y)/.68)**2:0,r.y,0],rx:r.rx,rz:r.rz,shade:r.shade,bones:share(r.y)})),paint,n,more)
     const trim=pick([0xc9a04c,LINEN,0x6f4a2f])
     cloth(rows,lower,18,{pleats:.06}); cloth([rows[4],level(hem,.146,.174,.85),level(hem+.012,.11,.135,.45)],trim,14,{pleats:.05})
     // A merchant wears a coat over it, open in front.
-    if(fine&&look.fine!=='round') { sleeve([ring(0,1.075,0,.075,.12,B.chest),ring(0,1.05,0,.092,.15,B.chest),ring(.004,.95,0,.106,.156,B.chest),ring(.004,.76,0,.108,.145,[B.chest,.5],[B.pelvis,.5])],over,10,{arc:OPEN}); cloth([level(.76,.108,.145),level(.6,.124,.156),level(.4,.142,.176),level(.17,.156,.19,.88)],over,12,{pleats:.05,arc:OPEN}) }
+    if(fine&&look.fine!=='round') { sleeve([ring(0,1.075,0,.075,.12,B.chest),ring(0,1.05,0,.092,.15,B.chest),ring(.004,.95,0,.106,.156,B.chest),ring(.004,.76,0,.108,.145,[B.chest,.5],[B.pelvis,.5])],over,10,{arc:OPEN}); const loose=painted?1.13:1; cloth([level(.76,.108,.145),level(.6,.124*loose,.156*loose),level(.4,.142*loose,.176*loose),level(.17,.156*loose,.19*loose,.88)],over,12,{pleats:.05,arc:OPEN}) }
   }
   next()
 }
@@ -154,9 +184,9 @@ const roll=(v,a)=>{ const c=Math.cos(a),s=Math.sin(a); return [v[0],v[1]*c+v[2]*
 const HEAD=1.17
 // Where every joint is, in the figure's own space. pose: drop (hips lowered), sway, lean, side, twist, nod, look,
 // feet and hands as [right, left]: a foot is {f,up,tip}, a hand a point, or {swing,bend} for an arm that hangs.
-export function joints({drop=0,sway=0,shift=0,lean=0,side=0,twist=0,hips=0,nod=0,look=0,feet,hands}) {
+export function joints({drop=0,sway=0,shift=0,lean=0,side=0,twist=0,hips=0,nod=0,look=0,head=HEAD,feet,hands}) {
   const seat=[shift,-drop,sway],spin=v=>turnY(roll(pitch(v,lean),side),twist),waist=plus(WAIST,seat),upper=p=>plus(waist,spin(sub(p,WAIST)))
-  const neck=upper(NECK),out={waist,neck,spin,crown:v=>plus(neck,spin(turnY(pitch(mul(sub(v,NECK),HEAD),nod),look))),turn:v=>spin(turnY(pitch(mul(v,HEAD),nod),look)),limbs:[]}
+  const neck=upper(NECK),out={waist,neck,spin,crown:v=>plus(neck,spin(turnY(pitch(mul(sub(v,NECK),head),nod),look))),turn:v=>spin(turnY(pitch(mul(v,head),nod),look)),limbs:[]}
   for(const [i,s] of [1,-1].entries()) {
     const {f=0,up=0,tip=0,out:apart=0}=feet[i],hip=plus(turnY([HIP[0],HIP[1],HIP[2]*s],hips),seat),ankle=[f,ANKLE+up,(HIP[2]+apart)*s],leg=reach(hip,ankle,THIGH,SHIN,[1,0,.12*s])
     const shoulder=upper([SHOULDER[0],SHOULDER[1],SHOULDER[2]*s]),h=hands[i]
@@ -201,7 +231,7 @@ export function crowd(people,seed=5,cut) {
   const mesh=new T.SkinnedMesh(make.geometry(),surface())
   mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
   mesh.frustumCulled=false; mesh.receiveShadow=true; mesh.name='people'
-  mesh.userData.set=(i,at,pose)=>set(bones,i,at,pose)
+  mesh.userData.set=(i,at,pose)=>set(bones,i,at,cut?.fine?{...pose,head:1.04}:pose)
   return mesh
 }
 // One man cast in a pose, for many copies.

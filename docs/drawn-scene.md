@@ -44,7 +44,14 @@ Do not average the picture. A filter that gathers color into planes (anisotropic
 
 A harbor is drawn at two points for each screen point, and at fewer only where a machine cannot keep up. `?debug` offers `tidebound.stage.hold()` to keep the finest drawing for a picture.
 
-**Still pictures**, in `art/brush.mjs`, for meetings and sights. The rendered frame is laid down again in strokes of opaque paint, from broad to fine. Small strokes come only where the broad ones miss the form. A stroke follows the shape under it and ends where the color changes. Every picture is painted at three times its size.
+**Still pictures**, in `art/brush.mjs`, for meetings and sights. The rendered frame is laid down again in strokes of opaque paint, from broad to fine. A stroke follows the shape under it and ends where the color changes. Where the strokes miss something small, a tile, a rope or a face, the picture itself is drawn over them, so detail stays crisp and only calm surfaces such as sky, water and sand show the brush. The palette breaks raw pigments: grass leans to olive, water to grey, and the loudest hue gives way first. Meetings and sights are painted at three times their size, the wide stage paintings at twice.
+
+What the brush cannot give has to be in the scene before it is painted:
+
+- **People** (`fine` in `ui/figures.mjs`, which `folk` in the studio always uses). Skirts, veils and coats fall in uneven folds whose valleys lie in cool shade, shirts crease, heads have their natural size, and hands have fingers. Women wear a veil or a shawl and merchants a short cape, because cloth over the shoulders hides the joints of the arms. The live harbor keeps the light figure.
+- **Ground** (`earth` and `strewn` in `art/studio.mjs`). Sand has ripples and small stones, grass has strokes, and tufts, shells and pebbles lie near the eye. No bare slope may fill a part of the picture.
+- **Light.** One warm sun from the side and a cool sky in the shade. Air pales what lies far away.
+- **Hulls and trees.** The long boats show each plank with a shadow under its lap. A palm has single leaflets, a cypress sprays of leaf, and a far wood is a closed canopy.
 
 A face or a hand near the camera stays a doll under any paint. People in a picture stand at a distance, half turned or behind something.
 
