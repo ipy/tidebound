@@ -37,7 +37,7 @@ The mark for nearness and detail is `art/paint/houses.png`: every tile, stone, s
 **Live**, in every harbor, sea and battle, three things carry the drawing:
 
 1. **The swatches** (`scripts/swatches.py`, 384 points a side). A roof tile has a lit crest to the left, a deep edge to the right, a curved shadow under its lip and its own tone. Limestone is cream with torn ochre blotches, brown flecks and here and there a joint.
-2. **The pen** (`line` in `ui/ink.mjs`). A thin sepia line where the ground falls away behind an edge, and a fainter one where two faces meet. It lets the color under it through, turns blue-grey at night, and presses lighter from afar, so that small things do not turn dark.
+2. **The pen** (`line` in `ui/ink.mjs`). A thin sepia line where the ground falls away behind an edge, and a fainter one where two faces meet. It lets the color under it through and turns blue-grey at night. The hand presses on the side away from the sun and hardly touches the lit side. It is lighter on dark surfaces, from afar and on screens with large points, so that small things do not turn dark. If a line is noticed before the thing it draws, it is too heavy.
 3. **Water in dabs** along the crests (`dabs`). They are fixed to the sea, so they do not slide when the view moves.
 
 Do not average the picture. A filter that gathers color into planes (anisotropic Kuwahara) was tried live and removed: it wiped out exactly the detail this section asks for.

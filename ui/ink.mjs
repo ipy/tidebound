@@ -54,24 +54,27 @@ const washShader=`
     gl_FragColor=vec4(texture2D(ink,at/size).rgb,1.-exp(-shade*.55));
   }`
 const fragmentShader=`
-  uniform sampler2D ink,wash,deep; uniform vec2 size; uniform float solid,dusk,warm,pen,range,unit,reach;
+  uniform sampler2D ink,wash,deep; uniform vec2 size; uniform float solid,dusk,warm,pen,fine,range,unit,reach;
   float far(vec2 o){return texelFetch(deep,clamp(ivec2(gl_FragCoord.xy+o),ivec2(0),ivec2(size)-1),0).r*range;}
   // A fine pen: a line where the ground falls away behind an edge, and a fainter one where two faces meet.
   // It compares opposite neighbors, so a flat face gives nothing, however steep it lies.
   float line(){
     float here=far(vec2(0.)),edge=0.,fold=0.;
     for(int i=0;i<4;i++){ vec2 o=i==0?vec2(1.,0.):i==1?vec2(0.,1.):i==2?vec2(1.,1.):vec2(1.,-1.);
-      float a=far(o)-here,b=far(-o)-here,l=length(o)*unit,h=(a+b)/l; edge=max(edge,smoothstep(3.,9.,h)*smoothstep(.3*reach,.75*reach,max(a,b))); fold=max(fold,smoothstep(.7,1.8,abs(h))); }
-    // Seen from afar the pen presses lighter, so that small things do not turn dark.
-    return max(edge,fold*.42)*mix(.58,1.,smoothstep(.024,.009,unit/reach));
+      float a=far(o)-here,b=far(-o)-here,l=length(o)*unit,h=(a+b)/l;
+      // The hand presses on the side away from the sun, which stands at the upper left, and hardly touches the lit side.
+      float press=.62+.38*dot(a>b?o:-o,vec2(.707,-.707))/length(o);
+      edge=max(edge,press*smoothstep(3.,9.,h)*smoothstep(.3*reach,.75*reach,max(a,b))); fold=max(fold,smoothstep(.7,1.8,abs(h))); }
+    // Seen from afar the pen presses lighter, so that small things do not turn dark. So it does where a point is large, for a line is one point wide.
+    return max(edge,fold*.26)*mix(.5,1.,smoothstep(.024,.009,unit/reach))*fine;
   }
   void main(){
     vec2 uv=gl_FragCoord.xy/size,grain=vec2(textureSize(wash,0)),p=1./grain,mid=floor(uv*grain+.5)*p; vec4 page=texture2D(ink,uv); vec3 c=page.rgb;
     float shade=(textureLod(wash,mid+p,0.).a+textureLod(wash,mid+p*vec2(-1.,1.),0.).a+textureLod(wash,mid+p*vec2(1.,-1.),0.).a+textureLod(wash,mid-p,0.).a)*.25;
     // Light does not reach into corners, under eaves or along the foot of a wall. The shade there is a warm violet, never grey or black.
     c*=mix(vec3(1.),mix(vec3(.60,.47,.50),vec3(.46,.47,.58),dusk),shade);
-    // The pen is sepia and lets the color under it through.
-    c*=mix(vec3(1.),mix(vec3(.48,.33,.26),vec3(.42,.42,.50),dusk),line()*pen);
+    // The pen is sepia and lets the color under it through. What is dark already needs less of it.
+    c*=mix(vec3(1.),mix(vec3(.52,.38,.30),vec3(.48,.48,.56),dusk),line()*pen*smoothstep(.02,.5,dot(c,vec3(.3,.59,.11))));
     // Light spreads a little into what lies beside it.
     vec3 glow=(texture2D(wash,uv+p*vec2(5.,2.),3.).rgb+texture2D(wash,uv+p*vec2(-2.,5.),3.).rgb+texture2D(wash,uv+p*vec2(-5.,-2.),3.).rgb+texture2D(wash,uv+p*vec2(2.,-5.),3.).rgb)*.25;
     float l=dot(c,vec3(.3,.59,.11));
@@ -95,7 +98,7 @@ export function createInk(renderer,{solid=1,pen=1,warm=1}={}) {
   page.isXRRenderTarget=true
   Object.assign(page.texture,{colorSpace:T.SRGBColorSpace,internalFormat:'RGBA8'})
   const wash=new T.WebGLRenderTarget(1,1,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
-  const uniforms={pen:{value:pen},warm:{value:warm},ink:{value:page.texture},deep:{value:page.depthTexture},wash:{value:wash.texture},size:{value:new T.Vector2()},range:{value:1},unit:{value:1},dusk:{value:0},reach:{value:1},solid:{value:solid}}
+  const uniforms={pen:{value:pen},fine:{value:1},warm:{value:warm},ink:{value:page.texture},deep:{value:page.depthTexture},wash:{value:wash.texture},size:{value:new T.Vector2()},range:{value:1},unit:{value:1},dusk:{value:0},reach:{value:1},solid:{value:solid}}
   const sheet=shader=>{
     const mesh=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader,fragmentShader:shader,uniforms,depthTest:false,depthWrite:false}))
     mesh.frustumCulled=false; return new T.Scene().add(mesh)
@@ -112,7 +115,7 @@ export function createInk(renderer,{solid=1,pen=1,warm=1}={}) {
     uniforms.size.value.copy(size); uniforms.unit.value=lens?.unit??(camera.top-camera.bottom)/camera.zoom/size.y; uniforms.range.value=lens?.range??camera.far-camera.near
     renderer.setRenderTarget(page); renderer.render(scene,camera)
     renderer.setRenderTarget(wash); renderer.render(first,eye)
-    uniforms.pen.value=tool.pen
+    uniforms.pen.value=tool.pen; uniforms.fine.value=Math.min(1,.2+.4*renderer.getPixelRatio())
     renderer.setRenderTarget(null); renderer.render(last,eye)
   }}
   return tool

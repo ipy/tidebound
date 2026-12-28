@@ -394,6 +394,7 @@ The owner found the averaged picture blurred and named `art/paint/houses.png` as
 - **Averaging removed.** The three filter passes are gone from harbor, sea and battle. A harbor starts at two points for each screen point.
 - **Redrawn swatches**, at 384 points a side instead of 256: roof tiles with crest, edge and lip, mottled limestone, quieter dressed stone. The first sheet is 105 KB, the second 155 KB. Its limit rose from 120 to 160 KB, because it loads after the first harbor.
 - **A sepia pen** on edges and folds, lighter from afar.
+- **A lighter hand.** The owner found the lines heavy in some scenes. They had one strength everywhere, and one point is wide on a plain screen. They now follow the sun and ease off on dark surfaces, on folds and on such screens.
 - **Forms**: chimneys with a pierced head and tiled cap, a church porch with a proper gable, brick towers laid in brick instead of boards.
 - **Trees by region.** Lübeck and Quanzhou no longer grow olives.
 - **Light**: the sun stands more in front, so walls are cream instead of grey. Halos of lamps are no longer cut in a straight line by a tree.
