@@ -79,10 +79,10 @@ test('the bottle marks water that can be reached, and sailing there pays once',(
   assert.ok(w.companies.you.cash>cash+100)
   assert.equal(w.notes.filter(n=>n.result==='found').length,1)
 })
-test('renown lifts a rank once, pays its gift and never takes a rank back',()=>{
+test('renown lifts a rank once, waits for its answer and never takes a rank back',()=>{
   const w=start(2),cash=w.companies.you.cash,credit=creditLimit(w),welcome=portOf(w,'zara').standing
   earn(w,RANKS[1].at)
-  assert.equal(w.rank,1); assert.equal(w.companies.you.cash,cash+RANKS[1].gift)
+  assert.equal(w.rank,1); assert.equal(w.companies.you.cash,cash); assert.deepEqual(w.rises,[1])
   assert.ok(creditLimit(w)>credit&&portOf(w,'zara').standing>welcome)
   earn(w,-500); assert.equal(w.rank,1); assert.equal(w.fame,0); assert.equal(progress(w),0)
   earn(w,1e5); assert.equal(w.rank,RANKS.length-1); assert.equal(progress(w),1)

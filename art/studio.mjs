@@ -129,7 +129,8 @@ export const step=(a,b,v)=>{ const t=Math.min(1,Math.max(0,(v-a)/(b-a))); return
 export const blend=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),Math.min(1,Math.max(0,t))).getHex()
 // Ground from a height for every place. paint gets x, y, z, how steep it is, and a noise from 0 to 1.
 // What was laid last tells trees and houses where to stand.
-const fields=[],ground=(x,z)=>fields.length?max(...fields.map(f=>f(x,z))):null,max=Math.max
+const fields=[],max=Math.max
+export const ground=(x,z)=>fields.length?max(...fields.map(f=>f(x,z))):null
 // Nothing takes root below lowest.
 let lowest=.12
 export const site=(make,low=.12)=>()=>{ fields.length=0; lowest=low; return make() }
@@ -189,7 +190,7 @@ export async function studio(scale=2) {
   function paint(s,W,H) {
     g.setSize(W*scale,H*scale); mirror.setSize(W*scale,H*scale)
     const scene=new T.Scene(),world=new T.Group(),cam=new T.PerspectiveCamera(s.fov,W/H,.5,400),night=s.night??0
-    cam.position.set(...s.eye); cam.lookAt(...s.at)
+    cam.position.set(...s.eye); cam.lookAt(...s.at); if(s.drop) cam.setViewOffset(W,H,0,H*s.drop,W,H)
     world.add(...s.make()); scene.add(world); dusk.value=night
     const [lc,lp]=s.light,sun=new T.DirectionalLight(lc,lp),[top,low,hp]=s.shade; sun.position.set(...(s.key??new T.Vector3(...s.sun).normalize().multiplyScalar(s.wide?70:14).toArray())); sun.position.add(new T.Vector3(...s.at)); sun.target.position.set(...s.at); sun.castShadow=true
     sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-(s.wide??11),right:s.wide??11,top:s.wide??11,bottom:-(s.wide??11),near:.1,far:s.wide?160:60}); sun.shadow.bias=-.0006; sun.shadow.normalBias=s.wide?.09:.03; sun.shadow.radius=4

@@ -15,7 +15,8 @@ import {housesDay,cleared,regardOf,FEUD} from './houses.mjs'
 import {supply,cartsHour,share,letRooms,partnersWeek,pledge,bondDue,bondsDay,callBond} from './partners.mjs'
 import {sit,everyone,common,seatOf,foreign,holder,anyone,isSeat,waiting,together} from './seats.mjs'
 import {plansDay,counsel,fade,skillOf,LEVELS} from './plans.mjs'
-import {scene,choose,storyHour} from './story.mjs'
+import {charge,rise,seatStanding} from './letters.mjs'
+import {scene,choose,storyHour,awaiting} from './story.mjs'
 import {fight} from './assault.mjs'
 import * as coast from './coastal.mjs'
 import * as land from './found.mjs'
@@ -25,10 +26,10 @@ const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),l
 export function start(seed=1550) {
   const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
-    story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:{},cache:null,pilot:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
+    story:{stage:0},fame:0,rank:0,rises:[],letters:{},landed:{zara:0},omen:9,omens:{},asked:{},cache:null,pilot:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
-    mates:{},tales:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}
+    mates:{},tales:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},kept:{},carts:[],rivalry:1,plans:{}}
   w.ports=PORT_IDS.map(id=>freshPort(id))
   for(const p of w.ports) p.guard.men=p.guard.full=coast.garrison(p)
   for(const p of w.ports) for(const g of GOOD_IDS) if(trades(p.id,g)) {
@@ -194,7 +195,9 @@ function dock(w,s,id) {
     w.companies.you.cash+=pay; stand(w,id,4*w.bounty); w.bounty=0
     note(w,'bounty',{port:id,pay})
   }
-  if(s.id===w.you.ship||!s.order&&!s.join) note(w,'arrived',{ship:s.name,ref:s.id,port:id})
+  // A hired ship cannot speak for the captain. Say so, once a season for each port.
+  if(s.owner==='you'&&s.id!==w.you.ship&&awaiting(w).includes(id)&&!(w.asked[id]>w.hour)) { w.asked[id]=w.hour+90*24; note(w,'asked',{ship:s.name,ref:s.id,port:id}) }
+  else if(s.id===w.you.ship||!s.order&&!s.join) note(w,'arrived',{ship:s.name,ref:s.id,port:id})
 }
 function discoveries(w) {
   const s=flagship(w)
@@ -385,13 +388,17 @@ function factor(w,p) {
     }
   }
 }
-// A company's daily wages, with whatever it still owes.
-function payday(w,id) {
-  const c=w.companies[id]
-  let due=c.arrears
+// What a company pays its people every day.
+export function wages(w,id) {
+  let due=0
   for(const s of w.ships) if(s.owner===id) due+=HULLS[s.hull].wage+(s.captain?2:0)+Math.ceil((s.troops||0)*.1)
   if(id==='you') due+=w.ports.reduce((n,p)=>n+(p.held?Math.ceil(p.guard.men*.1):0),0)
   if(id==='you') due+=Object.keys(w.mates).filter(m=>w.tales[m]?.[2]!=='a').length*MATE_WAGE
+  return due
+}
+// The day's wages, with whatever is still owed.
+function payday(w,id) {
+  const c=w.companies[id],due=c.arrears+wages(w,id)
   const paid=Math.min(c.cash,due)
   c.cash-=paid
   if(id==='you'&&!c.arrears&&due>paid) note(w,'arrears',{owed:due-paid})
@@ -625,9 +632,8 @@ const commands={
     const at=whereabouts(w)
     need(at,'atSea')
     need(PORTS[at].sells.includes(hull),'yard'); need(!(HULLS[hull].from>yearOf(w)),'later')
-    need(w.companies.you.cash>=HULLS[hull].price,'cash')
     need(mine(w).length<24,'busy')
-    w.companies.you.cash-=HULLS[hull].price
+    charge(w,'ship',HULLS[hull].price)
     const s=newShip(w,'you',hull,freshName(w),MOUTH[at],at)
     if(!w.you.ship) w.you={ship:s.id,port:null}
     chronicle(w,'bought',{ship:s.name,hull,port:at})
@@ -690,8 +696,7 @@ const commands={
     const place=def.berth?{why:null,price:def.price}:site(p,work,lot)
     need(!place.why,place.why)
     const price=buildCost(w,port,place.price)
-    need(w.companies.you.cash>=price,'cash')
-    w.companies.you.cash-=price
+    charge(w,'work',price)
     if(place.home) { p.houses=p.houses.filter(i=>i!==lot); stand(w,port,-1) }
     p.works.push({type:work,lot,done:false,left:def.days,mats:{...def.mats},spent:price,why:null})
   },
@@ -701,8 +706,7 @@ const commands={
     need(b&&visible(w,port),'present')
     const why=raising(p,b); need(!why,why)
     const next=(b.rank??0)+1,{days,price,mats}=HOMES[next],cost=buildCost(w,port,price)
-    need(w.companies.you.cash>=cost,'cash')
-    w.companies.you.cash-=cost
+    charge(w,'work',cost)
     Object.assign(b,{rank:next,done:false,left:days,mats:{...mats},spent:b.spent+cost,why:null})
   },
   pay(w,{port,good}) {
@@ -871,7 +875,8 @@ const commands={
   },
   strike(w) { const s=w.battle?.ships.find(s=>s.id===w.battle.mine); need(s?.state==='active','input'); s.state='struck'; tick(w.battle,o=>o!==s) },
   settle(w) { need(w.battle?.over,'input'); settle(w,w.battle) },
-  story(w,{choice}) { const from=w.story.stage+Object.keys(w.atlas.sheets).length*10+w.atlas.stage; choose(w,choice); earn(w,w.story.stage+Object.keys(w.atlas.sheets).length*10+w.atlas.stage-from>=10?40:12) },
+  story(w,{choice}) { const from=w.story.stage+Object.keys(w.atlas.sheets).length*10+w.atlas.stage; choose(w,choice); if(!choice.startsWith('day.')) earn(w,w.story.stage+Object.keys(w.atlas.sheets).length*10+w.atlas.stage-from>=10?40:12) },
+  rise(w,{choice}) { rise(w,choice) },
   chance(w,{choice}) { answer(w,choice) },
   later(w) { need(w.pending?.kind==='wreck','input'); w.pending=null; w.story.wait=w.hour+24 },
   sellFinding(w,{site}) {
@@ -908,8 +913,7 @@ const commands={
     const m=MATES[mate]
     need(m&&!w.mates[mate]&&w.tales[mate]?.[2]!=='b','gone'); need(whereabouts(w)===m.home,'present')
     need(Object.keys(w.mates).length<CABINS,'cabins')
-    need(w.companies.you.cash>=m.fee,'cash')
-    w.companies.you.cash-=m.fee
+    charge(w,'mate',m.fee)
     w.mates[mate]={since:w.hour}
     note(w,'joined',{mate}); chronicle(w,'joined',{mate})
   },
@@ -942,10 +946,9 @@ const commands={
   office(w) {
     const id=whereabouts(w)
     need(id,'atSea'); need(!w.offices[id],'gone')
-    need(portOf(w,id).standing>=OFFICE.standing,'standing')
+    need(portOf(w,id).standing>=seatStanding(w),'standing')
     need(portOf(w,id).works.some(b=>b.done),'rooted')
-    need(w.companies.you.cash>=OFFICE.price,'cash')
-    w.companies.you.cash-=OFFICE.price
+    charge(w,'seat',OFFICE.price)
     w.offices[id]='even'
     note(w,'seated',{port:id}); chronicle(w,'seated',{port:id})
   },

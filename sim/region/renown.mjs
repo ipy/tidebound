@@ -6,10 +6,9 @@ export function earn(w,points) {
   w.fame=Math.max(0,Math.round((w.fame+points)*100)/100)
   while(w.rank<RANKS.length-1&&w.fame>=RANKS[w.rank+1].at) {
     w.rank++
-    const {gift}=RANKS[w.rank]
-    w.companies.you.cash+=gift
+    w.rises.push(w.rank)
     for(const id of Object.keys(w.landed)) stand(w,id,3)
-    note(w,'rank',{rank:w.rank,gift}); chronicle(w,'rank',{rank:w.rank})
+    note(w,'rank',{rank:w.rank}); chronicle(w,'rank',{rank:w.rank})
   }
 }
 // The first time a captain stands on a quay. Home waters count for less.

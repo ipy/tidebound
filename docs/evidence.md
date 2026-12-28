@@ -416,3 +416,30 @@ The owner asked for production, chains, workers and housing that play better tha
 - Open: nobody but the builder has played these rules yet. Whether they are more fun than Patrician III is for players to say.
 - **Late-game player, first notes.** The number of days beside a good, stores and how standing rises were not explained. The market's first column, the fleet panel and the note on strangers' dues now say it. The notice about cargo says when the ship can sail.
 - **Gowns.** The hem followed the thighs alone, so a walking woman seemed to bend backward. It now follows the shins below the knee, and a test keeps it over the feet.
+
+## Letters, and where am I
+
+- **The rise was a payment.** Every rank paid coin by itself, so the first and the seventh felt the same. It is now a choice of coin or a larger [letter](pacing.md#letters) toward ships, buildings, companions, a council seat or a town. No rule was added for what a letter buys. `test/letters.test.mjs` covers use, remainder and refusal.
+- **Measured.** A simulated newcomer with one ship who only trades reaches the first rank on day 1 to 3, the second on day 4 to 6, the third on day 8 to 17 and the fourth on day 27 to 41 (three seeds, sixty days). It never builds, hires or founds, so it says nothing about the later letters.
+- **Where am I.** The late-game player traded in Quanzhou through a hired ship while the screen showed Lisbon, and took it for a fault. The harbor and the name board now show the port the panel is about, and say where the captain is.
+- **Where did the money go.** The same player watched 8,600 ducats run down to 137 because of a captain who bought cargo as ordered. New orders now leave a third of the purse untouched unless told otherwise, and the purse tells what is tied up in cargo and what wages cost each day.
+
+- **The lot that seemed to reset.** The late-game player believed that the market went back to one load after every purchase. The lot was kept. A button bought what was left and hid that this was one. It now shows the number whenever it differs from the chosen lot. The days beside a stock read as a restocking time and now say that they are what is left.
+- **Names in one letter.** ć, š, ō and their like were missing from the two typefaces, so names such as Marojević mixed two faces. The letters were added from the same release.
+
+## Stories told on a stage
+
+The owner asked where the game is still weaker than its references. The first answer was the staging of its stories. Rules are in [stories told on a stage](stories.md).
+
+- **Twenty paintings**, 1280 by 720, made from the game's own towns, ships, people and coasts by `art/stages.mjs` and laid down again by the brush. The maps on the tables are the true coastlines of the chart.
+- **Rooms without dolls.** The first drafts put people close to the viewer indoors, and they looked like jointed dolls. Rooms are now still lifes, since the portrait shows the speaker. People stand outdoors, at a distance the figures can bear.
+- **Beats.** Both stories were rewritten line by line in five languages. A test holds the number of beats equal and every scene to its painting.
+- **A middle for the map.** A letter on the backs of three sheets, and an offer after five. Selling copies and then the map brings 7,500, against 9,000 for the map alone.
+- **In person.** The late-game player sent hired ships to three keepers and heard nothing. The log, the chart and the list of sheets now say that only the captain will do. The contracts panel names the port whose offers it shows.
+- **What a companion leaves.** The last part of all 24 companions' stories is told on a stage of its own. Whoever stays has a corner on that town's square, by craft: a chart table, sickbeds, a bell or a gun, a soup kettle. A click opens a visit. `test/corners.test.mjs` keeps each corner on the ground and off the ways people walk.
+- **Found by looking.** Close paintings of the squares showed wood grain on slabs of brown earth, which was in the game too. An awning hid the face of the one who stood under it. Both were changed.
+- **Not drawn when not seen.** The harbor is no longer rendered behind a painting that covers it.
+- **A corner that was hidden.** The painting of Sakai showed that the pagoda stood in front of the companion's corner, in the game as well. All 24 were then measured against the buildings of their towns: six touched a porch, a wall or the tower. The corner moved forward, and Sakai's stands between the burner and the lantern. A test now holds every corner clear.
+- **Days worth sailing for.** Twelve ports keep one day of their own, a custom of the time on its date, with a painting each. `test/days.test.mjs` checks dates, that a captain takes part once, and what each way costs and gives.
+- **One voice in Spanish.** The narration says tú, but the meetings at sea said vos. 35 lines were changed to tú. Characters still address the captain in their own way.
+- Open: nobody but the builder has read these scenes yet, and a native reader has not seen the four translations.

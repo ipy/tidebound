@@ -1,6 +1,7 @@
 // Names of what stands in a harbor, shown beside the pointer. Columns: zh-Hans | zh-Hant | en | ja | es
 export const center=`
 use.jobs|在这里看委托|在這裡看委託|Contracts are posted here|依頼はここに張り出される|Aquí se anuncian los encargos
+use.visit|去看看|去看看|Pay a visit|訪ねる|Hacer una visita
 use.market|买卖货物|買賣貨物|Buy and sell|品物を売り買いする|Comprar y vender
 use.build|可以在这里建造|可以在這裡建造|You can build here|ここに建てられる|Aquí puedes construir
 sight.home|居民的房子|居民的房子|Townspeople's house|町の人の家|Casa de vecinos

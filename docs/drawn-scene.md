@@ -58,7 +58,7 @@ The moon is a cool light strong enough to model shapes and throw shadows. Only w
 
 ### Pictures of what is met
 
-Meetings at sea and great sights have a picture. It is taken in the game's own world, so the raider in the frame is the raider on the water. `art/studio.mjs` holds one sky, one sea and one light. `art/moments.mjs` poses meetings before it and `art/sights.mjs` great sights, and `scripts/scenes.mjs` renders each to its own small file in `ui/scenes/`. A picture is fetched only when it is needed.
+Meetings at sea and great sights have a picture. It is taken in the game's own world, so the raider in the frame is the raider on the water. `art/studio.mjs` holds one sky, one sea and one light. `art/moments.mjs` poses meetings before it and `art/sights.mjs` great sights, and `scripts/scenes.mjs` renders each to its own small file in `ui/scenes/`. A picture is fetched only when it is needed. The wide paintings behind the two main stories, the companions' last parts and the ports' own days come from `art/stages.mjs` the same way, with the real town of each port behind them. Like all scene pictures they are made by this repository and use no outside image or model.
 
 - The camera is near and low, as a person would stand, and each picture has its own hour and weather.
 - One thing is the subject. It is lit, it stands clear of its ground, and the text of the meeting names it.

@@ -2,14 +2,15 @@
 import {WRECK,SHEETS,SHEET_IDS,MATES,MATE_IDS,HOUSES,COMPANIES} from './data.mjs'
 import {distance} from './nav.mjs'
 import {houseScenes,settleHouse,meet,answered} from './houses.mjs'
+import {dayScene,keepDay} from './days.mjs'
 import {portOf,need,flagship,whereabouts,stand,chronicle,note,roomIn} from './core.mjs'
 
 // Each stage lists where it is heard and which choices it offers.
 export const scene=w=>scenes(w)[0]??null
-// Everything that can be heard here. The first one speaks up by itself.
+// Everything that can be heard here. The first one speaks up by itself: a day of the port's own comes before all, since it will not wait.
 export function scenes(w) {
   const here=whereabouts(w),main=salt(w,here)
-  return [main,...here?[...affairs(w,here),sheets(w,here),...houseScenes(w,here)]:[]].filter(Boolean)
+  return [...here?[dayScene(w,here)]:[],main,...here?[...affairs(w,here),sheets(w,here),...houseScenes(w,here)]:[]].filter(Boolean)
 }
 function salt(w,here) {
   const s=w.story
@@ -28,7 +29,7 @@ function affairs(w,here) {
   if(flagship(w)?.owner!=='you') return []
   return MATE_IDS.filter(id=>w.mates[id]&&nextPart(w,id)?.at===here).map(id=>{
     const told=w.tales[id]??'',n=told.length+1
-    return {id:`tale.${id}.${n}`,who:id,book:'mate',...n===3?{recall:told[0]}:{},choices:['a','b'].map(way=>`tale.${id}.${n}${way}`)}
+    return {id:`tale.${id}.${n}`,who:id,book:'mate',...n===3?{recall:[`tale.${id}.r${told[0]}`]}:{},choices:['a','b'].map(way=>`tale.${id}.${n}${way}`)}
   })
 }
 // Ports where somebody waits for the captain, for the chart and the log.
@@ -39,20 +40,29 @@ export function awaiting(w) {
     ...Object.keys(w.houses).flatMap(id=>w.houses[id].stage===1?[HOUSES[id].at]:answered(w,id)?[COMPANIES[id].home]:[])]
 }
 function sheets(w,here) {
-  const a=w.atlas
+  const a=w.atlas,held=SHEET_IDS.filter(id=>a.sheets[id]).length
   if(a.stage===0&&here==='venice') return {id:'atlas.open',book:'atlas',choices:['atlas.take']}
-  if(a.stage===1&&here==='venice'&&SHEET_IDS.every(id=>a.sheets[id])) return {id:'atlas.end',book:'atlas',choices:['atlas.publish','atlas.senate','atlas.burn']}
+  // The middle of the map comes to the captain, wherever the flagship lands. See docs/stories.md.
+  if(a.stage===1&&held<6) {
+    if(held>=3&&!a.letter) return {id:'atlas.letter',book:'atlas',choices:['atlas.tell','atlas.keep']}
+    if(held>=5&&!a.priuli) return {id:'atlas.priuli',book:'atlas',choices:['atlas.sell','atlas.refuse']}
+  }
+  if(a.stage===1&&here==='venice'&&held===6) return {id:'atlas.end',book:'atlas',recall:['atlas.end.'+(a.letter==='tell'?'told':'kept'),'atlas.end.'+(a.priuli==='sell'?'sold':'refused'),'atlas.end.last'],choices:['atlas.publish','atlas.senate','atlas.burn']}
   const sheet=a.stage===1&&SHEET_IDS.find(id=>!a.sheets[id]&&SHEETS[id].port===here)
   if(sheet) return {id:'atlas.'+sheet,book:'atlas',choices:Object.keys(SHEETS[sheet].ways).map(way=>`atlas.${sheet}.${way}`)}
   return null
 }
+// What Caterina sends once she knows of the letter, what Priuli gives for copies, and what the Senate still pays afterwards.
+export const TOLD=600,COPIES=2500,senatePays=w=>w.atlas.priuli==='sell'?5000:9000
 function grant(w,choice) {
   const [,sheet,way]=choice.split('.'),c=w.companies.you,ship=flagship(w)
   if(sheet==='take') { w.atlas.stage=1; return }
+  if(sheet==='tell'||sheet==='keep') { w.atlas.letter=sheet; if(sheet==='tell') c.cash+=TOLD; return }
+  if(sheet==='sell'||sheet==='refuse') { w.atlas.priuli=sheet; if(sheet==='sell') c.cash+=COPIES; return }
   if(['publish','senate','burn'].includes(sheet)) {
     w.atlas.stage=2; w.atlas.end=sheet
-    if(sheet==='senate') { c.cash+=9000; stand(w,'venice',30); for(const p of w.ports) if(p.flag==='portugal'||p.flag==='spain') stand(w,p.id,-12) }
-    else if(sheet==='publish') { c.cash+=1500; for(const p of w.ports) stand(w,p.id,10) }
+    if(sheet==='senate') { c.cash+=senatePays(w); stand(w,'venice',30); for(const p of w.ports) if(p.flag==='portugal'||p.flag==='spain') stand(w,p.id,-12) }
+    else if(sheet==='publish') { c.cash+=1500; for(const p of w.ports) stand(w,p.id,10); if(w.atlas.priuli==='sell') stand(w,'venice',-30) }
     else for(const id of SHEET_IDS) stand(w,SHEETS[id].port,25)
     const ending='atlas.'+sheet
     chronicle(w,'ending',{ending})
@@ -87,7 +97,7 @@ export function choose(w,choice) {
   // The ports whose regard the choice moved, the most moved first.
   const was=w.ports.map(p=>p.standing),moved=()=>w.ports.map((p,i)=>[p.id,p.standing-(was[i]??p.standing)]).filter(([,n])=>Math.abs(n)>=1).map(([id,n])=>[id,Math.round(n)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
   if(now.book) {
-    const ending=now.book==='mate'?tale(w,now.who,choice):now.book==='house'?settleHouse(w,choice):grant(w,choice)
+    const ending=now.book==='mate'?tale(w,now.who,choice):now.book==='house'?settleHouse(w,choice):now.book==='day'?keepDay(w,choice):grant(w,choice)
     chronicle(w,'story',{scene:now.id,choice})
     note(w,'story',{scene:now.id,choice,moved:moved(),...ending?{ending}:{}})
     return

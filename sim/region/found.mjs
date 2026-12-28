@@ -9,6 +9,7 @@ import {housing,hunger,growth} from './market.mjs'
 import {enter} from './seats.mjs'
 import {between} from './random.mjs'
 import {earn} from './renown.mjs'
+import {charge} from './letters.mjs'
 
 export const PASSAGE=6,LEAVE_DAYS=730,CARE=8
 export const surveyHours=w=>skilled(w,'surveyor')?18:36
@@ -54,11 +55,10 @@ export const granted=(w,id)=>survey(id).shore.crown||survey(id).shore.people?w.g
 export function leave(w,id) {
   need(w.surveys?.[id],'survey'); need(!granted(w,id),'gone')
   const why=closed(w,id); need(!why,why)
-  const ask=asking(w,id),c=w.companies.you
+  const ask=asking(w,id)
   if(ask.by==='crown') {
     const at=whereabouts(w); need(at&&portOf(w,at).flag===ask.flag,'crown')
-    need(portOf(w,at).standing>=ask.standing,'standing'); need(c.cash>=ask.cash,'cash')
-    c.cash-=ask.cash; w.flow.loans-=ask.cash
+    need(portOf(w,at).standing>=ask.standing,'standing'); w.flow.loans-=charge(w,'leave',ask.cash)
   } else {
     need(lies(w,id),'far')
     for(const [g,n] of Object.entries(ask.goods)) need(aboardOf(w,g)>=n,'goods')
@@ -74,8 +74,8 @@ export function settlers(w,n) {
   const at=whereabouts(w),p=at&&portOf(w,at)
   need(p&&flagship(w)?.port&&flagship(w).owner==='you','present'); need(Number.isSafeInteger(n)&&n&&Math.abs(n)<=600,'input')
   if(n>0) {
-    need(p.standing>=0,'standing'); need((p.levied||0)+n<=musterOf(p),'men'); need(w.companies.you.cash>=n*PASSAGE,'cash')
-    w.companies.you.cash-=n*PASSAGE; w.flow.loans-=n*PASSAGE; p.levied=(p.levied||0)+n
+    need(p.standing>=0,'standing'); need((p.levied||0)+n<=musterOf(p),'men')
+    w.flow.loans-=charge(w,'leave',n*PASSAGE); p.levied=(p.levied||0)+n
   }
   let left=Math.abs(n)
   for(const s of squad(w)) { const k=Math.min(left,n>0?Math.max(0,roomIn(s)*4):s.settlers||0); s.settlers=(s.settlers||0)+Math.sign(n)*k; left-=k }

@@ -1,5 +1,6 @@
 // Manners and monuments beyond the Adriatic.
 // These are period-inspired inventions, not surveys of real buildings.
+export {CORNERS,standOf,spotFor,isWoman} from './corners.mjs'
 import {withFounded} from '../sim/region/founded.mjs'
 import {SHORES,raise,afloat,piece,called} from './shores.mjs'
 import {CORNER,HEAD} from './center.mjs'

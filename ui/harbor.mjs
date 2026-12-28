@@ -223,8 +223,8 @@ export function createHarbor({renderer,ink,still},art) {
     if(mesh.material.emissive&&!mesh.material.userData.foliage) mesh.material.emissive.set(lit?0x3a2508:0)
     else if(mesh.material.color) { const d=daylight(hour),k=mesh.material.userData.foliage?1-.5*d.night:1; mesh.material.color.setRGB(...d.tint.map((v,i)=>v*k*(lit?[1.2,1.1,.84][i]:1))) }
   }
-  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,folk:census=null,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[],flag=''}) {
-    const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,works.map(b=>[b.type,b.rank??0,b.lot,b.done,b.done?0:Math.round(b.share*10)])])
+  function update({port,towers,houses=OPENING[port].houses,steps=OPENING[port].steps,bustle,berths,stock,now,works,ships,select,folk:census=null,placing:laying=false,berth=false,tint=null,chosen=null,hover=null,carried=null,fight=null,squad=[],flag='',guest=null}) {
+    const nextCity=JSON.stringify([port,!!towers,houses,steps,bustle,guest?.id,works.map(b=>[b.type,b.rank??0,b.lot,b.done,b.done?0:Math.round(b.share*10)])])
     if(nextCity!==cityKey) {
       const moved=!cityKey.startsWith('["'+port+'"')
       cityKey=nextCity
@@ -233,7 +233,7 @@ export function createHarbor({renderer,ink,still},art) {
       const fresh=moved||laying||still.matches?[]:houses.filter(i=>!lived.includes(i)&&!works.some(b=>b.lot===i))
       begun=begun.filter(b=>!moved&&houses.includes(b.lot)&&b.age<RAISE).concat(fresh.map((lot,n)=>({lot,age:-n*1.5})))
       if(!laying) lived=houses
-      const {terrain,houses:built,anchors,folk:standing,coast:custom,...ways}=town(port,{houses,steps,bustle,works,begun:begun.map(b=>b.lot)})
+      const {terrain,houses:built,anchors,folk:standing,coast:custom,...ways}=town(port,{houses,steps,bustle,works,begun:begun.map(b=>b.lot),guest})
       for(const b of begun) { b.meshes=building(port,b.lot); for(const m of b.meshes) show(m,Math.max(0,b.age/RAISE)) }
       for(const m of terrain) if(m.userData.grow) show(m,m.userData.grow.share)
       streets.settle({...ways,steps:ways.flights,pop:census?.pop??0,pulse:census?.pulse},moved); if(moved) { settled=''; streets.fill(now) }
@@ -243,7 +243,7 @@ export function createHarbor({renderer,ink,still},art) {
       if(towers&&TOWERS.has(port)) city.push(towers.landmark(lamps.material.uniforms.night,port))
       if(moved) crew=shift()
       customs=custom
-      const mesh=crowd(standing.map(p=>({...p,coast:custom})),port.length*7+3)
+      const mesh=crowd(standing.map(p=>({coast:custom,...p})),port.length*7+3)
       mesh.castShadow=true
       folk=t=>standing.forEach((p,i)=>mesh.userData.set(i,p,IDLE[p.act](t+i*2.7)))
       hands=porters(custom,bustle,.77,crew)

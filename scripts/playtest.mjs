@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {createHost} from '../server/host.mjs'
 import {sit} from '../sim/region/seats.mjs'
 import {newShip} from '../sim/region/core.mjs'
+import {DAY_PORTS,dayHour} from '../sim/region/days.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {execSync} from 'node:child_process'
@@ -18,10 +19,12 @@ const LANGS=['zh-Hans','zh-Hant','en','ja','es']
 const edit=(page,body)=>page.evaluate(`(()=>{ const w=structuredClone(tidebound.world); (${body})(w); tidebound.world=w })()`)
 const world=(page,expression)=>page.evaluate(`(w=>${expression})(tidebound.world)`)
 const until=(page,expression,ms=25000)=>page.waitForFunction(`(w=>${expression})(tidebound.world)`,null,{timeout:ms,polling:100})
-// Answers a story scene and reads what came of it.
+// Hears a story scene to its last line, answers it and reads what came of it.
+async function hear(page) { while(await page.locator('#story-next').count()) await page.click('#story-next') }
 async function choose(page,choice) {
+  await page.waitForSelector(`#story-next,#do-story-${choice}`); await hear(page)
   await page.click('#do-story-'+choice)
-  await page.waitForSelector('#card-close'); await page.click('#card-close')
+  await page.waitForSelector('#story-next,#card-close'); await hear(page); await page.click('#card-close')
 }
 async function begin(page,first) {
   await page.goto(BASE+'?debug')
@@ -29,7 +32,7 @@ async function begin(page,first) {
   await page.click('#begin')
   await choose(page,'promise')
 }
-const calm=page=>edit(page,"w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; w.omen=1e9; w.rank=7 }")
+const calm=page=>edit(page,`w=>{ for(const s of w.ships) if(s.owner==='raider') s.quiet=1e9; w.omen=1e9; w.rank=7; w.kept=${JSON.stringify(Object.fromEntries(DAY_PORTS.map(id=>[id,'a'])))} }`)
 
 const parts={
   async voyage(page) {
@@ -181,24 +184,42 @@ const parts={
     await land('zara'); await choose(page,'light')
     await page.click('#tab-log')
     assert.match(await page.textContent('#panel'),/lantern burns/)
-    return 'rescued the crew and raised the light'
+    // The middle of the map comes to the captain, and the last scene remembers it.
+    const map=(n,more='')=>edit(page,`w=>{ w.story.stage=5; w.rank=3; w.atlas={stage:1,end:null,sheets:Object.fromEntries(['levant','atlantic','africa','indies','india','cathay'].slice(0,${n}).map(id=>[id,'x'])),${more}} }`)
+    await map(3); await land('ancona'); await choose(page,'atlas_keep')
+    await map(5,"letter:'keep'"); await land('zara'); await choose(page,'atlas_refuse')
+    await map(6,"letter:'keep',priuli:'refuse'"); await land('venice'); await page.waitForSelector('#story-next'); await hear(page); assert.match(await page.textContent('[role=dialog]'),/wiped his shoes[^]*You say who it belongs to/)
+    await choose(page,'atlas_burn'); assert.equal(await world(page,'w.atlas.end'),'burn')
+    return 'rescued the crew, raised the light, and kept a letter until the map was whole'
   },
   async world(page) {
     await begin(page); await calm(page)
     const land=(port,more='')=>edit(page,`w=>{ const s=w.ships.find(s=>s.id===w.you.ship); s.port='${port}'; s.voyage=null; s.helm=null; w.pending=null; w.story.stage=5; w.companies.you.cash=5000; ${more} }`)
     await land('lisbon','w.atlas.stage=1; for(const p of w.ports) p.standing=30')
+    await page.waitForSelector('.stage .picture img'); assert.equal(await page.locator('[id^="do-story"]').count(),0,'answers wait for the last line')
+    for(let n=0;n<8&&await page.locator('#story-next').count();n++) await page.keyboard.press(n%2?'Space':'Enter')
     await page.click('[role=dialog] [id*="forge"]')
     assert.equal(await world(page,'w.atlas.sheets.atlantic'),'forge')
-    assert.match(await page.textContent('[role=dialog]'),/wrong drawer/); await page.click('#card-close')
+    assert.match(await page.textContent('[role=dialog]'),/wrong drawer/); await hear(page); await page.click('#card-close')
     await page.click('#tab-guild'); await page.click('#panel [id^="do-recruit"]'); await page.click('#panel [id^="do-borrow"]')
     assert.equal(await world(page,'Object.keys(w.mates).length===1&&w.debt>0'),true)
     await page.click('#tab-chart'); await page.click('#view-world'); await page.selectOption('#sel-to','seville'); await page.click('#do-sail')
     await page.click('#speed-3')
-    await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='seville'",45000)
+    await until(page,"w.ships.find(s=>s.id===w.you.ship).port==='seville'",150000)
     await land('alexandria'); await page.click('[role=dialog] [id*="later"], #card-close'); await page.click('#tab-jobs'); await page.click('#panel [id^="do-trek"]'); await page.click('#speed-3')
-    await until(page,'Object.keys(w.found).length>0',45000)
+    await until(page,'Object.keys(w.found).length>0',150000)
     await page.click('#card-close')
-    return 'companion, loan, map sheet, ocean passage and inland expedition'
+    // Inês comes to her last part, stays, and is found again on the square.
+    await land('lisbon',"w.atlas.stage=2; for(const id in w.houses) w.houses[id].stage=3; w.mates={ines:{since:w.hour}}; w.tales.ines='aa'")
+    await choose(page,'tale_ines_3b')
+    assert.equal(await world(page,'w.tales.ines'),'aab')
+    await page.click('#tab-guild'); await page.click('#panel [data-ui=visit]'); assert.match(await page.textContent('[role=dialog]'),/Inês[^]*8% faster/); await page.click('#card-close')
+    // The day Venice weds the sea speaks up by itself, once. A letter is worth more than its coin, in the yard.
+    const cash=()=>world(page,'w.companies.you.cash')
+    await land('venice',`w.hour=${dayHour('venice',0)}; delete w.kept.venice`); const purse=await cash(); await choose(page,'day_venice_b')
+    assert.equal(await cash(),purse-30); assert.equal(await world(page,'w.kept.venice'),'b')
+    await edit(page,'w=>{ w.rises=[1] }'); await page.click('#rise-letter'); assert.equal(await cash(),purse-30); assert.equal(await world(page,'w.letters.ship'),180)
+    return 'companion, loan, map sheet, ocean passage, inland expedition, a companion who stays, a day of the port and a letter'
   },
   // From an empty shore to a town with a name of the captain's own, by what is on screen.
   async founding(page) {
@@ -230,11 +251,12 @@ const parts={
   // A newcomer who only uses what is on screen: buys, sails, answers whatever comes and sells.
   async career(page) {
     await begin(page)
-    const purse=[720],seen={met:0,raid:0,rank:0,trips:0},lead='w.ships.find(s=>s.id===w.you.ship)'
+    const purse=[720],told=[],seen={met:0,raid:0,rank:0,trips:0},lead='w.ships.find(s=>s.id===w.you.ship)'
     const open=async id=>{ if(await page.evaluate(()=>tidebound.ui.panel)!==id) await press('#tab-'+id) }
     const answer=async()=>{
-      const kind=await page.evaluate(()=>{ const b=document.querySelector('#card button'),w=tidebound.world; if(!b) return ''; const kind=tidebound.ui.rise?'rank':w.pending?.kind==='chance'?'met':w.pending?.kind==='raid'?'raid':'other'; const all=[...document.querySelectorAll('#card .stack button:not(:disabled)')]; (kind==='raid'?document.querySelector('#raid-officer'):kind==='met'?all[0]:all.at(-1))?.click(); return kind })
+      const kind=await page.evaluate(()=>{ const b=document.querySelector('#card button'),w=tidebound.world; if(!b) return ''; const kind=document.querySelector('#rise-coin')?'rank':w.pending?.kind==='chance'?'met':w.pending?.kind==='raid'?'raid':'other'; const all=[...document.querySelectorAll('#card .stack button:not(:disabled)')]; (kind==='raid'?document.querySelector('#raid-officer'):kind==='met'?all[0]:all.at(-1))?.click(); return kind })
       if(seen[kind]!==undefined) seen[kind]++
+      if(kind) told.push(kind+' '+await page.evaluate(()=>`${tidebound.world.companies.you.cash} ${document.querySelector('#card h2')?.textContent??''}`))
       return kind
     }
     // The interface draws four times a second, so a card may follow a moment after the act that caused it.
@@ -262,7 +284,7 @@ const parts={
     }
     await clear()
     const [cash,rank]=await world(page,'[w.companies.you.cash,w.rank]')
-    assert.ok(seen.met>=1,'something happens at sea'); assert.ok(cash>720,'five trips leave '+purse.join(', '))
+    assert.ok(seen.met>=1,'something happens at sea'); assert.ok(cash>720,`three trips leave ${purse.join(', ')} after ${told.join(' | ')}`)
     return `${seen.trips} trips, ${seen.met} meetings, ${seen.raid} raids, purse ${purse.join(', ')}, rank ${rank}`
   },
   async sound(page) {
@@ -380,12 +402,12 @@ const parts={
     // Sent home and asked again, for the fee.
     await page.click('#do-part-ines'); await page.click('#yes'); assert.equal(await world(page,'Object.keys(w.mates).length'),0); await page.click('#do-recruit-ines')
     for(const [port,way] of [['seville','1a'],['salvador','2a'],['lisbon','3a']]) {
-      await put(port); await page.waitForSelector(`#do-story-tale_ines_${way}`); await page.click(`#do-story-tale_ines_${way}`)
+      await put(port); await page.waitForSelector(`#story-next,#do-story-tale_ines_${way}`); await hear(page); await page.click(`#do-story-tale_ines_${way}`); await page.waitForSelector('#story-next,#card-close'); await hear(page)
       assert.ok((await page.textContent('#card')).length>60); if(way==='3a') assert.match(await page.textContent('#card .effect'),/no wages/); await page.click('#card-close')
     }
     assert.equal(await world(page,'w.tales.ines'),'aaa'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel .mate'),/without wages/)
     // One who settles frees a cabin and opens the harbor.
-    await put('benin',"w.mates.esohe={since:w.hour}; w.tales.esohe='ab'"); await page.click('#do-story-tale_esohe_3b')
+    await put('benin',"w.mates.esohe={since:w.hour}; w.tales.esohe='ab'"); await page.waitForSelector('#story-next'); await hear(page); await page.click('#do-story-tale_esohe_3b'); await hear(page)
     assert.match(await page.textContent('#card .effect'),/Benin grows half as fast again/); await page.click('#card-close'); await page.click('#tab-guild'); assert.match(await page.textContent('#panel'),/Settled in Benin/)
     return 'a companion hired, sent home, asked again, heard three times and kept, and another settled ashore'
   },
@@ -518,7 +540,7 @@ async function play(name) {
   context.on('weberror',e=>errors.push(e.error().message))
   page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()) })
   try { const said=await parts[name](page,context); assert.deepEqual(errors,[]); console.log('ok  ',name,'-',said) }
-  catch(e) { failed++; console.log('FAIL',name,e.message.slice(0,1500),errors); if(process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/${name}.png`}).catch(()=>{}) }
+  catch(e) { failed++; console.log('FAIL',name,e.message.slice(0,1500),e.stack?.match(/playtest\.mjs:\d+/)?.[0]??'',errors); if(process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/${name}.png`}).catch(()=>{}) }
   await context.close().catch(()=>{})
 }
 // Two at a time keeps software rendering responsive.

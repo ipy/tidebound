@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
-import {portraitIds,MEETINGS,SIGHTS} from '../ui/faces.mjs'
+import {portraitIds,MEETINGS,SIGHTS,STAGES} from '../ui/faces.mjs'
 import {porters,shift} from '../ui/porters.mjs'
 import {crowd} from '../ui/figures.mjs'
 import {FOLK} from '../ui/streets.mjs'
@@ -13,14 +13,14 @@ import {sculptor} from '../ui/sculpt.mjs'
 import {SIDE,NEAR,LAYER} from '../ui/skins.mjs'
 import {vessel,pier} from '../ui/ship.mjs'
 import {languages} from '../ui/languages.mjs'
-import {PORT_IDS,PORTS,HULLS,BUILDINGS,COMMON_WORKS} from '../sim/region/data.mjs'
+import {MATES,MATE_IDS,PORT_IDS,PORTS,HULLS,BUILDINGS,COMMON_WORKS} from '../sim/region/data.mjs'
 import {OPENING,RESERVED,CELLS,cell} from '../sim/region/ground.mjs'
 
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
 const parts=files.filter(f=>/^part-[\w-]+\.js$/.test(f))
 assert.equal(parts.filter(f=>/^part-(sea|chart)-/.test(f)).length,2,'the open sea and the chart come later')
 assert.deepEqual(files,[...parts,'app.js','away.js','index.html','harbor.svg','skins.webp','skins-far.webp','tower.webp','paint.webp','pictures.webp','hulls.webp',
-  ...portraitIds.map(id=>`portraits/${id}.webp`),...[...MEETINGS,...SIGHTS].map(id=>`scenes/${id}.webp`),
+  ...portraitIds.map(id=>`portraits/${id}.webp`),...[...MEETINGS,...SIGHTS,...STAGES].map(id=>`scenes/${id}.webp`),
   ...['board','frame','held','key','medal','order','rail','stud'].map(f=>`fittings/${f}.webp`),
   ...['garamond','garamond-bold','fell','cinzel'].map(f=>`fonts/${f}.woff2`),...['garamond','fell','cinzel','three'].map(f=>`licenses/${f}-license.txt`),
   ...Object.keys(languages).flatMap(l=>[`text/${l}.json`,`text/${l}-tales.json`])].sort())
@@ -36,12 +36,12 @@ for(const id of portraitIds) {
   assert.equal(bytes.readUInt16LE(28)&0x3fff,384,id)
   assert.ok(bytes.length<=64*1024,id)
 }
-for(const [ids,w,h] of [[MEETINGS,352,424],[SIGHTS,720,268]]) for(const id of ids) {
+for(const [ids,w,h] of [[MEETINGS,352,424],[SIGHTS,720,268],[STAGES,1280,720]]) for(const id of ids) {
   const bytes=read(`scenes/${id}.webp`)
   // A browser writes the extended header, where the size less one stands in three bytes.
   assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',id)
   assert.deepEqual([bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1],[w,h],id)
-  assert.ok(bytes.length<=48*1024,id)
+  assert.ok(bytes.length<=(w===1280?150:48)*1024,id)
 }
 // Every address a page names must be a file of this build.
 for(const page of ['index.html']) for(const [,path] of read(page).toString().matchAll(/(?:src|href)="\.\/([^"]+)"|url\("?\.?\/?([\w/.-]+)"?\)/g)) if(path) assert.ok(files.includes(path),`${page} names ${path}`)
@@ -118,13 +118,15 @@ for(const port of ['quanzhou','zara','hirado']) for(const type of ['homes','ware
 }
 // The townspeople who walk about, all of them at once.
 const streets=triangles(crowd(FOLK.map(({role})=>({role,coast:'west'})),23,{coarse:.48}))
+// With the companion who may have settled there.
+const guestIn=port=>{ const id=MATE_IDS.find(id=>MATES[id].parts[2].at===port); return id?{id,role:MATES[id].role,home:MATES[id].home}:null }
 for (const port of PORT_IDS) {
   // Whatever this port allows, with a row of every rank.
   const kinds=[...Object.keys(BUILDINGS).filter(b=>b!=='berth'&&(COMMON_WORKS.includes(b)||PORTS[port].yards.includes(b))),'homes','homes'],rank=(type,n)=>type==='homes'&&n>=kinds.length-2?n-kinds.length+3:0
   const cells=[...Array(CELLS).keys()].filter(i=>!RESERVED.has(i)&&!OPENING[port].steps.includes(i))
   for(const done of [true,false]) {
     const works=kinds.map((type,n)=>({type,rank:rank(type,n),lot:cells[n*5%cells.length],done,share:.5}))
-    const {terrain,houses,anchors,folk,coast}=town(port,{bustle:3,works,houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
+    const {terrain,houses,anchors,folk,coast}=town(port,{bustle:3,works,guest:guestIn(port),houses:OPENING[port].houses.filter(i=>!works.some(w=>w.lot===i))})
     const batches=district(anchors)
     terrain.forEach(skins)
     if(OPENING[port].houses.length) assert.ok(houses.some(m=>m.userData.cells.some(i=>OPENING[port].houses.includes(i))),port+' lacks houses')

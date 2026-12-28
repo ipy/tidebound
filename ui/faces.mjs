@@ -1,3 +1,4 @@
+import {DAY_PORTS} from '../sim/region/days.mjs'
 import {MATE_IDS,RIVALS,SHEETS,SITES,TREKS} from '../sim/region/data.mjs'
 
 // Everyone who speaks. Portraits are painted, one file each, and fetched when shown.
@@ -14,4 +15,16 @@ export const MEETINGS=['raid','drift','castaway','fog','fishers','glow','patrol'
 export const SIGHTS=[...Object.keys(SITES),...Object.keys(TREKS)]
 const scene=(ids,id,cls,w,h)=>{ if(!ids.includes(id)) throw Error('No picture of '+id); return `<img class="${cls}" src="./scenes/${id}.webp" width="${w}" height="${h}" alt="">` }
 export const vignette=id=>scene(MEETINGS,id,'face',352,424)
+// The two main stories have a painting for every scene and every ending, wide enough for the whole screen.
+const STAGE={pilot:'pilot',wreck:'wreck',witness:'refuge',manifest:'refuge',chandler:'chandler',lantern:'darklight',chart:'soundings',
+  savedLight:'relit',lostLight:'relit',savedChart:'soundings',lostChart:'soundings',
+  'atlas.open':'sixholes','atlas.levant':'keelless','atlas.atlantic':'charthouse','atlas.africa':'shellmoney','atlas.indies':'afterstorm','atlas.india':'sailmender','atlas.cathay':'study',
+  'atlas.letter':'backs','atlas.priuli':'cleanshoes','atlas.end':'joined','atlas.publish':'printed','atlas.senate':'cabinet','atlas.burn':'senthome'}
+// The last part of a companion's story shows the corner where they may stay.
+export const LASTS=MATE_IDS.map(id=>'last-'+id)
+// The day of its own that a port keeps.
+export const FEASTS=DAY_PORTS.map(id=>'day-'+id)
+export const STAGES=[...new Set(Object.values(STAGE)),...LASTS,...FEASTS]
+const paintingOf=id=>STAGE[id]??(id.startsWith('day.')?'day-'+id.split('.')[1]:undefined)??id.match(/^tale\.(\w+)\.3/)?.[1].replace(/^/,'last-')
+export const backdrop=id=>paintingOf(id)?`<img src="./scenes/${paintingOf(id)}.webp" width="1280" height="720" alt="">`:''
 export const plate=id=>scene(SIGHTS,id,'plate-art',720,268)

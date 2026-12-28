@@ -1,5 +1,5 @@
 // Meetings on the water. One is drawn while the flagship sails, and waits for the captain's answer. Contract: docs/pacing.md, "Meetings at sea".
-import {PORTS,HULLS,GOODS,GOOD_IDS,RANKS} from './data.mjs'
+import {PORTS,HULLS,GOODS,GOOD_IDS} from './data.mjs'
 import {atlas,distance,inAdriatic,isSea,route,shelter,maxHull,wind,MOUTH} from './nav.mjs'
 import {between,pick,roll} from './random.mjs'
 import {flagOf,flagship,gap,harbors,roomIn,cargoOf,portOf,observe,stand,note,need,aboard} from './core.mjs'
@@ -172,7 +172,7 @@ function barter(good) {
   }
 }
 function news(w,s) { const [a,b]=near(w,s); for(const id of [a,b]) if(id) observe(w,'you',portOf(w,id)); earn(w,1); return a?{result:'news',port:a}:{result:'wave'} }
-const state=(w,s)=>({cash:w.companies.you.cash-RANKS.slice(1,w.rank+1).reduce((n,r)=>n+r.gift,0),fame:w.fame,crew:s.crew,hull:Math.round(s.hp/maxHull(s)*100),rig:Math.round(s.rig),stores:Math.round(s.stores/24*10)/10,...Object.fromEntries(GOOD_IDS.map(g=>['good.'+g,s.cargo[g]]))})
+const state=(w,s)=>({cash:w.companies.you.cash,fame:w.fame,crew:s.crew,hull:Math.round(s.hp/maxHull(s)*100),rig:Math.round(s.rig),stores:Math.round(s.stores/24*10)/10,...Object.fromEntries(GOOD_IDS.map(g=>['good.'+g,s.cargo[g]]))})
 export function answer(w,choice) {
   need(w.pending?.kind==='chance','input')
   const {id}=w.pending,s=flagship(w)

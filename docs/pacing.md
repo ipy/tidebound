@@ -13,7 +13,7 @@ Purpose: a newcomer should feel progress in the first ten minutes and never face
 - **Raids.** Raiders send one weak crew after an unknown captain and stronger ones after a famous one. A beaten ship of yours loses half of its cargo and never sealed freight.
 - **Chance.** See [meetings at sea](#meetings-at-sea).
 - **Bottle.** One meeting gives a mark on the chart. Sailing there finds a small hoard.
-- **Renown.** Profit, contracts, first landfalls, finds, victories, buildings, story and good deeds earn renown. Eight ranks follow. Each brings a gift of money, more credit and a warmer welcome in the ports already visited. Renown from good deeds can fall, rank cannot.
+- **Renown.** Profit, contracts, first landfalls, finds, victories, buildings, story and good deeds earn renown. Eight ranks follow. Each brings a choice between coin and a [letter](#letters), more credit and a warmer welcome in the ports already visited. Renown from good deeds can fall, rank cannot.
 
 ## Meetings at sea
 
@@ -50,6 +50,26 @@ A player found the meetings too many, too alike, out of place and unclear in pur
 | Waterspout | Mediterranean in late summer and autumn, and warm straits | Turn away, or fire a gun at it |
 
 Each has its own picture under the rules of the [drawn scene](drawn-scene.md). The state keeps, for each meeting, how often and when it last came.
+
+## Letters
+
+Every rank used to pay out coin, so the first hour and the thirtieth asked the same question. What each stage opens was in the game but nobody pointed to it. Now each rise is a decision: **coin in hand, or a letter** that pays more, but only toward one thing. The letter names the next part of the game, so whoever takes it has a reason to try it.
+
+| Rank | Coin | Letter pays | Toward |
+| --- | --- | --- | --- |
+| Coasting Master | 100 | 180 | Ships from a yard: a second hull |
+| Sea Merchant | 200 | 400 | Buildings: a first workshop |
+| Shipowner | 350 | 600 | Companions |
+| Captain of the Adriatic | 700 | 800 | A council seat, which then asks for a standing of 15 in place of 30 |
+| Merchant Adventurer | 1,400 | 2,400 | Leave to found a town, and the passage of its settlers |
+| Commodore | 2,800 | 4,500 | Ships from a yard: a galleon or a war junk |
+| Legend of the Tides | 6,000 | 9,000 | Buildings: a town made into a city |
+
+- A letter is drawn on until it is used up. It does not expire, and cannot be sold or turned into coin.
+- The price shown is what the captain still pays, and one line says that a letter helps.
+- Two letters toward the same thing add up.
+- The rise waits for an answer. Time stands still meanwhile, except in a shared world.
+- A letter replaces no rule. Everything it pays for can be bought without it.
 
 ## Boundaries
 

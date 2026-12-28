@@ -13,10 +13,12 @@ function play(seed) {
   const moments=[],kinds={},gaps=[],worth=[]
   const at=(kind)=>{ moments.push({kind,clock,day:w.hour/24}); kinds[kind]=(kinds[kind]||0)+1; gaps.push(clock-quiet); longest=Math.max(longest,clock-quiet); quiet=clock }
   const order=cmd=>{ const n=step(w,cmd); if(n.error) return false; w=n; return true }
-  let heard=0,first=null,second=null,trips=0,profits=[]
+  let heard=0,first=null,second=null,trips=0,profits=[],ranks=[]
   const news=()=>{ for(const n of w.notes) if(n.id>heard) { heard=n.id; if(!['rivalShip','rivalSold','refinanced'].includes(n.kind)) at(n.kind) } }
   while(w.hour<DAYS*24) {
     const s=flagship(w)
+    // It never builds and never founds, so coin is what it can use.
+    if(w.rises.length) { ranks.push(Math.round(w.hour/24)); at('decision:rise'); clock+=12; order({type:'rise',choice:'coin'}); continue }
     if(w.pending) {
       const p=w.pending
       at('decision:'+p.kind); clock+=8
@@ -66,7 +68,7 @@ function play(seed) {
   }
   gaps.sort((a,b)=>a-b)
   const sea=moments.filter(m=>m.kind.startsWith('decision')).length
-  return {seed,minutes:+(clock/60).toFixed(1),trips,'first profit s':Math.round(first??-1),'sea choices':sea,'moments/min':+(moments.length/(clock/60)).toFixed(1),'longest lull s':Math.round(longest),'mean profit':Math.round(profits.reduce((a,b)=>a+b,0)/Math.max(1,profits.length)),'new ship day':second?Math.round(second):'-',cash:w.companies.you.cash,rank:w.rank??'-',kinds}
+  return {seed,ranks:ranks.join(' '),minutes:+(clock/60).toFixed(1),trips,'first profit s':Math.round(first??-1),'sea choices':sea,'moments/min':+(moments.length/(clock/60)).toFixed(1),'longest lull s':Math.round(longest),'mean profit':Math.round(profits.reduce((a,b)=>a+b,0)/Math.max(1,profits.length)),'new ship day':second?Math.round(second):'-',cash:w.companies.you.cash,rank:w.rank??'-',kinds}
 }
 const rows=SEEDS.map(play)
 console.table(rows.map(({kinds,...r})=>r))

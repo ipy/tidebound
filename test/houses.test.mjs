@@ -97,7 +97,7 @@ test('the last part waits a month, remembers the way, and each ending lasts',()=
   for(const house of RIVALS) for(const [way,deal] of Object.entries(HOUSES[house].ways)) for(const end of ['harbor','letters']) {
     const w=finish(house,way)[1],home=COMPANIES[house].home; at(w,home)
     const back=()=>scenes(w).find(s=>s.id===`house.${house}.back`)
-    w.hour+=24*29; assert.equal(back(),undefined); w.hour+=24*(deal.oath?92:2); assert.equal(back().recall,way)
+    w.hour+=24*29; assert.equal(back(),undefined); w.hour+=24*(deal.oath?92:2); assert.deepEqual(back().recall,[`house.${house}.back.${way}`])
     portOf(w,home).treaty=false; const settled=ok(w,{type:'story',choice:`house.${house}.${end}`})
     assert.equal(settled.houses[house].way,way); assert.equal(scenes(settled).some(s=>s.who===house),false)
     if(end==='harbor') assert.ok(welcome(settled,home))

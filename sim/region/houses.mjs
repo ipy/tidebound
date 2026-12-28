@@ -17,7 +17,7 @@ export function houseScenes(w,here) {
     const stage=w.houses[id]?.stage??0
     if(stage===0&&COMPANIES[id].home===here&&w.rank>=2&&regardOf(w,id)>FEUD) out.push({id:`house.${id}.open`,who:id,book:'house',choices:[`house.${id}.take`]})
     if(stage===1&&HOUSES[id].at===here) out.push({id:`house.${id}.there`,who:id,book:'house',choices:Object.keys(HOUSES[id].ways).map(way=>`house.${id}.${way}`)})
-    if(COMPANIES[id].home===here&&answered(w,id)) out.push({id:`house.${id}.back`,who:id,book:'house',recall:w.houses[id].way,choices:HOUSE_ENDS.map(end=>`house.${id}.${end}`)})
+    if(COMPANIES[id].home===here&&answered(w,id)) out.push({id:`house.${id}.back`,who:id,book:'house',recall:[`house.${id}.back.${w.houses[id].way}`],choices:HOUSE_ENDS.map(end=>`house.${id}.${end}`)})
   }
   return out
 }

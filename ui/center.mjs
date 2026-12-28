@@ -37,8 +37,9 @@ export function paving(k,tones,style,{square:open=true}={}) {
     for(let c=0;c<=columns;c++) box(west+c*w,.72,(near+far)/2,c%columns?.22:.36,.1,near-far+.3,band)
     for(let r=0;r<=rows;r++) box((west+east)/2,.722,near-r*d,east-west,.1,r%rows?.22:.36,band)
   })
-  for(let c=0;c<columns;c++) for(let r=0;r<rows;r++) for(let n=0;n<4;n++) for(let m=0;m<2;m++)
-    box(west+c*w+(m+.5)*w/2,.70,near-(r+(n+.5)/4)*d,w/2-.02,.093,d/4-.02,pick(field))
+  // Brown earth is not wood, whatever its color says.
+  k.as('wash',()=>{ for(let c=0;c<columns;c++) for(let r=0;r<rows;r++) for(let n=0;n<4;n++) for(let m=0;m<2;m++)
+    box(west+c*w+(m+.5)*w/2,.70,near-(r+(n+.5)/4)*d,w/2-.02,.093,d/4-.02,pick(field)) })
 }
 
 // One course of cut stones round a middle. Each side has its own whole stones, mitred at the corners, a joint apart.

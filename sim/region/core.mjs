@@ -154,6 +154,8 @@ export const skilled=(w,role)=>MATE_IDS.some(id=>w.mates[id]&&MATES[id].role===r
 const HAVENS=Object.fromEntries(MATE_IDS.map(id=>[id,MATES[id].parts[2].at]))
 export const havenOf=(w,role)=>MATE_IDS.filter(id=>MATES[id].role===role&&w.tales[id]?.[2]==='b').map(id=>HAVENS[id])
 export const resident=(w,role,id)=>havenOf(w,role).includes(id)
+// The companion who has settled in a port, if any.
+export const guestOf=(w,port)=>MATE_IDS.find(id=>HAVENS[id]===port&&w.tales[id]?.[2]==='b')??null
 // Coin a sale brings above the quote.
 export const favor=(w,id,gain)=>resident(w,'broker',id)?Math.round(gain*.05):0
 export const mapmaker=(w,id)=>MAPMAKERS.includes(id)||resident(w,'scholar',id)

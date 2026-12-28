@@ -23,6 +23,8 @@ The [register](requirements.md) defines intent. The [evidence log](evidence.md) 
 | R2-K | Integrated | [Painted characters and regional buildings](draw-things.md) joined with the wide world: Nanjing and Hirado share the regional kit, and seven ports that opened almost empty have their towns |
 | R2-L | Integrated | [Peoples and shores](peoples-and-shores.md): 127 ports of seventeen cultures, 26 hulls, towns founded on any coast, 24 companions and 14 houses with stories in three parts, a line about every port. All companions, heads and local speakers have portraits |
 | R2-M | Integrated, human playtest open | [A town at work](town-works.md). Callings, homes that are raised, fourteen workshops that feed each other. [Streets](quay-life.md) where townspeople run errands, newcomers arrive and houses rise |
+| R2-N | Integrated, human playtest open | [Stories told on a stage](stories.md). Paintings and beats for the two main stories, a middle for the map quest, a corner in town for every companion who stays, and twelve ports with a day of their own |
+| R2-O | Integrated, human playtest open | [Letters](pacing.md#letters). Each rise in rank is a choice between coin and a letter toward what the next stage opens. A distant ship's port is shown while you trade there |
 
 ## Pending work
 
@@ -30,6 +32,7 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 
 | Work | State | Needs |
 | --- | --- | --- |
+| The long game beyond the first sixty days | Letters are in. Whether each stage stays interesting for hours is not known | A simulated captain that builds, hires and founds, then people |
 | Play by people who have not seen the game | Open | People |
 | The late game as a newcomer meets it: the other five map sheets, the far seas, large ships, council seats, prizes | Open. Playtests cover the parts. The two agent players did not get that far | A longer play |
 | The weaker great sights: the trees of the Galápagos, the slopes of Cattaro, the snow of Cuzco | Open. The strokes help, but the forms under them are plain | Modeling |

@@ -7,6 +7,8 @@ import {waters} from './text-waters.mjs'
 import {houses} from './text-houses.mjs'
 import {company} from './text-company.mjs'
 import {labor} from './text-works.mjs'
+import {stage} from './text-stage.mjs'
+import {days} from './text-days.mjs'
 import {contenders} from './text-contenders.mjs'
 import {shared} from './text-shared.mjs'
 import {lands} from './text-lands.mjs'
@@ -76,6 +78,7 @@ nav.jobs|委托|委託|Contracts|依頼|Encargos
 nav.log|日志|日誌|Journal|日誌|Diario
 nav.menu|设置|設定|Settings|設定|Ajustes
 cash|杜卡特|杜卡特|Ducats|ドゥカート|Ducados
+purse.tell|船上货物的成本：{cargo} 杜卡特。每天工钱：{wages}|船上貨物的成本：{cargo} 杜卡特。每天工錢：{wages}|Ducats. Paid for cargo now aboard your ships: {cargo}. Wages each day: {wages}|積み荷に払った額：{cargo}ドゥカート。毎日の給金：{wages}|Ducados. Pagado por la carga a bordo de tus barcos: {cargo}. Sueldos por día: {wages}
 hold|货舱|貨艙|Hold|船倉|Bodega
 hullState|船体|船體|Hull|船体|Casco
 rigState|帆索|帆索|Rigging|索具|Aparejo
@@ -105,6 +108,7 @@ sell|卖|賣|Sell|売る|Vender
 batch|每次|每次|Lot|単位|Lote
 max|最多|最多|Max|最大|Máx.
 onShore|岸上|岸上|Ashore|市中|En tierra
+lasts|够 {n} 天|夠 {n} 天|{n} days left|{n}日分|para {n} días
 onShoreWhy|市场存量，以及本城几天会用完。红色表示紧缺，卖价好，还能提高声望。|市場存量，以及本城幾天會用完。紅色表示緊缺，賣價好，還能提高聲望。|What the market holds, and in how many days the town will have used it up. Red is short: it sells well and raises your standing.|市場の在庫と、町が使い切るまでの日数。赤は品薄で、高く売れて評判も上がる。|Lo que hay en el mercado y en cuántos días lo gastará la ciudad. En rojo, lo que falta: se paga bien y sube tu reputación.
 storesWhy|给养是船员的饮食。每次离港时自动补满，费用计入航程。|給養是船員的飲食。每次離港時自動補滿，費用計入航程。|Stores are the crew's food and water. They are filled each time the ship leaves a port, and the course shows the cost.|糧食は船員の食べ物と水。出港のたびに満たされ、費用は航路に含まれる。|Los víveres son la comida y el agua de la tripulación. Se llenan cada vez que el barco deja un puerto, y la ruta muestra el coste.
 aboard|船上|船上|Aboard|船内|A bordo
@@ -328,13 +332,6 @@ ending.lostLight|灯亮了，港口感谢你。没有人提起那批盐。|燈�
 ending.lostChart|你卖了盐，也卖了航道图。账目很清楚，海面很暗。|你賣了鹽，也賣了航道圖。帳目很清楚，海面很暗。|You sold the salt and the chart. The books are clear. The water is dark.|塩も海図も売った。帳簿は澄み、海は暗い。|Vendiste la sal y la carta. Las cuentas están claras. El agua, oscura.
 j.legend|因科罗纳塔外又见一盏灯，低低贴着水面。没有船，也没有人应声。大副说是渔火，我没有争辩。|因科羅納塔外又見一盞燈，低低貼著水面。沒有船，也沒有人應聲。大副說是漁火，我沒有爭辯。|Off Incoronata, a light low on the water. No vessel, no answer to our hail. The mate says fishermen. I did not argue.|インコロナータ沖、水面すれすれに灯がひとつ。船影はなく、呼びかけに答えもない。航海士は漁火だと言う。私は言い返さなかった。|Frente a Incoronata, una luz a ras del agua. Ningún barco, ninguna respuesta. El segundo dice que son pescadores. No discutí.
 story.title|失踪的运盐船队|失蹤的運鹽船隊|The missing salt convoy|消えた塩船団|El convoy de la sal
-story.pilot|领航员安特拦住你：“三条运盐船从帕戈出发，早该到了。船主说是风暴，可那几天没有风。因科罗纳塔那边的水道我熟，替我去看一眼。”|領航員安特攔住你：「三條運鹽船從帕戈出發，早該到了。船主說是風暴，可那幾天沒有風。因科羅納塔那邊的水道我熟，替我去看一眼。」|The pilot Ante stops you on the quay. “Three salt boats out of Pago, long overdue. The owner says a gale took them. There was no gale. Look in the channel off Incoronata for me.”|水先人アンテが岸壁で呼び止める。「パーゴを出た塩船が三隻、とうに着いているはずだ。船主は嵐だと言うが、あの日は凪だった。インコロナータ沖の水路を見てきてくれ」|El práctico Ante te detiene en el muelle. «Tres barcas de sal salieron de Pago y no llegan. El dueño habla de un temporal. No hubo temporal. Mira por mí en el canal de Incoronata.»
-story.wreck|礁石间卡着两条破船，盐把浅水染白了。九个人在岩上挥手。标示航道的木桩被人挪过，新断口还是干净的。船舱装不下人也装不下所有的盐，得选一样。|礁石間卡著兩條破船，鹽把淺水染白了。九個人在岩上揮手。標示航道的木樁被人挪過，新斷口還是乾淨的。船艙裝不下人也裝不下所有的鹽，得選一樣。|Two hulls lie broken in the skerries and salt has whitened the shallows. Nine people wave from the rocks. The channel marker has been moved, its cut end still clean. There is time to load the people or the salt before the tide turns.|岩礁に二隻が砕け、塩で浅瀬が白い。岩の上で九人が手を振っている。水路の標柱は動かされ、切り口はまだ新しい。潮が変わる前に積めるのは、人か塩のどちらかだ。|Dos cascos yacen rotos entre los islotes y la sal blanquea el bajío. Nueve personas hacen señas desde las rocas. Alguien movió la baliza: el corte aún está limpio. Antes de que cambie la marea puedes cargar a la gente o la sal.
-story.witness|获救的水手说：“那晚岸上有灯，和扎拉的一模一样，我们就照着开。”名单上写着买主：斯帕拉托的一个船具商，在船沉之前就已经付了盐钱。|獲救的水手說：「那晚岸上有燈，和扎拉的一模一樣，我們就照著開。」名單上寫著買主：斯帕拉托的一個船具商，在船沉之前就已經付了鹽錢。|A rescued sailor says, “There was a light ashore, just like Zara’s. We steered by it.” The manifest names a buyer, a chandler in Spalato, who had sold the salt on before the boats were lost.|救われた水夫が言う。「陸に灯があった。ザーラのとそっくりで、それを頼りに舵を取った」。積荷目録の買い手はスパラトの船具商。船が沈む前に、塩はもう転売されていた。|Un marinero rescatado dice: «Había una luz en tierra, igual que la de Zara. Nos guiamos por ella». El manifiesto nombra al comprador, un proveedor de Espalato que ya había revendido la sal antes del naufragio.
-story.manifest|安特看着你舱里的盐，什么也没说。渔民第二天才把人接回来，少了两个。名单上写着买主：斯帕拉托的一个船具商，在船沉之前就已经付了盐钱。|安特看著你艙裡的鹽，什麼也沒說。漁民第二天才把人接回來，少了兩個。名單上寫著買主：斯帕拉托的一個船具商，在船沉之前就已經付了鹽錢。|Ante looks at the salt in your hold and says nothing. Fishermen brought the people in a day later, two fewer than nine. The manifest names a buyer, a chandler in Spalato, who had sold the salt on before the boats were lost.|アンテは船倉の塩を見て何も言わない。漁師が人々を連れ帰ったのは翌日、九人が七人になっていた。積荷目録の買い手はスパラトの船具商。船が沈む前に、塩はもう転売されていた。|Ante mira la sal de tu bodega y calla. Los pescadores trajeron a la gente un día después: eran nueve y volvieron siete. El manifiesto nombra al comprador, un proveedor de Espalato que ya había revendido la sal antes del naufragio.
-story.chandler|船具商擦着一盏灯，灯罩是扎拉的样式。“旧货，”他说，“账本？账本可以看，看你怎么问。”|船具商擦著一盞燈，燈罩是扎拉的樣式。「舊貨，」他說，「帳本？帳本可以看，看你怎麼問。」|The chandler is polishing a lantern with a Zara hood. “Old stock,” he says. “The ledger? That depends on how you ask.”|船具商が灯籠を磨いている。笠はザーラの造りだ。「古物ですよ。帳簿ですか？それは頼み方次第で」|El proveedor limpia un farol con pantalla de Zara. «Género viejo», dice. «¿El libro de cuentas? Depende de cómo lo pidas.»
-story.lantern|证据都在你手里：假灯、账本、挪走的木桩，还有一条没人登记的深水道。安特说：“给我十六件木材、四件铁，我把灯和木桩重新立起来，水道公开给所有人。”拉古萨的制图师则愿意出 650 买下它。|證據都在你手裡：假燈、帳本、挪走的木樁，還有一條沒人登記的深水道。安特說：「給我十六件木材、四件鐵，我把燈和木樁重新立起來，水道公開給所有人。」拉古薩的製圖師則願意出 650 買下它。|You hold it all now: the false light, the ledger, the moved marker and a deep channel nobody has charted. Ante says, “Sixteen timber and four iron, and I will raise the lantern and open the channel to everyone.” A mapmaker in Ragusa would pay 650 to keep it private.|すべて揃った。偽の灯、帳簿、動かされた標柱、そして誰も記していない深い水路。アンテは言う。「木材16と鉄4があれば灯を立て直し、水路を皆に開く」。ラグーザの地図師なら、秘密のまま650で買う。|Ya lo tienes todo: la luz falsa, el libro, la baliza movida y un canal profundo que nadie ha cartografiado. Ante dice: «Con dieciséis de madera y cuatro de hierro levanto el farol y abro el canal a todos». Un cartógrafo de Ragusa pagaría 650 por guardarlo en secreto.
-story.chart|制图师把手按在你的草图上。“六百五十。这条水道从此不存在，除了付钱的人。”扎拉还在等木材和铁。|製圖師把手按在你的草圖上。「六百五十。這條水道從此不存在，除了付錢的人。」扎拉還在等木材和鐵。|The mapmaker rests a hand on your sketch. “Six hundred and fifty. After that the channel does not exist, except for those who pay.” Zara is still waiting for timber and iron.|地図師が下図に手を置く。「六百五十。以後この水路は、金を払う者のほかには存在しない」。ザーラはまだ木材と鉄を待っている。|El cartógrafo apoya la mano en tu croquis. «Seiscientos cincuenta. Después el canal no existe, salvo para quien pague.» Zara sigue esperando la madera y el hierro.
 do.promise|答应去看看|答應去看看|Promise to look|見てくると約束する|Prometer que mirarás
 do.rescue|把人接上船|把人接上船|Take the people aboard|人を乗せる|Subir a la gente
 do.salvage|打捞盐货|打撈鹽貨|Salvage the salt|塩を引き揚げる|Rescatar la sal
@@ -399,7 +396,7 @@ e.standing|声望不足|聲望不足|Your standing is too low|評判が足りな
 e.ordered|此船正在执行航线指令|此船正在執行航線指令|This ship is under standing orders|この船は航路命令を遂行中|Este barco sigue órdenes de ruta
 e.other|现在做不到|現在做不到|That cannot be done now|今はできない|Ahora no es posible
 ${world}${sea}
-${harbor}${war}${waters}${houses}${company}${labor}${contenders}${shared}
+${harbor}${war}${waters}${houses}${company}${labor}${stage}${days}${contenders}${shared}
 ${lands}
 ${shores}
 ${people}${center}`.trim().split('\n').map(line=>line.split('|'))

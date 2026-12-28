@@ -3,11 +3,11 @@ import {start,step,advance,engage,storm,scene,dealFloor} from '../sim/region/wor
 import {idle} from '../sim/region/idle.mjs'
 import {mood} from '../sim/region/houses.mjs'
 import {awaiting} from '../sim/region/story.mjs'
-import {PORTS,PORT_IDS,BUILDINGS,HOMES,COMPANIES,worksAt,WRECK} from '../sim/region/data.mjs'
+import {PORTS,PORT_IDS,BUILDINGS,HOMES,COMPANIES,MATES,worksAt,WRECK} from '../sim/region/data.mjs'
 import {pulse} from '../sim/region/market.mjs'
 import {CELLS,rowOf,colOf,site,merit} from '../sim/region/ground.mjs'
 import {wind,bearing,MOUTH,TAU,inAdriatic,nearestPort,jump} from '../sim/region/nav.mjs'
-import {flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
+import {guestOf,flagship,whereabouts,portOf,shipOf,mine,quote} from '../sim/region/core.mjs'
 import {offing} from '../sim/region/coastal.mjs'
 import {fetchSpeaker,languages,named} from './languages.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
@@ -39,7 +39,7 @@ const guess=()=>{
 }
 const ui={lang:guess(),panel:'',speed:0,resume:1,lot:5,to:'ancona',at:null,style:'direct',ship:null,mover:null,trader:null,site:null,desk:'town',plot:null,work:null,hover:null,ruled:'',plans:{},
   feed:[],heard:0,intro:true,resumed:false,ask:null,back:null,recovered:false,story:false,outcome:false,mate:true,parley:null,shore:null,target:null,readonly:false,squad:[],
-  refit:false,loan:false,models:false,find:null,fate:null,echo:null,rise:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
+  refit:false,loan:false,models:false,find:null,fate:null,echo:null,visit:null,beat:null,stopSea:'',rival:'bellaver',keys:{},settings:{volume:.7,music:.7,effects:.8,away:'guarded',models:{}}}
 let world=start(crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
 let t=null,dates=P.dater(ui.lang),previous=new Map(),beat=0,stale=true,dirty=false
 const audio=createAudio(ui.settings)
@@ -98,7 +98,7 @@ function adopt(record) {
   if(world.ports.some(p=>p.id===to)) ui.to=to
   ui.resume=speed||1
   ui.speed=paused?0:ui.resume
-  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,shore:null,find:null,fate:null,echo:null,rise:null,story:false,outcome:false,mate:true,squad:[],feed:[],heard:world.serial})
+  Object.assign(ui,{intro:false,resumed:false,panel:'',ship:null,mover:null,trader:null,at:null,target:null,plans:{},parley:null,shore:null,find:null,fate:null,echo:null,visit:null,story:false,outcome:false,mate:true,squad:[],feed:[],heard:world.serial})
   previous=new Map()
   audio.levels(ui.settings)
 }
@@ -169,11 +169,12 @@ function picked(id,at,seen,e) {
   if(!id) return
   const plot=/^cell\d+$/.test(id)?id.slice(4):['west','east'].includes(id)?id:null
   if(plot!==null) {
-    if(ui.panel!=='works') { ui.panel='works'; ui.work=ui.plot=ui.site=null }
+    if(ui.panel!=='works') { ui.site=onView===whereabouts(world)?null:onView; ui.panel='works'; ui.work=ui.plot=null }
     choose(plot)
   } else if(P.placing(world,ui)||P.planned(world,ui)!==whereabouts(world)&&ui.panel==='works') return
   else if(id==='market') ui.panel='market'
   else if(id==='log') ui.panel='jobs'
+  else if(id==='corner') ui.visit=guestOf(world,onView)
   else if(shipOf(world,id)?.owner==='you') { ui.panel='fleet'; ui.ship=id }
   else if(PORTS[world.you.port??flagship(world)?.port]&&COMPANIES[shipOf(world,id)?.owner]?.home===whereabouts(world)) ui.parley=talk(shipOf(world,id).owner)
   render()
@@ -223,6 +224,7 @@ function say(said,e,touched) {
 }
 // The port the harbor view shows now.
 let onView=''
+let beaten=null
 function told(id,seen) {
   const at=onView,p=portOf(world,at)
   if(/^cell/.test(id??'')) {
@@ -232,6 +234,7 @@ function told(id,seen) {
   }
   const s=id&&world.ships.find(s=>s.id===id)
   if(s) return [`${s.name} · ${t('company.'+s.owner)}`]
+  if(id==='corner') { const who=guestOf(world,at); return [`${t('mate.'+who)} · ${t('corner.'+MATES[who].role)}`,'visit'] }
   const key=seen&&nameOf(at,seen,p.houses)
   if(key) return [t('sight.'+key),id==='log'?'jobs':id==='market'&&seen!=='crane'?'market':null]
   return id==='market'?[t('nav.market'),'market']:null
@@ -279,8 +282,8 @@ let towers,requestedTowers=false
 function scenery() {
   if(!stage) return
   const flag=flagship(world),b=world.battle,ashore=world.assault
-  // The works of a distant port are laid out in its own harbor.
-  const visit=ashore?ashore.port:ui.panel==='works'&&!b?P.planned(world,ui)??null:null
+  // A distant port is shown in its own harbor while you build there or trade there through another ship.
+  const visit=ashore?ashore.port:P.viewed(world,ui)
   const next=b||(!visit&&flag&&!flag.port)?'sea':'harbor'
   if(next==='sea'&&!sea) { if(performance.now()>retry) openSea(); return }
   // The wide world is drawn at its own scale, so passing the strait changes the view.
@@ -325,6 +328,7 @@ function scenery() {
     harbor.update({port:at,towers:TOWERS.has(at)?towers:null,houses:trial.length?p.houses.filter(i=>i!==lot):p.houses,steps:p.steps,bustle:bustle(p.trade),berths:p.berths,stock:p.stock,now:world.hour,works:[...worksAt(p).map(b=>({type:b.type,rank:b.rank??0,lot:b.lot,done:b.done,share:1-b.left/(b.type==='homes'?HOMES[b.rank??0]:BUILDINGS[b.type]).days})),...trial],
       ships:world.ships.filter(s=>s.port===at).map(s=>({id:s.id,hull:s.hull,owner:colors(s),flag:s.id===world.you.ship})),
       fight:ashore,flag:p?.flag,squad:ui.squad,placing:laying,berth,tint:laying&&!berth?shades(p):null,chosen:lot,hover:laying&&ui.hover!==null&&!barred(String(ui.hover))?ui.hover:null,carried:laying&&!berth?ui.work:null,
+      guest:(who=>who&&{id:who,role:MATES[who].role,home:MATES[who].home})(guestOf(world,at)),
       folk:{pop:p.pop,pulse:pulse(p),came:p.week?.came??0},
       select:ui.panel==='works'&&ui.plot!==null?(lot!==null?'cell'+lot:ui.plot):ui.panel==='market'?'market':ui.panel==='jobs'?'log':''})
     harbor.work(ui.speed>0)
@@ -354,14 +358,16 @@ function render() {
   put('panel',open?P.panel(open,k):'')
   if(switched) { const body=$('panel').querySelector('.body'); if(body) body.scrollTop=0 }
   below()
-  // Nothing of the scene shows behind the chart, so it is not drawn there.
-  stage?.cover(open==='chart')
   game.classList.toggle('charting',open==='chart'); game.classList.toggle('open',Boolean(open)); game.classList.toggle('fight',Boolean(world.battle||world.assault)); game.classList.toggle('besieging',Boolean(world.siege)&&!open); game.classList.toggle('titled',ui.intro||ui.resumed)
   $('chartroom').hidden=open!=='chart'
   if(open==='chart'&&switched) document.fonts.load('16px Fell').catch(()=>{})
   if(open==='chart') map(switched)
   const had=$('card').childElementCount
   put('card',P.card(k))
+  // Nothing of the scene shows behind the chart or a painting, so it is not drawn there.
+  stage?.cover(open==='chart'||Boolean($('card').querySelector('.stage')))
+  // The newest line of a story is always in view, and Enter goes on from it.
+  const next=$('card').querySelector('.stage .body'); if(next&&ui.beat!==beaten) { beaten=ui.beat; next.scrollTop=next.scrollHeight; $('card').querySelector('button.main')?.focus({preventScroll:true}) }
   if(!had&&$('card').childElementCount) ($('card').querySelector('button.main')??$('card').querySelector('button'))?.focus({preventScroll:true})
 }
 // The lane as far as the edge of the sheet, where it goes on at the other side.
@@ -457,7 +463,7 @@ function arrived() {
   // One a visit. Whatever else can be heard here waits under contracts.
   const here=whereabouts(world),now=scene(world)
   if(!here||!now||now.id==='wreck') { ui.story=false; if(here!==visit) visit=''; return }
-  if(here!==visit) { visit=here; ui.story=now.id; ui.panel='' }
+  if(here!==visit) { visit=here; ui.story=now.id; ui.beat=null; ui.panel='' }
 }
 function news() {
   const fresh=world.notes.filter(n=>n.id>ui.heard)
@@ -476,7 +482,7 @@ function news() {
     if(n.kind==='founded') { ui.shore=null; audio.sound('fanfare') }
     if(n.kind==='found') { ui.find=n.site; audio.sound('bell'); continue }
     if(n.kind==='fate') { ui.fate=n; audio.sound(n.n&&['thanks','won','found'].includes(n.result)?'coin':'wood'); continue }
-    if(n.kind==='rank') { ui.rise=n; audio.sound('fanfare'); continue }
+    if(n.kind==='rank') { audio.sound('fanfare'); continue }
     if(n.kind==='landfall') { banner(n.port,true); audio.sound('bell'); continue }
     if(n.kind==='arrived'&&lead?.port&&n.ship===lead.name) { if(!fresh.some(o=>o.kind==='landfall')) banner(lead.port,false); continue }
     if(n.kind==='met') { audio.sound('bell'); continue }
@@ -526,7 +532,7 @@ function counsels() {
 }
 const uiActions={
   close() { const from=ui.panel; ui.panel=''; render(); $('tab-'+from)?.focus({preventScroll:true}) },
-  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.rise) ui.rise=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
+  shut() { if(ui.ask) ui.ask=null; else if(ui.back) ui.back=null; else if(ui.parley) ui.parley=null; else if(ui.shore) ui.shore=null; else if(ui.fate) ui.fate=null; else if(ui.echo) ui.echo=null; else if(ui.visit) ui.visit=null; else if(ui.find) ui.find=null; else ui.story=false; ui.recovered=false },
   squad() { const b=world.assault,live=b.units.filter(u=>u.side===b.mine&&u.state==='active').map(u=>u.id); ui.squad=ui.squad.length===live.length?[]:live },
   view(value) { if(chart) value==='world'?chart.frame():chart.frame(view(false)) },
   cache() { ui.panel='chart'; ui.at=[...world.cache]; ui.to=null; ui.mover=null; unhurried() },
@@ -534,10 +540,12 @@ const uiActions={
   begin() { ui.intro=false; ui.speed=ui.resume=1; dirty=true; arrived(); save() },
   resume() { ui.resumed=false; arrived() },
   yes() { const {run}=ui.ask; ui.ask=null; run() },
-  story(value) { ui.story=value||true },
+  story(value) { ui.story=value||true; ui.beat=null },
+  beat(value) { const [id,n]=value.split(':'); ui.beat={id,n:Number(n)} },
   // Someone who still waits here speaks again. Otherwise the chart shows the way.
   goal() { const id=P.goalPort[world.story.stage],[waits]=P.scenes(world); if(waits&&!waits.book&&whereabouts(world)===id) { ui.story=waits.id; ui.panel=''; return } ui.panel='chart'; if(id&&id!==whereabouts(world)) { ui.to=id; ui.at=null } else if(world.story.stage===1) { ui.at=[...WRECK]; ui.to=null } unhurried() },
   parley(value) { ui.parley=talk(value) },
+  visit(value) { ui.visit=value },
   shore(value) { ui.shore={id:value,name:null,good:null} },
   bound(value) { const [waits]=P.scenes(world); if(waits&&value===whereabouts(world)) { ui.story=waits.id; ui.panel=''; return } ui.to=value===whereabouts(world)?ui.to:value; ui.at=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()); unhurried() },
   toShore() { ui.at=[...MOUTH[ui.shore.id]]; ui.to=null; ui.shore=null; ui.panel='chart'; ui.mover=null; if(chart) chart.frame(view()) },
@@ -564,7 +572,7 @@ game.addEventListener('pointerup',e=>{
   if(el) say([el.title],e,true)
 })
 game.addEventListener('click',e=>{
-  const el=e.target.closest('button,summary')
+  const el=e.target.closest('button,summary')??(e.target.closest('.stage')&&$('story-next'))
   if(!el||el.disabled) return
   audio.start()
   const d=el.dataset
@@ -603,7 +611,7 @@ game.addEventListener('click',e=>{
   else if(d.ui) uiActions[d.ui](d.value)
   render()
 })
-const planOf=id=>{ const o=shipOf(world,id).order; return ui.plans[id]??=o?{stops:[...o.stops],reserve:o.reserve,margin:o.margin,style:o.style}:{stops:[],reserve:100,margin:10,style:'direct'} }
+const planOf=id=>{ const o=shipOf(world,id).order; return ui.plans[id]??=o?{stops:[...o.stops],reserve:o.reserve,margin:o.margin,style:o.style}:P.freshPlan(world) }
 game.addEventListener('change',async e=>{
   const el=e.target,d=el.dataset
   if(el.id==='import') {
@@ -637,9 +645,10 @@ addEventListener('pointerdown',()=>audio.start(),true)
 addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey) return
   audio.start()
+  if((e.key===' '||e.key==='Enter')&&$('story-next')&&!e.target.matches('button')) { e.preventDefault(); return $('story-next').click() }
   if(e.key==='Escape') {
     if(game.classList.contains('quiet')) uiActions.watch()
-    else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||ui.story) uiActions.shut()
+    else if(ui.ask||ui.back||ui.parley||ui.find||ui.fate||ui.echo||ui.visit||ui.story) uiActions.shut()
     else if(ui.panel==='works'&&(ui.work||ui.plot!==null)) ui.work=ui.plot=null
     else if(ui.panel) return uiActions.close()
     else if(ui.at||ui.target) ui.at=ui.target=null
@@ -661,7 +670,7 @@ document.fonts.addEventListener('loadingdone',()=>{ if(ui.panel==='chart') chart
 addEventListener('resize',()=>{ if(ui.panel==='chart') chart?.resize(); render() })
 
 // ---- time ----
-const blocked=()=>ui.away||ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.rise||(world.pending&&!world.battle&&!world.assault)
+const blocked=()=>ui.away||ui.intro||ui.resumed||ui.ask||ui.back||ui.story||ui.parley||ui.find||ui.fate||ui.echo||ui.visit||world?.rises.length||(world.pending&&!world.battle&&!world.assault)
 let clock=performance.now(),drawnAt=0,savedAt=0,overAt=0,seenEvents=0
 function loop(now) {
   const dt=Math.min(.25,(now-clock)/1000)

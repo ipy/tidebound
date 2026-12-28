@@ -278,7 +278,7 @@ function tent(k,x,y,z,w,d,paint) {
   for(const e of [-1,1]) { pole([x+e*w/2,y+.02,f],[x+e*(w/2+.35),y,f+.3],.018,0xd9c49a,.018,4); box(x+e*(w/2+.35),y+.06,f+.3,.07,.16,.07,timber) }
 }
 // Solid ground and works, houses as rows of one design each, painted cards for trees, and where people stand.
-export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[],begun=[]}={}) {
+export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENING[port].steps,works=[],begun=[],guest=null}={}) {
   const [trade,tones]=LOOK[port]??far.LOOK[port]
   works=works.filter(w=>typeof w.lot==='number')
   const age=ageOf(port,houses),camp=age==='camp'
@@ -364,6 +364,13 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
     pair(2.4,-4.2,.4); wagon(sculptor(goods),-14.2,.79,-8.1,0); folk.push({role:'driver',x:-12.4,y:.79,z:-7.5,yaw:-1.9,act:'lead'})
   }
   pair(1.4,-1.75,-.2)
+  // A companion who settled here has a corner of the square, by craft. guest: {id,role,home}.
+  let corner=null
+  if(guest) {
+    const {CORNERS,standOf,spotFor,isWoman}=far,SPOT=spotFor(port),made=kit(seed+5),[a,b,yaw=-1.57]=standOf(guest.role,port)
+    CORNERS[guest.role](sculptor(made),made,port); corner=made.finish('corner'); corner.geometry.translate(SPOT.x,.765,SPOT.z); corner.geometry.userData.lights=made.lights.map(([x,y,z])=>[x+SPOT.x,y+.765,z+SPOT.z])
+    folk.push({role:isWoman(guest.id)?'woman':'merchant',x:SPOT.x+a,y:.77,z:SPOT.z+b,yaw,act:'listen',coast:coastOf(manner(guest.home)[0])})
+  }
   // Carts and wagons gather as cargo does. The bare carts are those the hands work at.
   LANES.slice(0,stir+1).forEach(({cart:x,pallet:to,z})=>{ const d=Math.sign(to-x); cart(sculptor(goods),x-d*(REACH+.12),.77,z,d>0?Math.PI:0); pallet(sculptor(goods),to+d*(REACH+.18),.77,z) })
   if(stir>0) { wagon(sculptor(goods),19.6,.77,-1.35,0,{coat:0x6a4a3a,load:'casks'}); folk.push({role:'driver',x:21.3,y:.77,z:-.75,yaw:-1.7,act:'lead'}) }
@@ -391,5 +398,5 @@ export function town(port,{bustle:stir=1,houses=OPENING[port].houses,steps=OPENI
   const shops=works.filter(w=>w.done&&BUILDINGS[w.type].hands).map(w=>{ const {x,y,z}=spotOf(w.lot),d=lots.find(m=>m.name==='cell'+w.lot).geometry.userData.doors[0]; return {row:rowOf(w.lot),...d?{x:d[0],y:d[1],z:d[2]}:{x,y:y+.04,z:z+1.95,yard:true}} }).filter(s=>s.row<=top)
   for(const w of works) if(w.done&&w.type==='homes') { const d=lots.find(m=>m.name==='cell'+w.lot).geometry.userData.doors[0]; if(d&&rowOf(w.lot)<=top) doors.push({x:d[0],y:d[1],z:d[2],row:rowOf(w.lot),cell:w.lot}) }
   const flights=[...steps,...works.filter(w=>w.type==='steps'&&w.done).map(w=>w.lot)]
-  return {doors,shops,flights,terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),goods.finish('goods'),...lots],houses:rows(homes.filter(h=>!begun.includes(h.cell)),'town'),homes,anchors,folk,coast:coastOf(style)}
+  return {doors,shops,flights,terrain:[k.finish('town'),market.finish('market'),civic.finish('log'),goods.finish('goods'),...corner?[corner]:[],...lots],houses:rows(homes.filter(h=>!begun.includes(h.cell)),'town'),homes,anchors,folk,coast:coastOf(style)}
 }

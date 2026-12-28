@@ -1,4 +1,5 @@
 // The shore a captain would settle, and the town that comes of it. Markup only, like panels.mjs.
+import {owed} from '../sim/region/letters.mjs'
 import {PORTS} from '../sim/region/data.mjs'
 import {MOUTH} from '../sim/region/nav.mjs'
 import {isFounded} from '../sim/region/founded.mjs'
@@ -31,7 +32,7 @@ export function shoreCard(k,wrap,shut) {
   if(why) step=`<p class="bad">${t('e.'+why)}</p>`
   else if(!free) {
     step=`<p>${ask.by==='crown'?t('found.askCrown',{flag:t('realm.'+ask.flag),n:ask.cash.toLocaleString(ui.lang),s:ask.standing}):t('found.askFolk',{who:t('folk.'+shore.id),goods:list(t,ask.goods)})}</p>`
-    go=act(ask.by==='crown'?t('found.buy',{n:ask.cash}):t('found.pay'),{type:'leave',site:id},{cls:'main',key:'leave'})
+    go=act(ask.by==='crown'?t('found.buy',{n:owed(w,'leave',ask.cash)}):t('found.pay'),{type:'leave',site:id},{cls:'main',key:'leave'})
   } else {
     const have={settlers:settlersOf(w),timber:aboardOf(w,'timber'),iron:aboardOf(w,'iron'),grain:aboardOf(w,'grain')},title=ui.shore.name??name(t,r),good=ui.shore.good??r.goods[0]
     step=`${w.grants?.[id]?`<p>${t('found.leave',{date:dates.full(w.grants[id].until)})}</p>`:''}<ul class="sheets landing">${Object.entries(LANDING).map(([g,n])=>`<li class="${have[g]>=n?'got':''}"><b>${g==='settlers'?t('found.settlers'):t('good.'+g)}</b><small>${have[g]} / ${n}</small></li>`).join('')}</ul>${have.settlers<LANDING.settlers?`<p class="hint">${t('found.how')}</p>`:''}
@@ -52,7 +53,7 @@ export function boarding({w,t,act,here}) {
   const aboard=settlersOf(w)
   if(!aboard&&!Object.keys(w.surveys??{}).length) return ''
   const p=portOf(w,here),free=Math.max(0,musterOf(p)-(p.levied||0)),most=Math.min(free,Math.max(0,LANDING.settlers-aboard)||20)
-  return `<h3>${t('found.board')}</h3><p class="hint">${t('found.boardLine',{n:aboard,free})}</p><div class="row">${[...new Set([Math.min(20,free),most])].filter(Boolean).map(n=>act(t('found.take',{n,cost:n*PASSAGE}),{type:'settlers',n})).join('')}${aboard?act(t('found.put',{n:Math.min(20,aboard)}),{type:'settlers',n:-Math.min(20,aboard)},{key:'settlers-off'}):''}</div>`
+  return `<h3>${t('found.board')}</h3><p class="hint">${t('found.boardLine',{n:aboard,free})}</p><div class="row">${[...new Set([Math.min(20,free),most])].filter(Boolean).map(n=>act(t('found.take',{n,cost:owed(w,'leave',n*PASSAGE)}),{type:'settlers',n})).join('')}${aboard?act(t('found.put',{n:Math.min(20,aboard)}),{type:'settlers',n:-Math.min(20,aboard)},{key:'settlers-off'}):''}</div>`
 }
 export const seat=(w,id)=>isFounded(id)&&portOf(w,id).founder==='you'
 export function settlement({w,t,ui,act,dates},p) {

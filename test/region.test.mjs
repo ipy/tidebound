@@ -421,7 +421,10 @@ test('the unfinished map can be gathered in any order and ends three ways',()=>{
   at(w,'venice'); w=ok(w,{type:'story',choice:'atlas.take'})
   assert.equal(scene(w),null,'nothing to settle until the sheets are found')
   for(const [id,{port,ways}] of Object.entries(SHEETS).reverse()) {
-    at(w,port); assert.ok(scenes(w).some(s=>s.id==='atlas.'+id))
+    at(w,port)
+    // After three sheets comes the letter, after five the offer.
+    const n=Object.keys(w.atlas.sheets).length,between={3:'atlas.keep',5:'atlas.refuse'}[n]; if(between) w=ok(w,{type:'story',choice:between})
+    assert.ok(scenes(w).some(s=>s.id==='atlas.'+id))
     const [way,ask]=Object.entries(ways)[0]
     if(ask.good) { assert.equal(step(w,{type:'story',choice:`atlas.${id}.${way}`}).error,'gift'); flagship(w).cargo[ask.good]=ask.qty }
     if(ask.site) { assert.equal(step(w,{type:'story',choice:`atlas.${id}.${way}`}).error,'unseen'); w.found[ask.site]={hour:1,sold:false} }

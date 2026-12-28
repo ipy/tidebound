@@ -205,5 +205,5 @@ export const CAPTAIN_NAMES=['Marin','Luka','Zorzi','Caterina','Piero','Nikola','
 // Everything built at a port: the captain's own works, and in a shared world those of the others.
 export const worksAt=p=>p.others?.length?[...p.works,...p.others]:p.works
 export const SCHEMA=10
-// Renown needed for each rank and the gift that comes with it.
+// Renown needed for each rank and the coin a captain may take with it.
 export const RANKS=[{at:0,gift:0},{at:30,gift:100},{at:80,gift:200},{at:170,gift:350},{at:320,gift:700},{at:560,gift:1400},{at:950,gift:2800},{at:1600,gift:6000}]

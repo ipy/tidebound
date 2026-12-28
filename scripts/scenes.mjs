@@ -7,13 +7,17 @@ import {build} from 'esbuild'
 const require=createRequire(import.meta.url)
 const {chromium}=(()=>{ try { return require('playwright') } catch { return require(execSync('npm root -g').toString().trim()+'/playwright') } })()
 const args=process.argv.slice(2),cut=args.indexOf('--review'),review=cut<0?null:args.splice(cut,2)[1]
+// --draft leaves out the brush, to judge a composition quickly.
+const sketch=args.indexOf('--draft'),draft=sketch>=0&&Boolean(args.splice(sketch,1))
 const {outputFiles:[code]}=await build({stdin:{resolveDir:process.cwd(),contents:`import {studio} from './art/studio.mjs'
 import {MOMENTS} from './art/moments.mjs'
 import {SIGHTS} from './art/sights.mjs'
+import {STAGES,ready} from './art/stages.mjs'
 import {brush} from './art/brush.mjs'
-const all={...MOMENTS,...SIGHTS},sizeOf=id=>MOMENTS[id]?[352,424]:[720,268]
-let paint
-async function draw(d,id,x,y) { paint??=await studio(1.5); if(!all[id]) throw Error('No picture '+id); const [W,H]=sizeOf(id),k=3,c=document.createElement('canvas'),e=c.getContext('2d',{willReadFrequently:true}); c.width=W*k; c.height=H*k; e.imageSmoothingQuality='high'; e.drawImage(paint(all[id],c.width,c.height),0,0,c.width,c.height)
+const all={...MOMENTS,...SIGHTS,...STAGES},sizeOf=id=>MOMENTS[id]?[352,424]:STAGES[id]?[1280,720]:[720,268]
+let paint,draft=${draft}
+async function draw(d,id,x,y) { if(!paint) { await ready(); paint=await studio(draft?1:1.5) } if(!all[id]) throw Error('No picture '+id); const [W,H]=sizeOf(id),k=STAGES[id]?(draft?1:2):3,c=document.createElement('canvas'),e=c.getContext('2d',{willReadFrequently:true}); c.width=W*k; c.height=H*k; e.imageSmoothingQuality='high'; e.drawImage(paint(all[id],c.width,c.height),0,0,c.width,c.height)
+  if(draft) { d.drawImage(c,x,y,W,H); return }
   const seen=e.getImageData(0,0,c.width,c.height); e.putImageData(new ImageData(brush(seen.data,c.width,c.height,all[id].brush),c.width,c.height),0,0); d.imageSmoothingQuality='high'; d.drawImage(c,x,y,W,H) }
 window.ids=()=>Object.keys(all)
 window.paint=async id=>{ const c=document.createElement('canvas'); [c.width,c.height]=sizeOf(id); await draw(c.getContext('2d',{alpha:false}),id,0,0); return c.toDataURL('image/webp',.82) }

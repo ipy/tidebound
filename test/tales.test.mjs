@@ -19,8 +19,8 @@ test('every companion can be met, heard, answered and looked back on in every la
     if(!told) assert.match(clean(P.panel('guild',kit({panel:'guild'}))),new RegExp('id="do-recruit-'+id))
     w.mates[id]={since:0}; w.tales[id]=told; s.port=MATES[id].parts[told.length].at
     assert.match(clean(P.panel('guild',kit({panel:'guild'}))),/class="face/); clean(P.panel('log',kit({panel:'log'})))
-    const now=scenes(w).find(s=>s.who===id),card=clean(P.card(kit({story:now.id})))
-    assert.ok(card.includes(`portraits/${id}.webp`)); assert.equal(card.match(/id="do-story-tale/g).length,2)
+    const now=scenes(w).find(s=>s.who===id),card=clean(P.card(kit({story:now.id,beat:{id:now.id,n:9}})))
+    assert.ok(card.includes(`portraits/${id}.webp`)); assert.equal(card.match(/id="do-story-tale/g).length,2); if(told.length===2) assert.ok(card.includes(`scenes/last-${id}.webp`)&&!/do-story-tale/.test(P.card(kit({story:now.id}))))
     for(const choice of now.choices) { const html=clean(P.card(kit({echo:{moved:[],scene:now.id,choice}}))); assert.ok(html.includes(`portraits/${id}.webp`)); assert.equal(/class="effect"/.test(html),told.length===2); assert.doesNotMatch(P.journal(t,{kind:'story',scene:now.id,choice}),/undefined/) }
   }
 })
