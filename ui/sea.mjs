@@ -295,7 +295,7 @@ function water(depth) {
         float shoal=1.-smoothstep(.0,5.5,shore*mix(1.,1.9,wide)+1.2*(swell-.5));
         vec3 c=mix(vec3(.085,.28,.42),vec3(.15,.40,.52),swell*.75+noise(q*.05)*.35);
         c=mix(c,vec3(.33,.68,.66),shoal*.78);
-        vec3 w=swells(r*mix(.8,.62,wide)*(1.-.25*force),drift*(1.+force)); c=mix(c,lit(w,c,vec3(.62,.80,.83),force),mix(1.,.72,wide));
+        vec3 w=swells(dabs(r*mix(.8,.62,wide)*(1.-.25*force)),drift*(1.+force)); c=mix(c,lit(w,c,vec3(.62,.80,.83),force),mix(1.,.72,wide));
         float crest=smoothstep(.98-.2*force,1.1-.16*force,w.x+.12*(fine-.5))*smoothstep(.35,.75,ripple);
         c=mix(c,vec3(.93,.96,.93),crest*(.25+.6*force)*mix(.8,.22,wide));
         float surf=(1.-smoothstep(.0,mix(.42,.6,wide),shore+.25*sin(time*.9+q.x*1.3+q.y)))*coast;

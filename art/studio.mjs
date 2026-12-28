@@ -175,7 +175,7 @@ export const INSIDE={dark:0x1c120b,sun:[.3,.7,.6],light:[0xffc88a,.35],shade:[0x
 export async function studio(scale=2) {
   await Promise.all([loadSkins(),loadFarSkins()])
   const g=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); g.shadowMap.enabled=true; g.shadowMap.type=T.PCFSoftShadowMap
-  const ink=createInk(g),mirror=new T.WebGLRenderTarget(1,1,{samples:4}); mirror.isXRRenderTarget=true; Object.assign(mirror.texture,{colorSpace:T.SRGBColorSpace,internalFormat:'RGBA8'})
+  const ink=createInk(g,{brush:0,warm:0}),mirror=new T.WebGLRenderTarget(1,1,{samples:4}); mirror.isXRRenderTarget=true; Object.assign(mirror.texture,{colorSpace:T.SRGBColorSpace,internalFormat:'RGBA8'})
   // One thing on nothing: painted before a plain ground, then cut out by its own outline and framed to fill the square.
   const still=(s,W)=>{
     const canvas=paint({fov:32,eye:[-1.7,2.5,6.6],at:[0,.8,0],sun:[-.55,.72,.85],light:[0xfff0d6,3.1],shade:[0xfaf4e8,0xb8987a,2.15],wide:4,...s,dark:s.back??0x4a3220},W,W),n=canvas.width,copy=()=>{ const c=document.createElement('canvas'); c.width=c.height=n; const d=c.getContext('2d',{willReadFrequently:true}); d.drawImage(canvas,0,0); return [c,d] }

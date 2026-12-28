@@ -25,7 +25,7 @@ const flows=()=>({made:zero(),used:zero(),land:zero(),lost:zero(),found:zero(),l
 export function start(seed=1550) {
   const w={v:SCHEMA,seed:seed>>>0,serial:0,hour:8,weather:{kind:'maestral',from:WINDS.maestral.from,knots:11,until:44,next:'breeze'},
     ports:[],companies:{},ships:[],you:{ship:null,port:null},reports:{},notes:[],journal:[],ledger:[],contracts:[],pacts:[],found:{},done:{},
-    story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:[],cache:null,pilot:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
+    story:{stage:0},fame:0,rank:0,landed:{zara:0},omen:9,omens:{},cache:null,pilot:false,bounty:0,pending:null,battle:null,hails:{},flow:flows(),stance:'evade',
     charts:{},published:[],depths:Object.fromEntries(PASSAGE_IDS.map(id=>[id,PASSAGES[id].feet])),sounding:null,rounded:false,
     wars:[],cordons:[],commission:null,siege:null,assault:null,
     mates:{},tales:{},atlas:{stage:0,sheets:{}},houses:{},regard:Object.fromEntries(RIVALS.map(id=>[id,{n:0}])),sold:{},oath:0,offices:{},debt:0,trek:null,feasts:{},carts:[],rivalry:1,plans:{}}

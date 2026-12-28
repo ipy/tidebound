@@ -48,6 +48,9 @@ townHouse|民宅|民宅|Townspeople’s house|町の人の家|Casa de vecinos
 noLane|无路可通|無路可通|No lane yet|道がない|Sin calle todavía
 buildWhat|建造什么？|建造什麼？|What will you build?|何を建てる？|¿Qué vas a construir?
 otherWork|换一种|換一種|Change|選び直す|Cambiar
+key.poor|差|差|Poor|不向き|Malo
+key.best|好|好|Good|最適|Bueno
+key.shut|不能用|不能用|Not free|使用不可|Ocupado
 groundPick|在港口里选地。绿色最合适，红色最差，没有颜色的地不能用。|在港口裡選地。綠色最合適，紅色最差，沒有顏色的地不能用。|Choose ground in the harbor. Green suits it best and red least. Uncolored ground is not free.|港で場所を選ぶ。緑が最適、赤は不向き。色のない場所は使えない。|Elige el lugar en el puerto. El verde es el mejor y el rojo el peor. El suelo sin color no está libre.
 yourWorks|你的产业|你的產業|Your works|自分の施設|Tus obras
 allWorks|返回全城|返回全城|Back to the town|町全体へ戻る|Volver a la ciudad

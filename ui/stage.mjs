@@ -16,7 +16,7 @@ export function createStage(canvas,{onPick,onHover}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:false})
   // Drawn finer than the screen where the machine keeps up, never coarser than the screen's own points.
   const finest=()=>Math.max(1.5,Math.min(2,window.devicePixelRatio)),RATIOS=[1,.8,.62]
-  let grade=0,slow=0,heavy=0
+  let grade=0,slow=0,heavy=0,held=false
   const ratio=()=>Math.max(1,finest()*RATIOS[grade])
   renderer.setPixelRatio(ratio())
   renderer.shadowMap.enabled=true
@@ -68,11 +68,11 @@ export function createStage(canvas,{onPick,onHover}) {
   renderer.setAnimationLoop(ms=>{
     if(covered) return
     const gap=ms-last,dt=Math.min(.1,gap/1000)
-    // A second and a half of slow frames, at least four of them, steps the drawing down once. A hidden tab does not count.
+    // A second and a half of slow frames, at least four of them, steps the drawing down once. The last step puts the brush away. A hidden tab does not count.
     if(document.hidden||gap<=30) { slow=Math.max(0,slow-2*gap); heavy=0 } else { slow+=gap; heavy++ }
-    if(slow>1500&&heavy>3&&grade<RATIOS.length-1&&view) { grade=gap>250?RATIOS.length-1:grade+1; slow=heavy=0; renderer.setPixelRatio(ratio()); view.resize(...size()) }
+    if(!held&&slow>1500&&heavy>3&&grade<RATIOS.length-1&&view) { grade=gap>250?RATIOS.length-1:grade+1; slow=heavy=0; if(grade===RATIOS.length-1) ink.brush=0; renderer.setPixelRatio(ratio()); view.resize(...size()) }
     last=ms
     view?.frame(still.matches?0:ms/1000,dt)
   })
-  return {renderer,ink,show,zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still,cover:v=>{ covered=v }}
+  return {renderer,ink,show,hold:()=>{ held=true },zoom:f=>view?.zoom(f,0,0),home:()=>view?.home(),still,cover:v=>{ covered=v }}
 }

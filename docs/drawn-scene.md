@@ -30,6 +30,23 @@ Purpose: every view should look like the painted scenes of a great sailing game 
 - **Grade.** Dark tones are warm and slightly lifted, and only the loudest hues are held back.
 - **Points.** The scene is drawn at 1.5 to 2 points for each point of the screen. After a second and a half of slow frames it steps down, twice at most and never below one.
 
+### The brush
+
+The owner asked for solid scenes that end as a hand painting, the way ink and gouache looks are made in animated film. Two tools do it, one while the game runs and one for still pictures.
+
+**Live**, in `ui/ink.mjs`, on every harbor, sea and battle:
+
+1. Two passes at half size find which way the form runs at each place.
+2. `planeShader` gathers color into planes. Each place takes the calmest of eight wedges around it, drawn out along the form (the anisotropic Kuwahara filter of Kyprianidis, Kang and Doellner). Small noise and computed gradients become flat washes with clean edges. The reach is 2.3 screen points, so people, ropes and windows stay legible.
+3. The palette leans shade to violet blue and light to cream, and gives the middle tones more color.
+4. Water is laid on in dabs along the crests (`dabs`). They are fixed to the sea, so they do not slide when the view moves.
+
+A machine that cannot keep up puts the brush away at its last step down. `?debug` offers `tidebound.stage.hold()` to keep the finest drawing for a picture.
+
+**Still pictures**, in `art/brush.mjs`, for meetings and sights. The rendered frame is laid down again in strokes of opaque paint, from broad to fine. Small strokes come only where the broad ones miss the form. A stroke follows the shape under it and ends where the color changes. Every picture is painted at three times its size.
+
+A face or a hand near the camera stays a doll under any paint. People in a picture stand at a distance, half turned or behind something.
+
 **Water** (`SWELLS`) runs from turquoise at the quay to blue farther out, with broad quiet swells. Each swell is a long crest that noise only bends and fades, because crests cut out of noise close into rings and show its grid. Harbor and open sea share it. A reflection is a soft upright smear, never a sharp copy.
 
 Soldiers stand in the scene and take the finish. Only the numbers above them are drawn after it.
@@ -58,7 +75,7 @@ Goods, tools and signs in boards, books and medallions are still lifes from the 
 
 The owner rejected both of these:
 
-- **Watercolor.** Brush dabs, pen hatching, paper grain and faded pigments. The picture was no longer clear.
+- **Watercolor.** Pen hatching, paper grain, faded pigments and loose dabs over everything. The picture was no longer clear. The present brush is opaque, keeps small things whole and adds neither line nor grain.
 - **Hard finish.** Sharpened textures, a dark contour around everything, a strong contrast curve, grainy shade and near-black water. The picture was noisy and harsh, and far worse than the plain scene before it.
 
 Do not bring back sharpening, outlines, grain, or a contrast curve. Compare every change to the finish side by side with the picture before it.
@@ -72,4 +89,4 @@ Do not bring back sharpening, outlines, grain, or a contrast curve. Compare ever
 
 ## Cost
 
-The finish has not been measured on a real graphics processor or a phone.
+The live brush takes 49 samples a point. Neither it nor the rest of the finish has been measured on a real graphics processor or a phone.

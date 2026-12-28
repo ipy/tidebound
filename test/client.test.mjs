@@ -29,7 +29,7 @@ test('damaged and foreign saves and those of another version are refused',()=>{
   assert.throws(()=>unseal({...good,body:good.body.replace('zara','bari')}),/checksum/)
   assert.throws(()=>unseal({hello:1}),/format/)
   assert.throws(()=>unseal(null),/format/)
-  assert.throws(()=>unseal(seal({...start(4),v:9},0)),/version/)
+  assert.throws(()=>unseal(seal({...start(4),v:good.schema+1},0)),/version/)
   assert.throws(()=>unseal(seal({...start(4),v:1},0)),/version/); assert.throws(()=>unseal(seal({v:good.schema,ports:[]},0)),/content/)
 })
 test('elapsed time is bounded and a clock set back gives nothing',()=>{

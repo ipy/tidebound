@@ -77,7 +77,7 @@ function water(reflection,mask) {
         float light=noise(uv*.19+swell*.41);
         float shallows=1.-smoothstep(0.,13.,p.z+4.*light-2.);
         // The wind comes in from the open water, so the swells lie along the quay.
-        vec3 w=swells(vec2(uv.y*1.5+uv.x*.42,uv.x*.95-uv.y*.3)*.7,t*1.25);
+        vec3 w=swells(dabs(vec2(uv.y*1.5+uv.x*.42,uv.x*.95-uv.y*.3)*.7),t*1.25);
         vec3 c=lit(w,mix(vec3(.14,.36,.53),vec3(.37,.65,.66),shallows*.64+light*.34),vec3(.66,.84,.86),.2+.4*light);
         float hull=moored ? length((uv-vec2(-1.6,2.)) / vec2(4.95,1.52)) : 100.;
         c*=.64+.36*smoothstep(.85,1.32,hull+r*.14);

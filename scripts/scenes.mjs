@@ -10,9 +10,11 @@ const args=process.argv.slice(2),cut=args.indexOf('--review'),review=cut<0?null:
 const {outputFiles:[code]}=await build({stdin:{resolveDir:process.cwd(),contents:`import {studio} from './art/studio.mjs'
 import {MOMENTS} from './art/moments.mjs'
 import {SIGHTS} from './art/sights.mjs'
+import {brush} from './art/brush.mjs'
 const all={...MOMENTS,...SIGHTS},sizeOf=id=>MOMENTS[id]?[352,424]:[720,268]
 let paint
-async function draw(d,id,x,y) { paint??=await studio(); if(!all[id]) throw Error('No picture '+id); const [W,H]=sizeOf(id); d.imageSmoothingQuality='high'; d.drawImage(paint(all[id],W,H),x,y,W,H) }
+async function draw(d,id,x,y) { paint??=await studio(1.5); if(!all[id]) throw Error('No picture '+id); const [W,H]=sizeOf(id),k=3,c=document.createElement('canvas'),e=c.getContext('2d',{willReadFrequently:true}); c.width=W*k; c.height=H*k; e.imageSmoothingQuality='high'; e.drawImage(paint(all[id],c.width,c.height),0,0,c.width,c.height)
+  const seen=e.getImageData(0,0,c.width,c.height); e.putImageData(new ImageData(brush(seen.data,c.width,c.height,all[id].brush),c.width,c.height),0,0); d.imageSmoothingQuality='high'; d.drawImage(c,x,y,W,H) }
 window.ids=()=>Object.keys(all)
 window.paint=async id=>{ const c=document.createElement('canvas'); [c.width,c.height]=sizeOf(id); await draw(c.getContext('2d',{alpha:false}),id,0,0); return c.toDataURL('image/webp',.82) }
 window.sheet=async ids=>{ const [W,H]=sizeOf(ids[0]),cols=Math.min(W>500?2:5,ids.length),c=document.createElement('canvas'); c.width=W*cols; c.height=H*Math.ceil(ids.length/cols); const d=c.getContext('2d'); for(const [i,id] of ids.entries()) await draw(d,id,i%cols*W,Math.floor(i/cols)*H); return c.toDataURL() }`},bundle:true,format:'iife',write:false,define:{'import.meta.url':'"http://ui.local/index.html"'}})

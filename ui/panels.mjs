@@ -219,7 +219,7 @@ const views={
     const civic=`<h3>${t('council')}</h3>${w.offices[id]?`<span class="seg even">${['low','even','high'].map(v=>`<button id="policy-${v}" data-cmd='${JSON.stringify({type:'policy',port:id,policy:v})}'${press(w.offices[id]===v)}>${t('policy.'+v)}</button>`).join('')}</span><p class="hint">${t('seatYield',{n:'+'+officeIncome(w,id)})}</p>`:id===k.here?`<p class="hint">${t('councilNote')}</p>${k.act(t('takeSeat'),{type:'office'},{cls:'tell'})}`:`<p class="hint">${t('councilNote')}</p>`}${id===k.here?`<p class="hint">${t('feastNote',{goods:Object.entries(feastOf(id)).map(([g,n])=>`${t('good.'+g)} ${n}`).join(', ')})}</p>${k.act(t('feast',{n:feastCost(p)}),{type:'feast'},{cls:'tell'})}`:''}`
     const permit=id===FOUNDING?p.founder==='you'?`<p>${t('chartered')}</p>`:`<p>${t('charterNote')}</p>${k.act(t('charter'),{type:'charter'},{cls:'main'})}`:!may?`<p class="hint">${t('buildStanding')}</p>`:''
     return `${open.length>1?`<label class="row">${k.pick('site',open.map(o=>[o,t('port.'+o)]),t('port.'+id),id)}</label>`:''}<p><b>${t('port.'+id)}</b> · ${t('flag.'+p.flag)}</p>
-      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · <abbr title="${t('standingWhy')}">${t('standing',{n:Math.round(p.standing)})}</abbr> · ${t('berths',{n:p.berths.length})}</p>${b?'':supplier(w,t,p)}${permit}${!b&&F.seat(w,id)?F.settlement(k,p):''}${b?k.set(t('allWorks'),'plot',String(lot),{on:false})+detail:homes.slice(0,homes.indexOf('<h3>'))+detail+own+(lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic)}`
+      <p class="hint">${t('people',{n:p.pop.toLocaleString(ui.lang)})}${isFounded(id)?'':` (${t('since',{n:signed(grown)})})`} · ${t('quay',{n:Math.round(p.trade)})} · <abbr title="${t('standingWhy')}" data-tell>${t('standing',{n:Math.round(p.standing)})}</abbr> · ${t('berths',{n:p.berths.length})}</p>${b?'':supplier(w,t,p)}${permit}${!b&&F.seat(w,id)?F.settlement(k,p):''}${b?k.set(t('allWorks'),'plot',String(lot),{on:false})+detail:homes.slice(0,homes.indexOf('<h3>'))+detail+own+(lot!==undefined?'':homes.slice(homes.indexOf('<h3>'))+civic)}`
   },
   guild(k) {
     const {w,t,dates,here}=k
@@ -334,7 +334,7 @@ function plots(k,p,work,lot) {
 function bar(k,p,work,lot) {
   const {ui,t}=k,def=BUILDINGS[work],over=lot??(ui.hover===null?undefined:ui.hover),fits=over!==undefined&&(def.berth||!site(p,work,over).why)
   const needs=Object.entries(def.mats).filter(m=>m[1]).map(([g,n])=>`${t('good.'+g)} ${n}`).join(' · ')
-  const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over,staffing(p))}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b><small>${t('workNote.'+work)}</small>`
+  const about=fits?`<b>${ground(t,p,over)}</b>${def.berth?'':forecast(t,p,work,over,staffing(p))}`:`<b class="tip">${over===undefined?t(def.berth?'pierPick':'groundPick'):t('e.'+site(p,work,over).why)}</b>${def.berth?'':`<span class="key">${t('key.poor')}<i></i>${t('key.best')}<u></u>${t('key.shut')}</span>`}<small>${t('workNote.'+work)}</small>`
   const price=fits&&!def.berth?site(p,work,over).price:def.price,label=t('buildThen',{n:buildCost(k.w,p.id,price),more:matsCost(p,def)})
   return `<div class="hand">${pic(sign(work))}<div><h3>${t('work.'+work)}</h3><small>${p.id===k.here?'':`<b>${t('port.'+p.id)}</b> · `}${t('days',{n:def.days})}${def.wage?` · ${t('wage')} ${def.wage}`:''}<br>${t('needs')} ${needs}</small></div></div>
     ${ui.small?plots(k,p,work,lot):''}<div class="about" aria-live="polite">${about}</div>
@@ -480,6 +480,8 @@ export const words=(t,n)=>({...n,passage:n.passage&&t('passage.'+n.passage),ship
 
 // What came of a meeting at sea.
 export const told=(t,n)=>t(`met.${n.event}.${n.result}.told`,words(t,n))
+// What a meeting changed, one figure each. A delay is plain, everything else is colored by gain or loss.
+const changes=(t,list=[])=>list.length?`<p class="changed">${list.map(([key,n,port])=>key==='late'?`<b>${t('changed.late',{n})}</b>`:`<b class="${n>0?'gain':'loss'}">${key.startsWith('good.')?t('changed.good',{good:t(key),n:signed(n)}):t('changed.'+key,{n:signed(n),port:port&&t('port.'+port)})}</b>`).join('')}</p>`:''
 export const newsline=(t,n)=>n.kind==='fate'?told(t,n):t('note.'+n.kind,words(t,n))
 const crown=(w,t)=>`<span class="renown" title="${t('renown')} ${Math.floor(w.fame)}"><em>${t('rank.'+w.rank)}</em><i><b style="width:${Math.round(progress(w)*100)}%"></b></i></span>`
 
@@ -490,7 +492,7 @@ export function header(k) {
   const {w,ui,t,dates,cash,here,flag}=k
   return `<div class="nameboard board"><div><b class="title">${here?t('port.'+here):flag?esc(flag.name):t('atSea')}</b><span>${dates.full(w.hour)} · ${String(w.hour%24).padStart(2,'0')}:00</span>${crown(w,t)}</div>
     <span class="pace">${['pause','play','fast','faster'].map((id,i)=>`<button id="speed-${i}" class="stud" data-speed="${i}" title="${t(id)}" aria-label="${t(id)}"${press(ui.speed===i)}>${icon(id)}</button>`).join('')}</span></div>
-    <div class="purse board"><span title="${t('cash')}">${pic('cash')}<b id="cash">${cash.toLocaleString('en')}</b></span>${flag&&flag.owner==='you'?`<span title="${t('hold')}">${pic('hold')}${loadOf(flag)}/${capacity(flag)}</span><span title="${t('hullState')}" class="${flag.hp<maxHull(flag)*.5?'bad':''}">${pic('hull')}${Math.round(100*flag.hp/maxHull(flag))}%</span>`:''}
+    <div class="purse board"><span title="${t('cash')}" data-tell>${pic('cash')}<b id="cash">${cash.toLocaleString('en')}</b></span>${flag&&flag.owner==='you'?`<span title="${t('hold')}" data-tell>${pic('hold')}${loadOf(flag)}/${capacity(flag)}</span><span title="${t('hullState')}" data-tell class="${flag.hp<maxHull(flag)*.5?'bad':''}">${pic('hull')}${Math.round(100*flag.hp/maxHull(flag))}%</span>`:''}
     <button id="tab-menu" class="stud" data-panel="menu" title="${t('nav.menu')}" aria-label="${t('nav.menu')}"${press(ui.panel==='menu')}>${pic('menu')}</button></div>`
 }
 export const NEWS={parted:'home',surveyed:'chart',grantedCrown:'log',grantedFolk:'log',founded:'star',laterName:'star',openedGood:'works',bread:'grain',claimed:'battery',carried:'hold',bondPaid:'cash',bondLost:'cash',bondLate:'cash',letter:'log',oath:'guild',sounded:'chart',sands:'chart',touched:'hull',ice:'chart',published:'chart',rounded:'star',arrived:'fleet',waypoint:'chart',aground:'hull',hungry:'grain',foundered:'hull',rescued:'fleet',passagePaid:'cash',bounty:'cash',battle:'battery',built:'works',arrears:'cash',accepted:'jobs',paid:'cash',failed:'jobs',forfeit:'jobs',found:'star',hailed:'market',deal:'jobs',joined:'guild',seated:'guild',unseated:'guild',feasted:'wine',called:'cash',refinanced:'cash',rivalShip:'fleet',rivalSold:'fleet',war:'battery',peace:'star',cordon:'battery',cordonOver:'fleet',challenged:'battery',siege:'battery',siegeOver:'battery',dry:'powder',breach:'battery',reliefSails:'fleet',returning:'fleet',reliefSeen:'fleet',defend:'battery',stormed:'star',repelled:'battery',heldOff:'star',recognized:'star',yielded:'star',settled:'star',lostPort:'battery',amended:'cash',enlisted:'star',unrest:'hull',prize:'cash',transferred:'fleet'}
@@ -585,10 +587,10 @@ export function card(k) {
       `${['fight','flee','officer'].map(c=>`<button id="raid-${c}" data-cmd='${JSON.stringify({type:'encounter',choice:c})}'>${t('raid.'+c)}</button>`).join('')}${k.act(t('raid.pay',{n:tribute(w)}),{type:'encounter',choice:'pay'})}`,'',vignette('raid'))
   }
   if(w.pending?.kind==='chance') {
-    const {id,choices,n}=w.pending
-    return wrap(t('met.'+id),`<p>${t(`met.${id}.text`)}</p>`,choices.map(c=>k.act(t(`met.${id}.${c}`,{n}),{type:'chance',choice:c},{key:'chance-'+c})).join(''),'',vignette(id))
+    const {id,choices}=w.pending,named=words(t,w.pending)
+    return wrap(t('met.'+id),`<p>${t(`met.${id}.text`,named)}</p>`,choices.map(c=>`<div class="choice">${k.act(t(`met.${id}.${c}`,named),{type:'chance',choice:c},{key:'chance-'+c,cls:'tell',terms:{text:t(`met.${id}.${c}.why`,named),explains:[]}})}</div>`).join(''),'',vignette(id))
   }
-  if(ui.fate) return wrap(t('met.'+ui.fate.event),`<p>${told(t,ui.fate)}</p>`,shut(t('continue')),'',vignette(ui.fate.event))
+  if(ui.fate) return wrap(t('met.'+ui.fate.event),`<p>${told(t,ui.fate)}</p>${changes(t,ui.fate.changed)}`,shut(t('continue')),'',vignette(ui.fate.event))
   if(ui.echo) {
     const {scene:id,choice,ending,moved}=ui.echo,who=speakerOf(sceneOf(id)),effect=lasting(t,choice)
     return wrap(sceneTitle(t,sceneOf(id)),`<p>${t(ending?'ending.'+ending:'after.'+choice)}</p>${effect?`<p class="effect">${pic('star')}<span>${effect}</span></p>`:''}${moved.length?`<p class="hint">${t('stand.moved',{who:moved.slice(0,3).map(([port,n])=>`${t('port.'+port)} <b class="${n<0?'loss':'gain'}">${signed(n)}</b>`).join(' · ')})}${moved.length>3?' '+t('stand.more',{n:moved.length-3}):''}</p>`:''}`,shut(t('continue')),'',who?portrait(who):'')

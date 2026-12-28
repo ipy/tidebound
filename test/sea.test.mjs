@@ -2,23 +2,32 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,step,advance} from '../sim/region/world.mjs'
 import {idle} from '../sim/region/idle.mjs'
-import {CHANCE_IDS,PLAIN,chanceHour} from '../sim/region/chance.mjs'
+import {CHANCE_IDS,PLAIN,chanceHour,possible} from '../sim/region/chance.mjs'
 import {earn,landfall,progress} from '../sim/region/renown.mjs'
 import {RANKS,GOOD_IDS,HULLS} from '../sim/region/data.mjs'
 import {flagship,creditLimit,loadOf,portOf} from '../sim/region/core.mjs'
 import {capacity,isSea,maxHull} from '../sim/region/nav.mjs'
+import {project} from '../sim/region/coast.mjs'
 import {catalog,speaker} from '../ui/text.mjs'
-import {told} from '../ui/panels.mjs'
+import {told,words} from '../ui/panels.mjs'
 
 const atSea=(seed,cash=720)=>{
   const w=start(seed),s=flagship(w)
   s.port=null; s.x-=22; w.companies.you.cash=cash; w.lairs=[]; w.ships=w.ships.filter(o=>o.owner!=='raider')
   return w
 }
-// Draws until the wanted meeting comes up, as it would in play.
+// The water, the day of the voyage and the state of the ship in which each meeting belongs.
+const HOME=[43.6,14.6],OCEAN=[30,-40]
+const WATERS={drift:{at:HOME},castaway:{at:HOME},fog:{at:[49.8,-3]},fishers:{at:HOME},glow:{at:OCEAN,hour:22},patrol:{at:[43.75,15]},race:{at:HOME},leak:{at:HOME,ship:s=>{ s.hp*=.6 }},
+  stowaway:{at:HOME,ship:(s,w)=>{ s.trip={from:'zara',to:'ancona',hour:w.hour-20,sales:0,cost:0,fees:0} }},bottle:{at:HOME},whales:{at:OCEAN},calm:{at:[2,-25]},squall:{at:HOME,day:300},ice:{at:[72,30]},
+  rain:{at:OCEAN},gums:{at:OCEAN,ship:(s,w)=>{ s.trip={from:'lisbon',to:null,hour:w.hour-26*24,sales:0,cost:0,fees:0} }},pilgrims:{at:[14,60],ship:s=>{ s.stores=200 }},outrigger:{at:[-3,127]},junk:{at:[25,121]},reef:{at:[18.5,-78]},spout:{at:[34,28],day:220}}
+const place=(w,[lat,lon])=>{ const s=flagship(w); s.port=null; [s.x,s.y]=project(lat,lon); return s }
+// Lets the wanted meeting be the only news and draws until the hour and the wind suit it.
 function meet(id,seed,change=()=>{}) {
-  for(let i=0;i<400;i++) {
-    const w=atSea(seed+i*977); change(w); w.omen=1; w.omens=CHANCE_IDS.filter(o=>o!==id).slice(0,5)
+  const {at,day=0,hour=14,ship=()=>{}}=WATERS[id]
+  for(let i=0;i<60;i++) {
+    const w=atSea(seed+i*977); w.hour=day*24+hour+(id==='glow'?0:i*7); ship(place(w,at),w); change(w); w.omen=1
+    w.omens=Object.fromEntries(CHANCE_IDS.filter(o=>o!==id).map(o=>[o,{times:1,hour:w.hour}]))
     chanceHour(w)
     if(w.pending?.id===id) return w
   }
@@ -28,6 +37,7 @@ test('every meeting comes up, every answer resolves it and every outcome has its
   const outcomes=new Set()
   for(const id of CHANCE_IDS) for(let seed=1;seed<14;seed++) {
     const w=meet(id,seed*31,w=>{ const s=flagship(w); s.cargo.pitch=2; s.basis.pitch=40; w.flow.found.pitch+=2; s.cargo.salt=8; s.basis.salt=60; w.flow.found.salt+=8 })
+    for(const lang of Object.keys(catalog)) for(const key of ['text',...w.pending.choices.flatMap(c=>[c,c+'.why'])]) assert.doesNotMatch(speaker(lang)(`met.${id}.${key}`,words(speaker(lang),w.pending)),/[{}]|undefined/)
     assert.equal(step(w,{type:'chance',choice:'constructor'}).error,'input')
     assert.equal(step(w,{type:'sail',to:'ancona'}).error,'pending')
     assert.equal(w.pending.choices.length,2)
@@ -42,7 +52,7 @@ test('every meeting comes up, every answer resolves it and every outcome has its
       for(const lang of Object.keys(catalog)) assert.doesNotMatch(told(speaker(lang),note),/[{}]|undefined/)
     }
   }
-  for(const id of ['drift.haul','castaway.thanks','castaway.talk','fog.clear','fog.scrape','patrol.clean','patrol.seized','race.won','race.lost','leak.wet','leak.dry','bottle.read']) assert.ok(outcomes.has(id),id)
+  for(const id of ['drift.haul','castaway.thanks','castaway.talk','fog.clear','fog.scrape','patrol.clean','patrol.seized','race.won','race.lost','leak.wet','leak.dry','bottle.read','whales.amber','whales.follow','squall.torn','squall.clear','ice.struck','ice.clear','reef.silver','reef.lost','spout.broke','spout.struck','outrigger.buy','junk.buy','pilgrims.share','gums.bear','rain.catch']) assert.ok(outcomes.has(id),id)
 })
 test('a captain with no coin, a full hold and a battered hull always has a way out',()=>{
   for(const id of CHANCE_IDS) {
@@ -77,4 +87,38 @@ test('renown lifts a rank once, pays its gift and never takes a rank back',()=>{
   earn(w,-500); assert.equal(w.rank,1); assert.equal(w.fame,0); assert.equal(progress(w),0)
   earn(w,1e5); assert.equal(w.rank,RANKS.length-1); assert.equal(progress(w),1)
   const fame=w.fame; landfall(w,'zara',false); assert.equal(w.fame,fame); landfall(w,'goa',true); assert.equal(w.fame,fame+12)
+})
+
+test('a meeting comes only in its own waters and season',()=>{
+  const here=(at,day=0,hour=14,ship=()=>{})=>{ const found=new Set(); for(let i=0;i<40;i++) { const w=start(3+i); w.hour=day*24+hour+i; ship(place(w,at)); possible(w).forEach(id=>found.add(id)) } return found }
+  const never=(at,ids,...more)=>{ const found=here(at,...more); for(const id of ids) assert.ok(!found.has(id),id+' at '+at) }
+  never(OCEAN,['patrol','fishers','race','castaway','drift','fog','ice','junk','outrigger','pilgrims','reef','spout'])
+  never([10,-150],['patrol','fishers','race','castaway','drift','junk','outrigger'])
+  never(HOME,['whales','calm','ice','rain','pilgrims','outrigger','junk','reef','leak'],0)
+  never(HOME,['squall'],120); never(HOME,['glow'],0,8); never([72,30],['ice','glow'],120)
+  never([25,121],['patrol','fishers','race','reef'])
+  assert.ok(here([72,30]).has('ice')); assert.ok(here(HOME,300).has('squall'))
+})
+test('a patrol names a real port nearby and its flag, and never your own',()=>{
+  const w=meet('patrol',4); assert.equal(portOf(w,w.pending.port).flag,w.pending.flag)
+  const own=atSea(4); place(own,WATERS.patrol.at); for(const p of own.ports) p.flag='you'
+  assert.ok(!possible(own).includes('patrol'))
+})
+test('a year under way never repeats a meeting within sixty days, and the stowaway comes once',()=>{
+  for(const at of [HOME,OCEAN]) {
+    const w=atSea(8),met=[]; w.companies.you.cash=5000
+    for(let h=0;h<365*24;h++) {
+      const s=place(w,at); w.hour++; s.stores=300; s.hp=maxHull(s); s.rig=100; s.trip={from:'zara',to:null,hour:w.hour-40,sales:0,cost:0,fees:0}; w.cache=null
+      chanceHour(w)
+      if(w.pending) { met.push([w.pending.id,w.hour]); w.pending=null }
+    }
+    assert.ok(met.length>8&&met.length<120,at+' '+met.length)
+    met.forEach(([id,hour],i)=>{ const last=met.slice(0,i).findLast(m=>m[0]===id); if(last) assert.ok(hour-last[1]>=60*24,id) })
+    assert.ok(met.filter(m=>m[0]==='stowaway').length<=1)
+  }
+})
+test('the card lists what a meeting changed',()=>{
+  const n=step(meet('fishers',3),{type:'chance',choice:'buy'}),{changed}=n.notes.findLast(o=>o.kind==='fate')
+  assert.deepEqual(changed,[['cash',-70],['good.fish',10]])
+  const aid=step(meet('castaway',3),{type:'chance',choice:'leave'}); assert.deepEqual(aid.notes.findLast(o=>o.kind==='fate').changed.filter(c=>c[0]!=='fame'),[])
 })

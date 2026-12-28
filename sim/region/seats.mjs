@@ -91,7 +91,7 @@ export function view(world,id,{seen,visible,offing,told,remembered}) {
   const open=Object.fromEntries(w.ports.map(p=>[p.id,visible(w,p.id)])),sight=w.ships.filter(s=>s.port?open[s.port]:seen(w,s))
   const plans=Object.fromEntries(RIVALS.filter(r=>w.plans[r]&&told(w,r)).map(r=>[r,w.plans[r]]))
   delete w.seats; delete w.seat; delete w.lairs
-  Object.assign(w,{captains,ships:sight,plans,seed:0,omen:0,omens:[],flow:Object.fromEntries(Object.keys(w.flow).map(key=>[key,typeof w.flow[key]==='number'?0:empty()]))})
+  Object.assign(w,{captains,ships:sight,plans,seed:0,omen:0,omens:{},flow:Object.fromEntries(Object.keys(w.flow).map(key=>[key,typeof w.flow[key]==='number'?0:empty()]))})
   for(const c in w.companies) if(c!=='you') w.companies[c]={cash:0,arrears:0,earned:0}
   for(const c in w.reports) if(c!=='you') w.reports[c]={}
   for(const c in w.companies) if(isSeat(c)) { delete w.companies[c]; delete w.reports[c] }

@@ -31,8 +31,8 @@ The complete list, kept current. A line leaves it only when its evidence is in t
 | --- | --- | --- |
 | Play by people who have not seen the game | Open | People |
 | The late game as a newcomer meets it: the other five map sheets, the far seas, large ships, council seats, prizes | Open. Playtests cover the parts. The two agent players did not get that far | A longer play |
-| Names for gold, hold and hull, and the reason behind standing, on a touch screen | Open. They show on hover only | A design for touch |
-| A color key for building ground | Open. The bar says that greener is better, and each plot names its reason | A small design |
+| The weaker great sights: the trees of the Galápagos, the slopes of Cattaro, the snow of Cuzco | Open. The brush helps, but the forms under it are plain | Modeling |
+| Goods and tools in the small picture sheet, with the brush of the [drawn scene](drawn-scene.md) | Open. They still show the plain render | A trial at 32 pixels |
 | Frame time on a real graphics processor and a low-end phone, above all the finish and the water of the [drawn scene](drawn-scene.md) | Open. The picture steps down its own sharpness when frames are slow, which only software rendering has tested | Hardware |
 | Firefox and Safari | Open | Those browsers |
 | Native reading of the five languages | Open | Native readers |

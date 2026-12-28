@@ -359,6 +359,18 @@ The owner found the porter's walk wrong (same arm and leg together, a stoop with
 - **Phone.** The harbor opened with more than half the screen on empty water. It now opens on the square, the church and the first streets, with the ship below them.
 - Seen in Venice, Lisbon, Naples, Alexandria and Quanzhou, by day and at night, at sea, on the chart and on a phone, in Chromium with software rendering. No real graphics processor has drawn it.
 
+## The brush, and meetings that belong where they happen
+
+The owner still saw low-poly models in the pictures, and named the way out: render the solid scene as a hand painting, as ink and gouache looks are made in animated film. The owner also played, and met too many events, too much alike, some out of place and some without a clear purpose.
+
+- **The live brush.** Harbor, sea and battle gather their color into planes along the form, take a painter's palette and lay the water on in dabs. See [the brush](drawn-scene.md#the-brush). Zara by day and by night and the open Adriatic were compared with the frames before. A first trial with a broader brush swallowed people and rigging and was dropped.
+- **Painted pictures.** `art/brush.mjs` lays all 24 meetings and 30 sights down in opaque strokes, 938 KB together, each fetched when shown. An image model run on this machine was tried for minutes, was not viable and is not used. No generated picture is in the set.
+- **Meetings.** 21 kinds in place of ten. Each has its own waters, season and state of the ship, each choice says what it costs and brings, and the outcome lists what changed. Rules in [pacing](pacing.md#meetings-at-sea).
+- **Tests.** `test/sea.test.mjs` checks that a patrol, a fishing boat or a raft never appears in mid-ocean, that a patrol names a real port and flag, that no kind returns within sixty days in a year under way, that the stowaway comes once, and that every text exists in five languages.
+- **Rhythm.** Six simulated sessions of about 17 minutes hold 10 to 12 choices at sea, 8 to 9 moments a minute, and no lull above 41 seconds.
+- **Signs on a touch screen.** A tap on gold, hold, hull or standing names it. **Ground key.** The building bar shows the scale from poor to good and the color of ground that is not free. Both were inspected at 390 and 1100 pixels.
+- Open: the brush has only run in software. A frame there takes seconds at the finest step, and the game then puts the brush away by itself.
+
 ## Painted dock labor, superseded
 
 The chapter above replaces this design. The record stays because the clip shows what was judged.

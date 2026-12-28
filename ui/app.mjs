@@ -203,7 +203,11 @@ function choose(plot) {
 // A slip beside the pointer names what stands there, and says what a click does.
 let slipping=0
 function slip(id,seen,e,touched=false) {
-  const box=$('slip'),said=shown==='harbor'&&e&&!ui.intro&&!ui.resumed&&!world.assault&&!P.placing(world,ui)&&!$('card').childElementCount?told(id,seen):null
+  const said=shown==='harbor'&&e&&!ui.intro&&!ui.resumed&&!world.assault&&!P.placing(world,ui)&&!$('card').childElementCount?told(id,seen):null
+  say(said,e,touched)
+}
+function say(said,e,touched) {
+  const box=$('slip')
   clearTimeout(slipping)
   box.classList.toggle('on',Boolean(said))
   if(!said) return
@@ -211,7 +215,7 @@ function slip(id,seen,e,touched=false) {
   box.innerHTML=`<b></b>${use?'<small></small>':''}`
   box.firstChild.textContent=name
   if(use) box.lastChild.textContent=t('use.'+use)
-  const wide=box.offsetWidth,high=box.offsetHeight,above=touched||e.clientY>innerHeight-high-40
+  const wide=box.offsetWidth,high=box.offsetHeight,above=touched?e.clientY>150:e.clientY>innerHeight-high-40
   box.style.left=Math.max(8,Math.min(innerWidth-wide-8,touched?e.clientX-wide/2:e.clientX+18))+'px'
   box.style.top=Math.max(8,above?e.clientY-high-18:e.clientY+16)+'px'
   if(touched) slipping=setTimeout(()=>box.classList.remove('on'),2600)
@@ -552,6 +556,11 @@ const uiActions={
     }}
   }
 }
+// What a mouse learns by resting on a sign, a finger learns by touching it.
+game.addEventListener('pointerup',e=>{
+  const el=e.pointerType==='mouse'?null:e.target.closest('[data-tell]')
+  if(el) say([el.title],e,true)
+})
 game.addEventListener('click',e=>{
   const el=e.target.closest('button,summary')
   if(!el||el.disabled) return
@@ -761,5 +770,5 @@ arrived(); render()
 $('boot').remove()
 requestAnimationFrame(loop)
 if(stage) requestAnimationFrame(()=>setTimeout(()=>openSea().then(openChart),300))
-if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
+if(new URLSearchParams(location.search).has('debug')) window.tidebound={get world() { return world },set world(w) { world=w; ui.heard=w.serial; arrived(); render() },ui,render,save,stage,spot:id=>chart.spot(id),speak:async lang=>{ await language(lang); render() },
   plot:i=>{ const [x,y]=harbor.spot(i),b=$('view').getBoundingClientRect(); return [b.left+x*b.width,b.top+y*b.height] },offing:id=>offing(world)===id}
