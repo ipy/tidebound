@@ -1,0 +1,171 @@
+// Player text for the wide world, companions, story and civic life. Columns: zh-Hans | zh-Hant | en | ja | es
+export const world=`
+port.constantinople|君士坦丁堡|君士坦丁堡|Constantinople|コンスタンティノープル|Constantinopla
+port.alexandria|亚历山大|亞歷山大|Alexandria|アレクサンドリア|Alejandría
+port.genoa|热那亚|熱那亞|Genoa|ジェノヴァ|Génova
+port.seville|塞维利亚|塞維利亞|Seville|セビーリャ|Sevilla
+port.lisbon|里斯本|里斯本|Lisbon|リスボン|Lisboa
+port.antwerp|安特卫普|安特衛普|Antwerp|アントウェルペン|Amberes
+port.london|伦敦|倫敦|London|ロンドン|Londres
+port.danzig|但泽|但澤|Danzig|ダンツィヒ|Dánzig
+port.capeverde|佛得角|維德角|Cape Verde|カーボベルデ|Cabo Verde
+port.elmina|埃尔米纳|埃爾米納|Elmina|エルミナ|Elmina
+port.luanda|罗安达|羅安達|Luanda|ルアンダ|Luanda
+port.mozambique|莫桑比克|莫三比克|Mozambique|モザンビーク|Mozambique
+port.santodomingo|圣多明各|聖多明哥|Santo Domingo|サントドミンゴ|Santo Domingo
+port.havana|哈瓦那|哈瓦那|Havana|ハバナ|La Habana
+port.cartagena|卡塔赫纳|卡塔赫納|Cartagena|カルタヘナ|Cartagena de Indias
+port.veracruz|韦拉克鲁斯|韋拉克魯斯|Veracruz|ベラクルス|Veracruz
+port.salvador|萨尔瓦多|薩爾瓦多|Salvador|サルヴァドール|Salvador de Bahía
+port.aden|亚丁|亞丁|Aden|アデン|Adén
+port.hormuz|霍尔木兹|荷莫茲|Hormuz|ホルムズ|Ormuz
+port.goa|果阿|果阿|Goa|ゴア|Goa
+port.calicut|卡利卡特|卡利卡特|Calicut|カリカット|Calicut
+port.malacca|马六甲|麻六甲|Malacca|マラッカ|Malaca
+port.bantam|万丹|萬丹|Bantam|バンテン|Bantén
+port.ternate|特尔纳特|特爾納特|Ternate|テルナテ|Ternate
+port.quanzhou|泉州|泉州|Quanzhou|泉州|Quanzhou
+port.hirado|平户|平戶|Hirado|平戸|Hirado
+flag.genoa|热那亚共和国|熱那亞共和國|Republic of Genoa|ジェノヴァ共和国|República de Génova
+flag.spain|西班牙|西班牙|Crown of Spain|スペイン王国|Corona de España
+flag.portugal|葡萄牙|葡萄牙|Crown of Portugal|ポルトガル王国|Corona de Portugal
+flag.england|英格兰|英格蘭|Kingdom of England|イングランド王国|Reino de Inglaterra
+flag.poland|波兰王冠领地|波蘭王冠領地|Crown of Poland|ポーランド王国|Corona de Polonia
+flag.kongo|刚果王国|剛果王國|Kingdom of Kongo|コンゴ王国|Reino del Congo
+flag.hormuz|霍尔木兹王国|荷莫茲王國|Kingdom of Hormuz|ホルムズ王国|Reino de Ormuz
+flag.calicut|卡利卡特扎莫林|卡利卡特扎莫林|Zamorin of Calicut|カリカットのザモリン|Zamorín de Calicut
+flag.bantam|万丹苏丹国|萬丹蘇丹國|Sultanate of Bantam|バンテン王国|Sultanato de Bantén
+flag.ternate|特尔纳特苏丹国|特爾納特蘇丹國|Sultanate of Ternate|テルナテ王国|Sultanato de Ternate
+flag.ming|大明|大明|Ming Empire|明|Imperio Ming
+flag.japan|松浦氏|松浦氏|Matsura domain|松浦氏|Dominio de Matsura
+good.sugar|蔗糖|蔗糖|Sugar|砂糖|Azúcar
+good.cotton|棉布|棉布|Cotton|綿布|Algodón
+good.pepper|胡椒|胡椒|Pepper|胡椒|Pimienta
+good.cloves|丁香|丁香|Cloves|丁子|Clavo
+good.ivory|象牙|象牙|Ivory|象牙|Marfil
+good.porcelain|瓷器|瓷器|Porcelain|磁器|Porcelana
+good.silk|丝绸|絲綢|Silk|絹|Seda
+company.almeida|阿尔梅达商行|阿爾梅達商行|Casa de Almeida|アルメイダ商会|Casa de Almeida
+company.karim|卡里姆兄弟|卡里姆兄弟|Karim & Brothers|カリム兄弟商会|Karim y Hermanos
+company.lin|林家商号|林家商號|House of Lin|林家|Casa Lin
+head.almeida|贝亚特丽斯·德阿尔梅达|貝亞特麗斯·德阿爾梅達|Beatriz de Almeida|ベアトリス・デ・アルメイダ|Beatriz de Almeida
+head.karim|尤素福·卡里姆|尤素福·卡里姆|Yusuf Karim|ユースフ・カリム|Yusuf Karim
+head.lin|林秀云|林秀雲|Lin Xiuyun|林秀雲|Lin Xiuyun
+greet.almeida|“每条航线，王室都说归它。你我都知道，海不看文书。”|「每條航線，王室都說歸它。你我都知道，海不看文書。」|“The Crown says every route is its own. The sea has not read the decree.”|「王室は航路はすべて自分のものだと言う。海はその勅書を読んでいない」|«La Corona dice que todas las rutas son suyas. El mar no ha leído el decreto.»
+greet.karim|“先喝咖啡。季风还要等三周，价钱不急。”|「先喝咖啡。季風還要等三週，價錢不急。」|“Coffee first. The monsoon is three weeks off, and so is the price.”|「まずコーヒーを。季節風まで三週間、値段の話も急がない」|«Primero, café. El monzón tarda tres semanas y el precio también.»
+greet.lin|“海禁是写给官府看的。船，还是照样要走。”|「海禁是寫給官府看的。船，還是照樣要走。」|“The sea ban is written for officials. Ships still have to sail.”|「海禁は役人のための文言です。船は出さねばなりません」|«La prohibición del mar se escribe para los funcionarios. Los barcos zarpan igual.»
+raider.barbary|巴巴里私掠者|巴巴里私掠者|Barbary corsairs|バルバリア海賊|Corsarios berberiscos
+raider.tortuga|加勒比海盗|加勒比海盜|Rovers of the Indies|カリブの海賊|Piratas de las Indias
+raider.malabar|马拉巴尔海盗|馬拉巴爾海盜|Malabar raiders|マラバール海賊|Piratas del Malabar
+raider.malaya|海峡海盗|海峽海盜|Strait raiders|海峡の海賊|Piratas del Estrecho
+raider.wokou|倭寇|倭寇|Wokou|倭寇|Wokou
+wind.calm|无风带|無風帶|Calms|凪|Calmas
+wind.trade|信风|信風|Trade wind|貿易風|Alisios
+wind.westerly|西风|西風|Westerlies|偏西風|Vientos del oeste
+wind.monsoon|季风|季風|Monsoon|季節風|Monzón
+sea.adriatic|亚得里亚海|亞得里亞海|Adriatic|アドリア海|Adriático
+sea.africa|几内亚与刚果|幾內亞與剛果|Guinea and Kongo|ギニアとコンゴ|Guinea y Congo
+sea.cathay|中国海|中國海|China Seas|シナ海|Mares de China
+nav.guild|商会|商會|Company|商会|Compañía
+view.sea|本海域|本海域|This sea|この海|Este mar
+view.world|世界|世界|World|世界|Mundo
+unheard|还没有这座港口的消息。到了才知道行情。|還沒有這座港口的消息。到了才知道行情。|No word from this port yet. You will learn its prices when you arrive.|この港の知らせはまだない。相場は着けば分かる。|Aún no hay noticias de este puerto. Sabrá sus precios al llegar.
+seasons|印度洋的季风夏季刮西南风，冬季刮东北风。信风全年不变。|印度洋的季風夏季颳西南風，冬季颳東北風。信風全年不變。|East of Africa the monsoon blows from the southwest in summer and the northeast in winter. The trades hold all year.|アフリカの東では、季節風は夏に南西、冬に北東から吹く。貿易風は一年中変わらない。|Al este de África el monzón sopla del suroeste en verano y del noreste en invierno. Los alisios duran todo el año.
+longHaul|给养可能撑不到终点。中途靠港补给，或换更大的船。|給養可能撐不到終點。中途靠港補給，或換更大的船。|Stores may not last. Break the voyage in port, or take a larger ship.|補給が足りないおそれがある。途中で寄港するか、大きな船で。|Los víveres quizá no alcancen. Haga escala o use un barco mayor.
+mates|伙伴|夥伴|Companions|仲間|Compañeros
+recruit|邀请同行 −{n}|邀請同行 −{n}|Sign on −{n}|仲間に迎える −{n}|Contratar −{n}
+mate.ines|伊内斯·塔瓦雷斯|伊內斯·塔瓦雷斯|Inês Tavares|イネス・タヴァレス|Inês Tavares
+mate.rahel|拉谢尔·本韦尼斯特|拉謝爾·本韋尼斯特|Rahel Benveniste|ラヘル・ベンヴェニステ|Rahel Benveniste
+mate.haas|约里斯·哈斯|約里斯·哈斯|Joris Haas|ヨリス・ハース|Joris Haas
+mate.nasrin|纳斯林|納斯林|Nasrin of Hormuz|ホルムズのナスリーン|Nasrin de Ormuz
+mate.wei|连伟|連偉|Lian Wei|連偉|Lian Wei
+pitch.ines|“我父亲的海图上有十一处错误。改正它们的人是我，署名的人是他。”|「我父親的海圖上有十一處錯誤。改正它們的人是我，署名的人是他。」|“There were eleven errors on my father’s chart. I corrected them. He signed it.”|「父の海図には誤りが十一か所あった。直したのは私、署名したのは父」|«En la carta de mi padre había once errores. Yo los corregí. Él la firmó.»
+pitch.rahel|“我缝过水手，也缝过帕夏。伤口分不出贵贱。”|「我縫過水手，也縫過帕夏。傷口分不出貴賤。」|“I have stitched sailors and I have stitched a pasha. Wounds do not know the difference.”|「水夫も縫ったし、パシャも縫った。傷に身分はないよ」|«He cosido a marineros y a un pachá. Las heridas no distinguen.»
+pitch.haas|“我铸过炮，也埋过炮手。让我上船，我会让两件事都少一点。”|「我鑄過炮，也埋過炮手。讓我上船，我會讓兩件事都少一點。」|“I have cast guns and buried gunners. Take me aboard and there will be less of both.”|「大砲を鋳て、砲手を葬ってきた。乗せてくれれば、どちらも減らしてみせる」|«He fundido cañones y enterrado artilleros. Lléveme y habrá menos de ambas cosas.»
+pitch.nasrin|“你的账本给我看一晚。明早我告诉你，是谁在占你便宜。”|「你的帳本給我看一晚。明早我告訴你，是誰在占你便宜。」|“Lend me your ledger for one night. By morning I will tell you who is cheating you.”|「帳簿をひと晩貸して。朝には、誰があなたをごまかしているか教えるわ」|«Présteme su libro una noche. Por la mañana le diré quién le engaña.»
+pitch.wei|“我会七种语言。其中六种，是为了不用提第七种。”|「我會七種語言。其中六種，是為了不用提第七種。」|“I speak seven languages. I learned six of them so as not to speak of the first.”|「七つの言葉を話します。うち六つは、最初の一つを語らずに済むように覚えました」|«Hablo siete lenguas. Aprendí seis para no hablar de la primera.»
+atlas.title|未完成的世界图|未完成的世界圖|The Unfinished Map|未完の世界図|El mapa inacabado
+do.atlas.take|收下名单|收下名單|Take the list|名簿を受け取る|Aceptar la lista
+do.atlas.levant.timber|交出 20 件木材|交出 20 件木材|Give 20 timber|木材を20渡す|Entregar 20 de madera
+do.atlas.levant.coin|付 400|付 400|Pay 400|400を払う|Pagar 400
+do.atlas.atlantic.testify|作证你见过泰德峰|作證你見過泰德峰|Testify that you saw Teide|テイデ山を見たと証言する|Declarar que vio el Teide
+do.atlas.atlantic.forge|花 150 让档案“归错”|花 150 讓檔案「歸錯」|Pay 150 for a filing error|150で書類を紛れさせる|Pagar 150 por un error de archivo
+do.atlas.africa.glass|用 10 件玻璃公平交换|用 10 件玻璃公平交換|Trade 10 glass, fairly|ガラス10と正当に換える|Cambiar 10 de vidrio, con justicia
+do.atlas.africa.letter|当众念出那封信|當眾念出那封信|Carry the letter and read it aloud|手紙を預かり、読み上げる|Llevar la carta y leerla en voz alta
+do.atlas.indies.grain|送来 30 件谷物|送來 30 件穀物|Give 30 grain|穀物を30渡す|Entregar 30 de grano
+do.atlas.indies.seize|让公证人依法收走|讓公證人依法收走|Let the notary seize it|公証人に差し押さえさせる|Dejar que el notario lo embargue
+do.atlas.india.silver|付 6 件白银|付 6 件白銀|Give 6 silver|銀を6渡す|Entregar 6 de plata
+do.atlas.india.monsoon|讲讲亚当桥的沙洲|講講亞當橋的沙洲|Describe the shoals of Adam’s Bridge|アダムスブリッジの浅瀬を語る|Describir los bajíos del Puente de Adán
+do.atlas.cathay.ivory|送上 8 件象牙|送上 8 件象牙|Give 8 ivory|象牙を8渡す|Entregar 8 de marfil
+do.atlas.cathay.poem|请连伟对诗|請連偉對詩|Ask Lian Wei to finish the poem|連偉に対句を頼む|Pedir a Lian Wei que acabe el poema
+do.atlas.publish|印出来，人人可看|印出來，人人可看|Print it for anyone to read|印刷し、誰にでも見せる|Imprimirlo para todos
+do.atlas.burn|把每张图送回原主|把每張圖送回原主|Send each sheet home|一枚ずつ元の持ち主へ返す|Devolver cada pliego a su dueño
+goal.atlas0|威尼斯的制图师在找一位肯远航的船长。|威尼斯的製圖師在找一位肯遠航的船長。|A mapmaker in Venice is looking for a captain willing to go far.|ヴェネツィアの地図師が、遠くへ行く船長を探している。|Una cartógrafa de Venecia busca un capitán dispuesto a ir lejos.
+goal.atlas1|已找到 {n} / 6 张图。持有者的港口在海图上有标记。|已找到 {n} / 6 張圖。持有者的港口在海圖上有標記。|{n} of 6 sheets found. Their keepers’ ports are marked on the chart.|{n} / 6 枚を入手。持ち主の港は海図に印がある。|{n} de 6 pliegos hallados. Los puertos de sus dueños están marcados en la carta.
+goal.atlas2|六张图齐了。带回威尼斯。|六張圖齊了。帶回威尼斯。|All six sheets are aboard. Take them to Venice.|六枚がそろった。ヴェネツィアへ。|Los seis pliegos están a bordo. Llévelos a Venecia.
+treks|内陆探险|內陸探險|Expeditions inland|内陸探検|Expediciones al interior
+trekNote|探险期间旗舰留在港内。|探險期間旗艦留在港內。|The flagship waits in port until the party returns.|探検の間、旗艦は港で待つ。|El buque insignia espera en puerto hasta el regreso.
+trekGo|出发，{n} 天 −{cost}|出發，{n} 天 −{cost}|Set out, {n} days −{cost}|出発、{n}日 −{cost}|Partir, {n} días −{cost}
+trekOn|队伍在内陆，预计 {date} 返回|隊伍在內陸，預計 {date} 返回|The party is inland, due back {date}|一行は内陸にいる。{date} 帰着予定|El grupo está en el interior; vuelve el {date}
+trek.giza|沿尼罗河去看金字塔|沿尼羅河去看金字塔|Up the Nile to the pyramids|ナイルをさかのぼりピラミッドへ|Nilo arriba hasta las pirámides
+trek.petra|随商队寻找红色石城|隨商隊尋找紅色石城|With a caravan to the red city|隊商と赤い都へ|Con una caravana a la ciudad roja
+trek.alhambra|去格拉纳达看阿尔罕布拉宫|去格拉納達看阿爾罕布拉宮|To Granada and the Alhambra|グラナダのアルハンブラへ|A Granada y la Alhambra
+trek.timbuktu|渡海上岸，前往廷巴克图|渡海上岸，前往廷巴克圖|To the mainland and on to Timbuktu|大陸へ渡りトンブクトゥへ|Al continente y hasta Tombuctú
+trek.zimbabwe|去看高原上的石城|去看高原上的石城|To the stone city on the plateau|高原の石の都へ|A la ciudad de piedra del altiplano
+trek.teotihuacan|去看湖边高原的大金字塔|去看湖邊高原的大金字塔|To the great pyramids inland|内陸の大ピラミッドへ|A las grandes pirámides del interior
+trek.vijayanagara|去巨石之间的都城|去巨石之間的都城|To the capital among the boulders|巨岩の間の都へ|A la capital entre peñascos
+trek.borobudur|去看火山灰下的佛塔|去看火山灰下的佛塔|To the temple under the ash|灰に埋もれた寺院へ|Al templo bajo la ceniza
+discovery|发现|發現|Discovery|発見|Descubrimiento
+site.etna|埃特纳火山，夜里能看见山口的红光。|埃特納火山，夜裡能看見山口的紅光。|Etna, its mouth glowing red at night.|エトナ山。夜には火口が赤く光る。|El Etna, con la boca roja en la noche.
+site.santorini|圣托里尼，海水灌满了一座塌陷的火山。|聖托里尼，海水灌滿了一座塌陷的火山。|Santorini, where the sea fills a broken volcano.|サントリーニ。崩れた火山を海が満たす。|Santorini, donde el mar llena un volcán roto.
+site.teide|泰德峰高出云层，山影落在海上。|泰德峰高出雲層，山影落在海上。|Teide, standing clear above the clouds, its shadow on the sea.|テイデ山。雲の上にそびえ、影が海に落ちる。|El Teide, sobre las nubes, con su sombra en el mar.
+site.causeway|巨人堤道，数万根六角石柱伸入海中。|巨人堤道，數萬根六角石柱伸入海中。|The Giant’s Causeway, columns of six-sided stone walking into the sea.|ジャイアンツ・コーズウェー。六角の石柱が海へ続く。|La Calzada del Gigante: columnas de seis lados que entran en el mar.
+site.goodhope|好望角。两片大洋的水在这里相撞。|好望角。兩片大洋的水在這裡相撞。|The Cape of Good Hope, with the whole Southern Ocean leaning on it.|喜望峰。南の大洋がまるごと打ち寄せる。|El cabo de Buena Esperanza, con todo el océano austral encima.
+site.sugarloaf|糖面包山，守着一座大得惊人的海湾。|糖麵包山，守著一座大得驚人的海灣。|Sugarloaf, at the gate of a bay large enough for every fleet afloat.|シュガーローフ。あらゆる船団が入る湾の門に立つ。|El Pan de Azúcar, a la puerta de una bahía para todas las flotas.
+site.adamsbridge|亚当桥，一串沙洲连着印度与锡兰。|亞當橋，一串沙洲連著印度與錫蘭。|Adam’s Bridge, a chain of shoals from India to Ceylon.|アダムスブリッジ。インドとセイロンを結ぶ浅瀬の列。|El Puente de Adán, una cadena de bajíos entre India y Ceilán.
+site.krakatoa|喀拉喀托，海峡中央冒烟的岛。|喀拉喀托，海峽中央冒煙的島。|Krakatoa, a smoking island in the middle of the strait.|クラカタウ。海峡の真ん中で煙を吐く島。|Krakatoa, una isla humeante en medio del estrecho.
+site.halong|下龙湾，千座石峰立在碧水中。|下龍灣，千座石峰立在碧水中。|Ha Long, a thousand stone peaks standing in green water.|ハロン湾。緑の水に千の石峰が立つ。|Ha Long, mil picos de piedra en agua verde.
+site.fuji|富士山，从海上看，雪顶像悬在空中。|富士山，從海上看，雪頂像懸在空中。|Fuji, its snow seeming to hang in the air above the coast.|富士山。海から見ると雪の頂が宙に浮かぶ。|El Fuji, con su nieve suspendida sobre la costa.
+site.giza|吉萨金字塔。向导说，它们比记忆还老。|吉薩金字塔。嚮導說，它們比記憶還老。|The pyramids of Giza. The guide says they are older than memory.|ギザのピラミッド。記憶より古い、と案内人は言う。|Las pirámides de Guiza. El guía dice que son más viejas que la memoria.
+site.petra|佩特拉，凿进红色山岩的城。|佩特拉，鑿進紅色山岩的城。|Petra, a city cut into red rock.|ペトラ。赤い岩を刻んだ都。|Petra, una ciudad tallada en roca roja.
+site.alhambra|阿尔罕布拉宫，水声穿过每一间厅堂。|阿爾罕布拉宮，水聲穿過每一間廳堂。|The Alhambra, with running water in every hall.|アルハンブラ。どの広間にも水音が通う。|La Alhambra, con agua corriente en cada sala.
+site.timbuktu|廷巴克图。这里的书比黄金卖得贵。|廷巴克圖。這裡的書比黃金賣得貴。|Timbuktu, where books sell for more than gold.|トンブクトゥ。ここでは本が金より高い。|Tombuctú, donde los libros valen más que el oro.
+site.zimbabwe|大津巴布韦，不用灰浆砌成的石墙。|大津巴布韋，不用灰漿砌成的石牆。|Great Zimbabwe, high walls laid without mortar.|グレート・ジンバブエ。漆喰を使わぬ高い石壁。|Gran Zimbabue, altos muros sin mortero.
+site.teotihuacan|特奥蒂瓦坎。连墨西加人也不知道是谁建的。|特奧蒂瓦坎。連墨西加人也不知道是誰建的。|Teotihuacan. Even the Mexica do not know who built it.|テオティワカン。メシカ人も建てた者を知らない。|Teotihuacan. Ni los mexicas saben quién la construyó.
+site.vijayanagara|毗奢耶那伽罗，巨石之间的都城与集市。|毗奢耶那伽羅，巨石之間的都城與集市。|Vijayanagara, markets and temples among giant boulders.|ヴィジャヤナガル。巨岩の間に市と寺院が並ぶ。|Vijayanagara, mercados y templos entre peñascos gigantes.
+site.borobudur|婆罗浮屠，丛林与火山灰下的石塔。|婆羅浮屠，叢林與火山灰下的石塔。|Borobudur, a mountain of carved stone under ash and jungle.|ボロブドゥール。灰と密林に眠る石の山。|Borobudur, una montaña de piedra tallada bajo ceniza y selva.
+bank|信贷|信貸|Credit|信用貸し|Crédito
+bankLine|欠款 {debt}，额度 {limit}。周息 1.5%。|欠款 {debt}，額度 {limit}。週息 1.5%。|Owed {debt}, limit {limit}. Interest is 1.5% a week.|借入 {debt}、上限 {limit}。利息は週1.5%。|Debe {debt}, límite {limit}. Interés del 1,5% semanal.
+bankNote|额度取决于你的船和已完工的产业。超额过多会被逐周催收。|額度取決於你的船和已完工的產業。超額過多會被逐週催收。|Ships and finished works set the limit. Go far past it and lenders collect every week.|上限は船と完成した施設で決まる。大きく超えると毎週取り立てられる。|Barcos y obras terminadas fijan el límite. Si lo rebasa mucho, cobran cada semana.
+borrow|借 +{n}|借 +{n}|Borrow +{n}|借りる +{n}|Pedir +{n}
+repay|还 −{n}|還 −{n}|Repay −{n}|返す −{n}|Devolver −{n}
+offices|公职|公職|Offices held|公職|Cargos públicos
+council|市政|市政|Council|市政|Concejo
+councilNote|声望 {n} 且在此有完工产业者可入市政会。出港费减半，并决定税率。|聲望 {n} 且在此有完工產業者可入市政會。出港費減半，並決定稅率。|A seat needs a standing of {n} and one finished work here. It halves your port dues and sets the tax.|声望{n}と完成した施設が一つ必要。港税が半減し、税率を決められる。|Un escaño exige reputación {n} y una obra acabada aquí. Reduce a la mitad sus tasas y fija el impuesto.
+takeSeat|入席市政会 −800|入席市政會 −800|Take a seat −800|議席を得る −800|Ocupar un escaño −800
+policy.low|轻税|輕稅|Low tax|減税|Impuesto bajo
+policy.even|常税|常稅|Even tax|通常|Impuesto medio
+policy.high|重税|重稅|High tax|重税|Impuesto alto
+seatYield|每周 {n}。轻税让人口增长更快，重税会损声望。|每週 {n}。輕稅讓人口增長更快，重稅會損聲望。|{n} a week. Low tax draws settlers. High tax costs standing, and the seat with it.|毎週 {n}。減税は人口を増やし、重税は声望を下げる。|{n} a la semana. El impuesto bajo atrae vecinos; el alto cuesta reputación.
+feast|设宴款待全城 −{n}|設宴款待全城 −{n}|Hold a feast −{n}|町に宴を開く −{n}|Dar un banquete −{n}
+feastNote|用市场上的{goods}，声望 +7，六十天一次。|用市場上的{goods}，聲望 +7，六十天一次。|Takes {goods} from the market. Standing +7, once in sixty days.|市場の{goods}を使う。評判+7、六十日に一度。|Usa {goods} del mercado. Reputación +7, una vez cada sesenta días.
+classes|各阶层的满足程度|各階層的滿足程度|How well each household is supplied|各層の満足度|Abastecimiento de cada clase
+class.poor|平民|平民|Laborers|庶民|Jornaleros
+class.middle|匠人|匠人|Craftsmen|職人|Artesanos
+class.rich|商人|商人|Merchants|商人|Mercaderes
+class.lacks|缺 {what}|缺 {what}|want {what}|不足 {what}|falta {what}
+note.joined|{mate}上船了|{mate}上船了|{mate} came aboard|{mate}が乗船した|{mate} subió a bordo
+note.seated|你进入了{port}市政会|你進入了{port}市政會|You took a seat on the council of {port}|{port}の議席を得た|Ocupó un escaño en el concejo de {port}
+note.unseated|{port}市政会免去了你的席位|{port}市政會免去了你的席位|The council of {port} took back your seat|{port}の議席を失った|El concejo de {port} le retiró el escaño
+note.feasted|{port}全城赴宴|{port}全城赴宴|All {port} came to your feast|{port}じゅうが宴に集まった|Todo {port} acudió a su banquete
+note.called|债主收走了 {taken}|債主收走了 {taken}|Lenders collected {taken}|債権者が {taken} を取り立てた|Los prestamistas cobraron {taken}
+e.trek|旗舰要等探险队回来|旗艦要等探險隊回來|The flagship is waiting for the expedition|旗艦は探検隊を待っている|El insignia espera a la expedición
+e.noMarket|这里没人买卖这种货物|這裡沒人買賣這種貨物|Nobody here deals in this|ここでは扱う者がいない|Aquí nadie comercia con esto
+e.mapmaker|威尼斯、拉古萨、里斯本、塞维利亚、安特卫普和伦敦有制图师，到了那里在“委托”里卖|威尼斯、拉古薩、里斯本、塞維利亞、安特衛普和倫敦有製圖師，到了那裡在「委託」裡賣|Mapmakers in Venice, Ragusa, Lisbon, Seville, Antwerp and London buy them. Look under Contracts there|ヴェネツィア、ラグーザ、リスボン、セビーリャ、アントウェルペン、ロンドンの地図師が買う。現地の「依頼」から|Los compran los cartógrafos de Venecia, Ragusa, Lisboa, Sevilla, Amberes y Londres. Mira allí en Encargos
+e.credit|超出信贷额度|超出信貸額度|Beyond your credit limit|信用の上限を超える|Supera su límite de crédito
+e.rooted|需要在此有一处完工产业|需要在此有一處完工產業|You need one finished work here|ここに完成した施設が必要|Necesita una obra acabada aquí
+e.recent|离上次宴会不足六十天|離上次宴會不足六十天|The last feast was under sixty days ago|前の宴から六十日たっていない|El último banquete fue hace menos de sesenta días
+e.unseen|你还没有亲眼见过那里|你還沒有親眼見過那裡|You have not seen the place yourself|まだ自分の目で見ていない|Aún no ha visto ese lugar
+e.alone|需要这位同伴在船上|需要這位同伴在船上|That companion must be sailing with you|その仲間の同行が必要|Ese compañero debe ir contigo
+e.gift|旗舰上没有足够的货物|旗艦上沒有足夠的貨物|The flagship does not carry enough|旗艦の積荷が足りない|El insignia no lleva suficiente
+`.trim()

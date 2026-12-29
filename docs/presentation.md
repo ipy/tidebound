@@ -1,87 +1,118 @@
 # Art direction and player interface
 
-## P1 Sensory direction
+How the harbor and sea are drawn is in [the drawn scene](drawn-scene.md). The lead agent personally owns everything on this page, see the [contributor agreement](../AGENTS.md).
 
-**Owner.** The primary agent personally owns art direction, scene composition, all UI and HUD design and implementation, interaction design, artwork decisions, screenshot inspection and visual acceptance. Do not delegate these to subagents. Nonvisual contributors supply tested data projections and documented contracts. The player requested craftsmanship competitive with Patrician III and modern games. The current HTML trading console and shared SVG are disposable mechanics instruments. Neither is an approved visual baseline.
+## Direction
 
-**Design context.** People who enjoy sailing, discovery, trading and building may watch their harbor for ten minutes or manage dozens of vessels in a short session. The mood is the warmth of a late sail-era waterfront, the open water beyond it and the confidence of a well-kept ship's log. A player should recognize a specific port from a silent frame without labels. At a glance they should know which vessel is theirs, what is happening around it and where to act.
+The mood is the warmth of a late sail-era waterfront, the open water beyond it and the confidence of a well-kept ship's log. A player should recognize a port from a silent frame without labels, and know at a glance which vessel is theirs, what is happening around it and where to act.
 
-### First target frame
+- **Camera.** Fixed-angle, orthographic 2.5D. It pans and zooms under the pointer and never turns.
+- **Region before ornament.** A port family differs first in shoreline, street, house, storehouse, landmark and craft, and only then in color. No manner is another one repainted.
+- **Life means something.** Smoke, carts, crowds, scaffolds and goods on the quay show what the simulation does. Nothing decorative suggests a sale or a ship that does not exist.
+- **One wind.** Sails, pennants, smoke, waves and weather agree. Reduced motion removes drift and flashes and keeps warnings.
+- **The picture comes first.** Instruments stay at the edges, and with the interface hidden a finished composition remains.
 
-Start already in the world. The camera looks diagonally across a sunlit inlet. A moored merchant hull and its reflection occupy the lower left. A pale stone quay leads toward a working crane, sloped warehouses and a tiled market square. Beyond the rooftops, a watchtower marks the headland and a departing sail crosses the open channel. A brighter, quieter stretch of sea gives the eye room to rest. The selected ship's pennant and a single glint on the quay establish the first interaction. When the player hides the HUD there is a finished composition behind it.
+## Interface rules
 
-Use an elevated, near-orthographic 2.5D camera for town planning. Keep a fixed azimuth and elevation. Support panning and zooming without camera rotation. Buildings, masts and trees have real depth, contact shadows and legible silhouettes. Preserve believable relative scale among figures, decks, windows and crane loads. When a roof blocks the selected object, locally fade the obstruction, reveal the target and restore the roof on deselection. Zoom keeps the chosen quay under the pointer. Do not distort a flat painting to imitate 3D navigation.
+- Mouse, touch and [keyboard](#keyboard) reach the same commands. Nothing is known only by hovering.
+- Escape backs out one level. Closing a book returns to the same view, selection and pace.
+- Before money is spent, the full cost and result are shown. Only irreversible steps ask for confirmation.
+- A blocked action says why. A refused one changes nothing.
+- A readable book face tells stories, aligned numerals keep accounts, and Chinese and Japanese use their own serif face. Small gold text never lies directly on moving water.
+- A narrow screen gets one sheet at a time, never a stack of desktop panels.
 
-### Scene construction
+## Keyboard
 
-| Layer | Required details | What the player learns |
+The whole game can be played without a mouse. `ui/keys.mjs`, about 5 KB, is fetched right after the first harbor. A key presses the button on the screen, so costs, confirmations and refusals are the same for everybody. **?** opens a page with every key, and while the keyboard is in use each button shows its own.
+
+| Where | Keys |
+| --- | --- |
+| Always | Space pauses, 1 to 3 set the pace, Escape goes back one step, + and − zoom, 0 returns, V hides the instruments |
+| Pages | T market, M chart, F fleet, B works, G company, J contracts, L journal, O settings, Q and W the two goals |
+| Any page or card | Arrows go to the nearest button in that direction, Enter presses it, 1 to 9 choose an answer |
+| Building | Arrows walk over ground that can take the building, Enter builds |
+| Chart | Arrows jump from mark to mark, with Shift they move a little, Enter picks the place, S sails |
+| At sea | Left and right steer, up and down change the sails, N goes through the ships in sight, D docks, E surveys, I hails, K attacks, Z blockades |
+| Battle | The wheel as above, F fire, H R C aim, G board, P pumps, T Y U signals, O the mate, K strike |
+| Ashore | Arrows choose the ground, Enter sends the companies there, N chooses a company, A all, S to the flag, X halt, O the officer, K recall |
+
+What browsers allow shapes the rest.
+
+- **Reserved keys.** Nothing uses Ctrl, Alt, Cmd or a function key, since a page cannot be sure to get them. Tab always moves the focus and can leave the page. In full screen the browser may take the first Escape.
+- **Layouts.** Letters go by what is printed on the key. Without Latin letters, or with a Chinese or Japanese input method on, they go by the place of the key. Digits work without Shift on French keyboards.
+- **Fields and lists.** They keep their own keys, so letters type and digits count. Arrows pass a closed list without changing it, and Enter opens it. Escape leaves a field.
+- **Held keys.** Only arrows and zoom repeat. A held Enter never answers two questions.
+- **Focus.** A card keeps Tab to itself and gives the focus back when it closes. If a button in use disappears or is switched off, its nearest neighbor takes over.
+- **Letters can be turned off** on the page of keys, for people who speak to their computer or use a screen reader. Arrows, Tab, Enter, Space and Escape still reach everything.
+
+A new button needs an `id`. If it matters in the moment, add a letter to `LETTERS` in `ui/keys.mjs` and a line to `ui/text-keys.mjs`.
+
+## Ship's console
+
+The interface is part of a sailing game. It is built from objects a captain would touch, not from cards, outlines and line icons.
+
+- **Materials.** Carved walnut, cast gold, enamel, wax and parchment, lit from the upper left like the town. `scripts/fittings.mjs` sculpts them as height fields and renders them to small images. CSS never imitates them with flat outlines.
+- **Console.** A carved rail runs along the bottom edge and carries seven medallions. A nameboard at the upper left gives the port, date and pace. A purse board at the upper right gives money, hold and hull.
+- **Books.** A panel is a parchment sheet in a walnut and gold frame with its medallion set into the top rail.
+- **Scenes.** People speak in a wide dialogue box at the foot of the picture, with a large framed portrait and a nameplate. The harbor stays in view behind them.
+- **Title.** The game opens on the living harbor with its name in gold and a short menu. A saved voyage is resumed from there.
+- **Objects.** Goods, tools and places in the interface have painted pictures. A plain line drawing is only for tiny controls such as pause.
+- **Response.** A press, a sale, an arrival and a new rank each answer with motion and sound. Reduced motion keeps the message and drops the movement.
+
+## Asset pipeline and surfaces
+
+These rules keep the picture consistent and the first visit small.
+
+| Piece | Source | Shipped as |
 | --- | --- | --- |
-| Water and seabed | Depth bands, shoals, tidal edge, broken reflections, swell, foam against stone, hull displacement and wake | Navigable depth, wind direction, motion |
-| Working waterfront | Mooring posts, ladders, rigging, gangways, stacked commodities, wet timber and changing crane loads | Berth compatibility, active service, queued hulls |
-| Streets and workshops | Paving wear, carts, distinct yard footprints, sawdust, chimneys, scaffolds and repair sheds | Productive, waiting, damaged or building |
-| Town and skyline | Roof rhythm, gardens, public square, belfry or regional landmark, rising terrain | District identity, growth, orientation |
-| Life and atmosphere | Dock gang carrying actual goods, pilots, gulls, cloud shadows, distant sails, mist and lanterns | Scale, traffic, time and changing weather |
+| Trees and rock | `art/paint/*.png`, original project paintings | `paint.webp`, one atlas packed by `scripts/paint.py` |
+| Buildings | Shapes in `ui/sculpt.mjs`, `ui/adriatic.mjs`, `ui/homes.mjs`, `ui/works.mjs` and `ui/abroad.mjs`. Paint from the project's own pictures through `scripts/swatches.py`, see [sculpted buildings](sculpted-buildings.md) | Geometry built at load, with `skins.webp` for the first harbor and `skins-far.webp` for the wide world |
+| Ships, quays | `ui/kit.mjs`, `ui/ship.mjs`, `ui/town.mjs` | Geometry built at load, painted with the same swatches |
+| Frames, boards, rail, medallions, keys | `scripts/relief.mjs` lights height fields that `scripts/fittings.mjs` sculpts | `ui/fittings/*.webp`, 35 KB together, stretched as border images |
+| Goods, tools and signs in the interface | `art/keepsakes.mjs`, still lifes built from the game's own shapes and paint | `ui/pictures.webp`, one sheet of 45 made by `scripts/pictures.mjs` |
+| Character portraits | [Draw Things production notes](draw-things.md) | Individual WebP textures in `ui/portraits`, requested on display |
+| Meetings, sights and stage paintings | `art/moments.mjs`, `art/sights.mjs` and `art/stages.mjs`, posed in `art/studio.mjs` | `ui/scenes/*.webp` made by `scripts/scenes.mjs`, each requested on display |
+| Parchment | `ui/parchment.mjs` | One tile generated at load, shared by panels, cards and chart |
+| Coastlines | `scripts/globe.mjs`, `scripts/atlas.mjs` | Text packed by `sim/region/pack.mjs` |
+| Lettering | `ui/fonts/`, subsets of EB Garamond, Cinzel for titles and IM Fell English Italic for sea names, SIL Open Font License. The Fell subset holds only the letters of the sea names, so a new name may need it cut again. Garamond and Cinzel also hold the letters of names such as Marojević, Pašman and Ōita, joined from the extended files of the same release | WOFF2, fetched only for Latin text. Chinese and Japanese use the system's serif face. |
 
-Use authored form and restrained painterly materials. Let edges catch light. Separate aged wood, taut canvas, salt-bleached stone, oxidized metal, clay and water by roughness, color and wear. Large forms read first at planning distance. Small detail resolves on approach. Avoid uniform glossy materials, identical tiled roofs, randomly scattered props and decorative motion unrelated to the simulation. Reserve the strongest value contrast for the current activity. Repeated assets need controlled variations of silhouette, age, load and orientation.
+- **Orientation.** Every building face is parallel to the quay or square to it, like the paving. Towns seen from the sea stand on rows for the same reason.
+- **Keys.** Every button is one key with one rim, in three sizes: 44 px, 34 px for rows of figures, 52 px for answers on a card and entries of a list. Wood is an ordinary order, red lacquer the main one, sea enamel the chosen option. Color alone tells them apart: size, rim and lettering are the same, so buttons in a row always line up. What an answer costs or why it is barred stands in a row of its own below. The layout playtest compares every row.
+- **Palette.** Parchment is pale calfskin, about `#f1deb5`. Instruments are deep teal with brass. Red lacquer is for the main order, vermilion ink for warnings. Teal fill marks a chosen option.
+- **Restraint.** One carved frame holds a panel and nothing inside it is framed again. A row is separated by a rule, not a box. A control that cannot do anything yet is shown as a plain figure, such as the sale price of goods that are not aboard.
+- **Budget.** `scripts/verify-dist.mjs` fails above 790 KB compressed for a first visit in any language. The sea battle scene and the Fell letters load after the first harbor is on screen and are not part of that first visit. Languages are separate files and only the chosen one is fetched.
 
-### Region and light studies
+## Music and sound
 
-These are exploration briefs, subject to era and local source review. Build one representative harbor before producing variants. Repainting one European street in different colors is inadequate.
+The score is original and played live by the synthesizer in `ui/audio.mjs` from written notes, never from recordings. The first harbor's tune comes with the game. All the others and their instruments are in `ui/scores.mjs`, 12 KB, fetched once sound has begun.
 
-| Setting | Research and model | Environmental signature |
+| Where | Tune | Instruments |
 | --- | --- | --- |
-| Mediterranean | Masonry quays, warm plaster, terracotta, hillside lanes | Dry glare, bright shallows and long evening shadows |
-| North Sea and Baltic | Stepped gables, timber wharves, brick warehouses, working canals | Cool cloud light, rain-dark roofs, low visibility |
-| Indian Ocean and Red Sea | Local stonework, sheltered courtyards, merchant compounds and craft | Bright open water, shaded markets, seasonal wind |
-| Southeast Asia | Timber riverfront, region-specific boats, roofs and vegetation | Rain squalls, tidal flats and humid distance |
-| Coastal China and Japan | Separate local street patterns, roof profiles, yards, vessels and signage | Layered hills, waterways and distinctive seasonal palettes |
-| Atlantic islands and Caribbean | Site-specific settlements, coastal works and local building practices | Reef shelves, strong backlight and storm fronts |
+| Italy, Iberia, the Adriatic, Spanish America | `latin` | Two lutes |
+| Northern Europe, Russia | `north` | Lute, pipe, fiddle, three in a bar |
+| Ottoman lands, Arabia, the Maghreb | `levant` | Oud, reed flute, frame drum, the mode Hijaz |
+| West and East Africa | `africa` | Balafon in call and answer, bell in twelve |
+| India, Ceylon | `india` | Long-necked lute, bamboo flute, drone |
+| Siam, the Malay islands | `isles` | Bronze in five nearly equal steps, gong |
+| China, Korea | `china` | Bamboo flute, zither, five tones |
+| Japan, Ryukyu | `japan` | Koto with half steps, end-blown flute |
 
-Dawn reveals sails through mist. Noon supports construction readability. Dusk lights workshops and windows selectively. Night preserves channels, silhouettes and ordinary controls without bleaching the scene. A storm builds from wind, sail behavior and wave state before rain. Keep weather, reflections, pennants, smoke and sails directionally consistent. Reduced motion removes decorative camera drift and strong flashes while retaining warnings.
+| When | Tune |
+| --- | --- |
+| A fair or a port's own day | A `dance` in Latin and northern ports. Elsewhere the harbor's own tune, quicker and with more drums |
+| Night in port | `night`, mostly silence |
+| Under way, and in more than 27 knots of wind | `passage`, `storm` |
+| A strange sail, a cordon, a siege | `danger` |
+| A sea battle, a fight ashore | `battle`, `landing` |
+| A story on its stage | `tale` |
 
-### Motion and continuity
+- **Rests.** Each harbor alternates its tune, a second one and a round without either, so that a long stay stays quiet.
+- **Changes.** A fight or a new port changes the music at once. Night, wind and feasts within one place must last ten real seconds, so that fast time does not chop it.
+- **Craft.** The tunes are inventions with the scales, rhythms and instruments of a region in mind. They quote no melody and are not a scholar's reconstruction.
+- **Tools.** `test/music.test.mjs` checks that every bar is full and in its mode. `node scripts/music.mjs [folder] [tune ...]` measures loudness and writes each tune to a file for listening.
 
-Ships carry momentum, turn along an arc and settle in the swell. Wakes follow previous positions. Rig and sail shape respond to relative wind. A broadside travels along a battery with smoke drifting downwind and a brief recoil. A dockworker connects the gangway to an actual storage or work destination. A paused simulation freezes world events. No decorative crew should appear to complete a sale while paused. Far zoom replaces individual workers with aggregate motion, never inventing extra ships. Build stages show site marking, foundations, framing, roofing and final equipment tied to delivered materials.
+Sound starts after the first input. Master, music and effects have their own volume, and every important sound has a visible equal.
 
-A port approach maintains coastline orientation and the arriving ship's heading. A chart pulls back from the same anchor rather than opening an unrelated website. Combat inherits wind and position. A closing ledger returns to the last selected building, zoom and camera, even after language changes.
+## Language
 
-### Interface language
-
-The environment is the primary interface. No landing page, scrolling dashboard, permanent twin columns, generic card grid, metric tiles, oversized web headline or form-first home screen. A responsive canvas or equivalent scene fills the viewport. Semantic HTML is welcome for accessible text and controls. All visible controls belong to the game composition.
-
-- Normal play uses sparse edge instruments. Top left shows a compact dated watch and time speed. Top right shows treasury and urgent dispatches. Keep center and navigable horizon free. A lower selection strip appears only for a ship, lot or fleet. A modest compass or chart inset anchors orientation when needed.
-- Looking at the harbor without a selection should leave most of the view unobstructed. For the initial desktop study target at least 80% unobscured picture area. Verify by overlay masks and direct inspection. Observation mode hides everything except a discoverable return gesture.
-- Use illustrated brass, wood and paper where they clarify context. Give a compass, nautical divider, seal, cargo emblem and fleet pennant a common hand-drawn language. Use real icon artwork instead of Unicode stand-ins. Avoid ornamental borders around every number. Use calm dark ink, warm bone paper, subdued brass and restrained vermilion for orders. Reserve specific signals for danger, pending action and positive confirmation.
-- Use a readable book face for storytelling, narrow legible numerals with aligned place values for accounting and native-script type with appropriate line height. Never place small gold text directly over moving water. Provide an opaque backing or local scrim only where needed.
-- Hover highlights the object itself. A selected shape, pennant or soft outline remains readable against day, night and color-vision variations. Port icons should be distinguishable by silhouette. Give mouse, touch and keyboard equivalent routes to the same commands. No information accessible only by hover.
-- Density changes with task. Keep ledgers available for large fleets. Use compact, sortable, aligned rows in an intentional in-world book or chart overlay. Preserve filters, sort, scroll and selection. Closing a book or dismissing an order must be immediate. Avoid confirmation prompts for every unit. Show explicit confirmation for irreversible sales of major assets, surrender or abandoning a settlement.
-
-Detailed flows and objective review gates are in [interaction and visual review](visual-review.md).
-
-### Original music and sound
-
-Build an original maritime theme family. Prepare harbor, open water, discovery and danger layers with compatible phrase boundaries and alternate arrangements. A regional ensemble follows instrument and cultural research. Preserve quiet passages and long intervals without a melody. Avoid restarting a cue every time a panel opens or a ship enters a visibility radius. No reconstruction of reference soundtracks.
-
-| State | Musical treatment | Spatial sound and priority |
-| --- | --- | --- |
-| Moored | Gentle regional pulse and sparse melody | Ropes, gulls, hammering, voices on the quay |
-| Under way | Long phrases, open harmonies, room for silence | Wind, waterline, sail strain and rigging |
-| Approaching a storm | Gradual low texture tied to actual exposure | Rain, rigging and warning bell above music |
-| Engagement | Rhythmic intensity follows danger with a release tail | Directional cannon, orders, hull damage and ceasefire |
-| Discovery or safe return | Short earned variation, then settle | One distinct cue, no repeated reward chime |
-
-Start audio after user interaction. Separate master, music, ambience, effects and alerts. Remember preferences locally, handle unavailable audio explicitly and provide visual equivalents for critical sounds. A quiet trading session and an intense encounter both require listening tests. Record provenance, author, license, source, modifications, permitted platforms and file versions for each asset. Analyze supplied references locally for camera, clarity, scale and pacing. Exclude binaries and extracted production assets from distribution unless rights are explicitly established.
-
-## P2 Language
-
-Support zh-Hans, zh-Hant, en, ja and es from the first public build. Each prototype UI increment also ships all five languages. Technical docs stay in English. Use stable IDs for ports, hulls, historical figures, goods, events, errors, voice captions and AI facts. Translate templates with typed parameters and grammatical plural handling. Use locale-aware digits, date, unit and currency formatting. Keep player-entered proper names separate from translated place names. Avoid baking labels into maps and paintings.
-
-Provide localizable exonyms and historical names where appropriate. Treat Traditional Chinese and Japanese as separate editorial work. Validate CJK punctuation, line breaking, vertical rhythm, fallback glyphs and Spanish expansion. Language changes preserve selected ship, order draft, camera, clock, pending report and save identity. A missing string fails the catalog gate. For model outages use localized deterministic dialogue or structured action summaries. Have native speakers review narrative and nautical terminology before claiming production readiness.
-
-**Acceptance.** Repeat approach, inspect, trade, sail, build, respond to danger and restore a save in every locale. Test accented names, long Spanish text, CJK names and large treasury values. Inspect keyboard and touch layouts and ensure a blocked action explains why.
-
-## P3 Regional identity across cameras
-
-The player requested the lyrical quality of Uncharted Waters IV illustrations and strong architectural differentiation. See [regional arrival studies](harbor-study.md). For each port family define shoreline engineering, street and lot shapes, common dwelling, warehouse, civic landmark, local craft and cargo handling before ornament or palette. Document the period, source confidence and regional exceptions. Do not assign one roof kit to all East Asian ports. Allow foreign visiting hulls without changing local architecture.
-
-Review each pair without place names. Cover the largest landmark and flags. The working waterfront and ordinary buildings should still suggest different regions. Repeat at planning zoom and dusk. Verify that the player can find the same service in both ports by function, access path and interaction signal. Retain quieter light and painted atmosphere for arrivals, with stronger edge separation for buildings under the planning camera.
+All five languages ship together. Text uses stable IDs and typed parameters, with digits, dates and units in the form of the language. Player-given names stay apart from translated place names. No label is baked into a map or a painting. Traditional Chinese and Japanese are edited on their own, not converted. A missing string fails the tests. Changing the language keeps selection, order, view, clock and save.

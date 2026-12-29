@@ -2,3 +2,5 @@ references
 
 /dist/
 /node_modules/
+/shared-world.json*
+/art/portraits/staging/

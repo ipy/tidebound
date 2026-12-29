@@ -1,29 +1,37 @@
 # Tidebound handbook
 
-One persistent captain in a historical Age of Sail sandbox. Learn a route, earn a margin, entrust it to a captain and return to a harbor changed by trade. Pursue exploration, business or maritime conflict independently. No lifespan, succession or mandatory ending.
+One persistent captain in a historical Age of Sail sandbox. Learn a route, earn a margin, entrust it to a hired captain and return to a harbor changed by trade.
 
-## Where to start
-
-| Question | Authoritative record |
+| Question | Read |
 | --- | --- |
-| What did the player decide? | [Requirements, exclusions, play loop and open choices](requirements.md) |
-| What should I work on? | [Plan, work packages and dependencies](plan.md) |
-| What is playable? | [Run instructions](../README.md) and [verified outcomes](evidence.md) |
-| Who owns this change? | [Shared rules for all primary agents and workers](../AGENTS.md) |
+| How do I run and play it? | [Project README](../README.md) |
+| What was decided, and what is left out? | [Product decisions](requirements.md) |
+| What is still to do? | [Plan](plan.md) |
+| What was measured? | [Evidence log](evidence.md) |
+| What must pass before a push? | [Quality gates](verification.md) |
+| How do contributors work together? | [Contributor agreement](../AGENTS.md) |
 
-## Design chapters
+## The game
 
-| Concern | Rules and acceptance |
+| Subject | Chapters |
 | --- | --- |
-| Geography, seamanship, stories and recovery | [Navigation](navigation.md) |
-| Markets, construction and companies | [Commerce](commerce.md) |
-| Fleet tactics and coastal campaigns | [Conflict](conflict.md) |
-| AI, models, time and multiplayer | [Operations](operations.md) |
-| Scene, interaction, music and language | [Presentation](presentation.md) |
-| Visual milestones | [Review protocol](visual-review.md) and [art studies](harbor-study.md) and [fixed-camera runtime](harbor-runtime.md) |
+| World and trade | [Core rules](regional-release.md), [the wide world](wide-world.md), [far waters](far-waters.md), [peoples and shores](peoples-and-shores.md) |
+| Towns | [Open ground](open-ground.md), [a town at work](town-works.md), [a harbor that answers](living-harbor.md) |
+| Company and rivals | [Partners and hands](company.md), [contenders](contenders.md), [sea power](sea-power.md) |
+| Stories and rhythm | [Stories told on a stage](stories.md), [the houses](houses.md), [pace, chance and renown](pacing.md) |
+
+## Look and sound
+
+| Subject | Chapter |
+| --- | --- |
+| Interface, music and language | [Presentation](presentation.md) |
+| Light, line, water and the painted pictures | [The drawn scene](drawn-scene.md) |
+| Buildings and squares | [Sculpted buildings](sculpted-buildings.md), [the middle of a town](town-center.md) |
+| People, carts, goods and boats | [Life on the quay](quay-life.md) |
+| Portraits and where they come from | [Painted characters](draw-things.md) |
 
 ## Engineering
 
-Consult the [architecture decisions](architecture.md) for system boundaries, [experiment contracts](contracts.md) for precise behavior and [verification guide](verification.md) for release checks. Preserve historical evidence when a new experiment replaces an old assumption.
+[Architecture](architecture.md) covers authority, time, saves and optional models. [Shared waters](shared-waters.md) covers the private host.
 
-Archived [initial proposal](archive/design-proposal.md) and [second discussion](archive/design-directions.md) record how the ideas evolved. Do not implement from the archive.
+A chapter states the rules as they are now. The tests in `test/` hold them. Older designs, studies and briefs are in the git history.

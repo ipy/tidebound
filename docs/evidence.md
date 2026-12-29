@@ -1,36 +1,48 @@
-# E1 integration record
+# Evidence log
 
-E1-A through E1-F are integrated. This is the first internal experiment. The broader gates for warehouse comparison, curing, autonomous routes and measured long-term stability remain open.
+What was measured, where and with what result. Earlier entries, including the first experiments, are in the git history of this file.
 
-- Market, passage and rival planning were independently implemented. Integration corrected test expectations for counterclockwise travel, storm-cycle days and an unprofitable two-unit purchase. Invalid production batches now fail before mutation. Empty, cash-stranded vessels can accept funded passage.
-- Node 26.3.1 ran the syntax, test and build gate. All 39 tests passed. The nine files in dist consist of one HTML entry, four UI files and four simulation modules.
-- Desktop browser check started at 320 coins. Six salt cost 39, coastal passage cost 8, arrival on day 4 coincided with ten rival salt delivered at Haven. Sale receipts of 149 brought cash to 422 and cargo to zero. No console errors.
-- Language changes retained the 422 balance. Widths of 1200 and 360 CSS pixels showed no horizontal page overflow across all five catalogs. Inspected Chinese desktop and Spanish narrow screenshots. No native-speaker review or broad device matrix yet.
-- E1 only advances through commands and resets on reload. Static art, open quotes, a fixed charter and day-based risk simplify the experiment. No evidence yet for economic balance, regional content, long-term persistence or production rendering performance.
+All measurements come from a four-core Linux container with Node 22 and Chromium using software rendering. No real graphics card, phone, Firefox or Safari has drawn the game.
 
-## Design checkpoint following E1
+## Closing build
 
-Baseline 4044d2a captures the playable console. The requirements register and six system and visual chapters supersede incomplete summaries for subsequent work. D1–D6 trace to product constraints and process. Sixteen product entries identify their acceptance chapters and release owners through the backlog. E2 contracts are planning only. No new code, production UI, art study or gameplay release is claimed by this checkpoint.
+- **Gate.** `npm run check` passes: 204 tests, build and distribution check. A first visit takes 750 to 789 KB depending on language, against a ceiling of 790. The fullest port holds 308,253 triangles, against 310,000.
+- **Browser parts.** Story, world, ground, layout, battle, career, works, sound, company and voyage pass on this build. The works part timed out once while three browsers shared four cores and passed when run again. The other ten parts passed on the build before the last economy and art changes.
+- **Unexplained.** The career part made a loss in one of its eight recorded runs.
 
-## Handbook consolidation
+## Pace
 
-The [handbook](README.md) separates delivery status from product intent. Folded scope into requirements and release targets, work packages into the plan and discussions into the archive. D8 assigns responsibility by session role. Common instructions live in AGENTS.md. Historical checkpoints describe the evidence at the time, not the latest state of visual work.
+- Three simulated newcomers with one ship, who only trade, reach the first rank on day 1 to 3, the second on day 4 to 6, the third on day 8 to 17 and the fourth on day 27 to 41.
+- Six simulated sessions of about 17 minutes hold 10 to 12 choices at sea, 8 to 9 moments a minute and no lull above 41 seconds.
+- A bot measures rhythm. It cannot say whether the game is fun.
 
-## V0.4 fixed-camera runtime
+## The long game
 
-[Browser capture](art/salt-bay-runtime.jpg) from the static preview, 1440×900 CSS pixels. The primary owner built and reviewed the interface, meshes and shader. No CG plates are loaded by the renderer. Three.js 0.180.0 runs from dist/vendor with its license. The control-only E1 console is at console.html.
+`LONG=1 DAYS=480 SEEDS=1,2 node scripts/pacing.mjs` plays a captain who trades, buys ships for hired captains, builds what pays back soonest and sits in councils. It stays in one sea, keeps ten ships at most and never founds a town.
 
-- Fresh offline npm ci from populated cache, syntax, 43 tests, build and geometry checks passed. The five principal batches range from 219,096 to 223,700 triangles per town including the pier. Additional water and selection meshes are separate. Reflection refreshes on camera or selection changes. The water distortion and small hull movement use display time.
-- At 1280×850 selected a warehouse, bought six salt, picked the flagship and sailed to Haven. Sale left 422 coins. Clicked the east placement in the scene and confirmed the berth. Treasury fell to 322. Checked pan, wheel zoom and return to center.
-- At 360×760 checked placement with the site controls. The four panels fit horizontally across five locales at 360 and 1440 CSS pixels. No logged browser errors in the tested session. Physical touch gestures and a device matrix remain untested.
-- A fresh sequence of four alternating outer crossings reached rescue on day 10. The hull pick no longer opened a route. Funded passage restored it. Built the east berth and captured the scene with 240 coins.
-- These are stylized procedural prototype materials. Three ports share most geometry. The people are static. The economy still advances by whole commands. Free sailing, terrain generation, live loading, persistent saves, final art, audio and formal performance qualification remain open. No production acceptance inferred.
+- The highest rank came on day 220 and 233, after about 75 minutes of a player who never hesitates.
+- The forecast of a workshop once ignored whether its materials could be found, and the captain built fourteen glassworks that stood idle. It counts them now, and the captain builds five.
+- Each further workshop in a town now costs more. A workshop pays back in ten to twenty weeks. It was four to eight.
+- Coin still piles up: 148,000 and 99,000 on day 420. After the highest rank such a captain has little left to want.
 
-## V0.5 painted harbor kit
+## Balance
 
-Compare [V0.4](art/salt-bay-runtime.jpg) and [V0.5](art/salt-bay-painted-runtime.jpg) at the same 1440×900 camera, Salt Bay with east berth. Different elapsed days reflect different test sequences. Both are unretouched browser captures.
+- Five unattended years in every port stay between half and 1.43 times the opening population, with a median of 0.97.
+- The earnings shown before building match the first weeks within a fifth, held by a test.
+- In twenty fights each way, a crew of eight facing twenty-four boarders lost every one alone and won every one with forty soldiers aboard.
 
-- Three original 1536×1024 transparent texture atlases under ui/art. OpenAI image generation used the project's Salt Bay planning study for houses, houses for quay and quay for cargo. Only independent regions of these sheets enter the renderer. No reference game textures are distributed.
-- The primary agent replaced repetitive block housing with independently placed painted architecture and props. In Salt Bay 257 placements share atlas batches. Solid geometry includes the animated flagship, quay, industry, crane and purchased pier. The water shader samples the reflected scene. Contact shadows are approximate. Paint does not respond to changing sunlight. The camera remains fixed-angle.
-- 43 tests, static build, finite geometry checks and UV checks passed. Selected the warehouse and hull directly, took six salt to Haven and sold for a final balance of 422. Tested log, restart, pan, wheel zoom, recenter and east berth. At 360×760 five languages and four panels had no horizontal overflow. No console errors observed.
-- Limitations include repeated roof and shore motifs, static people, harder geometric vessel surfaces and shared regional architecture across E1 ports. The new atlas files add download and decoded texture memory. This is a visual comparison, not final art or a performance gate.
+## Agent players
+
+Three agents that knew nothing of the project played frozen builds. Their findings were fixed or are in the [plan](plan.md#pending-work).
+
+| Player | Reached |
+| --- | --- |
+| Second | About 330 actions on desktop and phone. From Skipper to Captain of the Adriatic, two works, a companion, one map sheet, no console error |
+| Late game | Commodore, the seventh of eight ranks, and three of six map sheets, before it was stopped |
+
+The first player's notes shaped the opening. No person outside the project has played yet.
+
+## Pictures
+
+- All 12 port days and 24 companion pictures were rendered again with better cloth, ground, trees and light. People near the viewer still read as figurines, above all with raised arms. The whale and the giant of Antwerp look like toys. Hakata, Hormuz and Bergen gained least.
+- What was tried for the live picture and rejected is in [the drawn scene](drawn-scene.md#tried-and-rejected).

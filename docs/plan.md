@@ -1,88 +1,22 @@
-# Delivery plan and task ownership
+# Plan
 
-The [register](requirements.md) defines intent. [Contracts](contracts.md) define the bounded engineering experiments. The [evidence log](evidence.md) records what was actually verified.
+The game is complete in its [designed scope](requirements.md). This page lists what is still open.
 
-| Track | Status | Exit |
+## Pending work
+
+A line leaves it only when its evidence is in the [log](evidence.md).
+
+| Work | State | Needs |
 | --- | --- | --- |
-| E1 | Integrated, mechanics only | Three-port benchmark, see below |
-| V0 | Active | Regional and camera studies, modern comparison and technical measurements |
-| E2 | Proposed contracts | Profitable delegation and a measured choice of investment |
-| E3 | Planned | Recoverable, interruptible simulation and offline parity |
-| R1 | Planned | Regional release after E3 and V2 |
-| R2 | Planned | Additional regions, coastal campaigns and separate multiplayer validation |
-
-## Delivery targets
-
-1. **Internal experiments E1–E2.** Three ports, one rival, two viable passages and a salt, fish and grain economy. Include one berth or warehouse investment, one delegated route and one rescue. Compare sailing to delegation. Prove that changing the destination, route or infrastructure can each be rational under different observable conditions.
-2. **First public regional sandbox.** Target 6–8 ports, one founding site, 12–16 goods, 3 hull roles, 2–3 rivals, one regional story, an escort encounter with manual and delegated resolution, shipless recovery, guarded offline play and an optional model connection. Include representative art, original music, five locales and save migration. Adjust counts after the experiment.
-3. **Expansion gates.** Demonstrate a second sea with different seasonal economics, long-distance logistics, coastal warfare and multiple viable sites before scaling the globe. Add authored regions and test persistent multiplayer separately.
-
-## E1 | Integrated console
-
-| Task | Owner and exclusive scope | Depends on | Exit evidence |
-| --- | --- | --- | --- |
-| E1-A | Market writer, market module and tests | Contracts | Unit ledger and production cases |
-| E1-B | Sailing writer, passage module and tests | Contracts | Weather and fare boundary cases |
-| E1-C | AI writer, rival module and tests | Contracts | Deterministic profitable decisions |
-| E1-D | Primary, world and integration tests | Contracts, A–C at runtime | Replay, loss, competition, berth |
-| E1-E | Primary, UI and catalogs | Contracts, D at runtime | Playable flow in five languages |
-| E1-F | Primary, build, gates and operator guide | Contracts, A–E for release | Clean static build and browser smoke |
-
-A–C run in parallel. D–F can be authored against frozen interfaces. Integration owns shared docs. Later tasks require a contract amendment before coding.
-
-## Assignment boundaries
-
-Each row is a proposed deliverable. A dependency is an integration requirement. Tasks in a wave can develop against approved input fixtures independently. Freeze interfaces, examples and tests in a task spec before assigning code. Only the integration owner changes shared wiring. Each writer owns its module, fixture and matching tests. The primary agent personally owns E2.5, E3.5, all UI portions of other packages, R1.7 and visual review in R1.9. Nonvisual writers supply state, events and text keys only. Run independent tests first, then the global gate once.
-
-## V | Visual direction in parallel with simulation
-
-V0, V1 and V2 are primary-agent work only. See [reference study and shot list](visual-review.md). V0 follows the decision and presentation documents. V1 starts from a documented original concept and uses a stable harbor fixture. V2 tests the same scene across views, devices and locales. E2 engineering can use the economic console independently. The public client requires V2 evidence and R1 gameplay integration.
-
-## E2 | Is there a durable trading decision?
-
-| ID | Exclusive work | Inputs | Acceptance evidence |
-| --- | --- | --- | --- |
-| E2.0 | Integration, quotes and event schema | E1 | One marginal price calculation serves UI, market and planning. Recorded six-salt run remains reproducible. |
-| E2.1 | Production and consumption ledger | E2.0 | Salt and fish become preserved fish. Grain feeds workers. No output without inputs. Explain every stock delta. |
-| E2.2 | Port operations and lots | E2.0 | Two arrivals contend for one berth. Extra berth shortens queue. Warehouse changes loss or capacity. Limited frontage forces a choice. |
-| E2.3 | Captain policy interpreter | E2.0 | Repeat two stops with reserve, purchase ceiling, sale floor and loss limits. Stop safely on impossible orders. No free cargo or coin. |
-| E2.4 | Headless economic diagnostics | E2.0 | Replay seed matrix and compare cash sources, inventories, unmet demand, idle days, bankruptcies and concentration. Save failing seed and commands. |
-| E2.5 | Route and income views | E2.0 | Show realized margin, duration, fees and variance from expected sale. Explain a stopped order in all five languages. |
-| E2.6 | Integration and playtest | E2.1–5 | Demonstrate profitable personal sailing, a delegated route and a changed investment decision. Observe a new player identifying the cause of a lost margin without coaching. |
-
-## E3 | Can the world survive being left alone?
-
-| ID | Exclusive work | Inputs | Acceptance evidence |
-| --- | --- | --- | --- |
-| E3.0 | Authority protocol and interruptible clock | E2.6 | Stable event order, idempotent retries, revision errors and replay fixtures. |
-| E3.1 | Worker transport | E3.0 | Direct and worker sessions produce identical results including interruption. |
-| E3.2 | Save repository and migration | E3.0 | Reload, export, import, old-version migration, invalid file and quota failure preserve the last good state. |
-| E3.3 | Offline scheduler | E3.0 | Pause, guarded and delegated policies match foreground runs. No double settlement across tabs. |
-| E3.4 | Shipless start and rescue contracts | E3.0 | No starting vessel, funds or credit required. Earn passage without transferable free ships. Repeat after a blockade. |
-| E3.5 | Resume report and integration | E3.1–4 | Resume mid-voyage, disclose elapsed and unprocessed time, show decisions, costs and reason for stops. |
-
-## R1 | First regional release
-
-Freeze the regional atlas, commodity IDs, event vocabulary, localization keys, scale and historical source register in R1.0 after E3.5. Subsequent rows depend on R1.0 and can start with fixtures. Counts are targets in the scope review.
-
-| ID | Boundary | Exit |
-| --- | --- | --- |
-| R1.1 | Chart, wind and helm | Manual and automated crossings share cargo, movement, exposure and supplies. |
-| R1.2 | Town simulation and construction | Found a port, supply construction by sea and grow employment and consumption through delivered goods. |
-| R1.3 | Conventional competitors | Bounded knowledge, commercial solvency, measurable difficulty differences and explainable orders. |
-| R1.4 | Optional character providers | Two characters select different models. Test invalid orders, outage, timeout, cost cap and fully offline play. |
-| R1.5 | Escort combat | Wind, range, hull and rig damage, retreat, capture and rescue work in direct and delegated battles. |
-| R1.6 | Regional narrative | A maritime mystery branches on real deliveries or discoveries and remains reachable after a port changes hands. |
-| R1.7 | Visual production | An original 2.5D harbor and seascape reflect construction, traffic, weather and time. Record performance on target devices. |
-| R1.8 | Original sound and music | Seamless port, passage and danger transitions with user controls and verified asset rights. |
-| R1.9 | Localization and release QA | All previous packages. Five complete locales, save compatibility, accessible controls, stable offline campaigns and static deployment. |
-
-## R2 | Expansion decisions
-
-After R1.9, run separate prototypes for a second seasonal sea, coastal warfare with landing and siege, and authoritative network transport. Each uses a separate feature directory and replay fixture. Require profitable interregional logistics, port control affecting real supply, and two clients with private state respectively. Agree multiplayer time rules before shared hosting. Scale to global historical regions only after these gates. Keep all balance and historical assumptions reviewable in data.
-
-## Assignment checklist
-
-Every task brief specifies the parent decision, excluded features, owned paths, public input/output, invalid cases, deterministic example, saved-state impact, translation keys, scoped command and evidence. A task is ready when its dependencies or agreed fixtures exist. A task is complete only after integration evidence is recorded. Return incomplete jobs to the queue with the exact failed check.
-
-[Fixed-camera runtime experiment](harbor-runtime.md) follows the painting studies.
+| Something to want after the highest rank | Open. The [measured long game](evidence.md) reaches it after about 230 days, and from then on coin piles up faster than it can be spent | A purpose for great wealth that follows from what exists, such as towns of one's own |
+| The painted scenes look too much like simple 3D figures | In progress, the owner's finding. Port days and companion pictures were [painted again](evidence.md). Near people still read as figurines | Better near figures. Then the main story pictures and the meetings at sea |
+| Strokes instead of surfaces for leaves, thatch, cloth edges and foam | An idea to try on one still picture first | A before and after that is clearly better, within 150 KB |
+| Play by people who have not seen the game | Open | People |
+| The late game as a newcomer meets it: the other five map sheets, the far seas, large ships, council seats, prizes | Open. Playtests cover the parts. The two agent players did not get that far | A longer play |
+| The weaker great sights: the trees of the Galápagos, the slopes of Cattaro, the snow of Cuzco | Open. The strokes help, but the forms under them are plain | Modeling |
+| Goods and tools in the small picture sheet, with the brush of the [drawn scene](drawn-scene.md) | Open. They still show the plain render | A trial at 32 pixels |
+| Frame time on a real graphics processor and a low-end phone, above all the finish and the water of the [drawn scene](drawn-scene.md) | Open. The picture steps down its own sharpness when frames are slow, which only software rendering has tested | Hardware |
+| Firefox and Safari | Open | Those browsers |
+| Native reading of the five languages | Open | Native readers |
+| A historian's reading of ports, cultures and founding rules | Open. Lines were written from general knowledge | A historian |
+| A listening review of the 16 tunes, above all by people who know the music of each region | Open. Checks prove that they are in tune, balanced and unclipped, not that they are good | Listeners |
